@@ -1,0 +1,52 @@
+{
+  "name": "codearena",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "CodeArena — immersive 3D developer universe (Phase 1: 3D foundation)",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "asset:tower": "node scripts/blender/run-blender.mjs scripts/blender/developer_tower.py public/assets/3d/buildings/developer-tower.glb assets-src/blender/developer-tower.blend"
+  },
+  "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "5.3.1",
+    "@fontsource/chakra-petch": "5.3.1",
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "1.91.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3",
+    "three": "0.187.0",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
+    "globals": "17.15.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "8.4.2",
+    "vitest": "4.1.12"
+  }
+}

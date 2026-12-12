@@ -1,0 +1,90 @@
+import { useMemo } from "react";
+import { LOCATION_ORDER, WORLD_LOCATIONS, type LocationId } from "../config/locations";
+import { useWorldStore, type RendererStatus } from "../store/worldStore";
+import { generateCityBlocks } from "./cityLayout";
+
+const VIEW = 140; // half-extent in metres shown by the map
+const MARKERS: Record<LocationId, { x: number; z: number }> = {
+  overview: { x: 0, z: 62 },
+  tower: { x: 0, z: 0 },
+  plaza: { x: -17, z: 17 },
+};
+
+function reasonText(status: RendererStatus, error: string | null): string | null {
+  if (status === "unsupported") return "This device or browser does not support WebGL 2, so the city is shown as a map.";
+  if (status === "error") return `The 3D renderer stopped (${error ?? "unknown error"}). The city is shown as a map instead.`;
+  return null;
+}
+
+/**
+ * Non-3D experience: a top-down map built from the same layout data as the 3D
+ * scene, with the same locations and info panel. Used when WebGL 2 is missing,
+ * when the renderer fails, or when the user prefers it.
+ */
+export function CityMap2D() {
+  const blocks = useMemo(() => generateCityBlocks(64), []);
+  const active = useWorldStore((s) => s.activeLocation);
+  const status = useWorldStore((s) => s.rendererStatus);
+  const error = useWorldStore((s) => s.rendererError);
+  const reason = reasonText(status, error);
+
+  return (
+    <div className="absolute inset-0 overflow-auto bg-background">
+      <div className="mx-auto flex min-h-full max-w-5xl flex-col gap-4 px-4 pt-4 pb-40 md:pr-[23rem] md:pb-8">
+        {reason ? (
+          <p role="status" className="rounded-lg border border-accent/40 bg-accent/10 px-4 py-3 text-sm">
+            {reason}
+          </p>
+        ) : (
+          <p className="text-sm text-muted">Top-down map of the central district. Pick a place in the navigation to see its details.</p>
+        )}
+
+        <svg
+          viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`}
+          role="img"
+          aria-label="Top-down map: the Developer Tower at the centre of a circular plaza, four avenues and surrounding city blocks."
+          className="aspect-square w-full max-w-[640px] self-center rounded-xl border border-line bg-[radial-gradient(circle_at_center,#101a30,var(--background)_70%)]"
+        >
+          <defs>
+            <pattern id="map-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M20 0H0V20" fill="none" stroke="#1a2745" strokeWidth="0.4" />
+            </pattern>
+          </defs>
+          <rect x={-VIEW} y={-VIEW} width={VIEW * 2} height={VIEW * 2} fill="url(#map-grid)" />
+          {[0, 90].map((angle) => (
+            <rect key={angle} x={-4} y={-VIEW} width={8} height={VIEW * 2} fill="#11151d" transform={`rotate(${angle})`} />
+          ))}
+          {blocks.map((block, index) => (
+            <rect
+              key={index}
+              x={block.x - block.width / 2}
+              y={block.z - block.depth / 2}
+              width={block.width}
+              height={block.depth}
+              rx={0.8}
+              fill="#161c29"
+              stroke={block.accent ? "var(--accent)" : "var(--primary)"}
+              strokeOpacity={0.45}
+              strokeWidth={0.5}
+            />
+          ))}
+          <circle r={24} fill="#1b2130" stroke="var(--primary)" strokeOpacity={0.8} strokeWidth={0.6} />
+          <rect x={-5.5} y={-5.5} width={11} height={11} rx={1} fill="#2a3140" stroke="var(--primary)" strokeWidth={0.8} />
+          {LOCATION_ORDER.map((id) => {
+            const marker = MARKERS[id];
+            const isActive = id === active;
+            return (
+              <g key={id} transform={`translate(${marker.x} ${marker.z})`}>
+                <circle r={isActive ? 4 : 2.6} fill={isActive ? "var(--primary)" : "var(--accent)"} />
+                <text y={-6.5} textAnchor="middle" fontSize={7} fill="var(--foreground)" className="font-sans">
+                  {WORLD_LOCATIONS[id].shortLabel}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,32 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.cache/
+.tmp/
+
+# Environment and secrets (keep the example file)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Test artefacts
+playwright-report/
+test-results/
+
+# Editors and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code per-user settings (project settings.json is shared and committed)
+.claude/settings.local.json
+
+# Blender auto-backups (the .blend source itself is committed)
+*.blend1
+*.blend2

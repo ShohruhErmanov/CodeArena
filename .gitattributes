@@ -1,0 +1,13 @@
+# Normalise text files to LF in the repository.
+* text=auto
+
+# 3D and binary assets: never diff or convert line endings.
+*.glb binary
+*.gltf -text
+*.blend binary
+*.ktx2 binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.woff binary
+*.woff2 binary

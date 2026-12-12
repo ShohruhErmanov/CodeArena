@@ -1,0 +1,76 @@
+import { lazy, Suspense, useEffect, useMemo } from "react";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { BrandMark } from "@/components/layout/BrandMark";
+import { LocationNav } from "@/components/layout/LocationNav";
+import { TopNav } from "@/components/layout/TopNav";
+import { WorldInfoPanel } from "@/components/layout/WorldInfoPanel";
+import { readDeviceHints, resolveQualityProfile } from "@/features/world/config/quality";
+import { CityMap2D } from "@/features/world/components/CityMap2D";
+import { isRendererUnavailable, useWorldStore } from "@/features/world/store/worldStore";
+import { detectWebGL2 } from "@/three/utils/webgl";
+
+// three.js, fiber and drei live behind this boundary (≈190 kB gzip): the 2D map never loads them.
+const World3D = lazy(() => import("@/features/world/World3D"));
+
+function WorldChunkFallback() {
+  return (
+    <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-background">
+      <BrandMark className="size-12" />
+      <p className="font-display text-lg tracking-wide">Loading the 3D engine</p>
+    </div>
+  );
+}
+
+export function App() {
+  const viewMode = useWorldStore((s) => s.viewMode);
+  const rendererStatus = useWorldStore((s) => s.rendererStatus);
+  const qualitySetting = useWorldStore((s) => s.qualitySetting);
+  const setRenderer = useWorldStore((s) => s.setRenderer);
+  const setResolvedTier = useWorldStore((s) => s.setResolvedTier);
+
+  // Probe once before mounting a Canvas; devices without WebGL 2 go straight to the map.
+  useEffect(() => {
+    const support = detectWebGL2();
+    if (!support.supported) setRenderer("unsupported", { error: support.reason });
+  }, [setRenderer]);
+
+  const profile = useMemo(() => resolveQualityProfile(qualitySetting, readDeviceHints()), [qualitySetting]);
+  useEffect(() => setResolvedTier(profile.tier), [profile.tier, setResolvedTier]);
+
+  const show3D = viewMode === "3d" && !isRendererUnavailable(rendererStatus);
+
+  return (
+    <div className="flex h-dvh flex-col">
+      <a
+        href="#world-info"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface-solid focus:px-3 focus:py-2"
+      >
+        Skip to location details
+      </a>
+      <TopNav />
+
+      <main className="relative flex-1 overflow-hidden">
+        {show3D ? (
+          <ErrorBoundary
+            fallback={<CityMap2D />}
+            onError={(error) => setRenderer("error", { error: `3D module failed to load: ${error.message}` })}
+          >
+            <Suspense fallback={<WorldChunkFallback />}>
+              <World3D profile={profile} />
+            </Suspense>
+          </ErrorBoundary>
+        ) : (
+          <CityMap2D />
+        )}
+
+        <div
+          id="world-info"
+          className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex flex-col gap-2 md:inset-x-auto md:top-4 md:right-4 md:bottom-auto"
+        >
+          <WorldInfoPanel />
+          <LocationNav variant="segmented" className="pointer-events-auto md:hidden" />
+        </div>
+      </main>
+    </div>
+  );
+}

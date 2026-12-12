@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+/*
+ * CodeArena design tokens.
+ * The city is the hero; the interface is quiet instrument glass over it.
+ * Electric blue marks state (active, focus); violet marks hover/secondary accents.
+ */
+:root {
+  --background: #070b16;
+  --foreground: #e6ecfa;
+  --surface: rgb(13 19 34 / 0.82);
+  --surface-solid: #0d1322;
+  --surface-raised: #131b2e;
+  --line: #22304b;
+  --line-strong: #31446a;
+  --muted: #8a96b3;
+  --primary: #3d8bff;
+  --primary-foreground: #050912;
+  --accent: #8b5cf6;
+  --danger: #ff6b81;
+  --success: #4ade9b;
+  --radius: 0.75rem;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-solid: var(--surface-solid);
+  --color-surface-raised: var(--surface-raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+
+  --font-sans: "IBM Plex Sans Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Chakra Petch", "IBM Plex Sans Variable", system-ui, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 0.375rem);
+  --radius-md: calc(var(--radius) - 0.25rem);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 0.25rem);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgb(61 139 255 / 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

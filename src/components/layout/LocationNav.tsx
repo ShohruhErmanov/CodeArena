@@ -1,0 +1,52 @@
+import { LOCATION_ORDER, WORLD_LOCATIONS } from "@/features/world/config/locations";
+import { useWorldStore } from "@/features/world/store/worldStore";
+import { cn } from "@/lib/utils";
+
+interface LocationNavProps {
+  variant: "bar" | "segmented";
+  className?: string;
+}
+
+/**
+ * Main navigation for Phase 1: the places that exist in the world today.
+ * "bar" sits in the header on wide screens; "segmented" docks at the bottom on phones.
+ */
+export function LocationNav({ variant, className }: LocationNavProps) {
+  const active = useWorldStore((s) => s.activeLocation);
+  const goTo = useWorldStore((s) => s.goTo);
+
+  return (
+    <nav aria-label="World locations" className={className}>
+      <ul
+        className={cn(
+          "flex items-center",
+          variant === "bar" ? "gap-1" : "w-full gap-1 rounded-lg border border-line bg-surface p-1 backdrop-blur-md",
+        )}
+      >
+        {LOCATION_ORDER.map((id) => {
+          const location = WORLD_LOCATIONS[id];
+          const isActive = id === active;
+          return (
+            <li key={id} className={variant === "segmented" ? "flex-1" : undefined}>
+              <button
+                type="button"
+                onClick={() => goTo(id)}
+                aria-current={isActive ? "location" : undefined}
+                className={cn(
+                  "relative w-full rounded-md px-3 text-sm transition-colors",
+                  variant === "bar" ? "h-9" : "h-10",
+                  isActive ? "bg-primary/15 text-foreground" : "text-muted hover:bg-white/5 hover:text-foreground",
+                )}
+              >
+                {variant === "bar" ? location.label : location.shortLabel}
+                {isActive && (
+                  <span aria-hidden="true" className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-primary" />
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
