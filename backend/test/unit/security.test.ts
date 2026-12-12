@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { hashPassword, verifyPassword } from "../../src/modules/auth/password.js";
+import { hasRole } from "../../src/common/auth/roles.guard.js";
+import { readAvatar, DEFAULT_AVATAR } from "../../src/modules/developer-profile/domain/avatar.js";
+import { ConfigError, loadConfig } from "../../src/config/env.js";
+import { DISPLAY_NAME_PATTERN } from "../../src/modules/auth/dto/auth.dto.js";
+
+describe("password hashing", () => {
+  it("verifies the right password and rejects the wrong one", async () => {
+    const hash = await hashPassword("correct horse battery");
+    expect(hash).toMatch(/^scrypt\$32768\$8\$1\$/);
+    expect(await verifyPassword("correct horse battery", hash)).toBe(true);
+    expect(await verifyPassword("correct horse batterY", hash)).toBe(false);
+  });
+
+  it("salts every hash", async () => {
+    expect(await hashPassword("same password!")).not.toBe(await hashPassword("same password!"));
+  });
+
+  it("rejects malformed stored hashes instead of throwing", async () => {
+    expect(await verifyPassword("x", "plaintext")).toBe(false);
+    expect(await verifyPassword("x", "bcrypt$1$2$3$4$5")).toBe(false);
+  });
+});
+
+describe("hasRole", () => {
+  it("lets SUPER_ADMIN through every check and others only when listed", () => {
+    expect(hasRole("SUPER_ADMIN", ["ADMIN"])).toBe(true);
+    expect(hasRole("ADMIN", ["ADMIN"])).toBe(true);
+    expect(hasRole("MENTOR", ["ADMIN"])).toBe(false);
+    expect(hasRole("STUDENT", ["ADMIN", "MENTOR"])).toBe(false);
+  });
+});
+
+describe("readAvatar", () => {
+  it("keeps valid values and replaces unknown ones with defaults", () => {
+    expect(readAvatar({ outfit: "violet", skinTone: "tone4" })).toEqual({ outfit: "violet", skinTone: "tone4" });
+    expect(readAvatar({ outfit: "pirate", skinTone: 7 })).toEqual(DEFAULT_AVATAR);
+    expect(readAvatar(null)).toEqual(DEFAULT_AVATAR);
+  });
+});
+
+describe("display name rule", () => {
+  it.each(["Ada", "Grace Hopper", "dev_42", "Łukasz-K", "a.b.c"])("accepts %s", (name) => expect(DISPLAY_NAME_PATTERN.test(name)).toBe(true));
+  it.each(["ab", " Ada", "Ada ", "<script>", "a".repeat(33), "-dash"])("rejects %j", (name) => expect(DISPLAY_NAME_PATTERN.test(name)).toBe(false));
+});
+
+describe("loadConfig", () => {
+  const base = { DATABASE_URL: "postgresql://u:p@127.0.0.1:5432/db", JWT_SECRET: "x".repeat(32) };
+
+  it("accepts a valid environment", () => {
+    expect(loadConfig(base)).toMatchObject({ port: 3000, nodeEnv: "development", authRateLimit: 10 });
+  });
+
+  it.each([
+    [{ ...base, JWT_SECRET: "short" }, /JWT_SECRET/],
+    [{ ...base, DATABASE_URL: "mysql://x" }, /DATABASE_URL/],
+    [{ ...base, PORT: "99999" }, /PORT/],
+    [{ ...base, NODE_ENV: "staging" }, /NODE_ENV/],
+  ])("refuses a bad environment %#", (env, message) => {
+    expect(() => loadConfig(env)).toThrow(ConfigError);
+    expect(() => loadConfig(env)).toThrow(message);
+  });
+
+  it("never includes secret values in error messages", () => {
+    try {
+      loadConfig({ ...base, JWT_SECRET: "tiny-secret-value" });
+    } catch (error) {
+      expect(String(error)).not.toContain("tiny-secret-value");
+    }
+  });
+});

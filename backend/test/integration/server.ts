@@ -1,0 +1,70 @@
+import { spawn, type ChildProcess } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import path from "node:path";
+
+export const BACKEND_ROOT = path.resolve(import.meta.dirname, "../..");
+
+/** Reads TEST_DATABASE_URL from backend/.env (or the environment) without printing it. */
+export function testDatabaseUrl(): string {
+  if (!process.env.TEST_DATABASE_URL) {
+    try {
+      process.loadEnvFile(path.join(BACKEND_ROOT, ".env"));
+    } catch {
+      // fall through
+    }
+  }
+  const url = process.env.TEST_DATABASE_URL;
+  if (!url) throw new Error("TEST_DATABASE_URL is not set (backend/.env or environment)");
+  if (!/codearena_test/.test(url)) throw new Error("Refusing to run integration tests against a database not named codearena_test");
+  return url;
+}
+
+export interface RunningServer {
+  baseUrl: string;
+  stop: () => Promise<void>;
+}
+
+/** Starts the compiled API (dist/) against the test database on its own port. */
+export async function startServer(port: number, extraEnv: Record<string, string> = {}): Promise<RunningServer> {
+  const child: ChildProcess = spawn(process.execPath, ["dist/src/main.js"], {
+    cwd: BACKEND_ROOT,
+    env: {
+      PATH: process.env.PATH ?? "",
+      SYSTEMROOT: process.env.SYSTEMROOT ?? "",
+      NODE_ENV: "test",
+      PORT: String(port),
+      DATABASE_URL: testDatabaseUrl(),
+      JWT_SECRET: randomBytes(48).toString("base64url"),
+      AUTH_RATE_LIMIT: "1000",
+      ...extraEnv,
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let output = "";
+  child.stdout?.on("data", (chunk: Buffer) => (output += chunk.toString()));
+  child.stderr?.on("data", (chunk: Buffer) => (output += chunk.toString()));
+
+  const baseUrl = `http://127.0.0.1:${port}/api`;
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) throw new Error(`API exited during start-up:\n${output.slice(-2000)}`);
+    try {
+      const response = await fetch(`${baseUrl}/health`);
+      if (response.ok) break;
+    } catch {
+      // not listening yet
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  if (Date.now() >= deadline) throw new Error(`API did not become healthy:\n${output.slice(-2000)}`);
+
+  return {
+    baseUrl,
+    stop: () =>
+      new Promise<void>((resolve) => {
+        if (child.exitCode !== null) return resolve();
+        child.once("exit", () => resolve());
+        child.kill();
+      }),
+  };
+}

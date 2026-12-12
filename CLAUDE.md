@@ -12,6 +12,15 @@ Commands: `npm run dev` · `npm run build` · `npm run typecheck` · `npm run li
 `npm run assets` (or `asset:tower`, `asset:avatar`, `asset:tech`; local Blender 4.5, headless; no Blender MCP exists).
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
+**Phase 3 (in progress, Slice 1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`. Backend in `backend/`
+(NestJS 12 ESM + Prisma 7.10.1 + PostgreSQL 17 in Docker on 127.0.0.1:54329). Root scripts: `npm run db:up`,
+`api:build`, `api:start`, `api:typecheck`, `api:test` (unit), `api:test:integration` (real DB `codearena_test`,
+built server over HTTP). Operator role grants: `npm --prefix backend run role:grant -- <email> <ROLE>`.
+Backend rules: never accept rank/XP/REP/role/balances from clients (ValidationPipe forbids unknown fields);
+"my" data comes from the session only; mutations of progression run in DB transactions and write `audit_logs`
+(append-only); integers only for XP/REP/coins; Nest DI needs runtime class imports (no `import type` for
+injected classes; the backend ESLint block disables consistent-type-imports). Never reset the databases.
+
 Per-frame values (position, velocity, camera angles, clip) live in `CharacterRuntime`, never in React or
 Zustand state. React Hooks v7 forbids assigning to props and hook values: mutate runtime/three.js objects
 through helper functions or setter methods (`recordClip`, `orbitCamera`, `position.setY`). Node 20.20 is installed, so

@@ -10,6 +10,13 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "src"),
     },
   },
+  server: {
+    // The NestJS API (backend/) runs on :3000; proxying keeps the session cookie same-origin.
+    proxy: { "/api": { target: "http://127.0.0.1:3000", changeOrigin: false } },
+  },
+  preview: {
+    proxy: { "/api": { target: "http://127.0.0.1:3000", changeOrigin: false } },
+  },
   build: {
     target: "es2022",
     sourcemap: true,

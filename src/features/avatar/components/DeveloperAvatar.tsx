@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { Group, Material, Mesh, MeshStandardMaterial } from "three";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
@@ -47,14 +47,22 @@ export function DeveloperAvatar({ runtime, castShadow, animate, onLoaded }: Deve
     return { model: instance, materials: owned };
   }, [gltf.scene, castShadow]);
 
-  const animator = useMemo(() => new AvatarAnimator(model, gltf.animations), [model, gltf.animations]);
-
-  // Release per-instance resources: material copies and the mixer (geometry stays with the shared cache).
-  useEffect(() => () => materials.forEach((m) => m.dispose()), [materials]);
+  // The animator is created by the effect, not memoised: StrictMode (and fast refresh) run
+  // effects mount → cleanup → mount while memoised values survive, so a memoised animator
+  // would be disposed and then reused. Each mount gets its own; cleanup disposes exactly it.
+  const animator = useRef<AvatarAnimator | null>(null);
   useEffect(() => {
+    const instance = new AvatarAnimator(model, gltf.animations);
+    animator.current = instance;
     onLoaded?.();
-    return () => animator.dispose();
-  }, [animator, onLoaded]);
+    return () => {
+      instance.dispose();
+      if (animator.current === instance) animator.current = null;
+    };
+  }, [model, gltf.animations, onLoaded]);
+
+  // Release the per-instance material copies (geometry stays with the shared cache).
+  useEffect(() => () => materials.forEach((m) => m.dispose()), [materials]);
 
   useEffect(() => {
     for (const [name, hex] of resolveAppearanceColors(appearance)) {
@@ -66,9 +74,10 @@ export function DeveloperAvatar({ runtime, castShadow, animate, onLoaded }: Deve
   }, [appearance, materials]);
 
   useFrame((_, delta) => {
-    if (!animate) return;
+    const instance = animator.current;
+    if (!animate || !instance) return;
     const c = runtime.character;
-    const clip = animator.update(Math.min(delta, 0.1), {
+    const clip = instance.update(Math.min(delta, 0.1), {
       grounded: c.grounded,
       speed: horizontalSpeed(c),
       airTime: c.airTime,

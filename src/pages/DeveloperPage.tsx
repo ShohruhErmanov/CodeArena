@@ -1,0 +1,320 @@
+import { Check, Circle, Hourglass, LogOut } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { OUTFIT_ORDER, OUTFITS, SKIN_TONE_ORDER, SKIN_TONES } from "@/features/avatar/customization/appearance";
+import { useAvatarStore } from "@/features/avatar/stores/avatarStore";
+import { developerApi, type Career, type DeveloperProfile, type LadderRank, type RequirementCheck } from "@/features/developer/api";
+import { useSessionStore } from "@/features/session/sessionStore";
+import { describeApiError } from "@/lib/api/client";
+import { cn } from "@/lib/utils";
+
+const NUMBER = new Intl.NumberFormat("en");
+const DATE = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
+
+function formatProgress(check: RequirementCheck): string {
+  if (typeof check.required === "boolean") return check.met ? "Done" : "Not yet";
+  if (check.current === null) return `no reviews yet / ${NUMBER.format(check.required)}`;
+  return `${NUMBER.format(Number(check.current))} / ${NUMBER.format(check.required)}`;
+}
+
+function RankLadder({ ranks, currentLevel }: { ranks: LadderRank[]; currentLevel: number }) {
+  return (
+    <ol aria-label="Career ladder" className="flex gap-1 overflow-x-auto pb-1">
+      {ranks.map((rank) => {
+        const reached = rank.level <= currentLevel;
+        const current = rank.level === currentLevel;
+        return (
+          <li
+            key={rank.code}
+            aria-current={current ? "step" : undefined}
+            className={cn(
+              "min-w-[7.5rem] flex-1 rounded-md border px-3 py-2",
+              current ? "border-primary bg-primary/15" : reached ? "border-primary/30 bg-primary/5" : "border-line",
+            )}
+          >
+            <span className={cn("block h-1 rounded-full", reached ? "bg-primary" : "bg-line")} aria-hidden="true" />
+            <span className={cn("mt-2 block text-sm leading-tight", current ? "font-semibold" : reached ? "" : "text-muted")}>{rank.title}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function CheckRow({ check, pending }: { check: RequirementCheck; pending: boolean }) {
+  return (
+    <li className="flex items-start gap-3 py-2.5">
+      {check.met ? (
+        <Check aria-label="Met" className="mt-0.5 size-4 shrink-0 text-success" />
+      ) : pending ? (
+        <Hourglass aria-label="Not available yet" className="mt-0.5 size-4 shrink-0 text-accent" />
+      ) : (
+        <Circle aria-label="Not met" className="mt-0.5 size-4 shrink-0 text-muted" />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="text-sm">{check.description}</p>
+        {pending && !check.met && <p className="text-xs text-muted">Tracking for this starts with an upcoming update.</p>}
+      </div>
+      <span className="shrink-0 text-sm text-muted tabular-nums">{formatProgress(check)}</span>
+    </li>
+  );
+}
+
+function ProfileEditor({ profile, onSaved }: { profile: DeveloperProfile; onSaved: (profile: DeveloperProfile) => void }) {
+  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const appearance = useAvatarStore((s) => s.appearance);
+  const setOutfit = useAvatarStore((s) => s.setOutfit);
+  const setSkinTone = useAvatarStore((s) => s.setSkinTone);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    try {
+      const saved = await developerApi.updateProfile({
+        displayName: String(form.get("displayName") ?? "").trim(),
+        headline: String(form.get("headline") ?? "").trim(),
+      });
+      onSaved(saved);
+      setMessage({ tone: "ok", text: "Profile saved." });
+    } catch (error) {
+      setMessage({ tone: "error", text: describeApiError(error) });
+    }
+  }
+
+  return (
+    <section aria-labelledby="edit-heading" className="rounded-xl border border-line bg-surface-solid p-5">
+      <h2 id="edit-heading" className="font-display text-lg font-semibold tracking-wide">
+        Profile
+      </h2>
+      <form onSubmit={onSubmit} className="mt-4 grid gap-4">
+        <div className="grid gap-1.5">
+          <label htmlFor="displayName" className="text-sm font-medium">
+            Display name
+          </label>
+          <input id="displayName" name="displayName" defaultValue={profile.displayName} required minLength={3} maxLength={32} className="h-10 rounded-md border border-line bg-surface-raised px-3 text-sm" />
+        </div>
+        <div className="grid gap-1.5">
+          <label htmlFor="headline" className="text-sm font-medium">
+            Headline
+          </label>
+          <input id="headline" name="headline" defaultValue={profile.headline ?? ""} maxLength={120} placeholder="What are you working on?" className="h-10 rounded-md border border-line bg-surface-raised px-3 text-sm" />
+        </div>
+        <div className="flex items-center gap-3">
+          <Button type="submit" size="sm">
+            Save profile
+          </Button>
+          {message && (
+            <p role="status" className={cn("text-sm", message.tone === "ok" ? "text-success" : "text-danger")}>
+              {message.text}
+            </p>
+          )}
+        </div>
+      </form>
+
+      <fieldset className="mt-6">
+        <legend className="text-sm font-medium">Avatar outfit</legend>
+        <p className="mt-0.5 text-xs text-muted">Saved to your profile and shown in the 3D city.</p>
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {OUTFIT_ORDER.map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={appearance.outfit === id}
+              onClick={() => setOutfit(id)}
+              className={cn(
+                "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm",
+                appearance.outfit === id ? "border-primary bg-primary/15" : "border-line hover:border-line-strong",
+              )}
+            >
+              <span aria-hidden="true" className="size-3.5 rounded-full border border-white/20" style={{ background: OUTFITS[id].colors.hoodie }} />
+              {OUTFITS[id].label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="mt-4">
+        <legend className="mb-2 text-sm font-medium">Skin tone</legend>
+        <div className="flex gap-2">
+          {SKIN_TONE_ORDER.map((id, index) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={appearance.skinTone === id}
+              aria-label={`Skin tone ${index + 1}`}
+              onClick={() => setSkinTone(id)}
+              className={cn("size-9 rounded-full border-2", appearance.skinTone === id ? "border-primary" : "border-transparent hover:border-line-strong")}
+              style={{ background: SKIN_TONES[id] }}
+            />
+          ))}
+        </div>
+      </fieldset>
+    </section>
+  );
+}
+
+/** Developer Life: profile, career ladder, next-rank checklist (server-evaluated), history. */
+export default function DeveloperPage() {
+  const [profile, setProfile] = useState<DeveloperProfile | null>(null);
+  const [career, setCareer] = useState<Career | null>(null);
+  const [ranks, setRanks] = useState<LadderRank[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [promotion, setPromotion] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [requesting, setRequesting] = useState(false);
+  const signOut = useSessionStore((s) => s.signOut);
+  const refreshSession = useSessionStore((s) => s.refresh);
+  const navigate = useNavigate();
+
+  // Bumped after actions that change server data; the effect below refetches.
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([developerApi.profile(), developerApi.career(), developerApi.ranks()])
+      .then(([p, c, r]) => {
+        if (!active) return;
+        setProfile(p);
+        setCareer(c);
+        setRanks(r);
+        setLoadError(null);
+      })
+      .catch((error: unknown) => {
+        if (active) setLoadError(describeApiError(error));
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  async function requestPromotion() {
+    setRequesting(true);
+    setPromotion(null);
+    try {
+      const result = await developerApi.requestPromotion();
+      setPromotion({ tone: "ok", text: `Promoted to ${result.rank.title}.` });
+      void refreshSession();
+    } catch (error) {
+      setPromotion({ tone: "error", text: describeApiError(error) });
+    } finally {
+      setReloadKey((key) => key + 1);
+      setRequesting(false);
+    }
+  }
+
+  if (loadError) {
+    return (
+      <main className="flex flex-1 items-center justify-center p-6">
+        <p role="alert" className="max-w-md rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm">
+          {loadError}
+        </p>
+      </main>
+    );
+  }
+  if (!profile || !career) {
+    return (
+      <main className="flex flex-1 items-center justify-center text-sm text-muted" role="status">
+        Loading your developer profile…
+      </main>
+    );
+  }
+
+  const pending = new Set(career.evaluation?.pendingCapabilities ?? []);
+
+  return (
+    <main className="flex-1 overflow-y-auto">
+      <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-6 px-4 py-8 sm:px-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm text-muted">{career.rank.title}</p>
+            <h1 className="font-display text-3xl font-semibold tracking-wide sm:text-4xl">{profile.displayName}</h1>
+            {profile.headline && <p className="mt-1 text-foreground/85">{profile.headline}</p>}
+            <p className="mt-2 text-sm text-muted">
+              {NUMBER.format(profile.xp)} XP, {NUMBER.format(profile.rep)} REP. Member since {DATE.format(new Date(profile.memberSince))}.
+              {profile.role !== "STUDENT" && (
+                <Badge tone="info" className="ml-2">
+                  {profile.role.replace("_", " ").toLowerCase()}
+                </Badge>
+              )}
+            </p>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={async () => {
+              await signOut();
+              navigate("/", { replace: true });
+            }}
+          >
+            <LogOut /> Sign out
+          </Button>
+        </header>
+
+        <section aria-labelledby="ladder-heading">
+          <h2 id="ladder-heading" className="sr-only">
+            Career ladder
+          </h2>
+          <RankLadder ranks={ranks} currentLevel={career.rank.level} />
+        </section>
+
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <section aria-labelledby="next-heading" className="rounded-xl border border-line bg-surface-solid p-5">
+            {career.nextRank && career.evaluation ? (
+              <>
+                <h2 id="next-heading" className="font-display text-lg font-semibold tracking-wide">
+                  Toward {career.nextRank.title}
+                </h2>
+                <p className="mt-1 text-sm text-muted">{career.nextRank.description}</p>
+                <ul className="mt-3 divide-y divide-line/70 border-y border-line/70">
+                  {career.evaluation.checks.map((check) => (
+                    <CheckRow key={check.kind} check={check} pending={pending.has(check.kind)} />
+                  ))}
+                </ul>
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <Button onClick={requestPromotion} disabled={!career.evaluation.eligible || requesting}>
+                    {requesting ? "Checking…" : "Request promotion"}
+                  </Button>
+                  {!career.evaluation.eligible && <span className="text-sm text-muted">Every requirement must be met. The server checks again on request.</span>}
+                </div>
+                {promotion && (
+                  <p role="status" className={cn("mt-3 text-sm", promotion.tone === "ok" ? "text-success" : "text-danger")}>
+                    {promotion.text}
+                  </p>
+                )}
+              </>
+            ) : (
+              <h2 id="next-heading" className="font-display text-lg font-semibold tracking-wide">
+                You hold the highest rank.
+              </h2>
+            )}
+          </section>
+
+          <ProfileEditor profile={profile} onSaved={(saved) => {
+            setProfile(saved);
+            void refreshSession();
+          }} />
+        </div>
+
+        <section aria-labelledby="history-heading" className="rounded-xl border border-line bg-surface-solid p-5">
+          <h2 id="history-heading" className="font-display text-lg font-semibold tracking-wide">
+            Career history
+          </h2>
+          <ol className="mt-3 grid gap-2">
+            {career.history.map((event) => (
+              <li key={event.id} className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                <span>
+                  {event.eventType === "JOINED" ? `Joined as ${event.toRank?.title ?? "Intern Developer"}` : (event.note ?? event.eventType)}
+                </span>
+                <time dateTime={event.createdAt} className="text-muted">
+                  {DATE.format(new Date(event.createdAt))}
+                </time>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <p className="text-xs text-muted">Ranks, XP and REP are fictional, educational progress markers. They are not job titles, salaries or money.</p>
+      </div>
+    </main>
+  );
+}

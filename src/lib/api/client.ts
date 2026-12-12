@@ -1,0 +1,83 @@
+/**
+ * Fetch wrapper for the CodeArena API (/api, proxied by Vite in development).
+ * - Session: httpOnly cookie sent automatically (same origin); never readable from JS.
+ * - CSRF: unsafe methods send X-CodeArena-Request: 1 (the server rejects them otherwise).
+ * - Responses: unwraps { data, meta }; errors become ApiRequestError with the server's code.
+ */
+export interface ApiErrorBody {
+  code: string;
+  message: string;
+  details?: unknown;
+}
+
+export class ApiRequestError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = "ApiRequestError";
+  }
+}
+
+export interface Page<T> {
+  items: T[];
+  meta: { page: number; pageSize: number; total: number };
+}
+
+const SAFE_METHODS = new Set(["GET", "HEAD"]);
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<{ data: T; meta?: Page<unknown>["meta"] }> {
+  const headers: Record<string, string> = { accept: "application/json" };
+  if (body !== undefined) headers["content-type"] = "application/json";
+  if (!SAFE_METHODS.has(method)) headers["x-codearena-request"] = "1";
+
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers,
+      credentials: "same-origin",
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiRequestError(0, "NETWORK_ERROR", "Can't reach the CodeArena server. Check that the API is running.");
+  }
+
+  const text = await response.text();
+  let parsed: { data?: T; meta?: Page<unknown>["meta"]; error?: ApiErrorBody };
+  try {
+    parsed = text ? JSON.parse(text) : {};
+  } catch {
+    throw new ApiRequestError(response.status, "BAD_RESPONSE", "The server sent an unexpected response.");
+  }
+  if (!response.ok || parsed.error) {
+    const error = parsed.error ?? { code: "HTTP_ERROR", message: `Request failed (${response.status})` };
+    throw new ApiRequestError(response.status, error.code, error.message, error.details);
+  }
+  return { data: parsed.data as T, meta: parsed.meta };
+}
+
+export const api = {
+  get: async <T>(path: string) => (await call<T>("GET", path)).data,
+  page: async <T>(path: string): Promise<Page<T>> => {
+    const { data, meta } = await call<T[]>("GET", path);
+    return { items: data, meta: meta ?? { page: 1, pageSize: data.length, total: data.length } };
+  },
+  post: async <T>(path: string, body?: unknown) => (await call<T>("POST", path, body)).data,
+  patch: async <T>(path: string, body?: unknown) => (await call<T>("PATCH", path, body)).data,
+  put: async <T>(path: string, body?: unknown) => (await call<T>("PUT", path, body)).data,
+};
+
+/** User-facing text for an error: validation details when present, otherwise the server message. */
+export function describeApiError(error: unknown): string {
+  if (error instanceof ApiRequestError) {
+    if (error.code === "VALIDATION_FAILED" && Array.isArray(error.details) && error.details.length > 0) {
+      return error.details.map(String).join(". ");
+    }
+    return error.message;
+  }
+  return "Something went wrong. Try again.";
+}

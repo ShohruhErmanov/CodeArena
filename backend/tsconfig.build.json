@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "tsBuildInfoFile": "node_modules/.tmp/tsconfig.build.tsbuildinfo" },
+  "include": ["src", "prisma/seed.ts", "prisma/seed-data", "scripts"],
+  "exclude": ["test", "**/*.test.ts"]
+}

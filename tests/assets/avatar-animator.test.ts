@@ -54,4 +54,15 @@ describe("AvatarAnimator on the real avatar GLB", () => {
     expect(animator.clip).toBe("Idle");
     animator.dispose();
   });
+
+  it("survives the StrictMode sequence: dispose, then a new animator on the same model", () => {
+    const model = clone(gltf.scene) as Group;
+    const first = new AvatarAnimator(model, gltf.animations);
+    first.update(DT, walk);
+    first.dispose();
+    const second = new AvatarAnimator(model, gltf.animations);
+    expect(() => run(second, 0.5, walk)).not.toThrow();
+    expect(second.clip).toBe("Walk");
+    second.dispose();
+  });
 });

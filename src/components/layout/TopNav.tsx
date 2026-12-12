@@ -1,8 +1,11 @@
-import { Box, Footprints, Map as MapIcon, Orbit } from "lucide-react";
+import { Box, Footprints, Map as MapIcon, Orbit, UserRound } from "lucide-react";
+import { Link, NavLink, useLocation } from "react-router";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import type { QualitySetting } from "@/features/world/config/quality";
 import { isRendererUnavailable, useWorldStore } from "@/features/world/store/worldStore";
+import { useSessionStore } from "@/features/session/sessionStore";
+import { cn } from "@/lib/utils";
 import { BrandMark } from "./BrandMark";
 import { LocationNav } from "./LocationNav";
 
@@ -13,7 +16,8 @@ const QUALITY_OPTIONS: ReadonlyArray<{ value: QualitySetting; label: string }> =
   { value: "low", label: "Low" },
 ];
 
-export function TopNav() {
+/** World-only controls: tour stops, graphics quality, walk/tour camera, 2D map. */
+function WorldControls() {
   const viewMode = useWorldStore((s) => s.viewMode);
   const setViewMode = useWorldStore((s) => s.setViewMode);
   const qualitySetting = useWorldStore((s) => s.qualitySetting);
@@ -24,53 +28,102 @@ export function TopNav() {
   const setCameraMode = useCameraStore((s) => s.setMode);
 
   return (
-    <header className="relative z-20 flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface-solid/90 px-4 backdrop-blur-md sm:px-5">
-      <a href="/" className="flex items-center gap-2.5 rounded-md" aria-label="CodeArena home">
-        <BrandMark className="size-7" />
-        <span className="font-display text-lg font-semibold tracking-wide">CodeArena</span>
-      </a>
+    <>
+      {viewMode === "3d" && can3D && (
+        <label className="hidden items-center gap-2 text-sm text-muted xl:flex">
+          Graphics
+          <select
+            value={qualitySetting}
+            onChange={(event) => setQualitySetting(event.target.value as QualitySetting)}
+            className="h-8 rounded-md border border-line bg-surface-raised px-2 text-sm text-foreground hover:border-line-strong"
+          >
+            {QUALITY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {viewMode === "3d" && can3D && (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => setCameraMode(cameraMode === "explore" ? "tour" : "explore")}
+          aria-label={cameraMode === "explore" ? "Switch to city tour camera" : "Switch to walking"}
+        >
+          {cameraMode === "explore" ? <Orbit /> : <Footprints />}
+          <span className="hidden sm:inline">{cameraMode === "explore" ? "Tour" : "Walk"}</span>
+        </Button>
+      )}
+      {can3D && (
+        <Button variant="secondary" size="sm" onClick={() => setViewMode(viewMode === "3d" ? "2d" : "3d")} aria-pressed={viewMode === "2d"}>
+          {viewMode === "3d" ? <MapIcon /> : <Box />}
+          <span className="hidden sm:inline">{viewMode === "3d" ? "2D map" : "3D world"}</span>
+        </Button>
+      )}
+    </>
+  );
+}
 
-      <LocationNav variant="bar" className="ml-4 hidden lg:block" />
+/** Signed in: name + rank linking to the developer profile. Signed out: sign-in link. */
+function AccountArea() {
+  const status = useSessionStore((s) => s.status);
+  const user = useSessionStore((s) => s.user);
+
+  if (status === "unknown") return null;
+  if (status === "offline") {
+    return (
+      <span className="hidden text-sm text-muted md:inline" title="The CodeArena API is not reachable. The 3D world still works.">
+        Offline
+      </span>
+    );
+  }
+  if (status === "anonymous" || !user?.profile) {
+    return (
+      <Link to="/signin" className={buttonVariants({ size: "sm" })}>
+        Sign in
+      </Link>
+    );
+  }
+  return (
+    <NavLink
+      to="/developer"
+      className={({ isActive }) =>
+        cn(
+          "flex items-center gap-2 rounded-md border px-2.5 py-1 text-sm",
+          isActive ? "border-primary/60 bg-primary/10" : "border-line hover:border-line-strong",
+        )
+      }
+    >
+      <UserRound aria-hidden="true" className="size-4 text-accent" />
+      <span className="max-w-[10rem] truncate">{user.profile.displayName}</span>
+      <span className="hidden text-muted md:inline">{user.profile.rank.title}</span>
+    </NavLink>
+  );
+}
+
+export function TopNav() {
+  const onWorld = useLocation().pathname === "/";
+
+  return (
+    <header className="relative z-20 flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface-solid/90 px-4 backdrop-blur-md sm:px-5">
+      <Link to="/" className="flex items-center gap-2.5 rounded-md" aria-label="CodeArena: back to the city">
+        <BrandMark className="size-7" />
+        <span className="hidden font-display text-lg font-semibold tracking-wide sm:inline">CodeArena</span>
+      </Link>
+
+      {onWorld ? (
+        <LocationNav variant="bar" className="ml-4 hidden lg:block" />
+      ) : (
+        <Link to="/" className="ml-2 text-sm text-muted hover:text-foreground">
+          City
+        </Link>
+      )}
 
       <div className="ml-auto flex items-center gap-2">
-        {viewMode === "3d" && can3D && (
-          <label className="hidden items-center gap-2 text-sm text-muted sm:flex">
-            Graphics
-            <select
-              value={qualitySetting}
-              onChange={(event) => setQualitySetting(event.target.value as QualitySetting)}
-              className="h-8 rounded-md border border-line bg-surface-raised px-2 text-sm text-foreground hover:border-line-strong"
-            >
-              {QUALITY_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {viewMode === "3d" && can3D && (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setCameraMode(cameraMode === "explore" ? "tour" : "explore")}
-            aria-label={cameraMode === "explore" ? "Switch to city tour camera" : "Switch to walking"}
-          >
-            {cameraMode === "explore" ? <Orbit /> : <Footprints />}
-            <span className="hidden sm:inline">{cameraMode === "explore" ? "Tour" : "Walk"}</span>
-          </Button>
-        )}
-        {can3D && (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setViewMode(viewMode === "3d" ? "2d" : "3d")}
-            aria-pressed={viewMode === "2d"}
-          >
-            {viewMode === "3d" ? <MapIcon /> : <Box />}
-            {viewMode === "3d" ? "2D map" : "3D world"}
-          </Button>
-        )}
+        {onWorld && <WorldControls />}
+        <AccountArea />
       </div>
     </header>
   );

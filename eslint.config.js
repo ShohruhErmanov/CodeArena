@@ -5,7 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "node_modules", ".claude", "public"] },
+  { ignores: ["dist", "node_modules", ".claude", "public", "backend/dist", "backend/node_modules", "backend/src/generated"] },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
@@ -27,5 +27,17 @@ export default tseslint.config(
   {
     files: ["scripts/**/*.{js,mjs}", "*.config.{js,ts}"],
     languageOptions: { globals: globals.node },
+  },
+  {
+    // NestJS backend: Node globals, no React rules. Nest resolves constructor
+    // dependencies from runtime class references (emitDecoratorMetadata), so
+    // type-only imports would break dependency injection.
+    files: ["backend/**/*.ts"],
+    languageOptions: { globals: globals.node },
+    rules: {
+      "@typescript-eslint/consistent-type-imports": "off",
+      "react-refresh/only-export-components": "off",
+      "react-hooks/rules-of-hooks": "off",
+    },
   },
 );

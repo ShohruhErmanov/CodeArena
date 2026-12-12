@@ -1,0 +1,31 @@
+import { HttpException, HttpStatus } from "@nestjs/common";
+
+/** Machine-readable error codes returned in { error: { code } }. */
+export type ApiErrorCode =
+  | "VALIDATION_FAILED"
+  | "UNAUTHENTICATED"
+  | "FORBIDDEN"
+  | "CSRF_HEADER_MISSING"
+  | "NOT_FOUND"
+  | "CONFLICT"
+  | "EMAIL_TAKEN"
+  | "DISPLAY_NAME_TAKEN"
+  | "INVALID_CREDENTIALS"
+  | "ACCOUNT_SUSPENDED"
+  | "RATE_LIMITED"
+  | "PROMOTION_REQUIREMENTS_NOT_MET"
+  | "ALREADY_TOP_RANK"
+  | "CONCURRENT_UPDATE"
+  | "INVALID_REQUIREMENT"
+  | "INTERNAL_ERROR";
+
+export class ApiError extends HttpException {
+  constructor(
+    status: HttpStatus,
+    readonly code: ApiErrorCode,
+    message: string,
+    readonly details?: unknown,
+  ) {
+    super({ code, message, details }, status);
+  }
+}

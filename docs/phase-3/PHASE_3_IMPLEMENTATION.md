@@ -1,0 +1,118 @@
+# Phase 3: Developer Life & Virtual Companies
+
+Status: **Slice 1 complete and verified** (2026-12-13). Slices 2–9 are planned and not started. Each slice adds its own documents (companies, marketplace, economy, wallet security, shop, office) when it is built. Nothing here describes unbuilt functionality as working.
+
+## Audit (start of Phase 3)
+
+| Item | Finding |
+|---|---|
+| Git | `main`, clean, HEAD `da88da7` (Phase 2 committed) |
+| Node / npm | 20.20.0 / 11.19.1. Node 20 is end-of-life, but it is installed; every package is pinned to a release that supports it. |
+| Backend / auth / database | None existed. Slice 1 introduces the only auth system and the only user table. |
+| Docker | Engine 29.8.2; Docker Desktop was stopped and was started. Other projects' containers (FinCore, task manager) were left untouched. |
+| Frontend | React 19 + Vite 8 + R3F, no router, local-only avatar preference |
+| Skills used | `prisma-orm-setup`, `prisma-cli`, `supabase-postgres-best-practices`, `nestjs-best-practices`, `test-driven-development` |
+
+## Version decisions (Node 20)
+
+| Package | Pinned | Why |
+|---|---|---|
+| prisma / @prisma/client / @prisma/adapter-pg | 7.10.1 | npm `latest` is the 8.0 RC (needs Node ≥ 22.18) |
+| @nestjs/* | 12.6.3 (swagger 12.1.3, jwt 12.0.5, throttler 6.8.0) | ESM-only; Node ≥ 20 |
+| helmet | 8.3.1 | 9.x needs Node ≥ 22 |
+| react-router | 7.18.7 | 8.x needs Node ≥ 22.22 |
+| PostgreSQL | 17-alpine (Docker) | |
+
+npm 11 blocks dependency install scripts by default. Prisma's two scripts (engine download) are approved in `backend/package.json → allowScripts`; `@scarf/scarf` (install telemetry) is denied.
+
+## Architecture
+
+```
+CodeArena/
+  docker-compose.yml           postgres 17 on 127.0.0.1:54329 (password from git-ignored .env)
+  infra/postgres/init/         creates the separate codearena_test database
+  src/                         React app: world (/), sign-in (/signin), developer (/developer)
+    app/                       router, shell, route guards
+    lib/api/client.ts          fetch wrapper: cookie session, CSRF header, envelopes, typed errors
+    features/session/          session store, avatar server sync
+    features/developer/api.ts  typed API calls
+  backend/                     NestJS modular monolith (ESM, tsc build, own package.json)
+    prisma/                    schema, migrations, idempotent seed, seed-data/ranks.ts
+    src/common/                guards (CSRF, session, roles), envelope interceptor, error filter
+    src/modules/               auth · developer-profile · career (domain/ is pure TS) · audit · health
+    scripts/grant-role.ts      operator CLI for elevated roles (audited)
+    test/unit · test/integration
+```
+
+Responses are `{ data, meta? }` and errors are `{ error: { code, message, details? } }`. OpenAPI is served at `/api/docs` (JSON at `/api/docs-json`).
+
+## Slice status
+
+| # | Slice | Status |
+|---|---|---|
+| 1 | Backend foundation, Prisma schema, auth, developer profile, career ranks, promotion evaluation, audit log, profile/career UI | **Done** |
+| 2 | Skills, assessments, mentor approval, promotion workflow | Planned |
+| 3 | Companies, positions, recruitment, contracts, HQ in the Company District | Planned |
+| 4 | Project marketplace, submissions, reviews | Planned |
+| 5 | Wallet, ledger, reward engine, XP/REP ledgers, salary (Redis + BullMQ) | Planned |
+| 6 | Shop, purchases, inventory, equipment | Planned |
+| 7 | Personal office in the 3D world | Planned |
+| 8 | Team management foundation | Planned |
+| 9 | Security audit, concurrency and E2E verification | Planned |
+
+## Slice 1: what was built
+
+**Database** (migration `20261212191306_slice1_identity_career`, applied to `codearena` and `codearena_test`):
+- `users`, `developer_profiles`, `developer_ranks`, `rank_requirements`, `career_history`, `audit_logs`.
+- Database-level rules: CHECK constraints for XP/REP ≥ 0, rank level 1–7, a lower-case email and a non-blank display name; a trigger makes `audit_logs` append-only. Details in `DATABASE_SCHEMA.md`.
+- Seed: 7 ranks and 44 requirement rows. It is idempotent and never overwrites administrator edits.
+
+**API:** 13 endpoints (see `API_REFERENCE.md`): register, login, logout, session probe, me, profile get/update, career ladder, my career, promotion request, admin requirement editing, admin audit log, health.
+
+**Promotion** (`DEVELOPER_CAREER.md`):
+- Configurable requirements per rank, evaluated by a pure function from server-side data.
+- Promotion runs in a serializable transaction with an optimistic rank check, writes career history and an audit entry, and refuses with the full checklist when requirements are unmet.
+- XP alone never promotes.
+
+**Frontend:**
+- Sign-in / create-account page.
+- Developer page: profile, the seven-rank ladder, the server-evaluated next-rank checklist, promotion request, profile and avatar editing, career history.
+- Header account area.
+- The Phase 2 avatar now syncs to the server profile when signed in (server wins on sign-in).
+- The 3D world keeps working when the API is offline.
+
+**Fixed along the way (Phase 2 bug):** under React StrictMode (dev), the avatar animator was disposed and then reused, throwing on every frame. It is now created per effect run; there is a regression test.
+
+## Verification (final run)
+
+| Check | Command | Result |
+|---|---|---|
+| Frontend typecheck | `npm run typecheck` | ✅ |
+| Lint (frontend + backend) | `npm run lint` | ✅ 0 problems |
+| Frontend tests | `npm test` | ✅ 99/99 |
+| Frontend build | `npm run build` | ✅ |
+| Backend typecheck | `npm run api:typecheck` | ✅ |
+| Backend unit tests | `npm run api:test` | ✅ 49/49 |
+| Backend integration tests (real PostgreSQL, built server over HTTP) | `npm run api:test:integration` | ✅ 32/32 |
+| Migration applied and verified in PostgreSQL | `prisma migrate dev` / `deploy` + catalog queries | ✅ constraints and trigger present |
+
+**Browser** (Vite dev server with proxy, API on :3000, dev database):
+- `/developer` redirects visitors to sign-in.
+- Created an account through the form and landed on `/developer` with the Intern ladder and checklist.
+- Avatar change saved to the server profile.
+- The session cookie is not readable from JavaScript.
+- Sign-out ends the session.
+- Signing back in restores the server avatar over a local change.
+- The 3D world loads in dev mode with the avatar animating, and the console shows no new errors.
+
+**Accounts created during verification (dev database only):** `smoke@example.com` (API smoke test) and `uitest-7f3a@test.codearena.local` (UI test). Integration tests create uniquely named accounts in `codearena_test` only.
+
+## Known limitations
+
+- Promotion inputs other than XP and REP (skills, projects, review scores, assessments, activity, mentor approval) don't exist until Slices 2 and 4. Until then the checklist shows them as "starts with an upcoming update", and nobody can be promoted with the seeded requirements.
+- XP and REP have no earning path yet (Slice 5 adds their ledgers). They are 0 for every account.
+- Sessions last 12 hours, with no refresh token. Logout revokes all of the user's sessions.
+- The rate limiter keys by client IP. Behind the Vite proxy every request comes from 127.0.0.1; set `TRUST_PROXY` for a real reverse proxy.
+- `npm audit` reports a ReDoS advisory in `effect`, used only by the Prisma CLI's config loader (dev-time, not in the server runtime). The suggested fix is a downgrade to Prisma 6, so it is accepted and documented.
+- The database owner role can still `TRUNCATE audit_logs` (row triggers don't fire). Production should run the app as a non-owner role without TRUNCATE.
+- There are no frontend component tests for the new pages; they were verified in the browser.

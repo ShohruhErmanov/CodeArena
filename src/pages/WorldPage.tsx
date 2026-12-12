@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useMemo } from "react";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { BrandMark } from "@/components/layout/BrandMark";
 import { LocationNav } from "@/components/layout/LocationNav";
-import { TopNav } from "@/components/layout/TopNav";
 import { WorldInfoPanel } from "@/components/layout/WorldInfoPanel";
 import { readDeviceHints, resolveQualityProfile } from "@/features/world/config/quality";
 import { CityMap2D } from "@/features/world/components/CityMap2D";
@@ -23,7 +22,8 @@ function WorldChunkFallback() {
   );
 }
 
-export function App() {
+/** The 3D Developer City (Phases 1–2): world, 2D map fallback and the location panel. */
+export function WorldPage() {
   const viewMode = useWorldStore((s) => s.viewMode);
   const rendererStatus = useWorldStore((s) => s.rendererStatus);
   const qualitySetting = useWorldStore((s) => s.qualitySetting);
@@ -44,15 +44,13 @@ export function App() {
   const exploring = useCameraStore((s) => s.mode === "explore") && show3D;
 
   return (
-    <div className="flex h-dvh flex-col">
+    <>
       <a
         href="#world-info"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface-solid focus:px-3 focus:py-2"
       >
         Skip to location details
       </a>
-      <TopNav />
-
       <main className="relative flex-1 overflow-hidden">
         {show3D ? (
           <ErrorBoundary
@@ -78,6 +76,6 @@ export function App() {
           {!exploring && <LocationNav variant="segmented" className="pointer-events-auto lg:hidden" />}
         </div>
       </main>
-    </div>
+    </>
   );
 }

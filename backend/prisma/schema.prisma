@@ -1,0 +1,197 @@
+// CodeArena database schema (Phase 3). Grown slice by slice; see docs/phase-3/DATABASE_SCHEMA.md.
+// Integers only for XP, REP and (later) CA Coins. No real-money values anywhere.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Identity ─────────────────────────────
+
+enum UserRole {
+  STUDENT
+  MENTOR
+  COMPANY_OWNER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+/// The single authentication table. Email is stored lower-cased.
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique @db.VarChar(254)
+  passwordHash String     @map("password_hash") @db.VarChar(255)
+  role         UserRole   @default(STUDENT)
+  status       UserStatus @default(ACTIVE)
+  /// Incremented on logout / password change: invalidates every issued session token.
+  tokenVersion Int        @default(0) @map("token_version")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  profile          DeveloperProfile?
+  auditLogs        AuditLog[]
+  careerActions    CareerHistory[]   @relation("CareerActor")
+  requirementEdits RankRequirement[] @relation("RequirementEditor")
+
+  @@map("users")
+}
+
+// ───────────────────────────── Career ─────────────────────────────
+
+enum RankCode {
+  INTERN
+  JUNIOR
+  MIDDLE
+  SENIOR
+  TECH_LEAD
+  PRINCIPAL
+  DISTINGUISHED
+}
+
+/// What a rank requires. Parameters are JSON validated per kind in
+/// src/modules/career/domain/requirements.ts.
+enum RankRequirementKind {
+  MIN_XP
+  MIN_REP
+  VERIFIED_SKILLS
+  VERIFIED_PROJECTS
+  MIN_AVERAGE_CODE_QUALITY
+  TECHNICAL_ASSESSMENT
+  ACTIVE_WEEKS
+  MENTOR_APPROVAL
+}
+
+enum CareerEventType {
+  JOINED
+  PROMOTED
+  RANK_ADJUSTED
+}
+
+model DeveloperRank {
+  id          Int      @id @default(autoincrement())
+  code        RankCode @unique
+  /// 1 = Intern … 7 = Distinguished Engineer. Promotion is always to level + 1.
+  level       Int      @unique
+  title       String   @db.VarChar(64)
+  description String   @db.VarChar(500)
+
+  requirements RankRequirement[]
+  profiles     DeveloperProfile[]
+  historyFrom  CareerHistory[]    @relation("HistoryFromRank")
+  historyTo    CareerHistory[]    @relation("HistoryToRank")
+
+  @@map("developer_ranks")
+}
+
+/// Requirements to ENTER a rank. Configurable by administrators (audited).
+model RankRequirement {
+  id          Int                 @id @default(autoincrement())
+  rankId      Int                 @map("rank_id")
+  kind        RankRequirementKind
+  params      Json
+  description String              @db.VarChar(300)
+  sortOrder   Int                 @default(0) @map("sort_order")
+  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById String?             @map("updated_by_id") @db.Uuid
+
+  rank      DeveloperRank @relation(fields: [rankId], references: [id], onDelete: Cascade)
+  updatedBy User?         @relation("RequirementEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@unique([rankId, kind])
+  @@index([updatedById])
+  @@map("rank_requirements")
+}
+
+model DeveloperProfile {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @unique @map("user_id") @db.Uuid
+  displayName    String   @map("display_name") @db.VarChar(32)
+  /// Lower-cased display name: case-insensitive uniqueness.
+  displayNameKey String   @unique @map("display_name_key") @db.VarChar(32)
+  headline       String?  @db.VarChar(120)
+  /// Avatar configuration {outfit, skinTone}; validated server-side.
+  avatar         Json
+  rankId         Int      @map("rank_id")
+  /// Changed only by server-side services (CHECK xp >= 0, rep >= 0 in the migration).
+  xp             Int      @default(0)
+  rep            Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rank          DeveloperRank   @relation(fields: [rankId], references: [id], onDelete: Restrict)
+  careerHistory CareerHistory[]
+
+  @@index([rankId])
+  @@map("developer_profiles")
+}
+
+model CareerHistory {
+  id          String          @id @default(uuid()) @db.Uuid
+  profileId   String          @map("profile_id") @db.Uuid
+  eventType   CareerEventType @map("event_type")
+  fromRankId  Int?            @map("from_rank_id")
+  toRankId    Int?            @map("to_rank_id")
+  note        String?         @db.VarChar(500)
+  /// Snapshot of the requirement checks that justified a promotion.
+  evaluation  Json?
+  actorUserId String?         @map("actor_user_id") @db.Uuid
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  profile  DeveloperProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  fromRank DeveloperRank?   @relation("HistoryFromRank", fields: [fromRankId], references: [id], onDelete: Restrict)
+  toRank   DeveloperRank?   @relation("HistoryToRank", fields: [toRankId], references: [id], onDelete: Restrict)
+  actor    User?            @relation("CareerActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([profileId, createdAt])
+  @@index([fromRankId])
+  @@index([toRankId])
+  @@index([actorUserId])
+  @@map("career_history")
+}
+
+// ───────────────────────────── Audit ─────────────────────────────
+
+enum AuditAction {
+  USER_REGISTERED
+  USER_LOGGED_IN
+  USER_LOGIN_FAILED
+  USER_LOGGED_OUT
+  PROFILE_UPDATED
+  PROMOTION_GRANTED
+  PROMOTION_DENIED
+  RANK_REQUIREMENT_UPDATED
+  ROLE_CHANGED
+}
+
+/// Append-only (UPDATE/DELETE rejected by a trigger, see the migration).
+model AuditLog {
+  id          BigInt      @id @default(autoincrement())
+  actorUserId String?     @map("actor_user_id") @db.Uuid
+  action      AuditAction
+  entityType  String      @map("entity_type") @db.VarChar(64)
+  entityId    String      @map("entity_id") @db.VarChar(64)
+  metadata    Json?
+  ipAddress   String?     @map("ip_address") @db.VarChar(45)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([actorUserId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
