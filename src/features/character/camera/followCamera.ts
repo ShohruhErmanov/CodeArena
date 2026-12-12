@@ -1,0 +1,74 @@
+import { groundHeightAt, raycastColliders, type CollisionWorld } from "../physics/collision";
+
+export interface FollowCameraConfig {
+  /** Height of the look-at pivot above the character's feet. */
+  pivotHeight: number;
+  minDistance: number;
+  maxDistance: number;
+  minPitch: number;
+  maxPitch: number;
+  /** Gap kept between the camera and any obstacle or the ground. */
+  clearance: number;
+}
+
+export const DEFAULT_FOLLOW_CAMERA: FollowCameraConfig = {
+  pivotHeight: 1.55,
+  minDistance: 2.5,
+  maxDistance: 14,
+  minPitch: -0.15,
+  maxPitch: 1.15,
+  clearance: 0.35,
+};
+
+export interface FollowCameraResult {
+  position: [number, number, number];
+  target: [number, number, number];
+  /** Distance after collision; less than requested when something is in the way. */
+  distance: number;
+  obstructed: boolean;
+}
+
+export function clampPitch(pitch: number, config: FollowCameraConfig = DEFAULT_FOLLOW_CAMERA): number {
+  return Math.min(config.maxPitch, Math.max(config.minPitch, pitch));
+}
+
+export function clampDistance(distance: number, config: FollowCameraConfig = DEFAULT_FOLLOW_CAMERA): number {
+  return Math.min(config.maxDistance, Math.max(config.minDistance, distance));
+}
+
+/**
+ * Where the third-person camera wants to be: on a sphere around a pivot above
+ * the character, pulled in front of buildings (ray test) and kept above the ground.
+ */
+export function computeFollowCamera(
+  feet: readonly [number, number, number],
+  yaw: number,
+  pitch: number,
+  distance: number,
+  world: CollisionWorld,
+  config: FollowCameraConfig = DEFAULT_FOLLOW_CAMERA,
+): FollowCameraResult {
+  const p = clampPitch(pitch, config);
+  const d = clampDistance(distance, config);
+  const target: [number, number, number] = [feet[0], feet[1] + config.pivotHeight, feet[2]];
+  const dir: [number, number, number] = [Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p)];
+
+  const hit = raycastColliders(world, target, dir, d + config.clearance);
+  const obstructed = hit < d + config.clearance;
+  const effective = obstructed ? Math.max(0.6, hit - config.clearance) : d;
+
+  const position: [number, number, number] = [
+    target[0] + dir[0] * effective,
+    target[1] + dir[1] * effective,
+    target[2] + dir[2] * effective,
+  ];
+  const floor = groundHeightAt(world, position[0], position[2]) + config.clearance;
+  if (position[1] < floor) position[1] = floor;
+
+  return { position, target, distance: effective, obstructed };
+}
+
+/** Frame-rate independent exponential smoothing factor. */
+export function dampFactor(rate: number, dt: number): number {
+  return 1 - Math.exp(-rate * dt);
+}

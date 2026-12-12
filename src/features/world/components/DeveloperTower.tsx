@@ -5,6 +5,7 @@ import { GLBModel } from "@/three/loaders/GLBModel";
 import { assetUrl, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
 import { palette } from "@/three/materials/palette";
 import { useWorldStore } from "../store/worldStore";
+import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { PlaceholderTower } from "./PlaceholderTower";
 
 const ASSET = MODEL_ASSETS.developerTower;
@@ -38,7 +39,11 @@ export function DeveloperTower() {
     [setAssetState],
   );
 
+  // Tour mode: click flies the camera to the tower. Explore mode: the tower is entered with E at its door,
+  // and drags that end over it are camera orbits, not clicks.
+  const exploring = useCameraStore((s) => s.mode === "explore");
   const onClick = (event: ThreeEvent<MouseEvent>) => {
+    if (exploring) return;
     event.stopPropagation();
     goTo("tower");
   };
@@ -48,6 +53,7 @@ export function DeveloperTower() {
       name="developer-tower"
       onClick={onClick}
       onPointerOver={(event) => {
+        if (exploring) return;
         event.stopPropagation();
         setHovered(true);
       }}
@@ -60,7 +66,7 @@ export function DeveloperTower() {
       </ErrorBoundary>
 
       {/* Selection ring: shows hover/focus without touching the asset's materials. */}
-      <mesh position={[0, 0.34, 0]} rotation-x={-Math.PI / 2} visible={hovered || isActive}>
+      <mesh position={[0, 0.34, 0]} rotation-x={-Math.PI / 2} visible={!exploring && (hovered || isActive)}>
         <ringGeometry args={[13.2, 13.8, 96]} />
         <meshBasicMaterial color={hovered ? palette.violet : palette.electricBlue} toneMapped={false} />
       </mesh>

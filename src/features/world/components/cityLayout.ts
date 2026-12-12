@@ -10,6 +10,14 @@ export interface CityBlock {
   accent: 0 | 1;
 }
 
+/** Axis-aligned area kept free of placeholder blocks (real buildings, walkways). */
+export interface ExclusionRect {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
 const PLAZA_CLEARANCE = 38;
 const AVENUE_HALF_WIDTH = 9;
 const DISTRICT_RADIUS = 125;
@@ -20,7 +28,7 @@ const DISTRICT_RADIUS = 125;
  * Developer Tower stays the focal point. Placeholder only: real company
  * buildings replace these in later phases.
  */
-export function generateCityBlocks(count: number, seed = 20261212): CityBlock[] {
+export function generateCityBlocks(count: number, seed = 20261212, exclusions: readonly ExclusionRect[] = []): CityBlock[] {
   const random = createRandom(seed);
   const blocks: CityBlock[] = [];
   const spacing = 16;
@@ -45,12 +53,18 @@ export function generateCityBlocks(count: number, seed = 20261212): CityBlock[] 
     const distance = Math.hypot(x, z);
     if (distance < PLAZA_CLEARANCE || distance > DISTRICT_RADIUS) continue;
     if (Math.abs(x) < AVENUE_HALF_WIDTH + 5 || Math.abs(z) < AVENUE_HALF_WIDTH + 5) continue;
+    const width = randomBetween(random, 7, 11);
+    const depth = randomBetween(random, 7, 11);
+    const overlapsExclusion = exclusions.some(
+      (r) => x + width / 2 > r.minX && x - width / 2 < r.maxX && z + depth / 2 > r.minZ && z - depth / 2 < r.maxZ,
+    );
+    if (overlapsExclusion) continue;
     const falloff = 1 - (distance - PLAZA_CLEARANCE) / (DISTRICT_RADIUS - PLAZA_CLEARANCE);
     blocks.push({
       x,
       z,
-      width: randomBetween(random, 7, 11),
-      depth: randomBetween(random, 7, 11),
+      width,
+      depth,
       height: randomBetween(random, 6, 14) + falloff * randomBetween(random, 6, 22),
       accent: random() > 0.62 ? 1 : 0,
     });

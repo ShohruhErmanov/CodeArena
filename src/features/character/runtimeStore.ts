@@ -1,0 +1,30 @@
+import { SPAWN, type CharacterRuntime } from "./runtime";
+import { createCharacterState } from "./controllers/characterController";
+import type { CollisionWorld } from "./physics/collision";
+
+let runtime: CharacterRuntime | null = null;
+
+/**
+ * The one player runtime, kept at module level so it survives Canvas remounts
+ * (quality changes recreate the WebGL context; the player should not respawn).
+ */
+export function getCharacterRuntime(world: CollisionWorld): CharacterRuntime {
+  if (!runtime) {
+    runtime = {
+      character: createCharacterState(SPAWN.x, SPAWN.z, SPAWN.yaw, world),
+      cameraYaw: 0,
+      cameraPitch: 0.32,
+      cameraDistance: 6.5,
+      clip: "Idle",
+    };
+  }
+  return runtime;
+}
+
+/** Instantly moves the player (fast travel). Clears velocity and air state. */
+export function teleportCharacter(world: CollisionWorld, x: number, z: number, yaw: number): void {
+  const r = getCharacterRuntime(world);
+  const fresh = createCharacterState(x, z, yaw, world);
+  Object.assign(r.character, fresh);
+  r.cameraYaw = yaw + Math.PI; // camera behind the new heading
+}

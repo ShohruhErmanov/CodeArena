@@ -1,5 +1,6 @@
 import { LOCATION_ORDER, WORLD_LOCATIONS } from "@/features/world/config/locations";
 import { useWorldStore } from "@/features/world/store/worldStore";
+import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { cn } from "@/lib/utils";
 
 interface LocationNavProps {
@@ -12,7 +13,10 @@ interface LocationNavProps {
  * "bar" sits in the header on wide screens; "segmented" docks at the bottom on phones.
  */
 export function LocationNav({ variant, className }: LocationNavProps) {
-  const active = useWorldStore((s) => s.activeLocation);
+  const touring = useCameraStore((s) => s.mode === "tour");
+  const setMode = useCameraStore((s) => s.setMode);
+  // Highlight a stop only while touring; in explore mode these buttons start a tour.
+  const active = useWorldStore((s) => (touring ? s.activeLocation : null));
   const goTo = useWorldStore((s) => s.goTo);
 
   return (
@@ -30,10 +34,13 @@ export function LocationNav({ variant, className }: LocationNavProps) {
             <li key={id} className={variant === "segmented" ? "flex-1" : undefined}>
               <button
                 type="button"
-                onClick={() => goTo(id)}
+                onClick={() => {
+                  setMode("tour");
+                  goTo(id);
+                }}
                 aria-current={isActive ? "location" : undefined}
                 className={cn(
-                  "relative w-full rounded-md px-3 text-sm transition-colors",
+                  "relative w-full rounded-md px-3 text-sm whitespace-nowrap transition-colors",
                   variant === "bar" ? "h-9" : "h-10",
                   isActive ? "bg-primary/15 text-foreground" : "text-muted hover:bg-white/5 hover:text-foreground",
                 )}

@@ -1,7 +1,12 @@
 import { Environment, Lightformer } from "@react-three/drei";
+import type { Ref } from "react";
+import type { DirectionalLight } from "three";
 import { palette } from "../materials/palette";
+import { KEY_LIGHT_OFFSET } from "./lightingConfig";
 
 interface SceneLightingProps {
+  /** Lets ShadowFollow move the shadow frustum with the player. */
+  keyLightRef?: Ref<DirectionalLight>;
   shadows: boolean;
   shadowMapSize: number;
   environmentResolution: number;
@@ -16,13 +21,14 @@ interface SceneLightingProps {
  * - The environment is baked once from Lightformer cards (no HDR download): electric
  *   blue and violet strips give glass and metal something to reflect.
  */
-export function SceneLighting({ shadows, shadowMapSize, environmentResolution }: SceneLightingProps) {
+export function SceneLighting({ keyLightRef, shadows, shadowMapSize, environmentResolution }: SceneLightingProps) {
   return (
     <>
-      <hemisphereLight args={[palette.navyHorizon, palette.ground, 1.4]} />
-      <ambientLight intensity={0.12} color={palette.moonlight} />
+      <hemisphereLight args={["#2a3a66", palette.ground, 2.4]} />
+      <ambientLight intensity={0.28} color={palette.moonlight} />
       <directionalLight
-        position={[45, 70, 30]}
+        ref={keyLightRef}
+        position={[...KEY_LIGHT_OFFSET]}
         intensity={2.1}
         color={palette.moonlight}
         castShadow={shadows}
@@ -40,7 +46,7 @@ export function SceneLighting({ shadows, shadowMapSize, environmentResolution }:
       <pointLight position={[14, 6, 14]} color={palette.electricBlue} intensity={60} distance={40} decay={2} />
       <pointLight position={[-14, 6, -10]} color={palette.violet} intensity={45} distance={36} decay={2} />
 
-      <Environment resolution={environmentResolution} frames={1} environmentIntensity={0.8}>
+      <Environment resolution={environmentResolution} frames={1} environmentIntensity={1.0}>
         <color attach="background" args={[palette.navy]} />
         <Lightformer form="rect" intensity={3} color={palette.electricBlue} position={[0, 6, -14]} scale={[22, 2.5, 1]} />
         <Lightformer form="rect" intensity={2.2} color={palette.violet} position={[-14, 4, 8]} rotation-y={Math.PI / 2} scale={[18, 2, 1]} />

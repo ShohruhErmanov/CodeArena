@@ -4,11 +4,17 @@ CodeArena is an immersive 3D programming-education, developer-career and virtual
 (3D world, avatars, virtual IT companies, career ranks, challenges, competitions, marketplace,
 CA Coins / CA Gems economy, mentor and admin dashboards).
 
-**Status:** Phase 1 (3D foundation) complete: see `docs/3d/PHASE_1_IMPLEMENTATION.md` and
-`docs/3d/3D_ARCHITECTURE.md`. Setup reports live at the repo root (`*_AUDIT.md`, `SKILL_*.md`, `CODEARENA_*.md`).
+**Status:** Phase 2 (developer character & world) complete: see `docs/3d/PHASE_2_IMPLEMENTATION.md`,
+`WORLD_ARCHITECTURE.md`, `CHARACTER_CONTROLLER.md`, `AVATAR_SYSTEM.md`, `DISTRICT_SYSTEM.md`, `INTERACTION_SYSTEM.md`.
+Phase 1 docs: `docs/3d/PHASE_1_IMPLEMENTATION.md`, `3D_ARCHITECTURE.md`. Setup reports live at the repo root.
 
 Commands: `npm run dev` · `npm run build` · `npm run typecheck` · `npm run lint` · `npm test` ·
-`npm run asset:tower` (regenerates the tower GLB with local Blender 4.5). Node 20.20 is installed, so
+`npm run assets` (or `asset:tower`, `asset:avatar`, `asset:tech`; local Blender 4.5, headless; no Blender MCP exists).
+Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
+
+Per-frame values (position, velocity, camera angles, clip) live in `CharacterRuntime`, never in React or
+Zustand state. React Hooks v7 forbids assigning to props and hook values: mutate runtime/three.js objects
+through helper functions or setter methods (`recordClip`, `orbitCamera`, `position.setY`). Node 20.20 is installed, so
 Vitest stays on 4.x and TypeScript on 6.0.x (typescript-eslint does not support TS 7 yet).
 
 ## Target stack (not yet installed)

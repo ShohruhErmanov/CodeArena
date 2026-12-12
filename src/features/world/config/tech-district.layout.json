@@ -1,0 +1,33 @@
+{
+  "$comment": "Single source of truth for the Tech District. Read by src/features/world/config/buildings.ts (colliders, interactions) and scripts/blender/tech_district.py (geometry). World coordinates in metres, three.js axes (x east, z south).",
+  "districtId": "tech",
+  "buildings": [
+    {
+      "id": "innovation-hub",
+      "name": "Innovation Hub",
+      "center": [56, -52],
+      "size": [20, 14],
+      "height": 24,
+      "style": "stepped",
+      "sign": "INNOVATION HUB"
+    },
+    {
+      "id": "cloud-data-center",
+      "name": "Cloud Data Center",
+      "center": [90, -56],
+      "size": [16, 24],
+      "height": 12,
+      "style": "datacenter",
+      "sign": "DATA CENTER"
+    },
+    {
+      "id": "open-source-lab",
+      "name": "Open Source Lab",
+      "center": [60, -88],
+      "size": [18, 18],
+      "height": 16,
+      "style": "lab",
+      "sign": "OPEN SOURCE LAB"
+    }
+  ]
+}

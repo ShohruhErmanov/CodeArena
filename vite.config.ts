@@ -13,8 +13,9 @@ export default defineConfig({
   build: {
     target: "es2022",
     sourcemap: true,
-    // The lazily loaded 3D chunk (three + fiber + drei) is ~1.1 MB minified (~300 kB gzip) by nature.
-    chunkSizeWarningLimit: 1200,
+    // The lazily loaded 3D chunk (three + fiber + drei + troika text) is ~1.26 MB minified (~355 kB gzip).
+    // It never loads for the 2D map; warn only if it grows past this.
+    chunkSizeWarningLimit: 1400,
   },
   test: {
     environment: "node",

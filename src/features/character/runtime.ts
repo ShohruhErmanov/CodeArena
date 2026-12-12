@@ -1,0 +1,36 @@
+import type { AvatarClip } from "@/features/avatar/types/avatar";
+import type { CharacterState } from "./controllers/characterController";
+
+/**
+ * Per-frame values live here, not in React or Zustand state: the simulation
+ * mutates them inside useFrame and the scene graph reads them through refs.
+ * UI that needs them (district, nearby building) gets low-frequency events
+ * from the stores instead.
+ */
+export interface CharacterRuntime {
+  character: CharacterState;
+  /** Follow-camera orbit angles (radians): yaw 0 puts the camera on the +Z side of the player. */
+  cameraYaw: number;
+  cameraPitch: number;
+  /** Current, collision-adjusted camera distance. */
+  cameraDistance: number;
+  /** Clip currently shown (diagnostics and tests). */
+  clip: AvatarClip;
+}
+
+/** Spawn on the plaza, south of the tower and outside its door prompt, facing it (-Z). */
+export const SPAWN = { x: 0, z: 23, yaw: Math.PI } as const;
+
+/** Mutators for the runtime (kept here so components never assign to props). */
+export function recordClip(runtime: CharacterRuntime, clip: AvatarClip): void {
+  runtime.clip = clip;
+}
+
+export function orbitCamera(runtime: CharacterRuntime, deltaYaw: number, deltaPitch: number, clampPitch: (pitch: number) => number): void {
+  runtime.cameraYaw += deltaYaw;
+  runtime.cameraPitch = clampPitch(runtime.cameraPitch + deltaPitch);
+}
+
+export function recordCameraDistance(runtime: CharacterRuntime, distance: number): void {
+  runtime.cameraDistance = distance;
+}

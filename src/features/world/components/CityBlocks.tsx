@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { Color, MeshBasicMaterial, MeshStandardMaterial, Object3D, type InstancedMesh } from "three";
 import { palette } from "@/three/materials/palette";
 import { useDisposables } from "@/three/utils/useDisposables";
-import { generateCityBlocks } from "./cityLayout";
+import { cityBlocksFor } from "../config/worldLayout";
 
 interface CityBlocksProps {
   count: number;
@@ -19,7 +19,7 @@ const ACCENT_COLORS = [new Color(palette.electricBlueSoft), new Color(palette.vi
 export function CityBlocks({ count, castShadow }: CityBlocksProps) {
   const bodies = useRef<InstancedMesh>(null);
   const rooflines = useRef<InstancedMesh>(null);
-  const blocks = useMemo(() => generateCityBlocks(count), [count]);
+  const blocks = useMemo(() => cityBlocksFor(count), [count]);
 
   const materials = useDisposables(() => ({
     body: new MeshStandardMaterial({ color: palette.charcoal, roughness: 0.45, metalness: 0.6 }),

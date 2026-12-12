@@ -4,10 +4,14 @@ import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import type { QualityProfile } from "./config/quality";
 import { WorldExperience } from "./components/WorldExperience";
 import { useWorldStore } from "./store/worldStore";
+import { useCameraStore } from "@/features/character/camera/cameraStore";
+import { ExploreOverlay } from "@/features/character/components/ExploreOverlay";
+import { AVATAR_URL } from "@/features/avatar/assets";
 
 // This module is loaded lazily, only on devices with WebGL 2. Start the tower
 // download as soon as it arrives, in parallel with the Canvas start-up.
 useManagedGLTF.preload(assetUrl(MODEL_ASSETS.developerTower));
+useManagedGLTF.preload(AVATAR_URL);
 
 /**
  * Everything that needs three.js: the Canvas, its loading overlay and the
@@ -16,10 +20,13 @@ useManagedGLTF.preload(assetUrl(MODEL_ASSETS.developerTower));
  */
 export default function World3D({ profile }: { profile: QualityProfile }) {
   const contextLost = useWorldStore((s) => s.rendererStatus === "context-lost");
+  const exploring = useCameraStore((s) => s.mode === "explore");
+  const ready = useWorldStore((s) => s.sceneReady);
   return (
     <>
       <WorldExperience profile={profile} />
       <LoadingOverlay />
+      {exploring && ready && <ExploreOverlay />}
       {contextLost && (
         <p
           role="alert"

@@ -1,7 +1,9 @@
 import { useMemo } from "react";
 import { LOCATION_ORDER, WORLD_LOCATIONS, type LocationId } from "../config/locations";
 import { useWorldStore, type RendererStatus } from "../store/worldStore";
-import { generateCityBlocks } from "./cityLayout";
+import { cityBlocksFor } from "../config/worldLayout";
+import { BUILDINGS } from "../config/buildings";
+import { DISTRICT_ORDER, DISTRICTS } from "../config/districts";
 
 const VIEW = 140; // half-extent in metres shown by the map
 const MARKERS: Record<LocationId, { x: number; z: number }> = {
@@ -22,7 +24,7 @@ function reasonText(status: RendererStatus, error: string | null): string | null
  * when the renderer fails, or when the user prefers it.
  */
 export function CityMap2D() {
-  const blocks = useMemo(() => generateCityBlocks(64), []);
+  const blocks = useMemo(() => cityBlocksFor(64), []);
   const active = useWorldStore((s) => s.activeLocation);
   const status = useWorldStore((s) => s.rendererStatus);
   const error = useWorldStore((s) => s.rendererError);
@@ -36,13 +38,13 @@ export function CityMap2D() {
             {reason}
           </p>
         ) : (
-          <p className="text-sm text-muted">Top-down map of the central district. Pick a place in the navigation to see its details.</p>
+          <p className="text-sm text-muted">Top-down map of the Developer City: six districts around the Central Plaza. Dashed districts are still in development.</p>
         )}
 
         <svg
           viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`}
           role="img"
-          aria-label="Top-down map: the Developer Tower at the centre of a circular plaza, four avenues and surrounding city blocks."
+          aria-label="Top-down map of the Developer City: the Developer Tower on the Central Plaza, the Tech District to the north-east, and four districts in development."
           className="aspect-square w-full max-w-[640px] self-center rounded-xl border border-line bg-[radial-gradient(circle_at_center,#101a30,var(--background)_70%)]"
         >
           <defs>
@@ -68,8 +70,49 @@ export function CityMap2D() {
               strokeWidth={0.5}
             />
           ))}
+          {DISTRICT_ORDER.map((id) => {
+            const d = DISTRICTS[id];
+            if (d.bounds.kind !== "rect") return null;
+            const color = d.accent === "violet" ? "var(--accent)" : "var(--primary)";
+            return (
+              <g key={id}>
+                <rect
+                  x={d.bounds.minX}
+                  y={d.bounds.minZ}
+                  width={d.bounds.maxX - d.bounds.minX}
+                  height={d.bounds.maxZ - d.bounds.minZ}
+                  fill={d.status === "active" ? "rgb(61 139 255 / 0.06)" : "none"}
+                  stroke={color}
+                  strokeOpacity={0.55}
+                  strokeWidth={0.6}
+                  strokeDasharray={d.status === "placeholder" ? "3 3" : undefined}
+                />
+                <text x={d.position[0]} y={d.bounds.minZ + 9} textAnchor="middle" fontSize={7} fill="var(--foreground)" opacity={0.85}>
+                  {d.name.replace(" District", "")}
+                </text>
+              </g>
+            );
+          })}
           <circle r={24} fill="#1b2130" stroke="var(--primary)" strokeOpacity={0.8} strokeWidth={0.6} />
-          <rect x={-5.5} y={-5.5} width={11} height={11} rx={1} fill="#2a3140" stroke="var(--primary)" strokeWidth={0.8} />
+          {BUILDINGS.map((b) =>
+            b.round ? (
+              <circle key={b.id} cx={b.center[0]} cy={b.center[1]} r={b.size[0] / 2} fill="#2a3140" stroke="var(--accent)" strokeWidth={0.8} />
+            ) : (
+              <rect
+                key={b.id}
+                x={b.center[0] - b.size[0] / 2}
+                y={b.center[1] - b.size[1] / 2}
+                width={b.size[0]}
+                height={b.size[1]}
+                rx={1}
+                fill="#2a3140"
+                stroke={b.source.kind === "glb" ? "var(--primary)" : "var(--accent)"}
+                strokeWidth={0.8}
+              >
+                <title>{b.name}</title>
+              </rect>
+            ),
+          )}
           {LOCATION_ORDER.map((id) => {
             const marker = MARKERS[id];
             const isActive = id === active;

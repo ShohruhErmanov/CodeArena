@@ -7,6 +7,8 @@ import { WorldInfoPanel } from "@/components/layout/WorldInfoPanel";
 import { readDeviceHints, resolveQualityProfile } from "@/features/world/config/quality";
 import { CityMap2D } from "@/features/world/components/CityMap2D";
 import { isRendererUnavailable, useWorldStore } from "@/features/world/store/worldStore";
+import { useCameraStore } from "@/features/character/camera/cameraStore";
+import { cn } from "@/lib/utils";
 import { detectWebGL2 } from "@/three/utils/webgl";
 
 // three.js, fiber and drei live behind this boundary (≈190 kB gzip): the 2D map never loads them.
@@ -38,6 +40,8 @@ export function App() {
   useEffect(() => setResolvedTier(profile.tier), [profile.tier, setResolvedTier]);
 
   const show3D = viewMode === "3d" && !isRendererUnavailable(rendererStatus);
+  // Walking on a phone: info at the top, on-screen controls own the bottom edge.
+  const exploring = useCameraStore((s) => s.mode === "explore") && show3D;
 
   return (
     <div className="flex h-dvh flex-col">
@@ -65,10 +69,13 @@ export function App() {
 
         <div
           id="world-info"
-          className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex flex-col gap-2 md:inset-x-auto md:top-4 md:right-4 md:bottom-auto"
+          className={cn(
+            "pointer-events-none absolute inset-x-3 z-20 flex flex-col gap-2 md:inset-x-auto md:top-4 md:right-4 md:bottom-auto",
+            exploring ? "top-3" : "bottom-3",
+          )}
         >
           <WorldInfoPanel />
-          <LocationNav variant="segmented" className="pointer-events-auto md:hidden" />
+          {!exploring && <LocationNav variant="segmented" className="pointer-events-auto lg:hidden" />}
         </div>
       </main>
     </div>

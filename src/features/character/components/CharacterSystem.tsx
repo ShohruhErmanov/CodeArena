@@ -1,0 +1,100 @@
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useRef, type RefObject } from "react";
+import type { Group } from "three";
+import { findNearestInteractable } from "@/features/locations/interactions/proximity";
+import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
+import { LOCATIONS } from "@/features/locations/registry/locations";
+import { DISTRICTS, districtAt } from "@/features/world/config/districts";
+import { teleportCharacter } from "../runtimeStore";
+import { useDistrictStore } from "@/features/world/store/districtStore";
+import { stepCharacter } from "../controllers/characterController";
+import { consumeMovement } from "../input/inputStore";
+import type { CollisionWorld } from "../physics/collision";
+import type { CharacterRuntime } from "../runtime";
+
+/** Simulation rate. Fixed steps make movement identical at 30, 60 or 144 Hz. */
+export const SIMULATION_STEP = 1 / 60;
+const MAX_FRAME = 0.1; // after a stall, simulate at most 100 ms instead of jumping ahead
+
+interface CharacterSystemProps {
+  runtime: CharacterRuntime;
+  world: CollisionWorld;
+  nodeRef: RefObject<Group | null>;
+}
+
+function lerpAngle(a: number, b: number, t: number): number {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}
+
+/**
+ * Explore-mode game loop. Per frame:
+ * 1. switch the Canvas to continuous rendering (restored to on-demand on unmount),
+ * 2. read input once, run fixed 60 Hz controller steps, carry an unconsumed jump press,
+ * 3. place the avatar node, interpolated between the last two steps (no stutter on 144 Hz),
+ * 4. publish low-frequency changes only: current district, nearby location, interact presses.
+ */
+export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProps) {
+  const setFrameloop = useThree((s) => s.setFrameloop);
+  const accumulator = useRef(0);
+  const jumpLatch = useRef(false);
+  const previous = useRef({ x: runtime.character.x, y: runtime.character.y, z: runtime.character.z, yaw: runtime.character.yaw });
+
+  useEffect(() => {
+    setFrameloop("always");
+    return () => setFrameloop("demand");
+  }, [setFrameloop]);
+
+  // QA hook: with ?debug in the URL, expose the runtime read-only for browser automation.
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has("debug")) return;
+    const target = window as unknown as { __codearena?: { readonly runtime: CharacterRuntime } };
+    target.__codearena = Object.freeze({ runtime });
+    return () => {
+      delete target.__codearena;
+    };
+  }, [runtime]);
+
+  useFrame((_, delta) => {
+    const c = runtime.character;
+    const travel = useDistrictStore.getState().consumeTravel();
+    if (travel) {
+      const { entryPoint, entryYaw } = DISTRICTS[travel].navigation;
+      teleportCharacter(world, entryPoint[0], entryPoint[1], entryYaw);
+      previous.current = { x: c.x, y: c.y, z: c.z, yaw: c.yaw };
+      accumulator.current = 0;
+    }
+    const input = consumeMovement();
+    jumpLatch.current ||= input.jumpPressed;
+
+    accumulator.current += Math.min(delta, MAX_FRAME);
+    while (accumulator.current >= SIMULATION_STEP) {
+      previous.current.x = c.x;
+      previous.current.y = c.y;
+      previous.current.z = c.z;
+      previous.current.yaw = c.yaw;
+      stepCharacter(c, { x: input.x, y: input.y, sprint: input.sprint, jumpPressed: jumpLatch.current }, runtime.cameraYaw, SIMULATION_STEP, world);
+      jumpLatch.current = false;
+      accumulator.current -= SIMULATION_STEP;
+    }
+
+    const alpha = accumulator.current / SIMULATION_STEP;
+    const node = nodeRef.current;
+    if (node) {
+      const p = previous.current;
+      node.position.set(p.x + (c.x - p.x) * alpha, p.y + (c.y - p.y) * alpha, p.z + (c.z - p.z) * alpha);
+      node.rotation.y = lerpAngle(p.yaw, c.yaw, alpha);
+    }
+
+    // Low-frequency publications: the stores ignore unchanged values.
+    useDistrictStore.getState().setCurrent(districtAt(c.x, c.z));
+    const interaction = useInteractionStore.getState();
+    const nearby = findNearestInteractable(LOCATIONS, c.x, c.z, interaction.nearbyId);
+    interaction.setNearby(nearby?.id ?? null);
+    if (input.interactPressed && nearby && interaction.openId === null) interaction.open(nearby.id);
+  });
+
+  return null;
+}
