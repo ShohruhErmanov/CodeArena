@@ -1,3 +1,4 @@
+import { INTERMEDIATE_ADDITIONS } from "./intermediate.js";
 import { UPPER } from "./upper.js";
 import type { PracticalContent, QuestionContent } from "../../src/modules/skills/domain/content.js";
 import type { SkillLevelCode } from "../../src/modules/skills/domain/levels.js";
@@ -190,6 +191,7 @@ const beginner = (skill: string, name: string, questions: QuestionContent[]): Se
 
 export const ASSESSMENTS: SeedAssessment[] = [
   ...UPPER,
+  ...INTERMEDIATE_ADDITIONS,
   beginner("html-css", "HTML & CSS", [
     single("Which element is most appropriate for a page's main navigation links?", ['<div class="nav">', "<nav>", "<menu-bar>", "<section>"], 1),
     single("In the CSS box model, which property adds space inside an element's border?", ["margin", "padding", "outline", "gap"], 1),

@@ -68,15 +68,23 @@ describe("assessment documents", () => {
     expect(scorePractical([{ passed: true, hidden: true, points: 3 }, { passed: false, hidden: false }], 75))
       .toMatchObject({ score: 75, passed: true });
   });
-  it("has exactly one assessment per covered target with unchanged lower-level coverage", () => {
+  it("has unique assessment codes and a single Junior technical assessment", () => {
+    expect(ASSESSMENTS).toHaveLength(49);
+    expect(new Set(ASSESSMENTS.map((a) => a.code)).size).toBe(ASSESSMENTS.length);
+    expect(ASSESSMENTS.filter((a) => "rank" in a.target)).toMatchObject([
+      { code: "rank-junior-technical", target: { rank: "JUNIOR" } },
+    ]);
+  });
+
+  it("maps exactly one assessment to every skill and level without duplicate targets", () => {
     const codes = CATEGORIES.flatMap((c) => c.skills.map((s) => s.code));
-    expect(codes).toHaveLength(12);
+    expect(new Set(codes).size).toBe(12);
     expect(UPPER).toHaveLength(24);
-    expect(new Set(ASSESSMENTS.map((a) => a.code)).size).toBe(40);
     for (const code of codes) {
-      const levels = ASSESSMENTS.flatMap((a) => "skill" in a.target && a.target.skill === code ? [a.target.level] : []);
-      expect(levels.sort()).toEqual(["ADVANCED", "BEGINNER", "EXPERT",
-        ...(["javascript", "problem-solving", "data-structures"].includes(code) ? ["INTERMEDIATE"] : [])]);
+      for (const level of ["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT"]) {
+        const matches = ASSESSMENTS.filter((a) => "skill" in a.target && a.target.skill === code && a.target.level === level);
+        expect(matches.map((a) => a.code)).toEqual([code + "-" + level.toLowerCase()]);
+      }
     }
   });
 });

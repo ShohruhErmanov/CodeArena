@@ -1,18 +1,8 @@
-import type { QuestionContent, PracticalContent } from "../../src/modules/skills/domain/content.js";
+import { exam } from "./scenario-quiz.js";
+import type { PracticalContent } from "../../src/modules/skills/domain/content.js";
 import type { SeedAssessment } from "./skills.js";
 
 type Level = "ADVANCED" | "EXPERT";
-type Item = [prompt: string, options: [string, string, string], key: "a" | "b" | "c", explanation: string];
-
-function exam(skill: string, level: Level, title: string, items: Item[]): SeedAssessment {
-  const questions = items.map(([prompt, choices, key, explanation]): QuestionContent => ({
-    prompt, options: choices.map((text, index) => ({ id: "abc"[index]!, text })),
-    correctOptionIds: [key], explanation, difficulty: level, points: 1,
-  }));
-  return { code: skill + "-" + level.toLowerCase(), target: { skill, level }, title, questions,
-    instructions: "Choose one answer for each engineering decision. Consider all constraints in the scenario.",
-    passingScore: 75, timeLimitSeconds: 1200, maxAttemptsPerDay: 3 };
-}
 
 export const UPPER: SeedAssessment[] = [
   exam("html-css", "ADVANCED", "Diagnose a responsive dashboard", [

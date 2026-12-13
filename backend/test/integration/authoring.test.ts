@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, expect, inject, it } from "vitest";
+import { ASSESSMENTS, CATEGORIES } from "../../prisma/seed-data/skills.js";
+import { verifyJuniorThreshold, verifyProgression } from "./progression.js";
 import { ApiClient, registeredClient } from "./client.js";
 import { grantRole, sql } from "./db.js";
 
@@ -114,34 +116,34 @@ it("protects private cases, enforces source size and evaluates weighted tests wi
   expect(JSON.stringify(result.body)).not.toMatch(/98765|197530/);
 });
 
-it("requires prior levels, evidence and mentor approval through both new JavaScript levels", async () => {
-  const { client, userId } = await registeredClient(base, "upper");
-  const ids = await sql<{ id: number; level: string }>(
-    "SELECT a.id, a.level FROM assessments a JOIN skills s ON s.id = a.skill_id WHERE s.code = 'javascript' AND a.level IN ('ADVANCED','EXPERT') AND a.is_active ORDER BY a.level",
+it("publishes one version for each seeded target and rejects a competing Intermediate publication", async () => {
+  const copy = await admin.post<Row>(path, { ...draft, skillCode: "html-css", level: "INTERMEDIATE" });
+  expect(copy.status).toBe(201);
+  expect((await admin.post(path + "/" + copy.body.data!.id + "/publish", { revision: 1 })).status).toBe(400);
+  const rows = await sql<{ code: string; skill: string | null; level: string | null; rank: string | null }>(
+    `SELECT a.code, s.code AS skill, a.level, r.code AS rank FROM assessments a
+     LEFT JOIN skills s ON s.id = a.skill_id LEFT JOIN developer_ranks r ON r.id = a.target_rank_id
+     WHERE a.status = 'PUBLISHED' AND a.is_active AND a.code = ANY($1)`,
+    [ASSESSMENTS.map((a) => a.code)],
   );
-  expect(ids.map((a) => a.level)).toEqual(["ADVANCED", "EXPERT"]);
-  expect((await client.post(start(ids[0]!.id))).status).toBe(422);
-  // Give only this fresh fixture user the prerequisite. Everything above it goes through HTTP.
-  await sql("INSERT INTO developer_skills(id,user_id,skill_id,level,verified_at,updated_at) SELECT $1,$2,id,'INTERMEDIATE',now(),now() FROM skills WHERE code='javascript'",
-    [randomUUID(), userId]);
-  for (const { id, level } of ids) {
-    const attempt = (await client.post<{ id: string }>(start(id))).body.data!;
-    const code = level === "ADVANCED"
-      ? "function latest(events) { const m = new Map(); for (const e of events) if (!m.has(e[0]) || e[1] >= m.get(e[0])[1]) m.set(e[0], e); return [...m.values()]; }"
-      : "function expand(d,k,path=[]) { if (path.includes(k) || !Object.hasOwn(d,k)) return null; const parts=d[k].map(x=>Array.isArray(x)?expand(d,x[0],[...path,k]):x); return parts.includes(null)?null:parts.join(''); }";
-    const result = await client.post("/assessment-attempts/" + attempt.id + "/submission", { code });
-    expect(result.body.data).toMatchObject({ score: 100, passed: true, levelVerified: false });
-    expect((await client.post("/developer/skill-verifications", { attemptId: attempt.id })).status).toBe(400);
-    const request = await client.post<{ id: string }>("/developer/skill-verifications", {
-      attemptId: attempt.id, evidenceUrl: "https://example.org/project",
-    });
-    expect(request.status).toBe(201);
-    const decision = await mentor.post("/mentor/skill-reviews/" + request.body.data!.id + "/decision",
-      { decision: "APPROVED", feedback: "Verified with supporting project evidence." });
-    expect(decision.status).toBe(200);
-    expect((await client.get("/developer/skills")).body.data).toMatchObject({ verified: [{ level }] });
+  expect(rows).toHaveLength(49);
+  for (const { code, target } of ASSESSMENTS) {
+    expect(rows.find((row) => row.code === code)).toMatchObject(target);
   }
 });
+
+it("counts three approved Intermediate skills toward Junior without bypassing other rank requirements", async () => {
+  const { client } = await registeredClient(base, "threshold");
+  await verifyJuniorThreshold(client, mentor);
+});
+
+it.each(CATEGORIES.flatMap((category) => category.skills))(
+  "enforces the complete assessment and mentor progression for $code",
+  async (skill) => {
+    const { client } = await registeredClient(base, "progress");
+    await verifyProgression(skill, client, mentor, student);
+  },
+);
 
 it("rejects invalid private cases and preserves the existing publication on conflict", async () => {
   const malformed = await admin.post<Row>(path, {

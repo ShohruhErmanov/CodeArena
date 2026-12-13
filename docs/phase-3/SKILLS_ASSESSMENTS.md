@@ -1,4 +1,4 @@
-# Skills & Assessments (Slices 2–2.1)
+# Skills & Assessments (Slices 2–2.2)
 
 How developers prove what they can do. Every level is earned through a server-scored assessment, and levels above Beginner also need a mentor's review. No endpoint sets a skill level directly, and a developer cannot edit their own levels.
 
@@ -32,27 +32,35 @@ Open **Author** in the navigation as ADMIN or SUPER_ADMIN. The management list a
 
 | Skill | Beginner | Intermediate | Advanced | Expert |
 |---|---|---|---|---|
-| HTML & CSS | Quiz | — | Responsive layout | Rendering and accessibility |
+| HTML & CSS | Quiz | Checkout layout and controls | Responsive layout | Rendering and accessibility |
 | JavaScript | Quiz | Code | Event snapshots (code) | Template dependencies (code) |
-| Node.js | Quiz | — | Streams | Shutdown and overload |
-| REST API Design | Quiz | — | Reliable updates | Pagination and caching |
-| SQL Fundamentals | Quiz | — | Query and index design | Transaction consistency |
-| Data Modeling | Quiz | — | Changing relationships | Temporal projections |
-| Git Workflow | Quiz | — | Release repair | Divergent branches |
-| Containers | Quiz | — | Builds and operations | Rollout safety |
-| Web Security Fundamentals | Quiz | — | Data boundaries | Shared infrastructure |
-| Secure Authentication | Quiz | — | Recovery and sessions | Identity lifecycle |
+| Node.js | Quiz | Startup configuration (code) | Streams | Shutdown and overload |
+| REST API Design | Quiz | Shipment resources | Reliable updates | Pagination and caching |
+| SQL Fundamentals | Quiz | Monthly sales report | Query and index design | Transaction consistency |
+| Data Modeling | Quiz | Inventory constraints | Changing relationships | Temporal projections |
+| Git Workflow | Quiz | Focused pull request | Release repair | Divergent branches |
+| Containers | Quiz | Compose troubleshooting | Builds and operations | Rollout safety |
+| Web Security Fundamentals | Quiz | Release privacy | Data boundaries | Shared infrastructure |
+| Secure Authentication | Quiz | Account settings | Recovery and sessions | Identity lifecycle |
 | Data Structures | Quiz | Code | LRU eviction (code) | Build ordering (code) |
 | Problem Solving | Quiz | Code | Peak bookings (code) | Weighted scheduling (code) |
 
-The 24 upper-level assessments are in `backend/prisma/seed-data/upper.ts`. The 18 quizzes use three scenario questions each, with one best answer, an administrator explanation and a 75% threshold. Six JavaScript problems include weighted examples and hidden cases. The combined seed defines 39 skill assessments and one Junior technical assessment. Nine Intermediate targets remain empty. Their upper levels require a verified Intermediate level and stay locked until those assessments are provided. Evidence and mentor approval still apply to both upper levels.
+The 24 upper-level assessments are in `backend/prisma/seed-data/upper.ts`. The 18 quizzes use three scenario questions each, with one best answer, an administrator explanation and a 75% threshold. Six JavaScript problems include weighted examples and hidden cases. The combined seed defines 48 skill assessments and one Junior technical assessment.
+
+### Intermediate coverage (Slice 2.2)
+
+The nine additions in `backend/prisma/seed-data/intermediate.ts` use the existing versioned seed workflow. Eight quizzes each present four engineering decisions with three choices per decision. Each question is worth one point, with a private rationale in the authoring document. A learner needs three correct answers within 15 minutes. The Node.js task takes an ordinary object of string settings and tests defaults, conversion and whole-value validation. It uses the existing JavaScript runner, two examples and eight private cases. It never reads host settings. The threshold is eight of ten points within 30 minutes. All nine allow three starts per rolling 24 hours.
+
+Every skill requires its verified Beginner level before Intermediate. REST API Design also requires Node.js Beginner, Data Modeling requires SQL Fundamentals Beginner, Secure Authentication requires Web Security Fundamentals Beginner, and Problem Solving requires Data Structures Beginner. A passing Intermediate attempt needs mentor approval to unlock Advanced. Advanced and Expert each require a passing attempt, HTTPS project evidence and mentor approval. Only a verified skill counts toward the Junior skills check, once per skill regardless of subsequent levels.
+
+The four Intermediate coding tasks depend on Docker availability. With the runner disabled, their content remains published but learners cannot start those practical assessments. The security scenarios draw on OWASP guidance for [session renewal](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [reauthentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), [authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) and [logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
 
 ## Assessments
 
 | Kind | Seeded | Scoring |
 |---|---|---|
-| Multiple choice | 18 upper-level quizzes, 12 Beginner assessments (5 questions each, 10 min, pass at 80%) and the Junior rank technical assessment (8 questions, 20 min, pass at 75%) | Exact-set match per question, weighted by points, no partial credit: `floor(earned × 100 / total)` |
-| Practical code (JavaScript) | 6 upper-level tasks and 3 Intermediate tasks (`groupBy`, `isBalanced`, `twoSum`; 30 min, pass at 80%) | Percentage of test points earned, defaulting to one point per legacy case |
+| Multiple choice | 8 Intermediate quizzes, 18 upper-level quizzes, 12 Beginner assessments (5 questions each, 10 min, pass at 80%) and the Junior rank technical assessment (8 questions, 20 min, pass at 75%) | Exact-set match per question, weighted by points, no partial credit: `floor(earned × 100 / total)` |
+| Practical code (JavaScript) | 6 upper-level tasks and 4 Intermediate tasks (`readConfig`, `groupBy`, `isBalanced`, `twoSum`, 30 min, pass at 80%) | Percentage of test points earned, defaulting to one point per legacy case |
 
 Engine rules (`assessments.service.ts`):
 

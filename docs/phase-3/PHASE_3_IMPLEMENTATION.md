@@ -1,6 +1,6 @@
 # Phase 3: Developer Life & Virtual Companies
 
-Status: **Slices 1, 2 and 2.1 implemented** (2026-12-13). Slices 3–9 are planned and not started. Each slice adds its own documents (companies, marketplace, economy, wallet security, shop, office) when it is built. Nothing here describes unbuilt functionality as working.
+Status: **Slices 1, 2, 2.1 and 2.2 implemented** (2026-12-13). Slices 3–9 are planned and not started. Each slice adds its own documents (companies, marketplace, economy, wallet security, shop, office) when it is built. Nothing here describes unbuilt functionality as working.
 
 ## Audit (start of Phase 3)
 
@@ -53,6 +53,7 @@ Responses are `{ data, meta? }` and errors are `{ error: { code, message, detail
 | 1 | Backend foundation, Prisma schema, auth, developer profile, career ranks, promotion evaluation, audit log, profile/career UI | **Done** |
 | 2 | Skill categories and tree, assessment engine (multiple choice + sandboxed code), skill verification, mentor review, career integration, skills/assessment/mentor UI | **Done**: see [SKILLS_ASSESSMENTS.md](SKILLS_ASSESSMENTS.md) |
 | 2.1 | Versioned assessment authoring and Advanced / Expert catalog | **Done** |
+| 2.2 | Complete Intermediate coverage and end-to-end skill progression | **Done** |
 | 3 | Companies, positions, recruitment, contracts, HQ in the Company District | Planned |
 | 4 | Project marketplace, submissions, reviews | Planned |
 | 5 | Wallet, ledger, reward engine, XP/REP ledgers, salary (Redis + BullMQ) | Planned |
@@ -97,7 +98,7 @@ Responses are `{ data, meta? }` and errors are `{ error: { code, message, detail
 - The lazy admin workspace at /admin/assessments includes search, filters, pagination, JSON test editing, question order, preview, server validation, publication, version history and archival. Only ADMIN and SUPER_ADMIN see this workspace.
 - One additive migration, 20261213152000_slice21_authoring, preserves historical IDs and adopts legacy active rows as published version 1. Each successor has its own immutable publication and question IDs. See [database notes](DATABASE_SCHEMA.md).
 - For a separate development installation, run npm run api:build, npm --prefix backend run prisma:deploy and npm --prefix backend run db:seed against the intended development database before starting the updated API. The integration suite applies migrations and reference data to the dedicated test database only. No reset is required.
-- Seed definitions now include 40 targets, with 18 new quizzes and six JavaScript challenges. Legacy weights default to one. Historical passes remain valid. Seeding skips existing codes and occupied publication targets.
+- Slice 2.1 brought the seed to 40 targets, with 18 new quizzes and six JavaScript challenges. Legacy weights default to one. Historical passes remain valid. Seeding skips existing codes and occupied publication targets.
 - The runner stays disabled in production. Validation checks content shape and budgets without executing authored starter code. Reviewers must still verify semantic correctness. Draft edits retain audit metadata and published snapshots, without per-edit draft recovery.
 
 ### Slice 2.1 test run
@@ -109,7 +110,13 @@ Responses are `{ data, meta? }` and errors are `{ error: { code, message, detail
 | Backend HTTP integration with PostgreSQL and Docker | 65 passed in 6 files |
 | Frontend production build, backend build, both typechecks and lint | Passed |
 
-Integration coverage includes duplicate publication, stale edits, frozen questions, weighted Docker evaluation, preservation of old submissions, cross-version limits and an Advanced to Expert JavaScript path with evidence and mentor decisions. The latter starts with an Intermediate fixture for a newly registered test user.
+Integration coverage includes duplicate publication, stale edits, frozen questions, weighted Docker evaluation, preservation of old submissions, cross-version limits and an Advanced to Expert JavaScript path with evidence and mentor decisions. That test originally started from an Intermediate fixture. Slice 2.2 replaces the fixture with the complete learner workflow.
+
+## Slice 2.2 implementation and verification
+
+[The catalog](SKILLS_ASSESSMENTS.md#seed-coverage) covers all 12 skills at all four levels. The nine additions use the existing assessment tables, publication guards, scoring and mentor workflow. There are no new migrations, endpoints or dependencies. On an existing Slice 2.1 database, rebuild with `npm run api:build` before running `npm --prefix backend run db:seed` against the intended database. The seed skips existing codes and targets with an active publication, preserving administrator edits and archived versions. No reset is required.
+
+The integration suite creates fresh learners and verifies all 12 paths through HTTP. Each learner earns prerequisite skills, submits assessments, requests review, supplies evidence where required and receives mentor decisions. The suite checks history and the Junior skill count at each stage. It also checks that a failed quiz cannot enter review and that three approved Intermediate skills meet only the skills portion of the Junior requirements.
 
 ## Historical verification for Slice 2
 
@@ -148,7 +155,7 @@ Integration coverage includes duplicate publication, stale edits, frozen questio
 ## Known limitations
 
 - Verified skills and the rank technical assessment are live (Slice 2). Projects, review scores, active weeks and mentor approval of promotions arrive in Slice 4+, so nobody can be promoted with the seeded requirements yet. Only JUNIOR's technical assessment is seeded.
-- All 12 skills have Advanced and Expert content. Nine skills still need Intermediate assessments before a new learner can reach their higher levels.
+- All 12 skills have Intermediate content. Four Intermediate tasks require the JavaScript runner, which remains disabled in production.
 - Practical assessments need Docker and the pinned `node:22-alpine` image on the API host. Production enforces `CODE_RUNNER=disabled` until a dedicated, isolated runner host exists (a container sharing the API host's Docker daemon is not a production sandbox).
 - The populated mentor queue and approval flow are covered by integration tests; the browser check saw only the empty queue.
 - XP and REP have no earning path yet (Slice 5 adds their ledgers). They are 0 for every account.
