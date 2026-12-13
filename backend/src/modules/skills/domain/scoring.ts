@@ -68,12 +68,13 @@ export function scoreMultipleChoice(keys: readonly QuestionKey[], answers: reado
 export interface TestOutcome {
   passed: boolean;
   hidden: boolean;
+  points?: number;
 }
 
-/** Practical: every test case weighs the same; the score is the share passed. */
+/** Practical: legacy tests default to one point; the score is the share passed. */
 export function scorePractical(outcomes: readonly TestOutcome[], passingScore: number): Omit<ScoreResult, "questions"> {
-  const total = outcomes.length;
-  const earned = outcomes.filter((o) => o.passed).length;
+  const total = outcomes.reduce((sum, test) => sum + (test.points ?? 1), 0);
+  const earned = outcomes.reduce((sum, test) => sum + (test.passed ? test.points ?? 1 : 0), 0);
   const { score, passed } = toScore(earned, total, passingScore, []);
   return { score, passed, earnedPoints: earned, totalPoints: total };
 }

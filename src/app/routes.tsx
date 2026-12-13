@@ -2,6 +2,18 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { isReviewer } from "@/features/skills/api";
+import { canAuthor } from "@/features/authoring/model";
+
+const AuthoringLazy = lazy(() => import("@/pages/AuthoringPage"));
+
+export function AuthoringRoute() {
+  const role = useSessionStore((s) => s.user?.role);
+  return (
+    <RequireSession>
+      {canAuthor(role) ? <Lazy><AuthoringLazy /></Lazy> : <Navigate to="/skills" replace />}
+    </RequireSession>
+  );
+}
 
 const DeveloperPageLazy = lazy(() => import("@/pages/DeveloperPage"));
 const SignInPageLazy = lazy(() => import("@/pages/SignInPage"));

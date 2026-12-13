@@ -1,4 +1,4 @@
-# Skills & Assessments (Slice 2)
+# Skills & Assessments (Slices 2–2.2)
 
 How developers prove what they can do. Every level is earned through a server-scored assessment, and levels above Beginner also need a mentor's review. No endpoint sets a skill level directly, and a developer cannot edit their own levels.
 
@@ -17,12 +17,50 @@ How developers prove what they can do. Every level is earned through a server-sc
 
 The seed (`backend/prisma/seed-data/skills.ts`) is **create-only**. It adds missing categories, skills, level rules and assessments, and never updates an existing row, so an administrator's edits survive every re-run. It validates every question and coding task before writing.
 
+## Authoring and publication
+
+Open **Author** in the navigation as ADMIN or SUPER_ADMIN. The management list at `/admin/assessments` has search, filters and paging. Use `/new` under that route to select a skill and level or a technical rank. Enter the scoring rules and content. Use Save draft while the document is incomplete. Preview and Validate save changes before checking them.
+
+- `/:id/edit` manages a draft as one ordered document. Adding, removing or reordering questions, changing single or multiple keys and editing example or hidden cases are atomic on save.
+- `/:id/preview` shows the candidate projection without grading, consuming an attempt or running a solution.
+- Publish validates persisted content again. Only one assessment per target can be live. A different series must be explicitly archived before replacement. Use **New version** on the latest version to keep the target and copy its content. Publishing that copy archives its predecessor in the same transaction.
+- `/:id/history` shows versions and recent audit events. Use the returned revision counter for writes. A concurrent change returns a conflict. Draft history records actions, not a restorable snapshot of every keystroke.
+- The lifecycle is DRAFT → PUBLISHED → ARCHIVED. Earlier attempts remain readable and submittable by their owners until their original deadlines. Only published rows accept new starts. The rolling daily count spans versions for a skill and level or rank. Existing rank passes continue to count.
+- Admin validation checks structure, answer references, signature, source and response budgets, unique inputs and visible/hidden cases. It cannot establish semantic correctness of arbitrary authored content. Review the expected results before publication.
+
+## Seed coverage
+
+| Skill | Beginner | Intermediate | Advanced | Expert |
+|---|---|---|---|---|
+| HTML & CSS | Quiz | Checkout layout and controls | Responsive layout | Rendering and accessibility |
+| JavaScript | Quiz | Code | Event snapshots (code) | Template dependencies (code) |
+| Node.js | Quiz | Startup configuration (code) | Streams | Shutdown and overload |
+| REST API Design | Quiz | Shipment resources | Reliable updates | Pagination and caching |
+| SQL Fundamentals | Quiz | Monthly sales report | Query and index design | Transaction consistency |
+| Data Modeling | Quiz | Inventory constraints | Changing relationships | Temporal projections |
+| Git Workflow | Quiz | Focused pull request | Release repair | Divergent branches |
+| Containers | Quiz | Compose troubleshooting | Builds and operations | Rollout safety |
+| Web Security Fundamentals | Quiz | Release privacy | Data boundaries | Shared infrastructure |
+| Secure Authentication | Quiz | Account settings | Recovery and sessions | Identity lifecycle |
+| Data Structures | Quiz | Code | LRU eviction (code) | Build ordering (code) |
+| Problem Solving | Quiz | Code | Peak bookings (code) | Weighted scheduling (code) |
+
+The 24 upper-level assessments are in `backend/prisma/seed-data/upper.ts`. The 18 quizzes use three scenario questions each, with one best answer, an administrator explanation and a 75% threshold. Six JavaScript problems include weighted examples and hidden cases. The combined seed defines 48 skill assessments and one Junior technical assessment.
+
+### Intermediate coverage (Slice 2.2)
+
+The nine additions in `backend/prisma/seed-data/intermediate.ts` use the existing versioned seed workflow. Eight quizzes each present four engineering decisions with three choices per decision. Each question is worth one point, with a private rationale in the authoring document. A learner needs three correct answers within 15 minutes. The Node.js task takes an ordinary object of string settings and tests defaults, conversion and whole-value validation. It uses the existing JavaScript runner, two examples and eight private cases. It never reads host settings. The threshold is eight of ten points within 30 minutes. All nine allow three starts per rolling 24 hours.
+
+Every skill requires its verified Beginner level before Intermediate. REST API Design also requires Node.js Beginner, Data Modeling requires SQL Fundamentals Beginner, Secure Authentication requires Web Security Fundamentals Beginner, and Problem Solving requires Data Structures Beginner. A passing Intermediate attempt needs mentor approval to unlock Advanced. Advanced and Expert each require a passing attempt, HTTPS project evidence and mentor approval. Only a verified skill counts toward the Junior skills check, once per skill regardless of subsequent levels.
+
+The four Intermediate coding tasks depend on Docker availability. With the runner disabled, their content remains published but learners cannot start those practical assessments. The security scenarios draw on OWASP guidance for [session renewal](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [reauthentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), [authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) and [logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
+
 ## Assessments
 
 | Kind | Seeded | Scoring |
 |---|---|---|
-| Multiple choice | 12 Beginner assessments (5 questions each, 10 min, pass at 80%) and the Junior rank technical assessment (8 questions, 20 min, pass at 75%) | Exact-set match per question, weighted by points, no partial credit: `floor(earned × 100 / total)` |
-| Practical code (JavaScript) | 3 Intermediate tasks (`groupBy`, `isBalanced`, `twoSum`; 30 min, pass at 80%) | Share of visible and hidden tests passed |
+| Multiple choice | 8 Intermediate quizzes, 18 upper-level quizzes, 12 Beginner assessments (5 questions each, 10 min, pass at 80%) and the Junior rank technical assessment (8 questions, 20 min, pass at 75%) | Exact-set match per question, weighted by points, no partial credit: `floor(earned × 100 / total)` |
+| Practical code (JavaScript) | 6 upper-level tasks and 4 Intermediate tasks (`readConfig`, `groupBy`, `isBalanced`, `twoSum`, 30 min, pass at 80%) | Percentage of test points earned, defaulting to one point per legacy case |
 
 Engine rules (`assessments.service.ts`):
 
@@ -44,7 +82,8 @@ docker run --rm -i --pull never --network none --read-only --cap-drop ALL
 
 - The harness gets the code and the **inputs only**. Expected outputs never enter the container. The backend compares canonical JSON of the outputs, so code that escapes the per-call `vm` timeout cannot forge "passed" results.
 - Each call has a 1 s time limit inside a `vm` context without `require`, `process` or `fetch`. The container has a 15 s wall clock (`docker kill` on timeout), output is capped at 64 KB, and at most 2 runs execute at once.
-- `CODE_RUNNER=docker` (the default in development and test) or `disabled` (the default in production until a dedicated runner host exists). While disabled, practical assessments are hidden and starting one answers 503 `RUNNER_UNAVAILABLE`.
+- Admission (Slice 2.3, `runner/run-slots.ts`): at most 8 runs wait behind the 2 running ones, and each user holds one place, running or waiting. Anything beyond that answers 503 `RUNNER_BUSY` without running. Before a run, the submission claims its attempt (`scoring_started_at`), so parallel submissions of one attempt start one container; the others get 409 `SUBMISSION_IN_PROGRESS`. A refused or failed run releases the claim, and a claim older than 120 s (a crashed request) can be taken over. Only `code`, `functionName`, `inputs` and `timeoutMs` enter the container.
+- Development and test can use Docker or disable judging. Production forces the local runner off even if Docker is requested. While disabled, practical assessments are hidden and starting one answers 503 `RUNNER_UNAVAILABLE`.
 - `CODE_RUNNER_IMAGE` overrides the image and must be a valid image reference. The default is pinned by digest. `--pull never` means the image must be pulled in advance: `docker pull node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498`.
 
 ## Verification and mentor review
@@ -68,7 +107,7 @@ docker run --rm -i --pull never --network none --read-only --cap-drop ALL
 
 `CareerMetricsService` now reads:
 - `verifiedSkillLevels` from `developer_skills`, as levels 1–4;
-- `passedTechnicalAssessment`: whether there is a passed attempt of an active `RANK_TECHNICAL` assessment targeting the next rank. This is read inside the promotion's serializable transaction.
+- `passedTechnicalAssessment`: whether there is a passed attempt of a `RANK_TECHNICAL` assessment targeting the next rank. This is read inside the promotion's serializable transaction.
 
 `VERIFIED_SKILLS` and `TECHNICAL_ASSESSMENT` are therefore real checks. Projects, code quality, active weeks and mentor approval of promotions stay pending (Slice 4+), so the seeded requirements still cannot all be met. The integration test relaxes JUNIOR temporarily, promotes a developer using only verified data, and restores the seeded values afterwards. Skill levels never change XP, REP or coins; those stay separate.
 

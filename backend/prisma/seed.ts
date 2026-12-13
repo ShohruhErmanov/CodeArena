@@ -3,7 +3,7 @@ import { PrismaClient, type Prisma } from "../src/generated/prisma/client.js";
 import { parseRequirementParams } from "../src/modules/career/domain/requirements.js";
 import { RANKS } from "./seed-data/ranks.js";
 import { ASSESSMENTS, CATEGORIES, LEVEL_RULES } from "./seed-data/skills.js";
-import { validatePractical, validateQuestion } from "../src/modules/skills/domain/content.js";
+import { questionRows, validatePractical, validateQuestion } from "../src/modules/skills/domain/content.js";
 import { SKILL_LEVELS } from "../src/modules/skills/domain/levels.js";
 
 /**
@@ -120,30 +120,27 @@ async function seedSkills(prisma: PrismaClient): Promise<void> {
             skillId: (await prisma.skill.findUniqueOrThrow({ where: { code: assessment.target.skill } })).id,
             level: assessment.target.level,
           };
-    await prisma.assessment.create({
-      data: {
-        code: assessment.code,
-        ...target,
-        kind: assessment.practical ? "PRACTICAL_CODE" : "MULTIPLE_CHOICE",
-        title: assessment.title,
-        instructions: assessment.instructions,
-        timeLimitSeconds: assessment.timeLimitSeconds,
-        passingScore: assessment.passingScore,
-        maxAttemptsPerDay: assessment.maxAttemptsPerDay,
-        ...(assessment.practical ? { practical: assessment.practical as unknown as Prisma.InputJsonValue } : {}),
-        questions: assessment.questions
-          ? {
-              create: assessment.questions.map((q, index) => ({
-                prompt: q.prompt,
-                options: q.options,
-                correctOptionIds: q.correctOptionIds,
-                multiple: q.multiple ?? false,
-                points: q.points ?? 1,
-                sortOrder: index,
-              })),
-            }
-          : undefined,
-      },
+    if (await prisma.assessment.findFirst({ where: { ...target, status: "PUBLISHED" } })) continue;
+    await prisma.$transaction(async (tx) => {
+      const draft = await tx.assessment.create({
+        data: {
+          series: assessment.code,
+          code: assessment.code,
+          ...target,
+          kind: assessment.practical ? "PRACTICAL_CODE" : "MULTIPLE_CHOICE",
+          title: assessment.title,
+          instructions: assessment.instructions,
+          timeLimitSeconds: assessment.timeLimitSeconds,
+          passingScore: assessment.passingScore,
+          maxAttemptsPerDay: assessment.maxAttemptsPerDay,
+          ...(assessment.practical ? { practical: assessment.practical as unknown as Prisma.InputJsonValue } : {}),
+          questions: assessment.questions ? { create: questionRows(assessment.questions) } : undefined,
+        },
+      });
+      await tx.assessment.update({
+        where: { id: draft.id },
+        data: { status: "PUBLISHED", isActive: true, publishedAt: new Date() },
+      });
     });
     created.assessments += 1;
   }

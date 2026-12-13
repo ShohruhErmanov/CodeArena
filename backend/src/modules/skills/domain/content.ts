@@ -8,13 +8,18 @@ export interface QuestionContent {
   correctOptionIds: string[];
   multiple?: boolean;
   points?: number;
+  explanation?: string;
+  difficulty?: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT";
 }
 
 export interface PracticalContent {
   language: "javascript";
   functionName: string;
   starterCode: string;
-  tests: Array<{ input: unknown[]; expected: unknown; hidden: boolean }>;
+  description?: string;
+  signature?: string;
+  maxSourceLength?: number;
+  tests: Array<{ input: unknown[]; expected: unknown; hidden: boolean; points?: number }>;
 }
 
 export class ContentError extends Error {}
@@ -36,4 +41,12 @@ export function validatePractical(practical: PracticalContent): void {
   for (const test of practical.tests) {
     if (!Array.isArray(test.input)) throw new ContentError("Test input must be an argument array");
   }
+}
+
+export function questionRows(questions: QuestionContent[]) {
+  return questions.map((q, sortOrder) => ({
+    prompt: q.prompt, points: q.points ?? 1, multiple: q.multiple ?? false, sortOrder,
+    explanation: q.explanation, difficulty: q.difficulty,
+    options: q.options.map(({ id, text }) => ({ id, text })), correctOptionIds: q.correctOptionIds,
+  }));
 }

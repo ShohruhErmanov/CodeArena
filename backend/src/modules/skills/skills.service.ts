@@ -17,7 +17,7 @@ const SKILL_INCLUDE = {
   category: { select: { code: true, name: true, isActive: true } },
   levels: { orderBy: { level: "asc" } },
   prerequisites: { include: { requiredSkill: { select: { id: true, code: true, name: true } } } },
-  assessments: { where: { isActive: true }, select: { id: true, level: true, kind: true, title: true, timeLimitSeconds: true, passingScore: true, maxAttemptsPerDay: true } },
+  assessments: { where: { status: "PUBLISHED", isActive: true }, select: { id: true, level: true, kind: true, title: true, timeLimitSeconds: true, passingScore: true, maxAttemptsPerDay: true } },
 } satisfies Prisma.SkillInclude;
 
 type SkillRow = Prisma.SkillGetPayload<{ include: typeof SKILL_INCLUDE }>;
@@ -25,7 +25,7 @@ type SkillRow = Prisma.SkillGetPayload<{ include: typeof SKILL_INCLUDE }>;
 interface Personal {
   levels: Map<number, SkillLevel>;
   pending: Set<string>;
-  attempts24h: Map<number, number>;
+  attempts24h: Map<string, number>;
 }
 
 @Injectable()
@@ -132,7 +132,7 @@ export class SkillsService {
     const levelOf = new Map(owned.map((o) => [o.skillId, o.level]));
     const pending = await db.skillVerificationRequest.count({ where: { userId, skillId, level, status: "PENDING_REVIEW" } });
     const attempts = assessment
-      ? await db.assessmentAttempt.count({ where: { userId, assessmentId: assessment.id, startedAt: { gte: new Date(Date.now() - DAY_MS) } } })
+      ? await db.assessmentAttempt.count({ where: { userId, assessment: { skillId, level }, startedAt: { gte: new Date(Date.now() - DAY_MS) } } })
       : 0;
     return assessLevelEligibility({
       target: level,
@@ -248,12 +248,20 @@ export class SkillsService {
     const [owned, pending, attempts] = await Promise.all([
       this.prisma.developerSkill.findMany({ where: { userId }, select: { skillId: true, level: true } }),
       this.prisma.skillVerificationRequest.findMany({ where: { userId, status: "PENDING_REVIEW" }, select: { skillId: true, level: true } }),
-      this.prisma.assessmentAttempt.groupBy({ by: ["assessmentId"], where: { userId, startedAt: { gte: new Date(Date.now() - DAY_MS) } }, _count: { _all: true } }),
+      this.prisma.assessmentAttempt.findMany({
+        where: { userId, startedAt: { gte: new Date(Date.now() - DAY_MS) } },
+        select: { assessment: { select: { skillId: true, level: true } } },
+      }),
     ]);
+    const attempts24h = new Map<string, number>();
+    for (const { assessment } of attempts) {
+      const key = `${assessment.skillId}:${assessment.level}`;
+      attempts24h.set(key, (attempts24h.get(key) ?? 0) + 1);
+    }
     return {
       levels: new Map(owned.map((o) => [o.skillId, o.level])),
       pending: new Set(pending.map((p) => `${p.skillId}:${p.level}`)),
-      attempts24h: new Map(attempts.map((a) => [a.assessmentId, a._count._all])),
+      attempts24h,
     };
   }
 
@@ -293,7 +301,7 @@ export class SkillsService {
           hasPendingReview: personal.pending.has(`${skill.id}:${requirement.level}`),
           skillActive: skill.isActive && skill.category.isActive,
           assessmentAvailable: runnable,
-          attemptsInLast24h: assessment ? (personal.attempts24h.get(assessment.id) ?? 0) : 0,
+          attemptsInLast24h: assessment ? (personal.attempts24h.get(`${skill.id}:${requirement.level}`) ?? 0) : 0,
           maxAttemptsPerDay: assessment?.maxAttemptsPerDay ?? 1,
         });
         const status =

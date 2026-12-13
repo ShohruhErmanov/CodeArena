@@ -1,3 +1,4 @@
+import { canAuthor } from "@/features/authoring/model";
 import { Box, Footprints, Map as MapIcon, Orbit, UserRound } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
@@ -110,7 +111,7 @@ function PageLinks({ onWorld }: { onWorld: boolean }) {
   const link = ({ isActive }: { isActive: boolean }) =>
     cn("rounded-md px-2.5 py-1.5 text-sm", isActive ? "bg-white/5 text-foreground" : "text-muted hover:text-foreground");
   return (
-    <nav aria-label="Pages" className="flex items-center gap-0.5">
+    <nav aria-label="Pages" className="flex min-w-0 items-center gap-0.5 overflow-x-auto">
       {!onWorld && (
         <NavLink to="/" end className={link}>
           City
@@ -119,6 +120,7 @@ function PageLinks({ onWorld }: { onWorld: boolean }) {
       <NavLink to="/skills" className={link}>
         Skills
       </NavLink>
+      {canAuthor(role) && <NavLink to="/admin/assessments" className={link}>Author</NavLink>}
       {isReviewer(role) && (
         <NavLink to="/mentor/reviews" className={link}>
           Reviews

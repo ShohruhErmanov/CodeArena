@@ -5,6 +5,10 @@
 export interface AppConfig {
   nodeEnv: "development" | "test" | "production";
   port: number;
+  /** Interface the HTTP server binds to. Loopback unless a deployment needs otherwise. */
+  host: string;
+  /** Serve the OpenAPI UI and JSON. Off by default in production. */
+  apiDocs: boolean;
   databaseUrl: string;
   jwtSecret: string;
   /** Session lifetime in seconds. */
@@ -39,6 +43,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const port = Number(env.PORT ?? 3000);
   if (!Number.isInteger(port) || port <= 0 || port > 65535) throw new ConfigError("PORT must be a valid TCP port");
 
+  const host = env.HOST ?? "127.0.0.1";
+  // An IPv4/IPv6 literal or a plain host name; no schemes, paths or ports.
+  if (!/^(\d{1,3}(\.\d{1,3}){3}|[0-9a-fA-F:]+|[a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?)$/.test(host)) {
+    throw new ConfigError("HOST must be an IP address or host name");
+  }
+
+  const apiDocsRaw = env.API_DOCS ?? (nodeEnv === "production" ? "false" : "true");
+  if (apiDocsRaw !== "true" && apiDocsRaw !== "false") throw new ConfigError("API_DOCS must be true or false");
+
   const authRateLimit = Number(env.AUTH_RATE_LIMIT ?? 10);
   if (!Number.isInteger(authRateLimit) || authRateLimit < 1) throw new ConfigError("AUTH_RATE_LIMIT must be a positive integer");
 
@@ -54,13 +67,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     nodeEnv,
     port,
+    host,
+    apiDocs: apiDocsRaw === "true",
     databaseUrl,
     jwtSecret,
     sessionTtlSeconds: 12 * 60 * 60,
     corsOrigins: (env.CORS_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),
     authRateLimit,
     trustProxy,
-    codeRunner,
+    // No independently approved production sandbox is available in this deployment.
+    codeRunner: nodeEnv === "production" ? "disabled" : codeRunner,
     codeRunnerImage,
   };
 }

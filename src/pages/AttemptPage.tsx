@@ -100,6 +100,8 @@ function CodeTask({ attempt, code, setCode, disabled }: { attempt: AttemptView; 
   const releaseTab = useRef(false);
   return (
     <div className="grid gap-4">
+      {practical.description && <p className="whitespace-pre-line">{practical.description}</p>}
+      {practical.signature && <code className="break-all">{practical.signature}</code>}
       <section aria-labelledby="examples-heading" className="rounded-xl border border-line bg-surface-solid p-5">
         <h2 id="examples-heading" className="font-medium">
           Examples
@@ -116,7 +118,7 @@ function CodeTask({ attempt, code, setCode, disabled }: { attempt: AttemptView; 
         </p>
       </section>
       <label htmlFor="code" className="text-sm font-medium">
-        Your solution ({practical.language})
+        Your solution ({practical.language}, up to {practical.maxSourceLength} characters)
       </label>
       <textarea
         id="code"
@@ -127,7 +129,7 @@ function CodeTask({ attempt, code, setCode, disabled }: { attempt: AttemptView; 
         autoCapitalize="off"
         autoCorrect="off"
         rows={16}
-        maxLength={20000}
+        maxLength={practical.maxSourceLength}
         className="min-h-64 w-full rounded-xl border border-line bg-surface-raised p-4 font-mono text-[13px] leading-relaxed"
         onKeyDown={(event) => {
           if (event.key === "Escape") {
@@ -141,6 +143,7 @@ function CodeTask({ attempt, code, setCode, disabled }: { attempt: AttemptView; 
           event.preventDefault();
           const el = event.currentTarget;
           const { selectionStart, selectionEnd } = el;
+          if (code.length + 2 - (selectionEnd - selectionStart) > practical.maxSourceLength) return;
           setCode(`${code.slice(0, selectionStart)}  ${code.slice(selectionEnd)}`);
           requestAnimationFrame(() => el.setSelectionRange(selectionStart + 2, selectionStart + 2));
         }}

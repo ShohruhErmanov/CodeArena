@@ -1,4 +1,4 @@
-# Database Schema (Slices 1–2)
+# Database Schema (Slices 1–2.1)
 
 PostgreSQL 17, Prisma ORM 7.10.1 (`backend/prisma/schema.prisma`). Migrations are in `backend/prisma/migrations`. Databases: `codearena` (development) and `codearena_test` (integration tests only). Neither is ever reset by tooling in this repository; tests create uniquely named rows instead.
 
@@ -44,7 +44,7 @@ Additive only: no existing table or column changed. One data step clamps `VERIFI
 | `skill_prerequisites` | Skill → required skill at a level | PK `(skill_id, required_skill_id)`; CHECK not self |
 | `skill_level_requirements` | 4 rows per skill: what each level needs | `(skill_id, level)` unique |
 | `assessments` | Skill-level or rank technical assessments | `code` unique; CHECKs: target matches purpose, passing score 0–100, positive time limit and attempts, `practical` present exactly for PRACTICAL_CODE; partial unique: one active per skill+level and per rank |
-| `assessment_questions` | Multiple-choice questions | `correct_option_ids` never leaves the server; CHECK points > 0 |
+| `assessment_questions` | Multiple-choice questions | `correct_option_ids` is restricted to authorized authoring responses; CHECK points > 0 |
 | `assessment_attempts` | One attempt (UUID) | CHECK score 0–100; CHECK SCORED ⇔ score, passed and submitted_at set; **partial unique: one IN_PROGRESS per user and assessment** |
 | `developer_skills` | A developer's verified level per skill | `(user_id, skill_id)` unique; written only by `SkillProgressService.grantLevel` |
 | `skill_verification_requests` | Requests for mentor review | `attempt_id` unique (an attempt is used once); **partial unique: one PENDING_REVIEW per user, skill and level** |
@@ -53,6 +53,21 @@ Additive only: no existing table or column changed. One data step clamps `VERIFI
 
 The enum `audit_action` gains nine values (see SKILLS_ASSESSMENTS.md).
 
+## Migration `20261213152000_slice21_authoring`
+
+Applies in place to the existing schema. No new table or attempt reassignment is required.
+
+- `AssessmentStatus` has DRAFT, PUBLISHED and ARCHIVED. Active legacy rows become published v1. Other legacy rows become archived v1. Legacy publication timestamps use creation time as an approximation. System seed authors are nullable.
+- `assessments.series` groups versions. The original code is the legacy series identifier. Authored documents use generated codes. Unique `(series, version)` prevents competing successors. Positive `revision` is the optimistic concurrency counter for writes within a version.
+- Author and publisher UUIDs reference users with restricted deletion. Status/update time and both user references are indexed. Publication and retirement times are checked against status. The old active flag equals PUBLISHED, retaining the existing partial uniqueness constraints per target.
+- Database triggers protect frozen assessment rows, prevent removal, disallow moving questions across versions and guard question writes with the assessment row lock. Only drafts have editable questions. Their optional explanation and difficulty are stored on `assessment_questions`. Practical source limits, signature, description and per-case weights use the existing JSON column.
+- `assessment_attempts.assessment_id` is the permanent version reference. Revision copies receive new question IDs. Publication uses a serializable transaction and conditional updates. Starts take a short shared row lock to coordinate with retirement. A score and its history continue to use the original assessment.
+- The audit enum adds ASSESSMENT_DRAFT_CREATED, ASSESSMENT_DRAFT_UPDATED, ASSESSMENT_PUBLISHED and ASSESSMENT_ARCHIVED. Events contain series, version and revision metadata, without keys, source or test fixtures.
+
+## Migration `20261213190000_slice23_scoring_claim`
+
+Additive: one nullable column, `assessment_attempts.scoring_started_at`. A practical submission sets it with a conditional update (`status = IN_PROGRESS` and the column is NULL or older than 120 s) before the sandbox runs, so only one request per attempt reaches the runner. A refused or failed run resets it to NULL. Existing rows keep NULL. The `SCORED ⇔ score, passed, submitted_at` CHECK is unaffected.
+
 ## Planned tables (later slices, not created yet)
 
-Company, CompanyPosition, CompanyMember, JobApplication, EmploymentContract (3) · Project, ProjectRequirement, ProjectApplication, ProjectSubmission, ProjectReview (4) · Wallet, WalletTransaction, RewardPolicy, SalaryPayment, ReputationTransaction (5) · ShopItem, ShopPurchase, UserInventory, UserEquipment (6) · DeveloperOffice, OfficeItem (7).
+The slice order is in [PHASE_3_ROADMAP.md](PHASE_3_ROADMAP.md); each slice documents its tables here when built. Expected areas: projects, submissions and rubric reviews (3.1); an append-only XP/REP ledger with idempotency keys (3.2); activity, achievements and notifications (3.3); companies, departments and memberships (3.4); vacancies and applications (3.5); contracts and milestones (3.6); CA Coin ledger, shop, purchases and inventory (3.7); offices (3.8).
