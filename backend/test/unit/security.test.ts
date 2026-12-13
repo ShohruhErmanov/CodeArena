@@ -57,9 +57,24 @@ describe("loadConfig", () => {
     [{ ...base, DATABASE_URL: "mysql://x" }, /DATABASE_URL/],
     [{ ...base, PORT: "99999" }, /PORT/],
     [{ ...base, NODE_ENV: "staging" }, /NODE_ENV/],
+    [{ ...base, API_DOCS: "yes" }, /API_DOCS/],
+    [{ ...base, HOST: "http://0.0.0.0" }, /HOST/],
+    [{ ...base, HOST: "127.0.0.1:3000" }, /HOST/],
   ])("refuses a bad environment %#", (env, message) => {
     expect(() => loadConfig(env)).toThrow(ConfigError);
     expect(() => loadConfig(env)).toThrow(message);
+  });
+
+  it("binds to loopback and serves API docs by default outside production", () => {
+    expect(loadConfig(base)).toMatchObject({ host: "127.0.0.1", apiDocs: true, codeRunner: "docker" });
+    expect(loadConfig({ ...base, HOST: "0.0.0.0", API_DOCS: "false" })).toMatchObject({ host: "0.0.0.0", apiDocs: false });
+  });
+
+  it("turns API docs and code execution off in production unless docs are opted in", () => {
+    const production = { ...base, NODE_ENV: "production" };
+    expect(loadConfig(production)).toMatchObject({ apiDocs: false, codeRunner: "disabled" });
+    // Even an explicit CODE_RUNNER=docker cannot enable execution in production.
+    expect(loadConfig({ ...production, CODE_RUNNER: "docker", API_DOCS: "true" })).toMatchObject({ apiDocs: true, codeRunner: "disabled" });
   });
 
   it("never includes secret values in error messages", () => {

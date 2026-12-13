@@ -430,6 +430,8 @@ model AssessmentAttempt {
   startedAt    DateTime      @default(now()) @map("started_at") @db.Timestamptz(3)
   expiresAt    DateTime?     @map("expires_at") @db.Timestamptz(3)
   submittedAt  DateTime?     @map("submitted_at") @db.Timestamptz(3)
+  /// Practical submissions: set when one request claims the attempt for sandbox scoring (Slice 2.3).
+  scoringStartedAt DateTime? @map("scoring_started_at") @db.Timestamptz(3)
   /// 0 to 100, computed by the server only.
   score        Int?
   passed       Boolean?

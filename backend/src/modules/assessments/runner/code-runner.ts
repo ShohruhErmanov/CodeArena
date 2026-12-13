@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { APP_CONFIG, type AppConfig } from "../../../config/env.js";
 import { HARNESS_SOURCE } from "./harness.js";
+import { RunSlots, type SlotDenial } from "./run-slots.js";
 
 export interface RunJob {
   code: string;
@@ -11,13 +12,17 @@ export interface RunJob {
   inputs: unknown[][];
   /** Per-call CPU timeout inside the sandbox. */
   timeoutMs: number;
+  /** Who the run is for (user id): one owner holds at most one place at a time. */
+  owner: string;
 }
 
 export type RunOutcome =
   | { kind: "ok"; results: Array<{ ok: true; actual: string } | { ok: false; error: string }> }
   | { kind: "compile-error"; message: string }
   | { kind: "timeout" }
-  | { kind: "runner-error"; message: string };
+  | { kind: "runner-error"; message: string }
+  /** Refused before running: the queue is full or this owner already has a run. Nothing executed. */
+  | { kind: "busy"; reason: SlotDenial };
 
 export abstract class CodeRunner {
   abstract readonly available: boolean;
@@ -27,6 +32,10 @@ export abstract class CodeRunner {
 const MAX_OUTPUT_BYTES = 64 * 1024;
 const WALL_CLOCK_MS = 15_000;
 const MAX_CONCURRENT = 2;
+/** Runs allowed to wait for a slot. Beyond this, requests fail fast instead of piling up. */
+const MAX_QUEUED = 8;
+/** Runs one user may hold at once (running or queued). */
+const MAX_PER_OWNER = 1;
 
 /** Parses untrusted runner output into a well-formed outcome, or a runner error. */
 export function parseRunnerOutput(stdout: string, expectedCount: number): RunOutcome {
@@ -55,25 +64,28 @@ export function parseRunnerOutput(stdout: string, expectedCount: number): RunOut
  * Runs submissions in a throwaway Docker container: no network, read-only root
  * filesystem, all capabilities dropped, no privilege escalation, non-root user,
  * 128 MB memory, half a CPU, 64 processes, 15 s wall clock. At most two
- * containers run at once. The API process never evaluates submitted code.
+ * containers run at once, at most eight wait, and each user holds one place at
+ * most; anything beyond that is refused as "busy" without running. The API
+ * process never evaluates submitted code.
  */
 @Injectable()
 export class DockerCodeRunner extends CodeRunner {
   readonly available = true;
   private readonly logger = new Logger("DockerCodeRunner");
-  private running = 0;
-  private readonly waiting: Array<() => void> = [];
+  private readonly slots = new RunSlots(MAX_CONCURRENT, MAX_QUEUED, MAX_PER_OWNER);
 
   constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {
     super();
   }
 
   async run(job: RunJob): Promise<RunOutcome> {
-    await this.acquire();
+    const admission = this.slots.acquire(job.owner);
+    if (typeof admission === "string") return { kind: "busy", reason: admission };
+    const release = await admission;
     try {
       return await this.execute(job);
     } finally {
-      this.release();
+      release();
     }
   }
 
@@ -127,25 +139,14 @@ export class DockerCodeRunner extends CodeRunner {
         if (code === 137) return finish({ kind: "runner-error", message: "Memory or process limit exceeded" });
         finish(parseRunnerOutput(stdout, job.inputs.length));
       });
-      child.stdin.end(JSON.stringify(job));
+      child.stdin.end(JSON.stringify(sandboxInput(job)));
     });
   }
+}
 
-  private acquire(): Promise<void> {
-    if (this.running < MAX_CONCURRENT) {
-      this.running += 1;
-      return Promise.resolve();
-    }
-    return new Promise((resolve) => this.waiting.push(() => {
-      this.running += 1;
-      resolve();
-    }));
-  }
-
-  private release(): void {
-    this.running -= 1;
-    this.waiting.shift()?.();
-  }
+/** Exactly what the harness needs. The owner and anything added to RunJob later stay outside the sandbox. */
+export function sandboxInput(job: RunJob): Pick<RunJob, "code" | "functionName" | "inputs" | "timeoutMs"> {
+  return { code: job.code, functionName: job.functionName, inputs: job.inputs, timeoutMs: job.timeoutMs };
 }
 
 /** Used when CODE_RUNNER=disabled: practical assessments report "unavailable" instead of pretending. */

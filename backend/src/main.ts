@@ -44,6 +44,16 @@ async function bootstrap(): Promise<void> {
   );
   app.enableShutdownHooks();
 
+  if (config.apiDocs) setupApiDocs(app);
+
+  await app.listen(config.port, config.host);
+  new Logger("Bootstrap").log(
+    `CodeArena API listening on http://${config.host}:${config.port}/api${config.apiDocs ? " (docs: /api/docs)" : ""}`,
+  );
+}
+
+/** OpenAPI UI at /api/docs and JSON at /api/docs-json. Controlled by API_DOCS; off by default in production. */
+function setupApiDocs(app: NestExpressApplication): void {
   const document = SwaggerModule.createDocument(
     app,
     new DocumentBuilder()
@@ -58,9 +68,6 @@ async function bootstrap(): Promise<void> {
       .build(),
   );
   SwaggerModule.setup("api/docs", app, document, { jsonDocumentUrl: "api/docs-json" });
-
-  await app.listen(config.port, "127.0.0.1");
-  new Logger("Bootstrap").log(`CodeArena API listening on http://127.0.0.1:${config.port}/api (docs: /api/docs)`);
 }
 
 void bootstrap();

@@ -64,6 +64,10 @@ Applies in place to the existing schema. No new table or attempt reassignment is
 - `assessment_attempts.assessment_id` is the permanent version reference. Revision copies receive new question IDs. Publication uses a serializable transaction and conditional updates. Starts take a short shared row lock to coordinate with retirement. A score and its history continue to use the original assessment.
 - The audit enum adds ASSESSMENT_DRAFT_CREATED, ASSESSMENT_DRAFT_UPDATED, ASSESSMENT_PUBLISHED and ASSESSMENT_ARCHIVED. Events contain series, version and revision metadata, without keys, source or test fixtures.
 
+## Migration `20261213190000_slice23_scoring_claim`
+
+Additive: one nullable column, `assessment_attempts.scoring_started_at`. A practical submission sets it with a conditional update (`status = IN_PROGRESS` and the column is NULL or older than 120 s) before the sandbox runs, so only one request per attempt reaches the runner. A refused or failed run resets it to NULL. Existing rows keep NULL. The `SCORED ⇔ score, passed, submitted_at` CHECK is unaffected.
+
 ## Planned tables (later slices, not created yet)
 
-Company, CompanyPosition, CompanyMember, JobApplication, EmploymentContract (3) · Project, ProjectRequirement, ProjectApplication, ProjectSubmission, ProjectReview (4) · Wallet, WalletTransaction, RewardPolicy, SalaryPayment, ReputationTransaction (5) · ShopItem, ShopPurchase, UserInventory, UserEquipment (6) · DeveloperOffice, OfficeItem (7).
+The slice order is in [PHASE_3_ROADMAP.md](PHASE_3_ROADMAP.md); each slice documents its tables here when built. Expected areas: projects, submissions and rubric reviews (3.1); an append-only XP/REP ledger with idempotency keys (3.2); activity, achievements and notifications (3.3); companies, departments and memberships (3.4); vacancies and applications (3.5); contracts and milestones (3.6); CA Coin ledger, shop, purchases and inventory (3.7); offices (3.8).

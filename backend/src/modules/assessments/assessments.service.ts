@@ -18,6 +18,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Network latency allowance after the time limit. */
 const SUBMIT_GRACE_MS = 5_000;
 const PER_CALL_TIMEOUT_MS = 1_000;
+/** Longer than the worst queue wait plus a 15 s run; an older claim belongs to a crashed request. */
+const SCORING_CLAIM_TTL_MS = 120_000;
 
 type AssessmentWithTarget = Assessment & {
   skill: { id: number; code: string; name: string } | null;
@@ -165,7 +167,21 @@ export class AssessmentsService {
     }
 
     const a = attempt.assessment;
-    const scored = a.kind === "MULTIPLE_CHOICE" ? this.scoreChoices(a, dto) : await this.scoreCode(a, dto);
+    let scored: Awaited<ReturnType<AssessmentsService["scoreCode"]>> | ReturnType<AssessmentsService["scoreChoices"]>;
+    if (a.kind === "MULTIPLE_CHOICE") {
+      scored = this.scoreChoices(a, dto);
+    } else {
+      // Validate, then claim the attempt before any sandbox run: parallel submissions
+      // of one attempt cannot each start a container. A failed run releases the claim.
+      this.assertCodeSubmission(a, dto);
+      await this.claimForScoring(attempt.id);
+      try {
+        scored = await this.scoreCode(a, dto, userId);
+      } catch (error) {
+        await this.releaseScoringClaim(attempt.id);
+        throw error;
+      }
+    }
 
     const outcome = await this.prisma.$transaction(async (tx) => {
       const recorded = await tx.assessmentAttempt.updateMany({
@@ -334,7 +350,8 @@ export class AssessmentsService {
     }
   }
 
-  private async scoreCode(a: Assessment, dto: SubmitAttemptDto) {
+  /** Cheap checks before an attempt is claimed: shape, runner availability, length limit. */
+  private assertCodeSubmission(a: Assessment, dto: SubmitAttemptDto): asserts dto is SubmitAttemptDto & { code: string } {
     if (dto.answers !== undefined || dto.code === undefined || dto.code.trim().length === 0) {
       throw new ApiError(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "This assessment takes source code in the `code` field");
     }
@@ -343,12 +360,44 @@ export class AssessmentsService {
     if (dto.code.length > (practical.maxSourceLength ?? 20000)) {
       throw new ApiError(400, "VALIDATION_FAILED", "Source exceeds the assessment length limit.");
     }
+  }
+
+  /**
+   * Marks the attempt as being scored. Only one request holds the claim; a claim
+   * older than SCORING_CLAIM_TTL_MS (a crashed request) may be taken over.
+   */
+  private async claimForScoring(attemptId: string): Promise<void> {
+    const staleBefore = new Date(Date.now() - SCORING_CLAIM_TTL_MS);
+    const claimed = await this.prisma.assessmentAttempt.updateMany({
+      where: { id: attemptId, status: "IN_PROGRESS", OR: [{ scoringStartedAt: null }, { scoringStartedAt: { lt: staleBefore } }] },
+      data: { scoringStartedAt: new Date() },
+    });
+    if (claimed.count !== 1) {
+      throw new ApiError(HttpStatus.CONFLICT, "SUBMISSION_IN_PROGRESS", "This attempt is already being scored. Wait for the result.");
+    }
+  }
+
+  private async releaseScoringClaim(attemptId: string): Promise<void> {
+    await this.prisma.assessmentAttempt.updateMany({ where: { id: attemptId, status: "IN_PROGRESS" }, data: { scoringStartedAt: null } });
+  }
+
+  private async scoreCode(a: Assessment, dto: SubmitAttemptDto & { code: string }, userId: string) {
+    const practical = a.practical as unknown as PracticalContent;
     const outcome = await this.runner.run({
       code: dto.code,
       functionName: practical.functionName,
       inputs: practical.tests.map((t) => t.input),
       timeoutMs: PER_CALL_TIMEOUT_MS,
+      owner: userId,
     });
+    if (outcome.kind === "busy") {
+      throw new ApiError(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        "RUNNER_BUSY",
+        outcome.reason === "owner-busy" ? "Your previous code submission is still running. Wait for it to finish." : "The code runner is busy. Try again in a minute.",
+        { reason: outcome.reason },
+      );
+    }
     if (outcome.kind === "runner-error" && /unavailable|disabled/i.test(outcome.message)) {
       throw new ApiError(HttpStatus.SERVICE_UNAVAILABLE, "RUNNER_UNAVAILABLE", outcome.message);
     }

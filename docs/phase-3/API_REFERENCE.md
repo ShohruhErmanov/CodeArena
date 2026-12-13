@@ -1,6 +1,6 @@
 # API Reference (Slices 1–2.1)
 
-Base path `/api`. Interactive OpenAPI docs are at `/api/docs`, with the JSON at `/api/docs-json`; both are generated from the controllers and DTOs.
+Base path `/api`. Interactive OpenAPI docs are at `/api/docs`, with the JSON at `/api/docs-json`; both are generated from the controllers and DTOs. Since Slice 2.3 they are served only when `API_DOCS=true`, which is the default outside production and off by default in production.
 
 ## Conventions
 
@@ -46,7 +46,7 @@ Details and rules: [SKILLS_ASSESSMENTS.md](SKILLS_ASSESSMENTS.md).
 | GET | `/developer/skills/history?page&pageSize` | session | Own progress events (append-only), paginated |
 | POST | `/assessments/:id/attempts` | session | Start or resume an attempt → 201 attempt view (no answer keys). 422 `NOT_ELIGIBLE` (`details`: reasons), 409 `ALREADY_PASSED` (rank), 503 `RUNNER_UNAVAILABLE` |
 | GET | `/assessment-attempts/:id` | owner | Attempt view; result and submission once scored. Another user's attempt is 404 |
-| POST | `/assessment-attempts/:id/submission` | owner | `{ answers?: [{ questionId, optionIds[] }] }` or `{ code? }` only → 200 scored view + `levelVerified`. 400 for unknown questions or options and for client score/passed/status fields; 409 `ATTEMPT_CLOSED` / `ATTEMPT_EXPIRED` |
+| POST | `/assessment-attempts/:id/submission` | owner | `{ answers?: [{ questionId, optionIds[] }] }` or `{ code? }` only → 200 scored view + `levelVerified`. 400 for unknown questions or options and for client score/passed/status fields; 409 `ATTEMPT_CLOSED` / `ATTEMPT_EXPIRED`. Practical only: 409 `SUBMISSION_IN_PROGRESS` while another request for the same attempt is being scored; 503 `RUNNER_BUSY` (`details.reason`: `owner-busy` when your other submission is running, `queue-full` when the runner queue is full). A refused submission ran nothing and the attempt stays open |
 | GET | `/developer/assessment-attempts?page&pageSize` | session | Own attempts |
 | GET | `/developer/rank-assessments` | session | Rank technical assessments, with `open` for the next rank until passed |
 | POST | `/developer/skill-verifications` | session | `{ attemptId, evidenceUrl? (https), evidenceNotes? }` → 201. 409 `VERIFICATION_NOT_REQUIRED` (Beginner) / `CONFLICT` (attempt used or review pending), 400 `EVIDENCE_REQUIRED`, 422 `NOT_ELIGIBLE` |

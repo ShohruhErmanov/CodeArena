@@ -1,6 +1,6 @@
 # Phase 3: Developer Life & Virtual Companies
 
-Status: **Slices 1, 2, 2.1 and 2.2 implemented** (2026-12-13). Slices 3–9 are planned and not started. Each slice adds its own documents (companies, marketplace, economy, wallet security, shop, office) when it is built. Nothing here describes unbuilt functionality as working.
+Status: **Slices 1, 2, 2.1, 2.2 and 2.3 implemented** (2026-12-13). The order of the remaining slices (3.1–3.9) is in [PHASE_3_ROADMAP.md](PHASE_3_ROADMAP.md); none has started. Each slice adds its own documents when it is built. Nothing here describes unbuilt functionality as working.
 
 ## Audit (start of Phase 3)
 
@@ -54,13 +54,8 @@ Responses are `{ data, meta? }` and errors are `{ error: { code, message, detail
 | 2 | Skill categories and tree, assessment engine (multiple choice + sandboxed code), skill verification, mentor review, career integration, skills/assessment/mentor UI | **Done**: see [SKILLS_ASSESSMENTS.md](SKILLS_ASSESSMENTS.md) |
 | 2.1 | Versioned assessment authoring and Advanced / Expert catalog | **Done** |
 | 2.2 | Complete Intermediate coverage and end-to-end skill progression | **Done** |
-| 3 | Companies, positions, recruitment, contracts, HQ in the Company District | Planned |
-| 4 | Project marketplace, submissions, reviews | Planned |
-| 5 | Wallet, ledger, reward engine, XP/REP ledgers, salary (Redis + BullMQ) | Planned |
-| 6 | Shop, purchases, inventory, equipment | Planned |
-| 7 | Personal office in the 3D world | Planned |
-| 8 | Team management foundation | Planned |
-| 9 | Security audit, concurrency and E2E verification | Planned |
+| 2.3 | Deployment readiness: dev DB brought up to date with a tested backup, runner admission control, production config, deployment guide | **Done**: see below |
+| 3.1–3.9 | Projects, project quality and XP/REP ledger, activity, companies, recruitment, contracts, economy, office, release audit | Planned: see [PHASE_3_ROADMAP.md](PHASE_3_ROADMAP.md) (this order replaces the earlier 3–9 numbering) |
 
 ## Slice 1: what was built
 
@@ -117,6 +112,24 @@ Integration coverage includes duplicate publication, stale edits, frozen questio
 [The catalog](SKILLS_ASSESSMENTS.md#seed-coverage) covers all 12 skills at all four levels. The nine additions use the existing assessment tables, publication guards, scoring and mentor workflow. There are no new migrations, endpoints or dependencies. On an existing Slice 2.1 database, rebuild with `npm run api:build` before running `npm --prefix backend run db:seed` against the intended database. The seed skips existing codes and targets with an active publication, preserving administrator edits and archived versions. No reset is required.
 
 The integration suite creates fresh learners and verifies all 12 paths through HTTP. Each learner earns prerequisite skills, submits assessments, requests review, supplies evidence where required and receives mentor decisions. The suite checks history and the Junior skill count at each stage. It also checks that a failed quiz cannot enter review and that three approved Intermediate skills meet only the skills portion of the Junior requirements.
+
+## Slice 2.3 implementation and verification
+
+Starting point: [PHASE_3_ARCHITECTURE_AUDIT.md](PHASE_3_ARCHITECTURE_AUDIT.md). Findings closed here: S1, S2, S3, S10, T1, T2 and T3. The status of every finding is tracked in [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
+
+- **Dev database.**
+  - Backed up with `pg_dump -Fc` to the git-ignored `backups/` folder. The backup was restored into a scratch database, the row counts matched, and the scratch database was dropped.
+  - Then `migrate deploy` applied `20261213152000_slice21_authoring` and the idempotent seed ran (33 new assessments, 49 in total).
+  - The new migration `20261213190000_slice23_scoring_claim` was applied after that. There was no reset.
+  - Users (4), profiles (4), attempts (1), audit rows (15) and rank requirements (44) were unchanged. A second seed run created nothing.
+- **Code runner.** `RunSlots` bounds admission to 2 running, 8 waiting and 1 per user. A busy runner answers `RUNNER_BUSY` instead of queueing without limit. A practical submission claims its attempt (`scoring_started_at`) before any container starts. The user id is not sent into the sandbox.
+- **Configuration.** `API_DOCS` controls `/api/docs` (default off in production). `HOST` sets the bind address (default `127.0.0.1`).
+- **Frontend copy.** The Developer Tower panel lists all seven ranks and describes accounts and avatar sync correctly.
+- **Docs.** [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md), [SECURITY_REVIEW.md](SECURITY_REVIEW.md), [TEST_REPORT.md](TEST_REPORT.md) and [PHASE_3_ROADMAP.md](PHASE_3_ROADMAP.md) were added, and `CLAUDE.md` was synced.
+- **Not done (needs a decision):**
+  - The DISTINGUISHED skill count (D1) is unchanged; it is proposed in the roadmap.
+  - No CI workflow was added.
+  - The feature branch was not merged.
 
 ## Historical verification for Slice 2
 

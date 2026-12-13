@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 import { useInteractionStore } from "../interactions/interactionStore";
 import { LOCATIONS_BY_ID, type InteractiveLocation } from "../registry/locations";
 
-const CAREER_LADDER = ["Intern", "Junior", "Middle", "Senior", "Tech Lead", "Principal Engineer"] as const;
+/** Mirrors the seven seeded ranks (backend/prisma/seed-data/ranks.ts). */
+const CAREER_LADDER = ["Intern", "Junior", "Middle", "Senior", "Tech Lead", "Principal Engineer", "Distinguished Engineer"] as const;
 
 function AvatarCustomizer() {
   const appearance = useAvatarStore((s) => s.appearance);
@@ -20,7 +21,7 @@ function AvatarCustomizer() {
       <h3 id="avatar-heading" className="text-sm font-semibold">
         Your developer
       </h3>
-      <p className="mt-1 text-sm text-muted">Changes apply instantly and are saved on this device.</p>
+      <p className="mt-1 text-sm text-muted">Changes apply instantly. Signed in, they are saved to your profile; otherwise on this device.</p>
       <fieldset className="mt-3">
         <legend className="mb-2 text-sm text-muted">Outfit</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -89,7 +90,9 @@ function PanelBody({ location }: { location: InteractiveLocation }) {
             <h3 id="career-heading" className="text-sm font-semibold">
               Career ladder
             </h3>
-            <p className="mt-1 text-sm text-muted">Rank progression starts once accounts and projects arrive.</p>
+            <p className="mt-1 text-sm text-muted">
+              Sign in to see your rank and its checklist. Promotions open once projects and XP can be earned.
+            </p>
             <ol className="mt-3 flex flex-wrap gap-2 text-sm">
               {CAREER_LADDER.map((rank) => (
                 <li key={rank} className="rounded-md border border-line px-2.5 py-1 text-muted">

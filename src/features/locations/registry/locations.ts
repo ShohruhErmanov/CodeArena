@@ -42,13 +42,13 @@ export const LOCATIONS: readonly InteractiveLocation[] = [
     name: "Developer Tower",
     summary: "Career hub and developer profile.",
     description:
-      "Headquarters of the CodeArena network. Customise your developer here. Career ranks and your profile move in once accounts exist.",
+      "Headquarters of the CodeArena network. Customise your developer here; your profile, rank and verified skills live on the Developer and Skills pages.",
     districtId: "central-plaza",
     buildingId: "developer-tower",
     point: frontOf("developer-tower", 3),
     radius: 6,
     panel: "developer-tower",
-    features: ["Avatar outfit and skin tone", "Career ladder: Intern to Principal Engineer", "Developer profile (with accounts)"],
+    features: ["Avatar outfit and skin tone", "Career ladder: Intern to Distinguished Engineer", "Developer profile and verified skills"],
   },
   {
     id: "innovation-hub",
