@@ -114,7 +114,7 @@ export interface AttemptView {
     targetRank: { code: RankCode; title: string } | null;
   };
   questions: Array<{ id: number; prompt: string; options: Array<{ id: string; text: string }>; multiple: boolean; points: number }>;
-  practical: { language: string; functionName: string; starterCode: string; examples: Array<{ input: unknown[]; expected: unknown }>; hiddenTestCount: number } | null;
+  practical: { description?: string; signature?: string; maxSourceLength: number; language: string; functionName: string; starterCode: string; examples: Array<{ input: unknown[]; expected: unknown }>; hiddenTestCount: number } | null;
   score: number | null;
   passed: boolean | null;
   result:

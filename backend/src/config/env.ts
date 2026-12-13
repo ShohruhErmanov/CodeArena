@@ -60,7 +60,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     corsOrigins: (env.CORS_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),
     authRateLimit,
     trustProxy,
-    codeRunner,
+    // No independently approved production sandbox is available in this deployment.
+    codeRunner: nodeEnv === "production" ? "disabled" : codeRunner,
     codeRunnerImage,
   };
 }

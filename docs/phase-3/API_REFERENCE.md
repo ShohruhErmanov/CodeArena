@@ -1,4 +1,4 @@
-# API Reference (Slices 1–2)
+# API Reference (Slices 1–2.1)
 
 Base path `/api`. Interactive OpenAPI docs are at `/api/docs`, with the JSON at `/api/docs-json`; both are generated from the controllers and DTOs.
 
@@ -59,6 +59,31 @@ Details and rules: [SKILLS_ASSESSMENTS.md](SKILLS_ASSESSMENTS.md).
 | POST | `/admin/skills` | ADMIN | `{ code, categoryCode, name, description, learningObjectives[], prerequisites?: [{ skillCode, level }] }` → 201 with 4 default level rules, audited |
 | PATCH | `/admin/skills/:code` | ADMIN | Name, description, objectives, sort order, active flag, audited |
 | PATCH | `/admin/skills/:code/levels/:level` | ADMIN | `{ description?, requiresEvidence?, requiresMentorReview? }`, audited |
+
+### Assessment authoring (Slice 2.1)
+
+Prefix every route below with `/api/admin/assessments`. All require ADMIN or SUPER_ADMIN. Use the same session cookie and mutation header as other admin routes. Authoring responses can contain answer keys. Keep them out of browser storage, shared caches and telemetry.
+
+| Method | Suffix | Contract |
+|---|---|---|
+| GET | collection | Paginated summaries. Filters include `search` (title, skill name or code), `skillCode`, `status`, `level`, `kind`, `page`, `pageSize` (1–100). |
+| POST | collection | Create a DRAFT from the document below. Returns the row with ID and revision. |
+| GET | `/:id` | Admin detail, ordered questions, keys, explanations and practical cases. |
+| PUT | `/:id` | Replace a draft document including its questions, options or cases. Supply current `revision` too. |
+| GET | `/:id/preview` | Student projection with public examples, no keys, explanations or private test data. No attempt created. |
+| GET | `/:id/validate` | Returns `{valid, errors}` for the saved document. Does not execute code. |
+| POST | `/:id/publish` | Validate again, retire the prior publication in this series and publish atomically. |
+| POST | `/:id/archive` | Stop new starts. Keep attempts and questions. |
+| POST | `/:id/revise` | Copy the latest published or archived row into the next draft version. |
+| GET | `/:id/history` | Version summaries and up to 100 recent audit events for the series. |
+
+**Document format**
+
+- Supply `title`, `instructions`, `kind`, `timeLimitSeconds` (1–86400, null allowed for quizzes), `passingScore` (1–100), `maxAttemptsPerDay` (1–100) and `questions`. Target either `skillCode` and `level`, or `rankCode` above INTERN.
+- `MULTIPLE_CHOICE` accepts up to 50 ordered questions. Each has `prompt`, `options` (ordered objects with single lowercase letter `id` and `text`), `correctOptionIds`, `multiple`, `points` (1–1000), optional `explanation` and optional `difficulty` (skill level). Use 2–6 distinct options and at least one valid key to publish.
+- `PRACTICAL_CODE` requires empty `questions` and a `practical` object with `language` set to `javascript`, `description`, `functionName`, `signature` such as `sum(items)`, `starterCode`, `maxSourceLength` (1–20000) and `tests`. Each case has `input` (JSON argument array), `expected` (JSON value), `hidden` and `points` (1–1000). Include a public example and a private case, with 30 cases maximum. Use compact documents within the HTTP body limit.
+- Transition POSTs accept only the current integer `revision`. A stale write or duplicate transition returns 409. Reload before retrying. Invalid content returns 400, missing authentication 401 and insufficient role 403. Check the standard error details array for publication errors.
+- Student attempt responses include the assessment version and practical source limit. They omit authoring keys and private case contents. Examples intentionally show their expected output. Submit only answers or code as before.
 
 ## Example
 

@@ -11,6 +11,7 @@ import { SkillProgressService } from "../skills/skill-progress.service.js";
 import { SkillsService } from "../skills/skills.service.js";
 import type { SubmitAttemptDto } from "./dto/assessment.dto.js";
 import { canonical } from "./runner/harness.js";
+import { publicPractical, publicQuestion } from "./authoring.js";
 import { CodeRunner } from "./runner/code-runner.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -68,12 +69,18 @@ export class AssessmentsService {
     }
 
     try {
-      const attempt = await this.prisma.assessmentAttempt.create({
-        data: {
-          userId,
-          assessmentId,
-          expiresAt: assessment.timeLimitSeconds ? new Date(Date.now() + assessment.timeLimitSeconds * 1000) : null,
-        },
+      const attempt = await this.prisma.$transaction(async (tx) => {
+        // Serialize creation with retirement without holding locks while scoring.
+        const active = await tx.$queryRaw<Array<{ id: number }>>`
+          SELECT id FROM assessments WHERE id = ${assessmentId} AND status = 'PUBLISHED' FOR SHARE`;
+        if (!active.length) throw new ApiError(404, "NOT_FOUND", "Assessment not found");
+        return tx.assessmentAttempt.create({
+          data: {
+            userId,
+            assessmentId,
+            expiresAt: assessment.timeLimitSeconds ? new Date(Date.now() + assessment.timeLimitSeconds * 1000) : null,
+          },
+        });
       });
       return this.view(attempt.id, userId);
     } catch (error) {
@@ -115,6 +122,7 @@ export class AssessmentsService {
       serverTime: new Date(),
       assessment: {
         id: a.id,
+        version: a.version,
         title: a.title,
         instructions: a.instructions,
         kind: a.kind,
@@ -128,17 +136,9 @@ export class AssessmentsService {
       // Questions without answer keys; practical: starter code and visible examples only.
       questions:
         a.kind === "MULTIPLE_CHOICE"
-          ? a.questions.map((q) => ({ id: q.id, prompt: q.prompt, options: q.options as Array<{ id: string; text: string }>, multiple: q.multiple, points: q.points }))
+          ? a.questions.map(publicQuestion)
           : [],
-      practical: practical
-        ? {
-            language: practical.language,
-            functionName: practical.functionName,
-            starterCode: practical.starterCode,
-            examples: practical.tests.filter((t) => !t.hidden).map((t) => ({ input: t.input, expected: t.expected })),
-            hiddenTestCount: practical.tests.filter((t) => t.hidden).length,
-          }
-        : null,
+      practical: publicPractical(practical),
       score: attempt.score,
       passed: attempt.passed,
       result: attempt.status === "SCORED" ? attempt.result : null,
@@ -249,15 +249,18 @@ export class AssessmentsService {
     const profile = await this.prisma.developerProfile.findUnique({ where: { userId }, select: { rank: { select: { level: true } } } });
     if (!profile) throw new ApiError(HttpStatus.NOT_FOUND, "NOT_FOUND", "Developer profile not found");
     const rows = await this.prisma.assessment.findMany({
-      where: { purpose: "RANK_TECHNICAL", isActive: true },
+      where: {
+        purpose: "RANK_TECHNICAL", status: "PUBLISHED", isActive: true,
+        ...(!this.runner.available ? { kind: "MULTIPLE_CHOICE" as const } : {}),
+      },
       include: { targetRank: { select: { code: true, title: true, level: true } } },
       orderBy: { targetRank: { level: "asc" } },
     });
     const passed = await this.prisma.assessmentAttempt.findMany({
       where: { userId, status: "SCORED", passed: true, assessment: { purpose: "RANK_TECHNICAL" } },
-      select: { assessmentId: true },
+      select: { assessment: { select: { targetRankId: true } } },
     });
-    const passedIds = new Set(passed.map((p) => p.assessmentId));
+    const passedIds = new Set(passed.map((p) => p.assessment.targetRankId));
     return rows.map((a) => ({
       id: a.id,
       title: a.title,
@@ -265,8 +268,8 @@ export class AssessmentsService {
       timeLimitSeconds: a.timeLimitSeconds,
       passingScore: a.passingScore,
       targetRank: a.targetRank,
-      passed: passedIds.has(a.id),
-      open: a.targetRank!.level === profile.rank.level + 1 && !passedIds.has(a.id),
+      passed: passedIds.has(a.targetRankId),
+      open: a.targetRank!.level === profile.rank.level + 1 && !passedIds.has(a.targetRankId),
     }));
   }
 
@@ -280,7 +283,7 @@ export class AssessmentsService {
         targetRank: { select: { id: true, code: true, title: true, level: true } },
       },
     });
-    if (!assessment || !assessment.isActive) throw new ApiError(HttpStatus.NOT_FOUND, "NOT_FOUND", "Assessment not found");
+    if (!assessment || assessment.status !== "PUBLISHED" || !assessment.isActive) throw new ApiError(HttpStatus.NOT_FOUND, "NOT_FOUND", "Assessment not found");
     return assessment;
   }
 
@@ -290,8 +293,8 @@ export class AssessmentsService {
       throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, "NOT_ELIGIBLE", "This assessment is for a different rank than your next one");
     }
     const [passed, recent] = await Promise.all([
-      this.prisma.assessmentAttempt.count({ where: { userId, assessmentId: assessment.id, status: "SCORED", passed: true } }),
-      this.prisma.assessmentAttempt.count({ where: { userId, assessmentId: assessment.id, startedAt: { gte: new Date(Date.now() - DAY_MS) } } }),
+      this.prisma.assessmentAttempt.count({ where: { userId, assessment: { targetRankId: assessment.targetRankId }, status: "SCORED", passed: true } }),
+      this.prisma.assessmentAttempt.count({ where: { userId, assessment: { targetRankId: assessment.targetRankId }, startedAt: { gte: new Date(Date.now() - DAY_MS) } } }),
     ]);
     if (passed > 0) throw new ApiError(HttpStatus.CONFLICT, "ALREADY_PASSED", "You have already passed this assessment");
     if (recent >= assessment.maxAttemptsPerDay) {
@@ -337,6 +340,9 @@ export class AssessmentsService {
     }
     if (!this.runner.available) throw new ApiError(HttpStatus.SERVICE_UNAVAILABLE, "RUNNER_UNAVAILABLE", "The code runner is unavailable right now");
     const practical = a.practical as unknown as PracticalContent;
+    if (dto.code.length > (practical.maxSourceLength ?? 20000)) {
+      throw new ApiError(400, "VALIDATION_FAILED", "Source exceeds the assessment length limit.");
+    }
     const outcome = await this.runner.run({
       code: dto.code,
       functionName: practical.functionName,
@@ -360,7 +366,7 @@ export class AssessmentsService {
         ...(run?.ok ? { actual: run.actual } : run ? { error: run.error } : {}),
       };
     });
-    const { score, passed } = scorePractical(tests, a.passingScore);
+    const { score, passed } = scorePractical(tests.map((test, i) => ({ ...test, points: practical.tests[i]?.points })), a.passingScore);
     return {
       score,
       passed,

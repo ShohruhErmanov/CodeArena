@@ -1,6 +1,6 @@
 # Phase 3: Developer Life & Virtual Companies
 
-Status: **Slices 1 and 2 complete and verified** (2026-12-13). Slices 3–9 are planned and not started. Each slice adds its own documents (companies, marketplace, economy, wallet security, shop, office) when it is built. Nothing here describes unbuilt functionality as working.
+Status: **Slices 1, 2 and 2.1 implemented** (2026-12-13). Slices 3–9 are planned and not started. Each slice adds its own documents (companies, marketplace, economy, wallet security, shop, office) when it is built. Nothing here describes unbuilt functionality as working.
 
 ## Audit (start of Phase 3)
 
@@ -52,6 +52,7 @@ Responses are `{ data, meta? }` and errors are `{ error: { code, message, detail
 |---|---|---|
 | 1 | Backend foundation, Prisma schema, auth, developer profile, career ranks, promotion evaluation, audit log, profile/career UI | **Done** |
 | 2 | Skill categories and tree, assessment engine (multiple choice + sandboxed code), skill verification, mentor review, career integration, skills/assessment/mentor UI | **Done**: see [SKILLS_ASSESSMENTS.md](SKILLS_ASSESSMENTS.md) |
+| 2.1 | Versioned assessment authoring and Advanced / Expert catalog | **Done** |
 | 3 | Companies, positions, recruitment, contracts, HQ in the Company District | Planned |
 | 4 | Project marketplace, submissions, reviews | Planned |
 | 5 | Wallet, ledger, reward engine, XP/REP ledgers, salary (Redis + BullMQ) | Planned |
@@ -90,7 +91,27 @@ Responses are `{ data, meta? }` and errors are `{ error: { code, message, detail
 - **Backend:** `SkillsModule` (skills, assessments, verification controllers), `SkillProgressService.grantLevel` as the only writer of `developer_skills`, and `CodeRunner` (Docker sandbox, digest-pinned, or disabled). `CareerMetricsService` reads verified skills and rank assessments. Per-route rate limits are configurable through `ASSESSMENT_RATE_LIMIT`, `VERIFICATION_RATE_LIMIT`, `REVIEW_RATE_LIMIT` and `PROMOTION_RATE_LIMIT`.
 - **Frontend:** `/skills`, `/skills/:code`, `/assessments/attempts/:id`, `/skills/history` and `/mentor/reviews`, plus header links (Reviews only for mentors and admins) and checklist actions on `/developer`.
 
-## Verification (final run)
+## Slice 2.1 implementation and verification
+
+- Reuses SkillsModule, existing global guards, scoring, mentor review and Docker execution. The new admin controller and transactional service live in backend/src/modules/assessments. Read [the contracts](API_REFERENCE.md#assessment-authoring-slice-21) and [coverage matrix](SKILLS_ASSESSMENTS.md#seed-coverage).
+- The lazy admin workspace at /admin/assessments includes search, filters, pagination, JSON test editing, question order, preview, server validation, publication, version history and archival. Only ADMIN and SUPER_ADMIN see this workspace.
+- One additive migration, 20261213152000_slice21_authoring, preserves historical IDs and adopts legacy active rows as published version 1. Each successor has its own immutable publication and question IDs. See [database notes](DATABASE_SCHEMA.md).
+- For a separate development installation, run npm run api:build, npm --prefix backend run prisma:deploy and npm --prefix backend run db:seed against the intended development database before starting the updated API. The integration suite applies migrations and reference data to the dedicated test database only. No reset is required.
+- Seed definitions now include 40 targets, with 18 new quizzes and six JavaScript challenges. Legacy weights default to one. Historical passes remain valid. Seeding skips existing codes and occupied publication targets.
+- The runner stays disabled in production. Validation checks content shape and budgets without executing authored starter code. Reviewers must still verify semantic correctness. Draft edits retain audit metadata and published snapshots, without per-edit draft recovery.
+
+### Slice 2.1 test run
+
+| Check | Result |
+|---|---|
+| Frontend and asset tests including jsdom authoring interactions | 107 passed in 18 files |
+| Backend unit tests including upper-level reference cases | 100 passed in 6 files |
+| Backend HTTP integration with PostgreSQL and Docker | 65 passed in 6 files |
+| Frontend production build, backend build, both typechecks and lint | Passed |
+
+Integration coverage includes duplicate publication, stale edits, frozen questions, weighted Docker evaluation, preservation of old submissions, cross-version limits and an Advanced to Expert JavaScript path with evidence and mentor decisions. The latter starts with an Intermediate fixture for a newly registered test user.
+
+## Historical verification for Slice 2
 
 | Check | Command | Result |
 |---|---|---|
@@ -127,12 +148,12 @@ Responses are `{ data, meta? }` and errors are `{ error: { code, message, detail
 ## Known limitations
 
 - Verified skills and the rank technical assessment are live (Slice 2). Projects, review scores, active weeks and mentor approval of promotions arrive in Slice 4+, so nobody can be promoted with the seeded requirements yet. Only JUNIOR's technical assessment is seeded.
-- Seeded content covers Beginner (12 skills) and Intermediate (3 skills). Advanced and Expert have rules but no assessments yet, and admins cannot author assessments through the API yet (seed only).
-- Practical assessments need Docker and the pinned `node:22-alpine` image on the API host. Production defaults to `CODE_RUNNER=disabled` until a dedicated, isolated runner host exists (a container sharing the API host's Docker daemon is not a production sandbox).
+- All 12 skills have Advanced and Expert content. Nine skills still need Intermediate assessments before a new learner can reach their higher levels.
+- Practical assessments need Docker and the pinned `node:22-alpine` image on the API host. Production enforces `CODE_RUNNER=disabled` until a dedicated, isolated runner host exists (a container sharing the API host's Docker daemon is not a production sandbox).
 - The populated mentor queue and approval flow are covered by integration tests; the browser check saw only the empty queue.
 - XP and REP have no earning path yet (Slice 5 adds their ledgers). They are 0 for every account.
 - Sessions last 12 hours, with no refresh token. Logout revokes all of the user's sessions.
 - The rate limiter keys by client IP. Behind the Vite proxy every request comes from 127.0.0.1; set `TRUST_PROXY` for a real reverse proxy.
 - `npm audit` reports a ReDoS advisory in `effect`, used only by the Prisma CLI's config loader (dev-time, not in the server runtime). The suggested fix is a downgrade to Prisma 6, so it is accepted and documented.
 - The database owner role can still `TRUNCATE audit_logs` (row triggers don't fire). Production should run the app as a non-owner role without TRUNCATE.
-- There are no frontend component tests for the new pages; they were verified in the browser.
+- Authoring has jsdom component tests. Browser layout and full navigation with a live admin account still need manual verification.

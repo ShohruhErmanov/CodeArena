@@ -50,6 +50,8 @@ model User {
   skillEdits            Skill[]                    @relation("SkillEditor")
   levelRequirementEdits SkillLevelRequirement[]    @relation("LevelRequirementEditor")
   assessmentAttempts    AssessmentAttempt[]
+  authoredAssessments   Assessment[] @relation("AssessmentAuthor")
+  publishedAssessments  Assessment[] @relation("AssessmentPublisher")
   developerSkills       DeveloperSkill[]
   verificationRequests  SkillVerificationRequest[] @relation("VerificationOwner")
   skillReviews          SkillReview[]              @relation("SkillReviewer")
@@ -177,6 +179,10 @@ model CareerHistory {
 // ───────────────────────────── Audit ─────────────────────────────
 
 enum AuditAction {
+  ASSESSMENT_DRAFT_CREATED
+  ASSESSMENT_DRAFT_UPDATED
+  ASSESSMENT_PUBLISHED
+  ASSESSMENT_ARCHIVED
   USER_REGISTERED
   USER_LOGGED_IN
   USER_LOGIN_FAILED
@@ -234,6 +240,12 @@ enum AssessmentPurpose {
 enum AssessmentKind {
   MULTIPLE_CHOICE
   PRACTICAL_CODE
+}
+
+enum AssessmentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
 }
 
 enum AttemptStatus {
@@ -347,6 +359,16 @@ model SkillLevelRequirement {
 
 /// A skill-level assessment or a rank technical assessment (exactly one target; CHECK in migration).
 model Assessment {
+  series            String            @db.VarChar(80)
+  version           Int               @default(1)
+  revision          Int               @default(1)
+  status            AssessmentStatus  @default(DRAFT)
+  authorId          String?           @map("author_id") @db.Uuid
+  publisherId       String?           @map("publisher_id") @db.Uuid
+  publishedAt       DateTime?         @map("published_at") @db.Timestamptz(3)
+  archivedAt        DateTime?         @map("archived_at") @db.Timestamptz(3)
+  author            User?             @relation("AssessmentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  publisher         User?             @relation("AssessmentPublisher", fields: [publisherId], references: [id], onDelete: Restrict)
   id                Int               @id @default(autoincrement())
   code              String            @unique @db.VarChar(80)
   purpose           AssessmentPurpose
@@ -362,7 +384,7 @@ model Assessment {
   /// PRACTICAL_CODE only: { language, functionName, starterCode, tests: [{ input, expected, hidden }] }.
   /// Server-side only: hidden tests and expected outputs are never sent to clients.
   practical         Json?
-  isActive          Boolean           @default(true) @map("is_active")
+  isActive          Boolean           @default(false) @map("is_active")
   createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -371,12 +393,18 @@ model Assessment {
   questions  AssessmentQuestion[]
   attempts   AssessmentAttempt[]
 
+  @@unique([series, version])
+  @@index([status, updatedAt])
+  @@index([authorId])
+  @@index([publisherId])
   @@index([skillId, level])
   @@index([targetRankId])
   @@map("assessments")
 }
 
 model AssessmentQuestion {
+  explanation      String? @db.VarChar(2000)
+  difficulty       SkillLevel?
   id               Int     @id @default(autoincrement())
   assessmentId     Int     @map("assessment_id")
   prompt           String  @db.VarChar(1000)

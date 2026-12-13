@@ -1,3 +1,5 @@
+import { AuthoringController } from "../assessments/authoring.controller.js";
+import { AuthoringService } from "../assessments/authoring.service.js";
 import { Module } from "@nestjs/common";
 import { APP_CONFIG, type AppConfig } from "../../config/env.js";
 import { AssessmentsController } from "../assessments/assessments.controller.js";
@@ -15,8 +17,9 @@ import { SkillsService } from "./skills.service.js";
  * a level) around SkillProgressService.
  */
 @Module({
-  controllers: [SkillsController, AssessmentsController, VerificationController],
+  controllers: [AuthoringController, SkillsController, AssessmentsController, VerificationController],
   providers: [
+    AuthoringService,
     SkillsService,
     SkillProgressService,
     AssessmentsService,
