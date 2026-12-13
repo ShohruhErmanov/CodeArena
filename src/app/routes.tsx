@@ -83,3 +83,38 @@ export function MentorReviewsRoute() {
     </RequireSession>
   );
 }
+
+const ProjectsPageLazy = lazy(() => import("@/pages/ProjectsPage"));
+const ProjectFormPageLazy = lazy(() => import("@/pages/ProjectFormPage"));
+const ProjectDetailPageLazy = lazy(() => import("@/pages/ProjectDetailPage"));
+const ProjectSubmitPageLazy = lazy(() => import("@/pages/ProjectSubmitPage"));
+const ProjectHistoryPageLazy = lazy(() => import("@/pages/ProjectHistoryPage"));
+const MentorProjectReviewsPageLazy = lazy(() => import("@/pages/MentorProjectReviewsPage"));
+const PortfolioPageLazy = lazy(() => import("@/pages/PortfolioPage"));
+const PortfolioProjectPageLazy = lazy(() => import("@/pages/PortfolioPage").then((m) => ({ default: m.PortfolioProjectPage })));
+
+/** A developer's own projects. The API scopes every request to the session user. */
+export const ProjectsRoute = () => <RequireSession><Lazy><ProjectsPageLazy /></Lazy></RequireSession>;
+export const ProjectFormRoute = () => <RequireSession><Lazy><ProjectFormPageLazy /></Lazy></RequireSession>;
+export const ProjectDetailRoute = () => <RequireSession><Lazy><ProjectDetailPageLazy /></Lazy></RequireSession>;
+export const ProjectSubmitRoute = () => <RequireSession><Lazy><ProjectSubmitPageLazy /></Lazy></RequireSession>;
+export const ProjectHistoryRoute = () => <RequireSession><Lazy><ProjectHistoryPageLazy /></Lazy></RequireSession>;
+
+/** Public portfolios need no session. */
+export const PortfolioRoute = () => <Lazy><PortfolioPageLazy /></Lazy>;
+export const PortfolioProjectRoute = () => <Lazy><PortfolioProjectPageLazy /></Lazy>;
+
+export function MentorProjectReviewsRoute() {
+  const role = useSessionStore((s) => s.user?.role);
+  return (
+    <RequireSession>
+      {isReviewer(role) ? (
+        <Lazy>
+          <MentorProjectReviewsPageLazy />
+        </Lazy>
+      ) : (
+        <main className="flex flex-1 items-center justify-center p-6 text-sm text-muted">Project reviews are for mentors.</main>
+      )}
+    </RequireSession>
+  );
+}

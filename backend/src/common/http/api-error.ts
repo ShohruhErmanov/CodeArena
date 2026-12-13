@@ -28,6 +28,10 @@ export type ApiErrorCode =
   | "SELF_REVIEW_FORBIDDEN"
   | "VERIFICATION_NOT_REQUIRED"
   | "EVIDENCE_REQUIRED"
+  | "PROJECT_UNDER_REVIEW"
+  | "SUBMISSION_PENDING"
+  | "ALREADY_VERIFIED"
+  | "PROJECT_LIMIT_REACHED"
   | "INTERNAL_ERROR";
 
 export class ApiError extends HttpException {

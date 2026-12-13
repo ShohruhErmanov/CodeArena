@@ -2,6 +2,34 @@
 
 This is the latest verified run for each slice, newest first. Only commands that were actually run are listed. Earlier slice runs are in [PHASE_3_IMPLEMENTATION.md](PHASE_3_IMPLEMENTATION.md).
 
+## Slice 2.3 runner fixes R1–R4 (2026-12-13, after the acceptance audit)
+
+See [SECURITY_REVIEW.md](SECURITY_REVIEW.md) for the findings.
+
+**New tests:**
+
+- `test/unit/docker-runner.test.ts` (11 tests, docker replaced by a fake process):
+  - the command line keeps every isolation flag and adds `--init` and `timeout -s KILL 20`;
+  - a normal run returns its result and frees its slot on exit;
+  - after a timeout or output overflow, the slot stays taken until the container exits;
+  - after a kill, the slot is freed after 10 s if docker never reports the exit;
+  - a queued run starts only after a timed-out container is gone;
+  - a docker start failure and an early-closed input are handled;
+  - the orphan sweep kills only judge containers older than 50 s.
+- `test/unit/scoring-claim.test.ts` (4 tests):
+  - a busy runner releases exactly this request's claim;
+  - a failed score recording releases the claim and returns the error;
+  - a recorded score keeps the claim;
+  - a held claim refuses the request without running anything.
+
+**Real-container checks (pinned `node:22-alpine` image):**
+
+| Check | Before | After |
+|---|---|---|
+| An async infinite loop whose docker client is killed at 4 s | still running 23 s after its client died | gone 20.9 s after start, with no `docker kill` sent |
+| A judge container 55 s old when the built API starts | not handled | killed 2.4 s after API start, logged "Killed 1 orphaned judge container(s)" |
+| `timeout -s KILL` without `--init` | the harness is PID 1 and ignores the signal | not used: the runner always passes `--init` |
+
 ## Slice 2.3 (2026-12-13, branch `feat/assessment-authoring`)
 
 | Gate | Command | Result |
@@ -49,7 +77,8 @@ This is the latest verified run for each slice, newest first. Only commands that
 
 The startup log omits the docs URL.
 
+**Browser check (acceptance audit, built-in browser, dev server and API, signed in as a dev test mentor):** the avatar walked to the Developer Tower and opened its panel. All seven ranks and the new sign-in and avatar-saving text show. Desktop (800×600) and mobile (375 px) have no horizontal overflow, and the page load had no console errors.
+
 **Not verified:**
-- No browser check was done. The only UI change is copy in the Developer Tower panel, rendered by an unchanged component.
 - The production database role SQL in DEPLOYMENT_GUIDE §4 has not been run.
 - No CI run, because there is no workflow.

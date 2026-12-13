@@ -1,4 +1,4 @@
-# API Reference (Slices 1–2.1)
+# API Reference (Slices 1–3.1)
 
 Base path `/api`. Interactive OpenAPI docs are at `/api/docs`, with the JSON at `/api/docs-json`; both are generated from the controllers and DTOs. Since Slice 2.3 they are served only when `API_DOCS=true`, which is the default outside production and off by default in production.
 
@@ -12,7 +12,7 @@ Base path `/api`. Interactive OpenAPI docs are at `/api/docs`, with the JSON at 
 | CSRF | POST/PUT/PATCH/DELETE must send `X-CodeArena-Request: 1`; otherwise **403** `CSRF_HEADER_MISSING` |
 | Validation | Unknown body fields are rejected (**400**), never silently dropped. This blocks mass assignment of rank, XP, REP, role or owner ids. |
 | Identity | "My" endpoints take the user from the session only. No endpoint accepts a user or profile id for reads or writes of personal data (no IDOR surface). |
-| Rate limits | 300 requests/min per client overall; login and register `AUTH_RATE_LIMIT`/min (default 10); promotion requests `PROMOTION_RATE_LIMIT` (10/min); assessment start/submit `ASSESSMENT_RATE_LIMIT` (20/min); verification requests `VERIFICATION_RATE_LIMIT` (10/min); review decisions `REVIEW_RATE_LIMIT` (30/min) → **429** `RATE_LIMITED` |
+| Rate limits | 300 requests/min per client overall; login and register `AUTH_RATE_LIMIT`/min (default 10); promotion requests `PROMOTION_RATE_LIMIT` (10/min); assessment start/submit `ASSESSMENT_RATE_LIMIT` (20/min); verification requests `VERIFICATION_RATE_LIMIT` (10/min); review decisions `REVIEW_RATE_LIMIT` (30/min); project mutations `PROJECT_RATE_LIMIT` (30/min); project review decisions `PROJECT_REVIEW_RATE_LIMIT` (30/min); public portfolio reads `PORTFOLIO_RATE_LIMIT` (60/min) → **429** `RATE_LIMITED` |
 | Roles | `@Roles(...)` is checked server-side by `RolesGuard`. SUPER_ADMIN passes every role check. |
 
 ## Endpoints
@@ -84,6 +84,26 @@ Prefix every route below with `/api/admin/assessments`. All require ADMIN or SUP
 - `PRACTICAL_CODE` requires empty `questions` and a `practical` object with `language` set to `javascript`, `description`, `functionName`, `signature` such as `sum(items)`, `starterCode`, `maxSourceLength` (1–20000) and `tests`. Each case has `input` (JSON argument array), `expected` (JSON value), `hidden` and `points` (1–1000). Include a public example and a private case, with 30 cases maximum. Use compact documents within the HTTP body limit.
 - Transition POSTs accept only the current integer `revision`. A stale write or duplicate transition returns 409. Reload before retrying. Invalid content returns 400, missing authentication 401 and insufficient role 403. Check the standard error details array for publication errors.
 - Student attempt responses include the assessment version and practical source limit. They omit authoring keys and private case contents. Examples intentionally show their expected output. Submit only answers or code as before.
+
+### Projects, project reviews and portfolios (Slice 3.1)
+
+Full contract in [PROJECTS_API.md](PROJECTS_API.md). Summary:
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/projects/technologies` | public | Technology catalogue |
+| GET | `/projects/summary` | session | Own counts and recent activity |
+| GET, POST | `/projects` | session | List own projects (status, search, pagination); create a DRAFT |
+| GET, PATCH | `/projects/:id` | owner | Read; edit content or visibility (optional `revision` guard) |
+| POST | `/projects/:id/publish` · `/archive` · `/restore` | owner | Lifecycle transitions |
+| POST | `/projects/:id/submit` | owner | Submit the current revision for verification (snapshot) |
+| POST | `/projects/:id/submissions/:sid/withdrawal` | owner | Withdraw an open submission |
+| GET | `/projects/:id/submissions` · `/history` | owner | Submissions with snapshots and reviews; event timeline |
+| GET | `/mentor/project-submissions` · `/:id` | MENTOR, ADMIN | Queue (never your own) and frozen submission |
+| POST | `/mentor/project-submissions/:id/review` | MENTOR, ADMIN | Decision, feedback and six criterion ratings; grants nothing |
+| GET | `/portfolio/:name` · `/projects` · `/projects/:id` | public | Public, published projects only; every miss is the same 404 |
+
+Another developer's project is always 404. New error codes: `PROJECT_UNDER_REVIEW`, `SUBMISSION_PENDING`, `ALREADY_VERIFIED`, `PROJECT_LIMIT_REACHED`.
 
 ## Example
 

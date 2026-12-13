@@ -1,5 +1,6 @@
 import { Check, ExternalLink, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { skillsApi, type ReviewDecision, type ReviewDetail, type ReviewQueueItem, type VerificationStatus } from "@/features/skills/api";
 import { describeApiError, type Page } from "@/lib/api/client";
@@ -146,9 +147,14 @@ export default function MentorReviewsPage() {
   return (
     <main className="flex-1 overflow-y-auto">
       <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 py-8 sm:px-6">
-        <header>
-          <h1 className="font-display text-3xl font-semibold tracking-wide">Skill reviews</h1>
-          <p className="mt-1 text-sm text-muted">Developers who passed an assessment and asked for verification. Your own requests go to another mentor.</p>
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-3xl font-semibold tracking-wide">Skill reviews</h1>
+            <p className="mt-1 text-sm text-muted">Developers who passed an assessment and asked for verification. Your own requests go to another mentor.</p>
+          </div>
+          <Link to="/mentor/project-reviews" className="text-sm text-muted hover:text-foreground">
+            Project reviews
+          </Link>
         </header>
         {error && (
           <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm">

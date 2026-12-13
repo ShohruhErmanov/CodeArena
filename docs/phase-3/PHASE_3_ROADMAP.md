@@ -49,26 +49,19 @@ Acceptance:
 
 Risk: it touches the dev DB. Take a backup first.
 
-### 3.1 Project system
+### 3.1 Project system: done
 
-Scope:
-- Project catalogue (admin-authored briefs: category, difficulty, technologies, objectives, rubric).
-- Developer submissions with the lifecycle `DRAFT → SUBMITTED → UNDER_REVIEW → APPROVED | REVISION_REQUIRED | REJECTED`.
-- Evidence: GitHub and demo URLs, https only, length-limited, never fetched by the server. Documentation text.
-- Mentor review with a 7-criterion integer rubric.
-- An append-only review table, audit entries, and a portfolio list on the profile.
-
-Reuses: the mentor-queue pattern, self-review rule, conditional status updates and partial unique indexes from verification.
-
-Acceptance:
-- Every transition is tested, including illegal ones, IDOR, self-review and double decision.
-- URL validation is tested.
-- No server-side fetch of submitted URLs.
+Built to the approved Slice 3.1 brief, which replaced the proposal that used to be here. See [PROJECTS_SYSTEM.md](PROJECTS_SYSTEM.md).
+- Developer-owned projects, not admin-authored briefs. The lifecycle is `DRAFT → PUBLISHED → ARCHIVED` (with restore), and verification is a separate submission: `PENDING_REVIEW → APPROVED | CHANGES_REQUESTED | REJECTED`, or `WITHDRAWN`.
+- Mentor review uses six criteria rated MEETS / PARTIALLY_MEETS / DOES_NOT_MEET / NOT_ASSESSED, not a 7-criterion integer rubric. Slice 3.2 needs a decision on how (or whether) these ratings become a quality score.
+- Evidence links are https only, length-limited and never fetched. History is append-only, every change is audited, and there is a public portfolio.
+- Tested: every transition including illegal ones, IDOR, self-review, double decision and double submission, URL validation, database-level history protection.
+- Open: media uploads (no storage system), moderation of public content, and the admin-authored briefs if they are still wanted.
 
 ### 3.2 Project quality and career integration
 
 Scope:
-- `CareerMetricsService` reads approved projects and the average rubric score (`VERIFIED_PROJECTS`, `MIN_AVERAGE_CODE_QUALITY`).
+- `CareerMetricsService` reads verified projects (`VERIFIED_PROJECTS`: a submission APPROVED for the project's current revision, or any approval, to be decided) and a quality score (`MIN_AVERAGE_CODE_QUALITY`) derived from the 3.1 criterion ratings or a new rubric.
 - An append-only XP/REP ledger with a unique idempotency key per grant. `developer_profiles.xp/rep` become a cached sum updated in the same transaction.
 - Grants for verified skill levels and approved projects.
 

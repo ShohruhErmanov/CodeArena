@@ -8,6 +8,10 @@ This is the living list of security and data-integrity findings for Phase 3. Eac
 |---|---|---|---|
 | S1 | High (operational) | Dev DB missing migration `20261213152000_slice21_authoring` | **Fixed in 2.3**: backed up, restore tested, migrated and seeded with no data loss |
 | S2 | Medium | Unbounded runner queue; parallel submissions of one attempt each start a container | **Fixed in 2.3**: `RunSlots` (2 running, 8 queued, 1 per user, `RUNNER_BUSY`), attempt claim before execution (`SUBMISSION_IN_PROGRESS`), stale-claim takeover after 120 s. Unit and integration tested |
+| R1 | Medium (dev/test; predates 2.3) | A sandbox container outlived its API process: the 15 s limit was enforced only by the API's timer, so after an API crash a looping submission kept running and the 2-container cap no longer held | **Fixed after the 2.3 acceptance audit**: containers start with `--init` and run under `timeout -s KILL 20`; on startup the API kills `codearena-judge-*` containers older than 50 s. Verified with real containers: an orphaned async loop now ends 20.9 s after start (before: still running 23 s after its client died), and a planted 55-second-old orphan was killed 2.4 s after API start |
+| R2 | Low (new in 2.3) | A failed run released the attempt claim without checking it still owned it | **Fixed**: the release matches this request's own `scoring_started_at`; a newer claim is never cleared (unit tested) |
+| R3 | Low (predates 2.3) | On timeout or output overflow the slot was freed when `docker kill` was issued, before the container exited | **Fixed**: the slot is freed when the docker client exits, or after a 10 s grace period if it never reports (unit tested, including a queued run waiting for it) |
+| R4 | Low (new in 2.3) | If recording the score failed, the claim stayed set for 120 s | **Fixed**: the claim is released on any failure after claiming, including the recording transaction (unit tested) |
 | S3 | Medium | Swagger public in production | **Fixed in 2.3**: `API_DOCS`, off by default in production (unit tested) |
 | S4 | Medium | In-memory, IP-keyed rate limits; no per-account login throttle | Open. Acceptable for a single instance (DEPLOYMENT_GUIDE §7). Revisit before scaling out |
 | S5 | Medium | App runs as the DB owner, which can `TRUNCATE audit_logs` | **Mitigation documented** (DEPLOYMENT_GUIDE §4). The role SQL is not yet tested |
@@ -28,10 +32,11 @@ This is the living list of security and data-integrity findings for Phase 3. Eac
 |---|---|
 | Container isolation | No network, read-only root, all capabilities dropped, `no-new-privileges`, user `node` |
 | Resource limits | 128 MB memory and swap, 0.5 CPU, 64 pids, 64 open files |
-| Time and output | 1 s per call (`vm`), 15 s wall clock with `docker kill`, 64 KB output cap |
+| Time and output | 1 s per call (`vm`), 15 s wall clock with `docker kill`, a 20 s `timeout -s KILL` inside the container (with `--init`, so the harness is not PID 1), 64 KB output cap |
+| Crash recovery | Leftover `codearena-judge-*` containers older than 50 s are killed when the API starts; a stale attempt claim (> 120 s) can be taken over |
 | Image | Pinned by digest, `--pull never` |
 | Data entering the container | Only code, function name, inputs and per-call timeout. Expected outputs and the user id never enter; comparison happens in the API |
-| Admission | 2 running, 8 queued, 1 per user; the attempt is claimed before a run |
+| Admission | 2 running, 8 queued, 1 per user; a slot is held until its container has exited; the attempt is claimed before a run and only its owner releases the claim |
 | Production | Forced off. A dedicated, isolated runner host needs its own approved security design |
 
 ## Endpoint checklist for new slices

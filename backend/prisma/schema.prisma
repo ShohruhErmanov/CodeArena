@@ -57,6 +57,10 @@ model User {
   skillReviews          SkillReview[]              @relation("SkillReviewer")
   skillEvents           SkillProgressEvent[]       @relation("SkillEventOwner")
   skillEventActions     SkillProgressEvent[]       @relation("SkillEventActor")
+  projects              Project[]                  @relation("ProjectOwner")
+  projectSubmissions    ProjectSubmission[]        @relation("ProjectSubmitter")
+  projectReviews        ProjectReview[]            @relation("ProjectReviewer")
+  projectEventActions   ProjectEvent[]             @relation("ProjectEventActor")
 
   @@map("users")
 }
@@ -201,6 +205,13 @@ enum AuditAction {
   SKILL_VERIFICATION_WITHDRAWN
   SKILL_REVIEW_DECIDED
   SKILL_LEVEL_VERIFIED
+  PROJECT_CREATED
+  PROJECT_UPDATED
+  PROJECT_PUBLISHED
+  PROJECT_ARCHIVED
+  PROJECT_SUBMITTED
+  PROJECT_SUBMISSION_WITHDRAWN
+  PROJECT_REVIEW_DECIDED
 }
 
 /// Append-only (UPDATE/DELETE rejected by a trigger, see the migration).
@@ -317,6 +328,7 @@ model Skill {
   developerSkills      DeveloperSkill[]
   verificationRequests SkillVerificationRequest[]
   events               SkillProgressEvent[]
+  projects             ProjectSkill[]
 
   @@index([categoryId])
   @@index([updatedById])
@@ -528,4 +540,191 @@ model SkillProgressEvent {
   @@index([skillId])
   @@index([actorUserId])
   @@map("skill_progress_events")
+}
+
+// ───────────────────────────── Projects (Phase 3, Slice 3.1) ─────────────────────────────
+
+enum ProjectStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ProjectVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+enum ProjectCategory {
+  WEB_APP
+  MOBILE_APP
+  BACKEND_API
+  LIBRARY
+  CLI_TOOL
+  GAME
+  DATA_AI
+  DEVOPS
+  OTHER
+}
+
+enum ProjectSubmissionStatus {
+  PENDING_REVIEW
+  APPROVED
+  CHANGES_REQUESTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum ProjectReviewDecision {
+  APPROVED
+  CHANGES_REQUESTED
+  REJECTED
+}
+
+enum ProjectEventType {
+  CREATED
+  UPDATED
+  PUBLISHED
+  RESTORED
+  ARCHIVED
+  SUBMITTED
+  WITHDRAWN
+  REVIEWED
+}
+
+/// Curated technology tags (seeded reference data). Developers pick from this list, so tags never duplicate.
+model Technology {
+  id        Int      @id @default(autoincrement())
+  /// Normalised key, e.g. "typescript", "nodejs".
+  code      String   @unique @db.VarChar(48)
+  name      String   @db.VarChar(64)
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  projects ProjectTechnology[]
+
+  @@map("technologies")
+}
+
+/// A developer-owned project. Lifecycle columns change only through ProjectsService transitions.
+model Project {
+  id               String            @id @default(uuid()) @db.Uuid
+  ownerId          String            @map("owner_id") @db.Uuid
+  title            String            @db.VarChar(100)
+  shortDescription String            @map("short_description") @db.VarChar(200)
+  description      String            @db.VarChar(5000)
+  category         ProjectCategory?
+  status           ProjectStatus     @default(DRAFT)
+  visibility       ProjectVisibility @default(PRIVATE)
+  repositoryUrl    String?           @map("repository_url") @db.VarChar(500)
+  demoUrl          String?           @map("demo_url") @db.VarChar(500)
+  /// Incremented on every content change. A submission records the revision it snapshots,
+  /// so an approval counts only while the project still has that revision.
+  revision         Int               @default(1)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  publishedAt      DateTime?         @map("published_at") @db.Timestamptz(3)
+  archivedAt       DateTime?         @map("archived_at") @db.Timestamptz(3)
+
+  owner        User                @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  technologies ProjectTechnology[]
+  skills       ProjectSkill[]
+  submissions  ProjectSubmission[]
+  events       ProjectEvent[]
+
+  @@index([ownerId, status, updatedAt])
+  @@index([ownerId, visibility, status, publishedAt])
+  @@map("projects")
+}
+
+model ProjectTechnology {
+  projectId    String @map("project_id") @db.Uuid
+  technologyId Int    @map("technology_id")
+  sortOrder    Int    @default(0) @map("sort_order")
+
+  project    Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  technology Technology @relation(fields: [technologyId], references: [id], onDelete: Restrict)
+
+  @@id([projectId, technologyId])
+  @@index([technologyId])
+  @@map("project_technologies")
+}
+
+/// Skills the project demonstrates. A claim only: it never verifies or grants a skill level.
+model ProjectSkill {
+  projectId String @map("project_id") @db.Uuid
+  skillId   Int    @map("skill_id")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  skill   Skill   @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@id([projectId, skillId])
+  @@index([skillId])
+  @@map("project_skills")
+}
+
+/// A frozen snapshot of a published project sent for mentor verification. The snapshot,
+/// number and revision never change, and a decided submission is final (trigger in migration).
+model ProjectSubmission {
+  id            String                  @id @default(uuid()) @db.Uuid
+  projectId     String                  @map("project_id") @db.Uuid
+  submittedById String                  @map("submitted_by_id") @db.Uuid
+  /// 1, 2, 3… per project.
+  number        Int
+  /// Project.revision at submission time.
+  revision      Int
+  status        ProjectSubmissionStatus @default(PENDING_REVIEW)
+  /// { title, shortDescription, description, category, repositoryUrl, demoUrl, technologies[], skills[] }
+  snapshot      Json
+  submittedAt   DateTime                @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  decidedAt     DateTime?               @map("decided_at") @db.Timestamptz(3)
+
+  project     Project        @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  submittedBy User           @relation("ProjectSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  review      ProjectReview?
+  events      ProjectEvent[]
+
+  @@unique([projectId, number])
+  @@index([status, submittedAt])
+  @@index([submittedById])
+  @@map("project_submissions")
+}
+
+/// A mentor decision on one submission. One per submission; append-only (trigger in migration).
+model ProjectReview {
+  id           String                @id @default(uuid()) @db.Uuid
+  submissionId String                @unique @map("submission_id") @db.Uuid
+  reviewerId   String                @map("reviewer_id") @db.Uuid
+  decision     ProjectReviewDecision
+  feedback     String                @db.VarChar(4000)
+  /// [{ criterion, rating, note? }]: the mentor's observations on the submitted evidence, not verified facts.
+  criteria     Json
+  createdAt    DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  submission ProjectSubmission @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  reviewer   User              @relation("ProjectReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([reviewerId, createdAt])
+  @@map("project_reviews")
+}
+
+/// Owner-visible project history. Append-only (trigger in migration).
+model ProjectEvent {
+  id           BigInt           @id @default(autoincrement())
+  projectId    String           @map("project_id") @db.Uuid
+  actorUserId  String?          @map("actor_user_id") @db.Uuid
+  eventType    ProjectEventType @map("event_type")
+  submissionId String?          @map("submission_id") @db.Uuid
+  note         String?          @db.VarChar(500)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project    Project            @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  actor      User?              @relation("ProjectEventActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+  submission ProjectSubmission? @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, createdAt])
+  @@index([actorUserId])
+  @@index([submissionId])
+  @@map("project_events")
 }

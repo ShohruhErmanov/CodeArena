@@ -1,4 +1,4 @@
-# Database Schema (Slices 1–2.1)
+# Database Schema (Slices 1–3.1)
 
 PostgreSQL 17, Prisma ORM 7.10.1 (`backend/prisma/schema.prisma`). Migrations are in `backend/prisma/migrations`. Databases: `codearena` (development) and `codearena_test` (integration tests only). Neither is ever reset by tooling in this repository; tests create uniquely named rows instead.
 
@@ -68,6 +68,37 @@ Applies in place to the existing schema. No new table or attempt reassignment is
 
 Additive: one nullable column, `assessment_attempts.scoring_started_at`. A practical submission sets it with a conditional update (`status = IN_PROGRESS` and the column is NULL or older than 120 s) before the sandbox runs, so only one request per attempt reaches the runner. A refused or failed run resets it to NULL. Existing rows keep NULL. The `SCORED ⇔ score, passed, submitted_at` CHECK is unaffected.
 
+## Migration `20261213210000_slice31_projects`
+
+Additive: six enums, seven tables and seven `AuditAction` values. No existing table or row changes. It was applied to `codearena_test` by the integration setup and to `codearena` after a verified backup (see [PROJECTS_TEST_REPORT.md](PROJECTS_TEST_REPORT.md#migration-and-data-safety)).
+
+| Table | Purpose | Keys and references |
+|---|---|---|
+| `technologies` | Curated catalogue (62 seeded, create-only) | unique `code`; `is_active` retires an entry without deleting it |
+| `projects` | A developer's project: content, `status` (DRAFT/PUBLISHED/ARCHIVED), `visibility`, `revision`, publish and archive dates | owner → `users` (CASCADE); indexes `(owner_id, status, updated_at)` for the dashboard and `(owner_id, visibility, status, published_at)` for the portfolio |
+| `project_technologies` | Ordered tags | PK `(project_id, technology_id)`; technology RESTRICT |
+| `project_skills` | Claimed skills (never a verification) | PK `(project_id, skill_id)`; skill RESTRICT |
+| `project_submissions` | One request for verification, with the JSON `snapshot` of the project at `revision` | unique `(project_id, number)`; project and submitter RESTRICT |
+| `project_reviews` | The mentor's decision, feedback and JSON `criteria` (six ratings) | unique `submission_id`; reviewer RESTRICT |
+| `project_events` | Project history (BIGINT id) | project, actor and submission RESTRICT |
+
+**Integrity enforced by PostgreSQL:**
+- CHECK `projects_revision_positive`.
+- CHECK `projects_lifecycle_dates`: PUBLISHED needs `published_at`, ARCHIVED needs `archived_at`.
+- CHECK `project_submissions_number_positive` on the number and revision.
+- CHECK `project_submissions_decided_consistent`: `decided_at` is NULL exactly while PENDING_REVIEW.
+- CHECK `project_reviews_feedback_required`: at least 10 non-blank characters unless APPROVED.
+- Partial unique index `project_submissions_one_pending`: at most one PENDING_REVIEW submission per project.
+- Triggers `project_reviews_append_only` and `project_events_append_only` reuse `reject_history_mutation()` from Slice 2.
+- Trigger `project_submissions_guard` (function `guard_project_submission()`) refuses:
+  - DELETE;
+  - any update once the submission is decided;
+  - any change to `project_id`, `submitted_by_id`, `number`, `revision`, `snapshot` or `submitted_at`.
+
+  The only allowed update is the status move out of PENDING_REVIEW, together with `decided_at`.
+
+**Deletion:** every project has at least a CREATED event, and events RESTRICT the project. So a user who has created any project cannot be hard-deleted, and project history never disappears with an account; suspension is the way to remove access. The API has no delete endpoint for projects; archiving hides one.
+
 ## Planned tables (later slices, not created yet)
 
-The slice order is in [PHASE_3_ROADMAP.md](PHASE_3_ROADMAP.md); each slice documents its tables here when built. Expected areas: projects, submissions and rubric reviews (3.1); an append-only XP/REP ledger with idempotency keys (3.2); activity, achievements and notifications (3.3); companies, departments and memberships (3.4); vacancies and applications (3.5); contracts and milestones (3.6); CA Coin ledger, shop, purchases and inventory (3.7); offices (3.8).
+The slice order is in [PHASE_3_ROADMAP.md](PHASE_3_ROADMAP.md); each slice documents its tables here when built. Expected areas: project quality scores and an append-only XP/REP ledger with idempotency keys (3.2); activity, achievements and notifications (3.3); companies, departments and memberships (3.4); vacancies and applications (3.5); contracts and milestones (3.6); CA Coin ledger, shop, purchases and inventory (3.7); offices (3.8).

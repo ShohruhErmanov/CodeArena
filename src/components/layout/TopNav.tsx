@@ -108,6 +108,7 @@ function AccountArea() {
 /** Page links: the city, skills, and (mentors) the review queue. */
 function PageLinks({ onWorld }: { onWorld: boolean }) {
   const role = useSessionStore((s) => s.user?.role);
+  const signedIn = useSessionStore((s) => s.status === "authenticated");
   const link = ({ isActive }: { isActive: boolean }) =>
     cn("rounded-md px-2.5 py-1.5 text-sm", isActive ? "bg-white/5 text-foreground" : "text-muted hover:text-foreground");
   return (
@@ -120,6 +121,11 @@ function PageLinks({ onWorld }: { onWorld: boolean }) {
       <NavLink to="/skills" className={link}>
         Skills
       </NavLink>
+      {signedIn && (
+        <NavLink to="/projects" className={link}>
+          Projects
+        </NavLink>
+      )}
       {canAuthor(role) && <NavLink to="/admin/assessments" className={link}>Author</NavLink>}
       {isReviewer(role) && (
         <NavLink to="/mentor/reviews" className={link}>
