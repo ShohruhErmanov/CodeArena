@@ -75,14 +75,16 @@ Engine rules (`assessments.service.ts`):
 Practical submissions run in a throwaway Docker container (`backend/src/modules/assessments/runner/`):
 
 ```
-docker run --rm -i --pull never --network none --read-only --cap-drop ALL
+docker run --rm -i --init --pull never --network none --read-only --cap-drop ALL
   --security-opt no-new-privileges --pids-limit 64 --memory 128m --memory-swap 128m
   --cpus 0.5 --ulimit nofile=64:64 --user node node:22-alpine@sha256:2dcba0c1…
+  timeout -s KILL 20 node --input-type=module -e <harness>
 ```
 
 - The harness gets the code and the **inputs only**. Expected outputs never enter the container. The backend compares canonical JSON of the outputs, so code that escapes the per-call `vm` timeout cannot forge "passed" results.
 - Each call has a 1 s time limit inside a `vm` context without `require`, `process` or `fetch`. The container has a 15 s wall clock (`docker kill` on timeout), output is capped at 64 KB, and at most 2 runs execute at once.
-- Admission (Slice 2.3, `runner/run-slots.ts`): at most 8 runs wait behind the 2 running ones, and each user holds one place, running or waiting. Anything beyond that answers 503 `RUNNER_BUSY` without running. Before a run, the submission claims its attempt (`scoring_started_at`), so parallel submissions of one attempt start one container; the others get 409 `SUBMISSION_IN_PROGRESS`. A refused or failed run releases the claim, and a claim older than 120 s (a crashed request) can be taken over. Only `code`, `functionName`, `inputs` and `timeoutMs` enter the container.
+- Crash safety (after the 2.3 acceptance audit): inside the container, `timeout -s KILL 20` ends the harness even if the API dies and never sends `docker kill`. `--init` is required for this, because a process running as PID 1 ignores that signal. A slot stays taken until its container has exited, or 10 s after the kill if docker never reports the exit. On startup the API kills leftover `codearena-judge-*` containers older than 50 s.
+- Admission (Slice 2.3, `runner/run-slots.ts`): at most 8 runs wait behind the 2 running ones, and each user holds one place, running or waiting. Anything beyond that answers 503 `RUNNER_BUSY` without running. Before a run, the submission claims its attempt (`scoring_started_at`), so parallel submissions of one attempt start one container; the others get 409 `SUBMISSION_IN_PROGRESS`. If the run is refused or fails, or the score cannot be recorded, the request releases its own claim; it never clears a newer claim taken by another request. A claim older than 120 s (a crashed request) can be taken over. Only `code`, `functionName`, `inputs` and `timeoutMs` enter the container.
 - Development and test can use Docker or disable judging. Production forces the local runner off even if Docker is requested. While disabled, practical assessments are hidden and starting one answers 503 `RUNNER_UNAVAILABLE`.
 - `CODE_RUNNER_IMAGE` overrides the image and must be a valid image reference. The default is pinned by digest. `--pull never` means the image must be pulled in advance: `docker pull node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498`.
 

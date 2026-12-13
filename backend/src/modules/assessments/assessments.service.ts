@@ -167,23 +167,41 @@ export class AssessmentsService {
     }
 
     const a = attempt.assessment;
-    let scored: Awaited<ReturnType<AssessmentsService["scoreCode"]>> | ReturnType<AssessmentsService["scoreChoices"]>;
     if (a.kind === "MULTIPLE_CHOICE") {
-      scored = this.scoreChoices(a, dto);
-    } else {
-      // Validate, then claim the attempt before any sandbox run: parallel submissions
-      // of one attempt cannot each start a container. A failed run releases the claim.
-      this.assertCodeSubmission(a, dto);
-      await this.claimForScoring(attempt.id);
-      try {
-        scored = await this.scoreCode(a, dto, userId);
-      } catch (error) {
-        await this.releaseScoringClaim(attempt.id);
-        throw error;
-      }
+      const outcome = await this.record(attempt.id, a, userId, this.scoreChoices(a, dto), ip);
+      return { ...(await this.view(attempt.id, userId)), levelVerified: outcome.verified === "granted" };
     }
 
-    const outcome = await this.prisma.$transaction(async (tx) => {
+    // Validate, then claim the attempt before any sandbox run: parallel submissions
+    // of one attempt cannot each start a container. If the run or the recording
+    // fails, this request releases its own claim (never a newer one) so the
+    // developer can resubmit without waiting for the claim to go stale.
+    this.assertCodeSubmission(a, dto);
+    const claimedAt = await this.claimForScoring(attempt.id);
+    let outcome: { verified: "granted" | "already" | null };
+    try {
+      outcome = await this.record(attempt.id, a, userId, await this.scoreCode(a, dto, userId), ip);
+    } catch (error) {
+      await this.releaseScoringClaim(attempt.id, claimedAt);
+      throw error;
+    }
+    return { ...(await this.view(attempt.id, userId)), levelVerified: outcome.verified === "granted" };
+  }
+
+  /**
+   * Stores a score exactly once (conditional on the attempt still being open),
+   * with its audit entry, progress event and any automatic level grant, in one
+   * transaction.
+   */
+  private record(
+    attemptId: string,
+    a: AssessmentWithTarget,
+    userId: string,
+    scored: { score: number; passed: boolean; submission: unknown; result: unknown },
+    ip: string | null,
+  ): Promise<{ verified: "granted" | "already" | null }> {
+    const attempt = { id: attemptId };
+    return this.prisma.$transaction(async (tx) => {
       const recorded = await tx.assessmentAttempt.updateMany({
         where: { id: attempt.id, status: "IN_PROGRESS" },
         data: {
@@ -231,9 +249,6 @@ export class AssessmentsService {
       }
       return { verified };
     });
-
-    const view = await this.view(attempt.id, userId);
-    return { ...view, levelVerified: outcome.verified === "granted" };
   }
 
   async listMine(userId: string, page: number, pageSize: number) {
@@ -366,19 +381,30 @@ export class AssessmentsService {
    * Marks the attempt as being scored. Only one request holds the claim; a claim
    * older than SCORING_CLAIM_TTL_MS (a crashed request) may be taken over.
    */
-  private async claimForScoring(attemptId: string): Promise<void> {
-    const staleBefore = new Date(Date.now() - SCORING_CLAIM_TTL_MS);
+  private async claimForScoring(attemptId: string): Promise<Date> {
+    const now = Date.now();
+    const staleBefore = new Date(now - SCORING_CLAIM_TTL_MS);
+    // Millisecond precision matches the column (timestamptz(3)), so the release below can match it exactly.
+    const claimedAt = new Date(now);
     const claimed = await this.prisma.assessmentAttempt.updateMany({
       where: { id: attemptId, status: "IN_PROGRESS", OR: [{ scoringStartedAt: null }, { scoringStartedAt: { lt: staleBefore } }] },
-      data: { scoringStartedAt: new Date() },
+      data: { scoringStartedAt: claimedAt },
     });
     if (claimed.count !== 1) {
       throw new ApiError(HttpStatus.CONFLICT, "SUBMISSION_IN_PROGRESS", "This attempt is already being scored. Wait for the result.");
     }
+    return claimedAt;
   }
 
-  private async releaseScoringClaim(attemptId: string): Promise<void> {
-    await this.prisma.assessmentAttempt.updateMany({ where: { id: attemptId, status: "IN_PROGRESS" }, data: { scoringStartedAt: null } });
+  /**
+   * Releases this request's claim only. If the claim went stale and another
+   * request took it over, the timestamp no longer matches and nothing changes.
+   */
+  private async releaseScoringClaim(attemptId: string, claimedAt: Date): Promise<void> {
+    await this.prisma.assessmentAttempt.updateMany({
+      where: { id: attemptId, status: "IN_PROGRESS", scoringStartedAt: claimedAt },
+      data: { scoringStartedAt: null },
+    });
   }
 
   private async scoreCode(a: Assessment, dto: SubmitAttemptDto & { code: string }, userId: string) {

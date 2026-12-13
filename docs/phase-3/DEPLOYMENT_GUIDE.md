@@ -12,7 +12,7 @@ This guide covers the current build: the React app plus the NestJS API on Postgr
 | `JWT_SECRET` | yes | | At least 32 random characters. Rotating it signs everyone out |
 | `NODE_ENV` | | `development` | `development`, `test` or `production`. Production sets `Secure` cookies, forces the code runner off and hides the API docs |
 | `PORT` | | `3000` | |
-| `HOST` | | `127.0.0.1` | Bind address. Keep loopback behind a reverse proxy on the same host |
+| `HOST` | | `127.0.0.1` | Bind address. Keep loopback behind a reverse proxy on the same host. Use an IP address: `localhost` may bind only IPv6 `[::1]`, which a proxy pointed at `127.0.0.1` cannot reach |
 | `API_DOCS` | | `true`, or `false` in production | Serves `/api/docs` and `/api/docs-json` |
 | `CORS_ORIGINS` | | none | Comma-separated. Leave empty when the app and API share an origin |
 | `TRUST_PROXY` | | `false` | `true` or a hop count behind a reverse proxy, so rate limits see real client IPs |

@@ -25,7 +25,8 @@ Skill levels change only through `SkillProgressService.grantLevel` (assessment a
 at a time); never send expected outputs into the code sandbox. Practical assessments need `docker pull` of the pinned
 `node:22-alpine@sha256:…` image (see `backend/src/config/env.ts`); the runner uses `--pull never`. Sandbox runs go
 through `RunSlots` (2 running, 8 queued, 1 per user) and a practical attempt is claimed (`scoring_started_at`) before it
-runs. Back up the dev DB (`pg_dump -Fc` into the git-ignored `backups/`) before applying migrations to it.
+runs; containers run with `--init` and an in-container `timeout -s KILL`, and the API kills old `codearena-judge-*`
+containers on startup. Back up the dev DB (`pg_dump -Fc` into the git-ignored `backups/`) before applying migrations to it.
 
 Per-frame values (position, velocity, camera angles, clip) live in `CharacterRuntime`, never in React or
 Zustand state. React Hooks v7 forbids assigning to props and hook values: mutate runtime/three.js objects
