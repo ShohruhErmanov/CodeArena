@@ -55,7 +55,8 @@ Responses are `{ data, meta? }` and errors are `{ error: { code, message, detail
 | 2.1 | Versioned assessment authoring and Advanced / Expert catalog | **Done** |
 | 2.2 | Complete Intermediate coverage and end-to-end skill progression | **Done** |
 | 2.3 | Deployment readiness: dev DB brought up to date with a tested backup, runner admission control, production config, deployment guide | **Done**: see below |
-| 3.1–3.9 | Projects, project quality and XP/REP ledger, activity, companies, recruitment, contracts, economy, office, release audit | Planned: see [PHASE_3_ROADMAP.md](PHASE_3_ROADMAP.md) (this order replaces the earlier 3–9 numbering) |
+| 3.1 | Projects: lifecycle, snapshots, structured mentor verification, history, public portfolio | **Done**: see [PROJECTS_SYSTEM.md](PROJECTS_SYSTEM.md) |
+| 3.2–3.9 | Project quality and XP/REP ledger, activity, companies, recruitment, contracts, economy, office, release audit | Planned: see [PHASE_3_ROADMAP.md](PHASE_3_ROADMAP.md) (this order replaces the earlier 3–9 numbering) |
 
 ## Slice 1: what was built
 
@@ -131,6 +132,15 @@ Starting point: [PHASE_3_ARCHITECTURE_AUDIT.md](PHASE_3_ARCHITECTURE_AUDIT.md). 
   - No CI workflow was added.
   - The feature branch was not merged.
 
+## Slice 3.1 implementation and verification
+
+Developers create, edit, publish, archive and restore projects, link them to technologies and existing skills, and submit a frozen snapshot for mentor verification. Mentors review with six rated criteria and feedback. A public portfolio lists public, published projects. Details: [PROJECTS_SYSTEM.md](PROJECTS_SYSTEM.md), [PROJECTS_API.md](PROJECTS_API.md), [PROJECTS_SECURITY_REVIEW.md](PROJECTS_SECURITY_REVIEW.md), [PROJECTS_TEST_REPORT.md](PROJECTS_TEST_REPORT.md).
+
+- **Database.** The additive migration `20261213210000_slice31_projects` (seven tables, see [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md)) and a create-only seed of 62 technologies. The dev database was backed up and the backup restore-tested before the migration was applied; existing row counts were unchanged.
+- **Backend.** A new `projects` module: owner, mentor and portfolio controllers, pure domain rules, row locks, conditional updates, history events and audit entries. No new dependency.
+- **Frontend.** `/projects` (dashboard, form, detail, submit, history), `/mentor/project-reviews`, and `/portfolio/:name`. A Projects link appears in the top bar for signed-in users; skill and project review pages link to each other.
+- **Not wired yet:** a decision grants no XP, REP or rank, and `CareerMetricsService` still counts 0 verified projects. Both belong to Slice 3.2.
+
 ## Historical verification for Slice 2
 
 | Check | Command | Result |
@@ -167,6 +177,7 @@ Starting point: [PHASE_3_ARCHITECTURE_AUDIT.md](PHASE_3_ARCHITECTURE_AUDIT.md). 
 
 ## Known limitations
 
+- Projects have no media: there is no upload or storage system, so the UI draws a generated cover. Public portfolio text and links cannot yet be reported or hidden by an admin (see [PROJECTS_SECURITY_REVIEW.md](PROJECTS_SECURITY_REVIEW.md#residual-risks)).
 - Verified skills and the rank technical assessment are live (Slice 2). Projects, review scores, active weeks and mentor approval of promotions arrive in Slice 4+, so nobody can be promoted with the seeded requirements yet. Only JUNIOR's technical assessment is seeded.
 - All 12 skills have Intermediate content. Four Intermediate tasks require the JavaScript runner, which remains disabled in production.
 - Practical assessments need Docker and the pinned `node:22-alpine` image on the API host. Production enforces `CODE_RUNNER=disabled` until a dedicated, isolated runner host exists (a container sharing the API host's Docker daemon is not a production sandbox).

@@ -3,6 +3,8 @@ import { PrismaClient, type Prisma } from "../src/generated/prisma/client.js";
 import { parseRequirementParams } from "../src/modules/career/domain/requirements.js";
 import { RANKS } from "./seed-data/ranks.js";
 import { ASSESSMENTS, CATEGORIES, LEVEL_RULES } from "./seed-data/skills.js";
+import { TECHNOLOGIES } from "./seed-data/technologies.js";
+import { normalizeTechnologyCode } from "../src/modules/projects/domain/validation.js";
 import { questionRows, validatePractical, validateQuestion } from "../src/modules/skills/domain/content.js";
 import { SKILL_LEVELS } from "../src/modules/skills/domain/levels.js";
 
@@ -40,6 +42,7 @@ async function main(): Promise<void> {
     }
     console.log(`Seed complete: ${RANKS.length} ranks, ${inserted} new requirement rows.`);
     await seedSkills(prisma);
+    await seedTechnologies(prisma);
   } finally {
     await prisma.$disconnect();
   }
@@ -145,4 +148,16 @@ async function seedSkills(prisma: PrismaClient): Promise<void> {
     created.assessments += 1;
   }
   console.log(`Skills seed: ${created.categories} new categories, ${created.skills} new skills, ${created.assessments} new assessments.`);
+}
+
+/** Project technology tags (Slice 3.1). Create-only by code: existing rows are never changed. */
+async function seedTechnologies(prisma: PrismaClient): Promise<void> {
+  let created = 0;
+  for (const [index, technology] of TECHNOLOGIES.entries()) {
+    if (normalizeTechnologyCode(technology.code) !== technology.code) throw new Error(`Technology code is not normalised: ${technology.code}`);
+    if (await prisma.technology.findUnique({ where: { code: technology.code } })) continue;
+    await prisma.technology.create({ data: { code: technology.code, name: technology.name, sortOrder: index } });
+    created += 1;
+  }
+  console.log(`Technologies: ${created} new of ${TECHNOLOGIES.length}.`);
 }
