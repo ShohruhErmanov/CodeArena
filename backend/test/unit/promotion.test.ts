@@ -83,8 +83,16 @@ describe("evaluatePromotion", () => {
 
   it("lists unmet requirements whose data sources arrive in later slices", () => {
     const result = evaluatePromotion(junior, empty);
-    expect(result.pendingCapabilities).toEqual(expect.arrayContaining(["VERIFIED_SKILLS", "VERIFIED_PROJECTS", "TECHNICAL_ASSESSMENT"]));
+    expect(result.pendingCapabilities).toEqual(expect.arrayContaining(["VERIFIED_PROJECTS", "MIN_AVERAGE_CODE_QUALITY"]));
+    // Since Slice 2, verified skills and technical assessments have real data sources.
+    expect(result.pendingCapabilities).not.toContain("VERIFIED_SKILLS");
+    expect(result.pendingCapabilities).not.toContain("TECHNICAL_ASSESSMENT");
     expect(result.pendingCapabilities).not.toContain("MIN_XP");
+  });
+
+  it("counts skills by the 4-level scale (Beginner 1 … Expert 4)", () => {
+    const expert = evaluatePromotion([{ kind: "VERIFIED_SKILLS", params: { count: 2, minLevel: 4 }, description: "" }], { ...empty, verifiedSkillLevels: [4, 4, 3] });
+    expect(expert.checks[0]).toMatchObject({ met: true, current: 2 });
   });
 
   it("is eligible for a rank with no requirements", () => {

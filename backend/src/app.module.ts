@@ -12,6 +12,7 @@ import { APP_CONFIG, loadConfig, type AppConfig } from "./config/env.js";
 import { AuditModule } from "./modules/audit/audit.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { CareerModule } from "./modules/career/career.module.js";
+import { SkillsModule } from "./modules/skills/skills.module.js";
 import { DeveloperProfileModule } from "./modules/developer-profile/developer-profile.module.js";
 import { HealthController } from "./modules/health/health.controller.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
@@ -37,6 +38,7 @@ class ConfigModule {}
     AuthModule,
     DeveloperProfileModule,
     CareerModule,
+    SkillsModule,
   ],
   controllers: [HealthController],
   providers: [

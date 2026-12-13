@@ -31,11 +31,23 @@ export async function startServer(port: number, extraEnv: Record<string, string>
     env: {
       PATH: process.env.PATH ?? "",
       SYSTEMROOT: process.env.SYSTEMROOT ?? "",
+      // The Docker CLI (practical-assessment sandbox) locates Docker Desktop through the user profile.
+      ...Object.fromEntries(
+        ["USERPROFILE", "HOMEDRIVE", "HOMEPATH", "HOME", "APPDATA", "LOCALAPPDATA", "ProgramData", "ProgramFiles", "DOCKER_HOST", "DOCKER_CONTEXT"]
+          .filter((key) => process.env[key])
+          .map((key) => [key, process.env[key] as string]),
+      ),
       NODE_ENV: "test",
       PORT: String(port),
       DATABASE_URL: testDatabaseUrl(),
       JWT_SECRET: randomBytes(48).toString("base64url"),
       AUTH_RATE_LIMIT: "1000",
+      ASSESSMENT_RATE_LIMIT: "1000",
+      VERIFICATION_RATE_LIMIT: "1000",
+      REVIEW_RATE_LIMIT: "1000",
+      PROMOTION_RATE_LIMIT: "1000",
+      CODE_RUNNER: "docker",
+      ...(process.env.CODE_RUNNER_IMAGE ? { CODE_RUNNER_IMAGE: process.env.CODE_RUNNER_IMAGE } : {}),
       ...extraEnv,
     },
     stdio: ["ignore", "pipe", "pipe"],

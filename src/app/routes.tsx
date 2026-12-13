@@ -1,9 +1,15 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import { useSessionStore } from "@/features/session/sessionStore";
+import { isReviewer } from "@/features/skills/api";
 
 const DeveloperPageLazy = lazy(() => import("@/pages/DeveloperPage"));
 const SignInPageLazy = lazy(() => import("@/pages/SignInPage"));
+const SkillsPageLazy = lazy(() => import("@/pages/SkillsPage"));
+const SkillDetailPageLazy = lazy(() => import("@/pages/SkillDetailPage"));
+const SkillHistoryPageLazy = lazy(() => import("@/pages/SkillHistoryPage"));
+const AttemptPageLazy = lazy(() => import("@/pages/AttemptPage"));
+const MentorReviewsPageLazy = lazy(() => import("@/pages/MentorReviewsPage"));
 
 export function PageFallback() {
   return (
@@ -36,6 +42,32 @@ export function DeveloperRoute() {
       <Suspense fallback={<PageFallback />}>
         <DeveloperPageLazy />
       </Suspense>
+    </RequireSession>
+  );
+}
+
+function Lazy({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<PageFallback />}>{children}</Suspense>;
+}
+
+/** The catalogue is public; signed-in developers see their own progress on the same pages. */
+export const SkillsRoute = () => <Lazy><SkillsPageLazy /></Lazy>;
+export const SkillDetailRoute = () => <Lazy><SkillDetailPageLazy /></Lazy>;
+export const SkillHistoryRoute = () => <RequireSession><Lazy><SkillHistoryPageLazy /></Lazy></RequireSession>;
+export const AttemptRoute = () => <RequireSession><Lazy><AttemptPageLazy /></Lazy></RequireSession>;
+
+/** Mentors and admins only. The API enforces the same rule; this keeps others from a page of 403s. */
+export function MentorReviewsRoute() {
+  const role = useSessionStore((s) => s.user?.role);
+  return (
+    <RequireSession>
+      {isReviewer(role) ? (
+        <Lazy>
+          <MentorReviewsPageLazy />
+        </Lazy>
+      ) : (
+        <main className="flex flex-1 items-center justify-center p-6 text-sm text-muted">Skill reviews are for mentors.</main>
+      )}
     </RequireSession>
   );
 }

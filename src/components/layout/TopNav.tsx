@@ -5,6 +5,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import type { QualitySetting } from "@/features/world/config/quality";
 import { isRendererUnavailable, useWorldStore } from "@/features/world/store/worldStore";
 import { useSessionStore } from "@/features/session/sessionStore";
+import { isReviewer } from "@/features/skills/api";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./BrandMark";
 import { LocationNav } from "./LocationNav";
@@ -97,9 +98,33 @@ function AccountArea() {
       }
     >
       <UserRound aria-hidden="true" className="size-4 text-accent" />
-      <span className="max-w-[10rem] truncate">{user.profile.displayName}</span>
+      <span className="max-w-[5.5rem] truncate sm:max-w-[10rem]">{user.profile.displayName}</span>
       <span className="hidden text-muted md:inline">{user.profile.rank.title}</span>
     </NavLink>
+  );
+}
+
+/** Page links: the city, skills, and (mentors) the review queue. */
+function PageLinks({ onWorld }: { onWorld: boolean }) {
+  const role = useSessionStore((s) => s.user?.role);
+  const link = ({ isActive }: { isActive: boolean }) =>
+    cn("rounded-md px-2.5 py-1.5 text-sm", isActive ? "bg-white/5 text-foreground" : "text-muted hover:text-foreground");
+  return (
+    <nav aria-label="Pages" className="flex items-center gap-0.5">
+      {!onWorld && (
+        <NavLink to="/" end className={link}>
+          City
+        </NavLink>
+      )}
+      <NavLink to="/skills" className={link}>
+        Skills
+      </NavLink>
+      {isReviewer(role) && (
+        <NavLink to="/mentor/reviews" className={link}>
+          Reviews
+        </NavLink>
+      )}
+    </nav>
   );
 }
 
@@ -113,13 +138,8 @@ export function TopNav() {
         <span className="hidden font-display text-lg font-semibold tracking-wide sm:inline">CodeArena</span>
       </Link>
 
-      {onWorld ? (
-        <LocationNav variant="bar" className="ml-4 hidden lg:block" />
-      ) : (
-        <Link to="/" className="ml-2 text-sm text-muted hover:text-foreground">
-          City
-        </Link>
-      )}
+      <PageLinks onWorld={onWorld} />
+      {onWorld && <LocationNav variant="bar" className="ml-2 hidden xl:block" />}
 
       <div className="ml-auto flex items-center gap-2">
         {onWorld && <WorldControls />}

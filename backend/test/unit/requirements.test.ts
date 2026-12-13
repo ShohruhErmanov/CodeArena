@@ -14,6 +14,7 @@ describe("parseRequirementParams", () => {
     ["MIN_XP", { value: 1.5 }],
     ["MIN_XP", { value: "1000" }],
     ["VERIFIED_SKILLS", { count: 3, minLevel: 9 }],
+    ["VERIFIED_SKILLS", { count: 3, minLevel: 5 }],
     ["MIN_AVERAGE_CODE_QUALITY", { score: 101 }],
     ["MENTOR_APPROVAL", { required: "yes" }],
     ["ACTIVE_WEEKS", {}],

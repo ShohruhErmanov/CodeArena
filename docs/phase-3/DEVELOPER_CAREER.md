@@ -1,16 +1,16 @@
-# Developer Career (Slice 1)
+# Developer Career (Slices 1–2)
 
 ## Ranks
 
 | Level | Code | Title | Seeded requirements to enter |
 |---|---|---|---|
 | 1 | INTERN | Intern Developer | none: every account starts here |
-| 2 | JUNIOR | Junior Developer | 1,000 XP · 3 skills ≥ L2 · 2 projects · avg quality 60 · assessment |
-| 3 | MIDDLE | Middle Developer | 4,000 XP · 100 REP · 6 skills ≥ L3 · 6 projects · quality 70 · assessment · 8 active weeks |
-| 4 | SENIOR | Senior Developer | 10,000 XP · 400 REP · 8 skills ≥ L4 · 12 projects · quality 78 · assessment · 20 weeks · mentor |
-| 5 | TECH_LEAD | Tech Lead | 18,000 XP · 900 REP · 10 skills ≥ L4 · 20 projects · quality 82 · assessment · 32 weeks · mentor |
-| 6 | PRINCIPAL | Principal Engineer | 30,000 XP · 1,800 REP · 12 skills at L5 · 30 projects · quality 85 · assessment · 52 weeks · mentor |
-| 7 | DISTINGUISHED | Distinguished Engineer | 50,000 XP · 3,500 REP · 14 skills at L5 · 45 projects · quality 88 · assessment · 104 weeks · mentor |
+| 2 | JUNIOR | Junior Developer | 1,000 XP · 3 skills ≥ Intermediate · 2 projects · avg quality 60 · assessment |
+| 3 | MIDDLE | Middle Developer | 4,000 XP · 100 REP · 6 skills ≥ Advanced · 6 projects · quality 70 · assessment · 8 active weeks |
+| 4 | SENIOR | Senior Developer | 10,000 XP · 400 REP · 8 skills at Expert · 12 projects · quality 78 · assessment · 20 weeks · mentor |
+| 5 | TECH_LEAD | Tech Lead | 18,000 XP · 900 REP · 10 skills at Expert · 20 projects · quality 82 · assessment · 32 weeks · mentor |
+| 6 | PRINCIPAL | Principal Engineer | 30,000 XP · 1,800 REP · 12 skills at Expert · 30 projects · quality 85 · assessment · 52 weeks · mentor |
+| 7 | DISTINGUISHED | Distinguished Engineer | 50,000 XP · 3,500 REP · 14 skills at Expert · 45 projects · quality 88 · assessment · 104 weeks · mentor |
 
 These are fictional, educational thresholds. The values live in the `rank_requirements` table, seeded from `backend/prisma/seed-data/ranks.ts`. Administrators change them through the API, and every change is audited. The seed never overwrites an administrator's edit.
 
@@ -20,12 +20,12 @@ These are fictional, educational thresholds. The values live in the `rank_requir
 |---|---|---|
 | `MIN_XP` | `{ value }` | profile XP (Slice 1; earning arrives in Slice 5) |
 | `MIN_REP` | `{ value }` | profile REP (same) |
-| `VERIFIED_SKILLS` | `{ count, minLevel 1–5 }` | verified skills (Slice 2) |
+| `VERIFIED_SKILLS` | `{ count, minLevel 1–4 }` (Beginner–Expert) | `developer_skills` (**live since Slice 2**) |
 | `VERIFIED_PROJECTS` | `{ count }` | approved projects (Slice 4) |
 | `MIN_AVERAGE_CODE_QUALITY` | `{ score 0–100 }` | review scores (Slice 4); `score: 0` means no minimum |
-| `TECHNICAL_ASSESSMENT` | `{ required }` | passed assessment for the target rank (Slice 2) |
+| `TECHNICAL_ASSESSMENT` | `{ required }` | a passed `RANK_TECHNICAL` attempt for the target rank (**live since Slice 2**; only JUNIOR's assessment is seeded so far) |
 | `ACTIVE_WEEKS` | `{ weeks }` | verified activity (Slice 4/5) |
-| `MENTOR_APPROVAL` | `{ required }` | mentor decision (Slice 2) |
+| `MENTOR_APPROVAL` | `{ required }` | mentor decision on a promotion (not built yet; Slice 2 built mentor review of skill levels) |
 
 Parameters are validated strictly by `backend/src/modules/career/domain/requirements.ts`, on read and on every admin write. Wrong types, out-of-range values and unknown keys are rejected.
 

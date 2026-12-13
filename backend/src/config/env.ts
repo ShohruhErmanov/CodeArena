@@ -14,7 +14,15 @@ export interface AppConfig {
   authRateLimit: number;
   /** Express "trust proxy" setting, so client IPs are correct behind a reverse proxy. */
   trustProxy: boolean | number;
+  /** "docker": practical assessments run in a sandbox container; "disabled": they are reported unavailable. */
+  codeRunner: "docker" | "disabled";
+  /** Sandbox image, pinned by digest. */
+  codeRunnerImage: string;
 }
+
+/** Official Node.js Alpine image, pinned by digest so the sandbox cannot change underneath us. */
+/** Pinned by digest (node 22.24.0, alpine): a moved tag cannot change what judges submissions. */
+export const DEFAULT_RUNNER_IMAGE = "node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498";
 
 export class ConfigError extends Error {}
 
@@ -38,6 +46,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const trustProxy = trustProxyRaw === "true" ? true : trustProxyRaw === "false" ? false : Number(trustProxyRaw);
   if (typeof trustProxy === "number" && !Number.isInteger(trustProxy)) throw new ConfigError("TRUST_PROXY must be true, false or a hop count");
 
+  const codeRunner = (env.CODE_RUNNER ?? (nodeEnv === "production" ? "disabled" : "docker")) as AppConfig["codeRunner"];
+  if (codeRunner !== "docker" && codeRunner !== "disabled") throw new ConfigError("CODE_RUNNER must be docker or disabled");
+  const codeRunnerImage = env.CODE_RUNNER_IMAGE ?? DEFAULT_RUNNER_IMAGE;
+  if (!/^[a-z0-9./_-]+(:[\w.-]+)?(@sha256:[a-f0-9]{64})?$/.test(codeRunnerImage)) throw new ConfigError("CODE_RUNNER_IMAGE is not a valid image reference");
+
   return {
     nodeEnv,
     port,
@@ -47,6 +60,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     corsOrigins: (env.CORS_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),
     authRateLimit,
     trustProxy,
+    codeRunner,
+    codeRunnerImage,
   };
 }
 

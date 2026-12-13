@@ -1,4 +1,4 @@
-# Database Schema (Slice 1)
+# Database Schema (Slices 1–2)
 
 PostgreSQL 17, Prisma ORM 7.10.1 (`backend/prisma/schema.prisma`). Migrations are in `backend/prisma/migrations`. Databases: `codearena` (development) and `codearena_test` (integration tests only). Neither is ever reset by tooling in this repository; tests create uniquely named rows instead.
 
@@ -33,6 +33,26 @@ Integration tests prove the trigger and the XP check against the real database.
 - Audit rows **restrict** deletion of their actor. Accounts are meant to be suspended, not deleted, so the trail stays complete.
 - Ranks referenced by profiles or history cannot be deleted.
 
+## Migration `20261213093541_slice2_skills_assessments`
+
+Additive only: no existing table or column changed. One data step clamps `VERIFIED_SKILLS.minLevel` from the old 1–5 scale to 1–4, with an audit row per change.
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `skill_categories` | Admin-managed categories | `code` unique; `is_active`; `updated_by_id` FK (set null) |
+| `skills` | Skill definitions | `code` unique; category FK (restrict); `learning_objectives` JSON |
+| `skill_prerequisites` | Skill → required skill at a level | PK `(skill_id, required_skill_id)`; CHECK not self |
+| `skill_level_requirements` | 4 rows per skill: what each level needs | `(skill_id, level)` unique |
+| `assessments` | Skill-level or rank technical assessments | `code` unique; CHECKs: target matches purpose, passing score 0–100, positive time limit and attempts, `practical` present exactly for PRACTICAL_CODE; partial unique: one active per skill+level and per rank |
+| `assessment_questions` | Multiple-choice questions | `correct_option_ids` never leaves the server; CHECK points > 0 |
+| `assessment_attempts` | One attempt (UUID) | CHECK score 0–100; CHECK SCORED ⇔ score, passed and submitted_at set; **partial unique: one IN_PROGRESS per user and assessment** |
+| `developer_skills` | A developer's verified level per skill | `(user_id, skill_id)` unique; written only by `SkillProgressService.grantLevel` |
+| `skill_verification_requests` | Requests for mentor review | `attempt_id` unique (an attempt is used once); **partial unique: one PENDING_REVIEW per user, skill and level** |
+| `skill_reviews` | Mentor decisions with feedback | **append-only trigger** |
+| `skill_progress_events` | Complete progression history | BIGINT identity; **append-only trigger** |
+
+The enum `audit_action` gains nine values (see SKILLS_ASSESSMENTS.md).
+
 ## Planned tables (later slices, not created yet)
 
-DeveloperSkill, SkillAssessment (Slice 2) · Company, CompanyPosition, CompanyMember, JobApplication, EmploymentContract (3) · Project, ProjectRequirement, ProjectApplication, ProjectSubmission, ProjectReview (4) · Wallet, WalletTransaction, RewardPolicy, SalaryPayment, ReputationTransaction (5) · ShopItem, ShopPurchase, UserInventory, UserEquipment (6) · DeveloperOffice, OfficeItem (7).
+Company, CompanyPosition, CompanyMember, JobApplication, EmploymentContract (3) · Project, ProjectRequirement, ProjectApplication, ProjectSubmission, ProjectReview (4) · Wallet, WalletTransaction, RewardPolicy, SalaryPayment, ReputationTransaction (5) · ShopItem, ShopPurchase, UserInventory, UserEquipment (6) · DeveloperOffice, OfficeItem (7).

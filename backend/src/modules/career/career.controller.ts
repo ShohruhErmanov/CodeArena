@@ -5,6 +5,7 @@ import type { Request } from "express";
 import { RankCode, RankRequirementKind } from "../../generated/prisma/enums.js";
 import { CurrentUser, Public, Roles } from "../../common/auth/decorators.js";
 import type { RequestUser } from "../../common/auth/request-user.js";
+import { rateLimit } from "../../common/http/rate-limit.js";
 import { CareerService } from "./career.service.js";
 import { UpsertRequirementDto } from "./dto/career.dto.js";
 
@@ -29,7 +30,7 @@ export class CareerController {
 
   @Post("developer/career/promotions")
   @HttpCode(201)
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle(rateLimit("PROMOTION_RATE_LIMIT", 10))
   @ApiCookieAuth("ca_session")
   @ApiOperation({ summary: "Request promotion to the next rank; 422 with the checklist when requirements are unmet" })
   promote(@CurrentUser() user: RequestUser, @Req() req: Request) {

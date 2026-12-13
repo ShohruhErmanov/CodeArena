@@ -32,7 +32,7 @@ export const RANKS: SeedRank[] = [
     description: "Ships well-scoped features with guidance and reviewed code.",
     requirements: [
       { kind: "MIN_XP", params: { value: 1000 }, description: "Earn 1,000 XP from learning and projects" },
-      { kind: "VERIFIED_SKILLS", params: { count: 3, minLevel: 2 }, description: "3 verified skills at level 2 or higher" },
+      { kind: "VERIFIED_SKILLS", params: { count: 3, minLevel: 2 }, description: "3 verified skills at Intermediate level or higher" },
       { kind: "VERIFIED_PROJECTS", params: { count: 2 }, description: "2 approved marketplace projects" },
       { kind: "MIN_AVERAGE_CODE_QUALITY", params: { score: 60 }, description: "Average review score of 60 or more" },
       { kind: "TECHNICAL_ASSESSMENT", params: { required: true }, description: "Pass the Junior technical assessment" },
@@ -46,7 +46,7 @@ export const RANKS: SeedRank[] = [
     requirements: [
       { kind: "MIN_XP", params: { value: 4000 }, description: "Earn 4,000 XP" },
       { kind: "MIN_REP", params: { value: 100 }, description: "Reach 100 REP" },
-      { kind: "VERIFIED_SKILLS", params: { count: 6, minLevel: 3 }, description: "6 verified skills at level 3 or higher" },
+      { kind: "VERIFIED_SKILLS", params: { count: 6, minLevel: 3 }, description: "6 verified skills at Advanced level or higher" },
       { kind: "VERIFIED_PROJECTS", params: { count: 6 }, description: "6 approved projects" },
       { kind: "MIN_AVERAGE_CODE_QUALITY", params: { score: 70 }, description: "Average review score of 70 or more" },
       { kind: "TECHNICAL_ASSESSMENT", params: { required: true }, description: "Pass the Middle technical assessment" },
@@ -61,7 +61,7 @@ export const RANKS: SeedRank[] = [
     requirements: [
       { kind: "MIN_XP", params: { value: 10000 }, description: "Earn 10,000 XP" },
       { kind: "MIN_REP", params: { value: 400 }, description: "Reach 400 REP" },
-      { kind: "VERIFIED_SKILLS", params: { count: 8, minLevel: 4 }, description: "8 verified skills at level 4 or higher" },
+      { kind: "VERIFIED_SKILLS", params: { count: 8, minLevel: 4 }, description: "8 verified skills at Expert level or higher" },
       { kind: "VERIFIED_PROJECTS", params: { count: 12 }, description: "12 approved projects" },
       { kind: "MIN_AVERAGE_CODE_QUALITY", params: { score: 78 }, description: "Average review score of 78 or more" },
       { kind: "TECHNICAL_ASSESSMENT", params: { required: true }, description: "Pass the Senior technical assessment" },
@@ -77,7 +77,7 @@ export const RANKS: SeedRank[] = [
     requirements: [
       { kind: "MIN_XP", params: { value: 18000 }, description: "Earn 18,000 XP" },
       { kind: "MIN_REP", params: { value: 900 }, description: "Reach 900 REP" },
-      { kind: "VERIFIED_SKILLS", params: { count: 10, minLevel: 4 }, description: "10 verified skills at level 4 or higher" },
+      { kind: "VERIFIED_SKILLS", params: { count: 10, minLevel: 4 }, description: "10 verified skills at Expert level or higher" },
       { kind: "VERIFIED_PROJECTS", params: { count: 20 }, description: "20 approved projects" },
       { kind: "MIN_AVERAGE_CODE_QUALITY", params: { score: 82 }, description: "Average review score of 82 or more" },
       { kind: "TECHNICAL_ASSESSMENT", params: { required: true }, description: "Pass the Tech Lead assessment" },
@@ -93,7 +93,7 @@ export const RANKS: SeedRank[] = [
     requirements: [
       { kind: "MIN_XP", params: { value: 30000 }, description: "Earn 30,000 XP" },
       { kind: "MIN_REP", params: { value: 1800 }, description: "Reach 1,800 REP" },
-      { kind: "VERIFIED_SKILLS", params: { count: 12, minLevel: 5 }, description: "12 verified skills at level 5" },
+      { kind: "VERIFIED_SKILLS", params: { count: 12, minLevel: 4 }, description: "12 verified skills at Expert level or higher" },
       { kind: "VERIFIED_PROJECTS", params: { count: 30 }, description: "30 approved projects" },
       { kind: "MIN_AVERAGE_CODE_QUALITY", params: { score: 85 }, description: "Average review score of 85 or more" },
       { kind: "TECHNICAL_ASSESSMENT", params: { required: true }, description: "Pass the Principal assessment" },
@@ -109,7 +109,7 @@ export const RANKS: SeedRank[] = [
     requirements: [
       { kind: "MIN_XP", params: { value: 50000 }, description: "Earn 50,000 XP" },
       { kind: "MIN_REP", params: { value: 3500 }, description: "Reach 3,500 REP" },
-      { kind: "VERIFIED_SKILLS", params: { count: 14, minLevel: 5 }, description: "14 verified skills at level 5" },
+      { kind: "VERIFIED_SKILLS", params: { count: 14, minLevel: 4 }, description: "14 verified skills at Expert level or higher" },
       { kind: "VERIFIED_PROJECTS", params: { count: 45 }, description: "45 approved projects" },
       { kind: "MIN_AVERAGE_CODE_QUALITY", params: { score: 88 }, description: "Average review score of 88 or more" },
       { kind: "TECHNICAL_ASSESSMENT", params: { required: true }, description: "Pass the Distinguished assessment" },

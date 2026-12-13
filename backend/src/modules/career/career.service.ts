@@ -36,7 +36,7 @@ export class CareerService {
   async getCareer(userId: string) {
     const profile = await this.loadProfile(userId);
     const next = await this.nextRank(profile.rank.level);
-    const evaluation = next ? evaluatePromotion(toConfigs(next.requirements), await this.metrics.collect(profile)) : null;
+    const evaluation = next ? evaluatePromotion(toConfigs(next.requirements), await this.metrics.collect({ userId, xp: profile.xp, rep: profile.rep }, next.id)) : null;
     const history = await this.prisma.careerHistory.findMany({
       where: { profileId: profile.id },
       orderBy: { createdAt: "desc" },
@@ -78,7 +78,8 @@ export class CareerService {
         });
         if (!next) throw new ApiError(HttpStatus.CONFLICT, "ALREADY_TOP_RANK", "You already hold the highest rank");
 
-        const evaluation = evaluatePromotion(toConfigs(next.requirements), await this.metrics.collect(profile));
+        // Metrics are read inside the serializable transaction, so they cannot change under the decision.
+        const evaluation = evaluatePromotion(toConfigs(next.requirements), await this.metrics.collect({ userId, xp: profile.xp, rep: profile.rep }, next.id, tx));
         if (!evaluation.eligible) return { promoted: false as const, profileId: profile.id, target: next.code, evaluation };
 
         const changed = await tx.developerProfile.updateMany({ where: { id: profile.id, rankId: profile.rankId }, data: { rankId: next.id } });
@@ -170,7 +171,7 @@ export class CareerService {
   private nextRank(level: number) {
     return this.prisma.developerRank.findUnique({
       where: { level: level + 1 },
-      select: { ...RANK_VIEW, requirements: { orderBy: { sortOrder: "asc" }, select: { kind: true, params: true, description: true } } },
+      select: { id: true, ...RANK_VIEW, requirements: { orderBy: { sortOrder: "asc" }, select: { kind: true, params: true, description: true } } },
     });
   }
 }

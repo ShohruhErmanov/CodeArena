@@ -2,6 +2,9 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Prisma } from "../src/generated/prisma/client.js";
 import { parseRequirementParams } from "../src/modules/career/domain/requirements.js";
 import { RANKS } from "./seed-data/ranks.js";
+import { ASSESSMENTS, CATEGORIES, LEVEL_RULES } from "./seed-data/skills.js";
+import { validatePractical, validateQuestion } from "../src/modules/skills/domain/content.js";
+import { SKILL_LEVELS } from "../src/modules/skills/domain/levels.js";
 
 /**
  * Idempotent reference-data seed.
@@ -36,6 +39,7 @@ async function main(): Promise<void> {
       inserted += rank.requirements.length;
     }
     console.log(`Seed complete: ${RANKS.length} ranks, ${inserted} new requirement rows.`);
+    await seedSkills(prisma);
   } finally {
     await prisma.$disconnect();
   }
@@ -45,3 +49,103 @@ main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);
 });
+
+/**
+ * Skills catalogue and assessments. Create-only: rows that already exist (matched
+ * by code) are never updated, so administrator edits survive re-seeding. All
+ * authored content is validated before anything is written.
+ */
+async function seedSkills(prisma: PrismaClient): Promise<void> {
+  for (const assessment of ASSESSMENTS) {
+    assessment.questions?.forEach(validateQuestion);
+    if (assessment.practical) validatePractical(assessment.practical);
+  }
+
+  const created = { categories: 0, skills: 0, assessments: 0 };
+  for (const [categoryIndex, category] of CATEGORIES.entries()) {
+    let saved = await prisma.skillCategory.findUnique({ where: { code: category.code } });
+    if (!saved) {
+      saved = await prisma.skillCategory.create({
+        data: { code: category.code, name: category.name, description: category.description, sortOrder: categoryIndex },
+      });
+      created.categories += 1;
+    }
+    for (const [skillIndex, skill] of category.skills.entries()) {
+      if (await prisma.skill.findUnique({ where: { code: skill.code } })) continue;
+      await prisma.skill.create({
+        data: {
+          code: skill.code,
+          categoryId: saved.id,
+          name: skill.name,
+          description: skill.description,
+          learningObjectives: skill.objectives,
+          sortOrder: skillIndex,
+          levels: {
+            create: SKILL_LEVELS.map((level) => ({
+              level,
+              description: LEVEL_RULES[level].description,
+              requiresAssessment: true,
+              requiresEvidence: LEVEL_RULES[level].requiresEvidence,
+              requiresMentorReview: LEVEL_RULES[level].requiresMentorReview,
+            })),
+          },
+        },
+      });
+      created.skills += 1;
+    }
+  }
+
+  // Prerequisites after every skill exists (they reference each other by code).
+  for (const skill of CATEGORIES.flatMap((c) => c.skills)) {
+    for (const prerequisite of skill.prerequisites ?? []) {
+      const [owner, required] = await Promise.all([
+        prisma.skill.findUniqueOrThrow({ where: { code: skill.code } }),
+        prisma.skill.findUniqueOrThrow({ where: { code: prerequisite.skill } }),
+      ]);
+      await prisma.skillPrerequisite.upsert({
+        where: { skillId_requiredSkillId: { skillId: owner.id, requiredSkillId: required.id } },
+        update: {},
+        create: { skillId: owner.id, requiredSkillId: required.id, requiredLevel: prerequisite.level },
+      });
+    }
+  }
+
+  for (const assessment of ASSESSMENTS) {
+    if (await prisma.assessment.findUnique({ where: { code: assessment.code } })) continue;
+    const target =
+      "rank" in assessment.target
+        ? { purpose: "RANK_TECHNICAL" as const, targetRankId: (await prisma.developerRank.findUniqueOrThrow({ where: { code: assessment.target.rank } })).id }
+        : {
+            purpose: "SKILL_LEVEL" as const,
+            skillId: (await prisma.skill.findUniqueOrThrow({ where: { code: assessment.target.skill } })).id,
+            level: assessment.target.level,
+          };
+    await prisma.assessment.create({
+      data: {
+        code: assessment.code,
+        ...target,
+        kind: assessment.practical ? "PRACTICAL_CODE" : "MULTIPLE_CHOICE",
+        title: assessment.title,
+        instructions: assessment.instructions,
+        timeLimitSeconds: assessment.timeLimitSeconds,
+        passingScore: assessment.passingScore,
+        maxAttemptsPerDay: assessment.maxAttemptsPerDay,
+        ...(assessment.practical ? { practical: assessment.practical as unknown as Prisma.InputJsonValue } : {}),
+        questions: assessment.questions
+          ? {
+              create: assessment.questions.map((q, index) => ({
+                prompt: q.prompt,
+                options: q.options,
+                correctOptionIds: q.correctOptionIds,
+                multiple: q.multiple ?? false,
+                points: q.points ?? 1,
+                sortOrder: index,
+              })),
+            }
+          : undefined,
+      },
+    });
+    created.assessments += 1;
+  }
+  console.log(`Skills seed: ${created.categories} new categories, ${created.skills} new skills, ${created.assessments} new assessments.`);
+}

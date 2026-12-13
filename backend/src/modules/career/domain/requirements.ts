@@ -21,7 +21,7 @@ export type RequirementKind = (typeof REQUIREMENT_KINDS)[number];
 export interface RequirementParamsByKind {
   MIN_XP: { value: number };
   MIN_REP: { value: number };
-  /** At least `count` verified skills at proficiency `minLevel` (1–5) or higher. */
+  /** At least `count` verified skills at `minLevel` or higher: 1 Beginner, 2 Intermediate, 3 Advanced, 4 Expert. */
   VERIFIED_SKILLS: { count: number; minLevel: number };
   /** Approved marketplace projects (Slice 4). */
   VERIFIED_PROJECTS: { count: number };
@@ -92,7 +92,7 @@ export function parseRequirementParams<K extends RequirementKind>(kind: K, raw: 
       break;
     case "VERIFIED_SKILLS":
       exactKeys(raw, kind, ["count", "minLevel"]);
-      parsed = { count: int(raw, "count", kind, 0, 100), minLevel: int(raw, "minLevel", kind, 1, 5) };
+      parsed = { count: int(raw, "count", kind, 0, 100), minLevel: int(raw, "minLevel", kind, 1, 4) };
       break;
     case "VERIFIED_PROJECTS":
       exactKeys(raw, kind, ["count"]);

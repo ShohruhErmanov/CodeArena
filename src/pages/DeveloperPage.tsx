@@ -1,12 +1,13 @@
 import { Check, Circle, Hourglass, LogOut } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { OUTFIT_ORDER, OUTFITS, SKIN_TONE_ORDER, SKIN_TONES } from "@/features/avatar/customization/appearance";
 import { useAvatarStore } from "@/features/avatar/stores/avatarStore";
 import { developerApi, type Career, type DeveloperProfile, type LadderRank, type RequirementCheck } from "@/features/developer/api";
 import { useSessionStore } from "@/features/session/sessionStore";
+import { skillsApi, type RankAssessment } from "@/features/skills/api";
 import { describeApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +44,7 @@ function RankLadder({ ranks, currentLevel }: { ranks: LadderRank[]; currentLevel
   );
 }
 
-function CheckRow({ check, pending }: { check: RequirementCheck; pending: boolean }) {
+function CheckRow({ check, pending, action }: { check: RequirementCheck; pending: boolean; action?: ReactNode }) {
   return (
     <li className="flex items-start gap-3 py-2.5">
       {check.met ? (
@@ -56,6 +57,7 @@ function CheckRow({ check, pending }: { check: RequirementCheck; pending: boolea
       <div className="min-w-0 flex-1">
         <p className="text-sm">{check.description}</p>
         {pending && !check.met && <p className="text-xs text-muted">Tracking for this starts with an upcoming update.</p>}
+        {!check.met && action}
       </div>
       <span className="shrink-0 text-sm text-muted tabular-nums">{formatProgress(check)}</span>
     </li>
@@ -159,6 +161,8 @@ export default function DeveloperPage() {
   const [profile, setProfile] = useState<DeveloperProfile | null>(null);
   const [career, setCareer] = useState<Career | null>(null);
   const [ranks, setRanks] = useState<LadderRank[]>([]);
+  const [rankAssessments, setRankAssessments] = useState<RankAssessment[]>([]);
+  const [startError, setStartError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [promotion, setPromotion] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [requesting, setRequesting] = useState(false);
@@ -171,12 +175,13 @@ export default function DeveloperPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([developerApi.profile(), developerApi.career(), developerApi.ranks()])
-      .then(([p, c, r]) => {
+    Promise.all([developerApi.profile(), developerApi.career(), developerApi.ranks(), skillsApi.rankAssessments()])
+      .then(([p, c, r, ra]) => {
         if (!active) return;
         setProfile(p);
         setCareer(c);
         setRanks(r);
+        setRankAssessments(ra);
         setLoadError(null);
       })
       .catch((error: unknown) => {
@@ -220,6 +225,30 @@ export default function DeveloperPage() {
   }
 
   const pending = new Set(career.evaluation?.pendingCapabilities ?? []);
+  const openAssessment = rankAssessments.find((a) => a.open);
+
+  async function startRankAssessment(id: number) {
+    setStartError(null);
+    try {
+      const attempt = await skillsApi.startAttempt(id);
+      navigate(`/assessments/attempts/${attempt.id}`);
+    } catch (error) {
+      setStartError(describeApiError(error));
+    }
+  }
+
+  const actions: Partial<Record<RequirementCheck["kind"], ReactNode>> = {
+    VERIFIED_SKILLS: (
+      <Link to="/skills" className="mt-1 inline-block text-xs text-blue-200 underline underline-offset-4">
+        Verify skills
+      </Link>
+    ),
+    TECHNICAL_ASSESSMENT: openAssessment ? (
+      <button type="button" onClick={() => void startRankAssessment(openAssessment.id)} className="mt-1 text-xs text-blue-200 underline underline-offset-4">
+        Take the {openAssessment.title} ({Math.round((openAssessment.timeLimitSeconds ?? 0) / 60)} min)
+      </button>
+    ) : undefined,
+  };
 
   return (
     <main className="flex-1 overflow-y-auto">
@@ -267,7 +296,7 @@ export default function DeveloperPage() {
                 <p className="mt-1 text-sm text-muted">{career.nextRank.description}</p>
                 <ul className="mt-3 divide-y divide-line/70 border-y border-line/70">
                   {career.evaluation.checks.map((check) => (
-                    <CheckRow key={check.kind} check={check} pending={pending.has(check.kind)} />
+                    <CheckRow key={check.kind} check={check} pending={pending.has(check.kind)} action={actions[check.kind]} />
                   ))}
                 </ul>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -276,6 +305,11 @@ export default function DeveloperPage() {
                   </Button>
                   {!career.evaluation.eligible && <span className="text-sm text-muted">Every requirement must be met. The server checks again on request.</span>}
                 </div>
+                {startError && (
+                  <p role="alert" className="mt-3 text-sm text-danger">
+                    {startError}
+                  </p>
+                )}
                 {promotion && (
                   <p role="status" className={cn("mt-3 text-sm", promotion.tone === "ok" ? "text-success" : "text-danger")}>
                     {promotion.text}

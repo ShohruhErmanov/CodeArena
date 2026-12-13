@@ -2,9 +2,10 @@ import type { RankRequirementConfig, RequirementKind } from "./requirements.js";
 
 /**
  * Everything promotion can depend on, gathered server-side from verified data.
- * Slice 1 supplies XP and REP; skills, assessments, projects, code quality,
- * activity and mentor approval are provided by later slices (until then they
- * are empty/false, so requirements that use them are honestly unmet).
+ * XP and REP (Slice 1), verified skill levels and rank technical assessments
+ * (Slice 2) are real; projects, code quality, activity and mentor approval of
+ * promotions come in later slices (until then they are empty/false, so the
+ * requirements that use them are honestly unmet).
  */
 export interface CareerMetrics {
   xp: number;
@@ -39,10 +40,9 @@ export interface PromotionEvaluation {
 
 /** Requirement kinds whose data source does not exist yet in this build. */
 export const UNAVAILABLE_IN_THIS_BUILD: ReadonlySet<RequirementKind> = new Set<RequirementKind>([
-  "VERIFIED_SKILLS",
+  // Verified skills and technical assessments exist since Phase 3 Slice 2.
   "VERIFIED_PROJECTS",
   "MIN_AVERAGE_CODE_QUALITY",
-  "TECHNICAL_ASSESSMENT",
   "ACTIVE_WEEKS",
   "MENTOR_APPROVAL",
 ]);

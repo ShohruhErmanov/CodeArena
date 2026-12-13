@@ -46,6 +46,16 @@ model User {
   careerActions    CareerHistory[]   @relation("CareerActor")
   requirementEdits RankRequirement[] @relation("RequirementEditor")
 
+  categoryEdits         SkillCategory[]            @relation("CategoryEditor")
+  skillEdits            Skill[]                    @relation("SkillEditor")
+  levelRequirementEdits SkillLevelRequirement[]    @relation("LevelRequirementEditor")
+  assessmentAttempts    AssessmentAttempt[]
+  developerSkills       DeveloperSkill[]
+  verificationRequests  SkillVerificationRequest[] @relation("VerificationOwner")
+  skillReviews          SkillReview[]              @relation("SkillReviewer")
+  skillEvents           SkillProgressEvent[]       @relation("SkillEventOwner")
+  skillEventActions     SkillProgressEvent[]       @relation("SkillEventActor")
+
   @@map("users")
 }
 
@@ -90,6 +100,7 @@ model DeveloperRank {
 
   requirements RankRequirement[]
   profiles     DeveloperProfile[]
+  assessments  Assessment[]
   historyFrom  CareerHistory[]    @relation("HistoryFromRank")
   historyTo    CareerHistory[]    @relation("HistoryToRank")
 
@@ -175,6 +186,15 @@ enum AuditAction {
   PROMOTION_DENIED
   RANK_REQUIREMENT_UPDATED
   ROLE_CHANGED
+  SKILL_CATEGORY_CREATED
+  SKILL_CATEGORY_UPDATED
+  SKILL_CREATED
+  SKILL_UPDATED
+  ASSESSMENT_SUBMITTED
+  SKILL_VERIFICATION_REQUESTED
+  SKILL_VERIFICATION_WITHDRAWN
+  SKILL_REVIEW_DECIDED
+  SKILL_LEVEL_VERIFIED
 }
 
 /// Append-only (UPDATE/DELETE rejected by a trigger, see the migration).
@@ -194,4 +214,288 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([action, createdAt])
   @@map("audit_logs")
+}
+
+// ───────────────────────────── Skills (Phase 3, Slice 2) ─────────────────────────────
+
+/// Ordered: BEGINNER (1) < INTERMEDIATE (2) < ADVANCED (3) < EXPERT (4).
+enum SkillLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+}
+
+enum AssessmentPurpose {
+  SKILL_LEVEL
+  RANK_TECHNICAL
+}
+
+enum AssessmentKind {
+  MULTIPLE_CHOICE
+  PRACTICAL_CODE
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SCORED
+  EXPIRED
+}
+
+enum VerificationStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum ReviewDecision {
+  APPROVED
+  REJECTED
+}
+
+enum SkillEventType {
+  ASSESSMENT_PASSED
+  ASSESSMENT_FAILED
+  VERIFICATION_REQUESTED
+  VERIFICATION_WITHDRAWN
+  VERIFICATION_REJECTED
+  LEVEL_VERIFIED
+}
+
+/// Administrator-managed skill category.
+model SkillCategory {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique @db.VarChar(48)
+  name        String   @db.VarChar(80)
+  description String   @db.VarChar(500)
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById String?  @map("updated_by_id") @db.Uuid
+
+  updatedBy User?   @relation("CategoryEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  skills    Skill[]
+
+  @@index([updatedById])
+  @@map("skill_categories")
+}
+
+model Skill {
+  id                 Int      @id @default(autoincrement())
+  code               String   @unique @db.VarChar(64)
+  categoryId         Int      @map("category_id")
+  name               String   @db.VarChar(80)
+  description        String   @db.VarChar(1000)
+  /// string[] of learning objectives
+  learningObjectives Json     @map("learning_objectives")
+  sortOrder          Int      @default(0) @map("sort_order")
+  isActive           Boolean  @default(true) @map("is_active")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById        String?  @map("updated_by_id") @db.Uuid
+
+  category             SkillCategory              @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  updatedBy            User?                      @relation("SkillEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  levels               SkillLevelRequirement[]
+  prerequisites        SkillPrerequisite[]        @relation("PrerequisiteOf")
+  requiredBy           SkillPrerequisite[]        @relation("PrerequisiteTarget")
+  assessments          Assessment[]
+  developerSkills      DeveloperSkill[]
+  verificationRequests SkillVerificationRequest[]
+  events               SkillProgressEvent[]
+
+  @@index([categoryId])
+  @@index([updatedById])
+  @@map("skills")
+}
+
+/// Verified level of another skill needed before any level of this skill can be attempted.
+model SkillPrerequisite {
+  skillId         Int        @map("skill_id")
+  requiredSkillId Int        @map("required_skill_id")
+  requiredLevel   SkillLevel @map("required_level")
+
+  skill         Skill @relation("PrerequisiteOf", fields: [skillId], references: [id], onDelete: Cascade)
+  requiredSkill Skill @relation("PrerequisiteTarget", fields: [requiredSkillId], references: [id], onDelete: Restrict)
+
+  @@id([skillId, requiredSkillId])
+  @@index([requiredSkillId])
+  @@map("skill_prerequisites")
+}
+
+/// What verifying one level of one skill takes. Configurable by administrators.
+model SkillLevelRequirement {
+  id                   Int        @id @default(autoincrement())
+  skillId              Int        @map("skill_id")
+  level                SkillLevel
+  description          String     @db.VarChar(500)
+  requiresAssessment   Boolean    @default(true) @map("requires_assessment")
+  requiresEvidence     Boolean    @default(false) @map("requires_evidence")
+  requiresMentorReview Boolean    @default(false) @map("requires_mentor_review")
+  updatedAt            DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById          String?    @map("updated_by_id") @db.Uuid
+
+  skill     Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  updatedBy User? @relation("LevelRequirementEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@unique([skillId, level])
+  @@index([updatedById])
+  @@map("skill_level_requirements")
+}
+
+/// A skill-level assessment or a rank technical assessment (exactly one target; CHECK in migration).
+model Assessment {
+  id                Int               @id @default(autoincrement())
+  code              String            @unique @db.VarChar(80)
+  purpose           AssessmentPurpose
+  skillId           Int?              @map("skill_id")
+  level             SkillLevel?
+  targetRankId      Int?              @map("target_rank_id")
+  kind              AssessmentKind
+  title             String            @db.VarChar(120)
+  instructions      String            @db.VarChar(4000)
+  timeLimitSeconds  Int?              @map("time_limit_seconds")
+  passingScore      Int               @map("passing_score")
+  maxAttemptsPerDay Int               @default(3) @map("max_attempts_per_day")
+  /// PRACTICAL_CODE only: { language, functionName, starterCode, tests: [{ input, expected, hidden }] }.
+  /// Server-side only: hidden tests and expected outputs are never sent to clients.
+  practical         Json?
+  isActive          Boolean           @default(true) @map("is_active")
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  skill      Skill?               @relation(fields: [skillId], references: [id], onDelete: Restrict)
+  targetRank DeveloperRank?       @relation(fields: [targetRankId], references: [id], onDelete: Restrict)
+  questions  AssessmentQuestion[]
+  attempts   AssessmentAttempt[]
+
+  @@index([skillId, level])
+  @@index([targetRankId])
+  @@map("assessments")
+}
+
+model AssessmentQuestion {
+  id               Int     @id @default(autoincrement())
+  assessmentId     Int     @map("assessment_id")
+  prompt           String  @db.VarChar(1000)
+  /// [{ id, text }] shown to the candidate
+  options          Json
+  /// Option ids that make the answer correct. Never sent to clients.
+  correctOptionIds Json    @map("correct_option_ids")
+  multiple         Boolean @default(false)
+  points           Int     @default(1)
+  sortOrder        Int     @default(0) @map("sort_order")
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([assessmentId, sortOrder])
+  @@map("assessment_questions")
+}
+
+model AssessmentAttempt {
+  id           String        @id @default(uuid()) @db.Uuid
+  userId       String        @map("user_id") @db.Uuid
+  assessmentId Int           @map("assessment_id")
+  status       AttemptStatus @default(IN_PROGRESS)
+  startedAt    DateTime      @default(now()) @map("started_at") @db.Timestamptz(3)
+  expiresAt    DateTime?     @map("expires_at") @db.Timestamptz(3)
+  submittedAt  DateTime?     @map("submitted_at") @db.Timestamptz(3)
+  /// 0 to 100, computed by the server only.
+  score        Int?
+  passed       Boolean?
+  /// Validated answers or source code as received.
+  submission   Json?
+  /// Server-side scoring detail (per question / per test).
+  result       Json?
+
+  user                User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assessment          Assessment                @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  verificationRequest SkillVerificationRequest?
+
+  @@index([userId, assessmentId, startedAt])
+  @@index([assessmentId])
+  @@map("assessment_attempts")
+}
+
+/// Current verified level of a skill for a developer. Written only by verification services.
+model DeveloperSkill {
+  id         String     @id @default(uuid()) @db.Uuid
+  userId     String     @map("user_id") @db.Uuid
+  skillId    Int        @map("skill_id")
+  level      SkillLevel
+  verifiedAt DateTime   @map("verified_at") @db.Timestamptz(3)
+  updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, skillId])
+  @@index([skillId])
+  @@map("developer_skills")
+}
+
+model SkillVerificationRequest {
+  id            String             @id @default(uuid()) @db.Uuid
+  userId        String             @map("user_id") @db.Uuid
+  skillId       Int                @map("skill_id")
+  level         SkillLevel
+  status        VerificationStatus @default(PENDING_REVIEW)
+  /// The passed assessment attempt this request is based on (one request per attempt).
+  attemptId     String?            @unique @map("attempt_id") @db.Uuid
+  evidenceUrl   String?            @map("evidence_url") @db.VarChar(500)
+  evidenceNotes String?            @map("evidence_notes") @db.VarChar(2000)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  decidedAt     DateTime?          @map("decided_at") @db.Timestamptz(3)
+
+  user    User               @relation("VerificationOwner", fields: [userId], references: [id], onDelete: Cascade)
+  skill   Skill              @relation(fields: [skillId], references: [id], onDelete: Restrict)
+  attempt AssessmentAttempt? @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  reviews SkillReview[]
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@index([skillId])
+  @@map("skill_verification_requests")
+}
+
+/// A mentor decision. Append-only (trigger in migration).
+model SkillReview {
+  id         String         @id @default(uuid()) @db.Uuid
+  requestId  String         @map("request_id") @db.Uuid
+  reviewerId String         @map("reviewer_id") @db.Uuid
+  decision   ReviewDecision
+  feedback   String         @db.VarChar(2000)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  request  SkillVerificationRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  reviewer User                     @relation("SkillReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([requestId])
+  @@index([reviewerId, createdAt])
+  @@map("skill_reviews")
+}
+
+/// Skill progression history. Append-only (trigger in migration).
+model SkillProgressEvent {
+  id          BigInt         @id @default(autoincrement())
+  userId      String         @map("user_id") @db.Uuid
+  skillId     Int?           @map("skill_id")
+  level       SkillLevel?
+  eventType   SkillEventType @map("event_type")
+  attemptId   String?        @map("attempt_id") @db.Uuid
+  requestId   String?        @map("request_id") @db.Uuid
+  actorUserId String?        @map("actor_user_id") @db.Uuid
+  note        String?        @db.VarChar(500)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user  User   @relation("SkillEventOwner", fields: [userId], references: [id], onDelete: Restrict)
+  skill Skill? @relation(fields: [skillId], references: [id], onDelete: Restrict)
+  actor User?  @relation("SkillEventActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([skillId])
+  @@index([actorUserId])
+  @@map("skill_progress_events")
 }

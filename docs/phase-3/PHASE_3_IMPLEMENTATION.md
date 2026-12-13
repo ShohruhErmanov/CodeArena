@@ -1,6 +1,6 @@
 # Phase 3: Developer Life & Virtual Companies
 
-Status: **Slice 1 complete and verified** (2026-12-13). Slices 2–9 are planned and not started. Each slice adds its own documents (companies, marketplace, economy, wallet security, shop, office) when it is built. Nothing here describes unbuilt functionality as working.
+Status: **Slices 1 and 2 complete and verified** (2026-12-13). Slices 3–9 are planned and not started. Each slice adds its own documents (companies, marketplace, economy, wallet security, shop, office) when it is built. Nothing here describes unbuilt functionality as working.
 
 ## Audit (start of Phase 3)
 
@@ -51,7 +51,7 @@ Responses are `{ data, meta? }` and errors are `{ error: { code, message, detail
 | # | Slice | Status |
 |---|---|---|
 | 1 | Backend foundation, Prisma schema, auth, developer profile, career ranks, promotion evaluation, audit log, profile/career UI | **Done** |
-| 2 | Skills, assessments, mentor approval, promotion workflow | Planned |
+| 2 | Skill categories and tree, assessment engine (multiple choice + sandboxed code), skill verification, mentor review, career integration, skills/assessment/mentor UI | **Done**: see [SKILLS_ASSESSMENTS.md](SKILLS_ASSESSMENTS.md) |
 | 3 | Companies, positions, recruitment, contracts, HQ in the Company District | Planned |
 | 4 | Project marketplace, submissions, reviews | Planned |
 | 5 | Wallet, ledger, reward engine, XP/REP ledgers, salary (Redis + BullMQ) | Planned |
@@ -83,6 +83,13 @@ Responses are `{ data, meta? }` and errors are `{ error: { code, message, detail
 
 **Fixed along the way (Phase 2 bug):** under React StrictMode (dev), the avatar animator was disposed and then reused, throwing on every frame. It is now created per effect run; there is a regression test.
 
+## Slice 2: what was built
+
+- **Database:** migration `20261213093541_slice2_skills_assessments`, additive. It has 11 new tables with CHECK constraints, partial unique indexes (one in-progress attempt, one pending review, one active assessment per level or rank) and append-only triggers on `skill_reviews` and `skill_progress_events`. A data step moved `VERIFIED_SKILLS.minLevel` to the 1–4 scale, with audit rows. Applied to the development database without data loss; the user count was unchanged.
+- **Seed (create-only, idempotent):** 6 categories, 12 skills, 48 level rules, 4 prerequisites, 16 assessments (68 questions, 3 coding tasks). A second run created nothing.
+- **Backend:** `SkillsModule` (skills, assessments, verification controllers), `SkillProgressService.grantLevel` as the only writer of `developer_skills`, and `CodeRunner` (Docker sandbox, digest-pinned, or disabled). `CareerMetricsService` reads verified skills and rank assessments. Per-route rate limits are configurable through `ASSESSMENT_RATE_LIMIT`, `VERIFICATION_RATE_LIMIT`, `REVIEW_RATE_LIMIT` and `PROMOTION_RATE_LIMIT`.
+- **Frontend:** `/skills`, `/skills/:code`, `/assessments/attempts/:id`, `/skills/history` and `/mentor/reviews`, plus header links (Reviews only for mentors and admins) and checklist actions on `/developer`.
+
 ## Verification (final run)
 
 | Check | Command | Result |
@@ -92,8 +99,8 @@ Responses are `{ data, meta? }` and errors are `{ error: { code, message, detail
 | Frontend tests | `npm test` | ✅ 99/99 |
 | Frontend build | `npm run build` | ✅ |
 | Backend typecheck | `npm run api:typecheck` | ✅ |
-| Backend unit tests | `npm run api:test` | ✅ 49/49 |
-| Backend integration tests (real PostgreSQL, built server over HTTP) | `npm run api:test:integration` | ✅ 32/32 |
+| Backend unit tests | `npm run api:test` | ✅ 84/84 (Slice 1: 49) |
+| Backend integration tests (real PostgreSQL, built server over HTTP, Docker sandbox) | `npm run api:test:integration` | ✅ 59/59 (Slice 1: 32; Slice 2 adds 27 in `skills.test.ts`) |
 | Migration applied and verified in PostgreSQL | `prisma migrate dev` / `deploy` + catalog queries | ✅ constraints and trigger present |
 
 **Browser** (Vite dev server with proxy, API on :3000, dev database):
@@ -105,11 +112,24 @@ Responses are `{ data, meta? }` and errors are `{ error: { code, message, detail
 - Signing back in restores the server avatar over a local change.
 - The 3D world loads in dev mode with the avatar animating, and the console shows no new errors.
 
-**Accounts created during verification (dev database only):** `smoke@example.com` (API smoke test) and `uitest-7f3a@test.codearena.local` (UI test). Integration tests create uniquely named accounts in `codearena_test` only.
+**Slice 2 browser check** (same setup):
+- `/skills` renders the public catalogue for visitors.
+- A new developer sees Beginner available and higher levels locked, with reasons.
+- Starting an assessment shows the server-clock countdown. Submitting 2 of 5 answers was scored 40% by the server, with per-question results.
+- `/skills/history` lists the event and the attempt.
+- `/developer` links "Verify skills" and starts the Junior technical assessment.
+- A MENTOR account sees the Reviews link and an empty queue.
+- At 375 px wide there is no horizontal overflow.
+- The console shows no errors.
+
+**Accounts created during verification (dev database only):** `skills-ui-a629cc@test.codearena.local` and `mentor-ui-01ace7@test.codearena.local` (Slice 2, both MENTOR via the operator CLI; passwords were random, generated in the page and never stored). `smoke@example.com` (API smoke test) and `uitest-7f3a@test.codearena.local` (UI test). Integration tests create uniquely named accounts in `codearena_test` only.
 
 ## Known limitations
 
-- Promotion inputs other than XP and REP (skills, projects, review scores, assessments, activity, mentor approval) don't exist until Slices 2 and 4. Until then the checklist shows them as "starts with an upcoming update", and nobody can be promoted with the seeded requirements.
+- Verified skills and the rank technical assessment are live (Slice 2). Projects, review scores, active weeks and mentor approval of promotions arrive in Slice 4+, so nobody can be promoted with the seeded requirements yet. Only JUNIOR's technical assessment is seeded.
+- Seeded content covers Beginner (12 skills) and Intermediate (3 skills). Advanced and Expert have rules but no assessments yet, and admins cannot author assessments through the API yet (seed only).
+- Practical assessments need Docker and the pinned `node:22-alpine` image on the API host. Production defaults to `CODE_RUNNER=disabled` until a dedicated, isolated runner host exists (a container sharing the API host's Docker daemon is not a production sandbox).
+- The populated mentor queue and approval flow are covered by integration tests; the browser check saw only the empty queue.
 - XP and REP have no earning path yet (Slice 5 adds their ledgers). They are 0 for every account.
 - Sessions last 12 hours, with no refresh token. Logout revokes all of the user's sessions.
 - The rate limiter keys by client IP. Behind the Vite proxy every request comes from 127.0.0.1; set `TRUST_PROXY` for a real reverse proxy.
