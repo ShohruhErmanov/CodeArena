@@ -1,4 +1,4 @@
-export type AssetId = LandmarkAssetId | "landmarksFar" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | SettingAssetId;
+export type AssetId = LandmarkAssetId | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | SettingAssetId;
 /** The eight buildings that can be entered. */
 export type LandmarkAssetId =
   | "developerTower"
@@ -101,6 +101,15 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     path: "assets/3d/environment/street-props.glb",
     maxBytes: 300_000,
     maxTriangles: 9_000,
+  },
+  // The FRONTEND learning city (scripts/blender/frontend_city.py): its ground and the kit its buildings are stacked from.
+  // Loaded only when the player comes near it.
+  frontendCity: {
+    id: "frontendCity",
+    label: "FRONTEND city",
+    path: "assets/3d/environment/frontend-city.glb",
+    maxBytes: 320_000,
+    maxTriangles: 10_000,
   },
   settingPlaza: setting("settingPlaza", "Central Plaza setting", "central-plaza"),
   settingTech: setting("settingTech", "Tech District setting", "tech"),

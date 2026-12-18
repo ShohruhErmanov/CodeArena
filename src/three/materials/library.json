@@ -37,6 +37,9 @@
     "CA_Signage": { "color": "#cfd9ff", "roughness": 0.3, "metalness": 0, "emissive": 1.6 },
     "CA_AccentBlue": { "color": "#3d8bff", "roughness": 0.31, "metalness": 0, "emissive": 2.2 },
     "CA_AccentViolet": { "color": "#8b5cf6", "roughness": 0.31, "metalness": 0, "emissive": 1.8 },
-    "CA_AccentWarm": { "color": "#ffbc74", "roughness": 0.35, "metalness": 0, "emissive": 2.2 }
+    "CA_AccentWarm": { "color": "#ffbc74", "roughness": 0.35, "metalness": 0, "emissive": 2.2 },
+    "CA_AccentEmerald": { "color": "#2fe0a2", "roughness": 0.31, "metalness": 0, "emissive": 2.0 },
+    "CA_AccentCyan": { "color": "#38d3f2", "roughness": 0.31, "metalness": 0, "emissive": 2.0 },
+    "CA_AccentGold": { "color": "#ffc53d", "roughness": 0.33, "metalness": 0, "emissive": 2.2 }
   }
 }

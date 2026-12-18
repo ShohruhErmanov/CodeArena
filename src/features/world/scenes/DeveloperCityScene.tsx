@@ -27,6 +27,7 @@ import { SkyDome } from "../components/SkyDome";
 import { DistrictLabels } from "../districts/DistrictLabels";
 import { DistrictSettings } from "../districts/DistrictSettings";
 import { Landmarks } from "../districts/Landmarks";
+import { FrontendCity } from "@/features/frontend-city/components/FrontendCity";
 
 interface DeveloperCitySceneProps {
   profile: QualityProfile;
@@ -38,6 +39,8 @@ interface DeveloperCitySceneProps {
 const TOUR_SHADOW_EXTENT = 140;
 /** Explore-mode shadow frustum: tight around the player for sharp shadows anywhere. */
 const EXPLORE_SHADOW_EXTENT = 38;
+/** Tour mode streams around the orbit target, not the avatar. */
+const NO_FOCUS = { current: null };
 
 /**
  * The Developer City. Two camera modes share one world:
@@ -78,6 +81,13 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
       <DistrictSettings profile={profile} />
       <Landmarks profile={profile} />
       <DeveloperTower />
+      <FrontendCity
+        profile={profile}
+        focusRef={exploring ? playerRef : NO_FOCUS}
+        reach={exploring ? profile.streamReach : Infinity}
+        exploring={exploring}
+        reducedMotion={reducedMotion}
+      />
       <DistrictLabels />
 
       <PlayerCharacter

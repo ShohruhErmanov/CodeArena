@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { FrontendMapLayer, FrontendMapSection } from "@/features/frontend-city/components/FrontendMap";
 import { LOCATION_ORDER, type LocationId } from "../config/locations";
 import { useWorldStore, type RendererStatus } from "../store/worldStore";
 import { DISTRICT_COURTS } from "../config/districtSettings";
@@ -9,7 +10,7 @@ import { DISTRICT_ORDER, DISTRICTS } from "../config/districts";
 import { useT, type TFunction } from "@/i18n";
 import { districtShort, placeText, stopText } from "@/i18n/world";
 
-const VIEW = 140; // half-extent in metres shown by the map
+const VIEW = 146; // half-extent in metres shown by the map (the FRONTEND city reaches z = -142)
 const MARKERS: Record<LocationId, { x: number; z: number }> = {
   overview: { x: 0, z: 62 },
   tower: { x: 0, z: 0 },
@@ -34,6 +35,7 @@ export function CityMap2D() {
   const status = useWorldStore((s) => s.rendererStatus);
   const error = useWorldStore((s) => s.rendererError);
   const reason = reasonText(t, status, error);
+  const [lesson, setLesson] = useState<number | null>(null);
 
   return (
     <div className="absolute inset-0 overflow-auto bg-background">
@@ -104,6 +106,7 @@ export function CityMap2D() {
               </g>
             );
           })}
+          <FrontendMapLayer onSelect={setLesson} />
           <circle r={24} fill="#1b2130" stroke="var(--primary)" strokeOpacity={0.8} strokeWidth={0.6} />
           {BUILDINGS.map((b) =>
             b.round ? (
@@ -139,6 +142,8 @@ export function CityMap2D() {
             );
           })}
         </svg>
+
+        <FrontendMapSection openLesson={lesson} onOpenLesson={setLesson} />
 
       </div>
     </div>

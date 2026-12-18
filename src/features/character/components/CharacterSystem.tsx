@@ -3,7 +3,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import type { Group } from "three";
 import { findNearestInteractable } from "@/features/locations/interactions/proximity";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
-import { LOCATIONS } from "@/features/locations/registry/locations";
+import { INTERACTIVE_LOCATIONS } from "@/features/locations/registry/locations";
 import { DISTRICTS, districtAt } from "@/features/world/config/districts";
 import { teleportCharacter } from "../runtimeStore";
 import { useDistrictStore } from "@/features/world/store/districtStore";
@@ -103,7 +103,7 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     // Low-frequency publications: the stores ignore unchanged values.
     useDistrictStore.getState().setCurrent(districtAt(c.x, c.z));
     const interaction = useInteractionStore.getState();
-    const nearby = findNearestInteractable(LOCATIONS, c.x, c.z, interaction.nearbyId);
+    const nearby = findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId);
     interaction.setNearby(nearby?.id ?? null);
     if (input.interactPressed && nearby && interaction.openId === null) interaction.open(nearby.id);
   });

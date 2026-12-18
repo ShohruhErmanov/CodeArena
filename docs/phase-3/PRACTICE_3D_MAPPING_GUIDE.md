@@ -273,6 +273,9 @@ Join at runtime: `catalog.lessons` → `NEIGHBORHOOD_BY_TRACK[lesson.track]` →
 placement should be skipped (and logged in development), so new seed content never breaks the city.
 A placement whose lesson is missing from the API should render as closed.
 
+Implemented on 2026-12-19 as the FRONTEND city in the Learning District: see
+[docs/3d/FRONTEND_CITY.md](../3d/FRONTEND_CITY.md). The paragraph below describes the world before that.
+
 Relation to the existing world (read-only inspection): the city has a `learning` district
 (`src/features/world/config/districts.ts`, status `placeholder`, planned phase 3) with one building,
 `learning-academy`, whose location panel is a `"preview"`. Since 2026-12-15 that building is a Blender-made model

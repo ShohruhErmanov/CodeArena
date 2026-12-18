@@ -1,4 +1,5 @@
 import { boxCollider, groundHeightAt, type Collider, type CollisionWorld } from "@/features/character/physics/collision";
+import { FRONTEND_EXCLUSIONS, frontendColliders } from "@/features/frontend-city/config/layout";
 import { generateCityBlocks, type CityBlock, type ExclusionRect } from "../components/cityLayout";
 import { BUILDINGS } from "./buildings";
 import { DISTRICT_ORDER, DISTRICTS } from "./districts";
@@ -47,11 +48,14 @@ export function cityBlocksFor(count: number): CityBlock[] {
   // Filtered afterwards, so the rest of the skyline stays exactly as it was.
   return generateCityBlocks(count, undefined, PLACEHOLDER_EXCLUSIONS).filter(
     (b) =>
-      !DISTRICT_COURTS.some(
+      // The district courts and the FRONTEND learning city with the walk up to its gate.
+      ![...DISTRICT_COURTS, ...FRONTEND_EXCLUSIONS].some(
         (r) => b.x + b.width / 2 > r.minX - 1 && b.x - b.width / 2 < r.maxX + 1 && b.z + b.depth / 2 > r.minZ - 1 && b.z - b.depth / 2 < r.maxZ + 1,
       ),
   );
 }
+
+const insideAny = (rects: readonly ExclusionRect[], x: number, z: number) => rects.some((r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ);
 
 /** Street furniture and planting. Laid out against the full skyline, so every quality tier has the same city. */
 export const CITY_PROPS: readonly PropPlacement[] = streetProps({
@@ -76,7 +80,8 @@ export const CITY_PROPS: readonly PropPlacement[] = streetProps({
   ],
   // Where the camera stands behind a player at a door: the sign above it must be readable.
   views: BUILDINGS.flatMap((b) => [8, 12.5].map((out) => ({ x: b.center[0], z: b.center[1] + b.size[1] / 2 + out, radius: 3.8 }))),
-});
+  // Loose planting would grow through the FRONTEND city's lanes. Filtered afterwards, so nothing else moves.
+}).filter((p) => !((p.piece === "Grass" || p.piece === "Bush") && insideAny(FRONTEND_EXCLUSIONS, p.x, p.z)));
 
 /** Static collision world: buildings, city blocks, street furniture, the plaza deck and the world edge. */
 export function buildCollisionWorld(blockCount: number): CollisionWorld {
@@ -89,6 +94,7 @@ export function buildCollisionWorld(blockCount: number): CollisionWorld {
     colliders.push(boxCollider(`block-${index}`, [block.x, block.z], [block.width, block.depth], block.height));
   });
   colliders.push(...streetColliders(CITY_PROPS));
+  colliders.push(...frontendColliders());
   return {
     colliders,
     walkables: [{ x: 0, z: 0, radius: PLAZA_RADIUS, height: PLAZA_DECK_HEIGHT }],

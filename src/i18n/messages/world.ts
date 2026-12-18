@@ -112,7 +112,7 @@ const en = {
   districts: {
     "central-plaza": { name: "Central Plaza", short: "Central Plaza", description: "The heart of the city, around the Developer Tower. Every avenue starts here." },
     tech: { name: "Tech District", short: "Tech", description: "Startups, infrastructure and open source. Innovation Hub, Cloud Data Center and Open Source Lab." },
-    learning: { name: "Learning District", short: "Learning", description: "Learning paths, coding labs and mentors. Opens with the learning system." },
+    learning: { name: "Learning District", short: "Learning", description: "Frontend practice: the FRONTEND city with its HTML, CSS and JavaScript neighborhoods, behind the Learning Academy." },
     competition: { name: "Competition District", short: "Competition", description: "Coding competitions, team battles and boss fights. Opens with the competition system." },
     company: { name: "Company District", short: "Company", description: "Virtual IT companies, jobs and teams. Opens with the career system." },
     marketplace: { name: "Marketplace District", short: "Marketplace", description: "Project marketplace and developer shop along the southern boulevard. Opens with the economy." },
@@ -277,7 +277,7 @@ const uz: Translation<typeof en> = {
   districts: {
     "central-plaza": { name: "Markaziy maydon", short: "Markaziy maydon", description: "Shaharning yuragi, Developer Tower atrofida. Barcha xiyobonlar shu yerdan boshlanadi." },
     tech: { name: "Texnologiyalar tumani", short: "Texnologiyalar", description: "Startaplar, infratuzilma va open source. Innovation Hub, Cloud Data Center va Open Source Lab." },
-    learning: { name: "Taʼlim tumani", short: "Taʼlim", description: "Oʻquv yoʻnalishlari, kodlash laboratoriyalari va mentorlar. Oʻquv tizimi bilan birga ochiladi." },
+    learning: { name: "Taʼlim tumani", short: "Taʼlim", description: "Frontend amaliyoti: Learning Academy ortidagi HTML, CSS va JavaScript mahallalari bilan FRONTEND shaharchasi." },
     competition: { name: "Musobaqalar tumani", short: "Musobaqalar", description: "Kodlash musobaqalari, jamoaviy janglar va boss janglari. Musobaqalar tizimi bilan birga ochiladi." },
     company: { name: "Kompaniyalar tumani", short: "Kompaniyalar", description: "Virtual IT kompaniyalar, vakansiyalar va jamoalar. Karyera tizimi bilan birga ochiladi." },
     marketplace: { name: "Marketplace tumani", short: "Marketplace", description: "Janubiy bulvar boʻylab loyihalar marketplace’i va dasturchilar doʻkoni. Iqtisodiyot tizimi bilan birga ochiladi." },
@@ -442,7 +442,7 @@ const ru: Translation<typeof en> = {
   districts: {
     "central-plaza": { name: "Центральная площадь", short: "Центральная площадь", description: "Сердце города вокруг Developer Tower. Отсюда начинаются все проспекты." },
     tech: { name: "Технологический район", short: "Технологии", description: "Стартапы, инфраструктура и open source. Innovation Hub, Cloud Data Center и Open Source Lab." },
-    learning: { name: "Учебный район", short: "Обучение", description: "Учебные траектории, лаборатории программирования и менторы. Откроется вместе с системой обучения." },
+    learning: { name: "Учебный район", short: "Обучение", description: "Практика фронтенда: город FRONTEND с кварталами HTML, CSS и JavaScript за Learning Academy." },
     competition: { name: "Район соревнований", short: "Соревнования", description: "Соревнования по программированию, командные битвы и битвы с боссами. Откроется вместе с системой соревнований." },
     company: { name: "Деловой район", short: "Компании", description: "Виртуальные IT-компании, вакансии и команды. Откроется вместе с карьерной системой." },
     marketplace: { name: "Торговый район", short: "Маркетплейс", description: "Маркетплейс проектов и магазин разработчика вдоль южного бульвара. Откроется вместе с экономикой." },

@@ -80,6 +80,9 @@ Blender-made `learning-academy`. Release Readiness keeps its 2026-12-18 snapshot
 - [Release Readiness](docs/phase-3/PRACTICE_RELEASE_READINESS.md): the release status of Practice on 2026-12-18, the Git state at
   that moment, automated test evidence, known issues and risks, database migration and seed steps, release prerequisites.
 
+The FRONTEND city itself (built 2026-12-19, `src/features/frontend-city/`, asset `asset:frontend-city`) is described in
+[docs/3d/FRONTEND_CITY.md](docs/3d/FRONTEND_CITY.md).
+
 Rules for Practice and its 3D integration:
 1. Read the relevant document above before changing Practice code or its 3D integration, then inspect the current
    implementation: the documents describe a moment, the code is what runs.

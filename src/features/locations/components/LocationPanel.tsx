@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { AvatarCustomizer } from "@/features/avatar/components/AvatarCustomizer";
 import { cn } from "@/lib/utils";
 import { useInteractionStore } from "../interactions/interactionStore";
+import { LessonPanel } from "@/features/frontend-city/components/LessonPanel";
+import { useSelectionStore } from "@/features/frontend-city/selectionStore";
 import { LOCATIONS_BY_ID, type InteractiveLocation } from "../registry/locations";
 import { useT } from "@/i18n";
 import { districtName, placeFeatures, placeText } from "@/i18n/world";
@@ -94,6 +96,11 @@ export function LocationPanel() {
   }, [location, close]);
 
   if (!location) return null;
+  const practice = location.panel === "practice-lesson" && location.lessonNumber !== undefined;
+  const closeLesson = () => {
+    useSelectionStore.getState().select(null);
+    close();
+  };
 
   return (
     <div className="absolute inset-0 z-40 flex items-end justify-center bg-background/55 p-3 backdrop-blur-[2px] sm:items-center" onClick={close}>
@@ -109,28 +116,34 @@ export function LocationPanel() {
           location.panel === "developer-tower" ? "max-w-3xl" : "max-w-xl",
         )}
       >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 id={titleId} className="font-display text-2xl leading-tight font-semibold tracking-wide">
-              {placeText(t, location.id, "name", location.name)}
-            </h2>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted">
-              {districtName(t, location.districtId)}
-              <Badge tone={location.panel === "preview" ? "warning" : "success"}>
-                {location.panel === "preview" ? t("world.phase", { phase: location.plannedPhase ?? 0 }) : t("world.open")}
-              </Badge>
+        {practice ? (
+          <LessonPanel lessonNumber={location.lessonNumber!} titleId={titleId} onClose={closeLesson} closeLabel={t("world.panel.backToCity")} />
+        ) : (
+          <>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 id={titleId} className="font-display text-2xl leading-tight font-semibold tracking-wide">
+                  {placeText(t, location.id, "name", location.name)}
+                </h2>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted">
+                  {districtName(t, location.districtId)}
+                  <Badge tone={location.panel === "preview" ? "warning" : "success"}>
+                    {location.panel === "preview" ? t("world.phase", { phase: location.plannedPhase ?? 0 }) : t("world.open")}
+                  </Badge>
+                </div>
+              </div>
+              <Button variant="ghost" size="icon" onClick={close} aria-label={t("common.close")}>
+                <X />
+              </Button>
             </div>
-          </div>
-          <Button variant="ghost" size="icon" onClick={close} aria-label={t("common.close")}>
-            <X />
-          </Button>
-        </div>
-        <PanelBody location={location} />
-        <div className="mt-6 flex justify-end">
-          <Button variant="secondary" onClick={close}>
-            {t("world.panel.backToCity")}
-          </Button>
-        </div>
+            <PanelBody location={location} />
+            <div className="mt-6 flex justify-end">
+              <Button variant="secondary" onClick={close}>
+                {t("world.panel.backToCity")}
+              </Button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

@@ -59,11 +59,11 @@ export const DISTRICTS: Record<DistrictId, District> = {
   learning: {
     id: "learning",
     name: "Learning District",
-    description: "Learning paths, coding labs and mentors. Opens with the learning system.",
-    status: "placeholder",
-    plannedPhase: 3,
+    description: "Frontend practice: the FRONTEND city with its HTML, CSS and JavaScript neighborhoods, behind the Learning Academy.",
+    status: "active",
     position: [-74, -70],
-    bounds: { kind: "rect", minX: -130, maxX: -30, minZ: -130, maxZ: -30 },
+    // Reaches past the other quadrants to the north, where the FRONTEND city stands.
+    bounds: { kind: "rect", minX: -130, maxX: -30, minZ: -142, maxZ: -30 },
     navigation: { entryPoint: [-40, -40], entryYaw: (-3 * Math.PI) / 4, streamRadius: 150 },
     buildingIds: ["learning-academy"],
     accent: "violet",
