@@ -2,35 +2,27 @@ import { MeshStandardMaterial } from "three";
 import { palette } from "@/three/materials/palette";
 import { useDisposables } from "@/three/utils/useDisposables";
 
-interface PlaceholderTowerProps {
-  /** "loading": dim wireframe silhouette; "fallback": solid stand-in when the GLB failed. */
-  variant: "loading" | "fallback";
-}
-
 /**
  * Stand-in for the Developer Tower with the same footprint and height (≈60 m),
- * so camera framing and the plaza layout stay correct whatever happens to the GLB.
+ * so camera framing and the plaza layout stay correct if the model files fail.
  */
-export function PlaceholderTower({ variant }: PlaceholderTowerProps) {
+export function PlaceholderTower() {
   const materials = useDisposables(() => ({
     body: new MeshStandardMaterial({
       color: palette.metal,
       metalness: 0.85,
       roughness: 0.3,
-      wireframe: variant === "loading",
-      transparent: variant === "loading",
-      opacity: variant === "loading" ? 0.35 : 1,
     }),
     accent: new MeshStandardMaterial({
       color: palette.electricBlue,
       emissive: palette.electricBlue,
-      emissiveIntensity: variant === "loading" ? 0.4 : 1.2,
+      emissiveIntensity: 1.2,
       toneMapped: false,
     }),
   }));
 
   return (
-    <group name={`developer-tower-placeholder-${variant}`}>
+    <group name="developer-tower-placeholder">
       <mesh position={[0, 3, 0]} material={materials.body} castShadow receiveShadow>
         <boxGeometry args={[18, 6, 18]} />
       </mesh>

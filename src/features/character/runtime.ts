@@ -14,12 +14,17 @@ export interface CharacterRuntime {
   cameraPitch: number;
   /** Current, collision-adjusted camera distance. */
   cameraDistance: number;
+  /** Canvas the follow camera last drew to. */
+  cameraCanvas: HTMLCanvasElement | null;
   /** Clip currently shown (diagnostics and tests). */
   clip: AvatarClip;
 }
 
 /** Spawn on the plaza, south of the tower and outside its door prompt, facing it (-Z). */
 export const SPAWN = { x: 0, z: 23, yaw: Math.PI } as const;
+
+/** Height of the avatar's head above its feet, for the camera fade. */
+export const HEAD_HEIGHT = 1.6;
 
 /** Mutators for the runtime (kept here so components never assign to props). */
 export function recordClip(runtime: CharacterRuntime, clip: AvatarClip): void {
@@ -29,6 +34,13 @@ export function recordClip(runtime: CharacterRuntime, clip: AvatarClip): void {
 export function orbitCamera(runtime: CharacterRuntime, deltaYaw: number, deltaPitch: number, clampPitch: (pitch: number) => number): void {
   runtime.cameraYaw += deltaYaw;
   runtime.cameraPitch = clampPitch(runtime.cameraPitch + deltaPitch);
+}
+
+/** Says whether the follow camera moved to another canvas, as it does when a graphics change replaces the canvas. */
+export function recordCameraCanvas(runtime: CharacterRuntime, canvas: HTMLCanvasElement): boolean {
+  const replaced = runtime.cameraCanvas !== null && runtime.cameraCanvas !== canvas;
+  runtime.cameraCanvas = canvas;
+  return replaced;
 }
 
 export function recordCameraDistance(runtime: CharacterRuntime, distance: number): void {

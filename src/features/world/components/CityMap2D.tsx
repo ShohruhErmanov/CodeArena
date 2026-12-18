@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { LOCATION_ORDER, type LocationId } from "../config/locations";
 import { useWorldStore, type RendererStatus } from "../store/worldStore";
+import { DISTRICT_COURTS } from "../config/districtSettings";
+import { STREET_ROADS } from "../config/streets";
 import { cityBlocksFor } from "../config/worldLayout";
 import { BUILDINGS } from "../config/buildings";
 import { DISTRICT_ORDER, DISTRICTS } from "../config/districts";
@@ -59,6 +61,12 @@ export function CityMap2D() {
           {[0, 90].map((angle) => (
             <rect key={angle} x={-4} y={-VIEW} width={8} height={VIEW * 2} fill="#11151d" transform={`rotate(${angle})`} />
           ))}
+          {DISTRICT_COURTS.map((r) => (
+            <rect key={`${r.minX},${r.minZ}`} x={r.minX} y={r.minZ} width={r.maxX - r.minX} height={r.maxZ - r.minZ} rx={0.8} fill="#1b2130" />
+          ))}
+          {STREET_ROADS.map((r) => (
+            <rect key={r.id} x={r.minX} y={r.minZ} width={r.maxX - r.minX} height={r.maxZ - r.minZ} fill="#11151d" />
+          ))}
           {blocks.map((block, index) => (
             <rect
               key={index}
@@ -99,7 +107,9 @@ export function CityMap2D() {
           <circle r={24} fill="#1b2130" stroke="var(--primary)" strokeOpacity={0.8} strokeWidth={0.6} />
           {BUILDINGS.map((b) =>
             b.round ? (
-              <circle key={b.id} cx={b.center[0]} cy={b.center[1]} r={b.size[0] / 2} fill="#2a3140" stroke="var(--accent)" strokeWidth={0.8} />
+              <circle key={b.id} cx={b.center[0]} cy={b.center[1]} r={b.size[0] / 2} fill="#2a3140" stroke="var(--primary)" strokeWidth={0.8}>
+                <title>{b.name}</title>
+              </circle>
             ) : (
               <rect
                 key={b.id}
@@ -109,7 +119,7 @@ export function CityMap2D() {
                 height={b.size[1]}
                 rx={1}
                 fill="#2a3140"
-                stroke={b.source.kind === "glb" ? "var(--primary)" : "var(--accent)"}
+                stroke="var(--primary)"
                 strokeWidth={0.8}
               >
                 <title>{placeText(t, b.id, "name", b.name)}</title>

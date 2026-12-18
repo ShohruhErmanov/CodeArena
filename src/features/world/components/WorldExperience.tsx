@@ -12,13 +12,14 @@ import { useT } from "@/i18n";
 
 interface WorldExperienceProps {
   profile: QualityProfile;
+  resolutionScale: number;
 }
 
 /**
  * The 3D view: a focusable wrapper (keyboard navigation scope) around the Canvas,
  * with an error boundary that hands control to the 2D experience if WebGL fails.
  */
-export function WorldExperience({ profile }: WorldExperienceProps) {
+export function WorldExperience({ profile, resolutionScale }: WorldExperienceProps) {
   const t = useT();
   const scopeRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
@@ -54,6 +55,7 @@ export function WorldExperience({ profile }: WorldExperienceProps) {
           // Shadow-map support is fixed when materials compile, so toggling shadows remounts the canvas.
           key={profile.shadows ? "shadows" : "no-shadows"}
           maxDpr={profile.maxDpr}
+          resolutionScale={resolutionScale}
           shadows={profile.shadows}
           cameraPosition={initial}
           label={t("world.canvasFallback")}

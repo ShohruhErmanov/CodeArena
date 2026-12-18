@@ -15,6 +15,7 @@ export function getCharacterRuntime(world: CollisionWorld): CharacterRuntime {
       cameraYaw: 0,
       cameraPitch: 0.32,
       cameraDistance: 6.5,
+      cameraCanvas: null,
       clip: "Idle",
     };
   }

@@ -6,7 +6,7 @@ Interactive buildings are data, not code. Each `InteractiveLocation` has `id`, `
 
 | Location | District | Panel | Opens |
 |---|---|---|---|
-| Developer Tower | Central Plaza | `developer-tower` | Working avatar customisation (outfit, skin tone, persisted) and the career ladder (Intern → Principal Engineer, marked as coming with accounts) |
+| Developer Tower | Central Plaza | `developer-tower` | Working avatar customisation with a live preview (hair, hair colour, skin tone, glasses, top, outfit colours, backpack, watch; persisted) and the career ladder (Intern → Principal Engineer, marked as coming with accounts) |
 | Innovation Hub | Tech | `district-info` | What the building offers |
 | Cloud Data Center | Tech | `district-info` | What the building offers |
 | Open Source Lab | Tech | `district-info` | What the building offers |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { QUALITY_PROFILES, resolveAutoTier, resolveQualityProfile } from "./quality";
+import { QUALITY_PROFILES, resolveAutoTier, resolveQuality } from "./quality";
 
 describe("resolveAutoTier", () => {
   it("starts phones and touch devices at low", () => {
@@ -20,8 +20,8 @@ describe("resolveAutoTier", () => {
 
 describe("quality profiles", () => {
   it("lets an explicit setting override device hints", () => {
-    expect(resolveQualityProfile("high", { coarsePointer: true }).tier).toBe("high");
-    expect(resolveQualityProfile("auto", { coarsePointer: true }).tier).toBe("low");
+    expect(resolveQuality("high", { coarsePointer: true }).profile.tier).toBe("high");
+    expect(resolveQuality("auto", { coarsePointer: true }).profile.tier).toBe("low");
   });
 
   it("only enables shadows with a real shadow map, and never exceeds DPR 2", () => {

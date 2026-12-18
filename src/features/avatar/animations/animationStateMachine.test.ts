@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   clipTimeScale,
+  JUMP_CLIP_DURATION,
   LOCOMOTION_THRESHOLDS as T,
   nextAnimationState,
   stepAnimationMachine,
@@ -8,8 +9,8 @@ import {
   type LocomotionSample,
 } from "./animationStateMachine";
 
-const ground = (speed: number, landTimer = 0): LocomotionSample => ({ grounded: true, speed, airTime: 0, landTimer });
-const air = (airTime: number): LocomotionSample => ({ grounded: false, speed: 2, airTime, landTimer: 0 });
+const ground = (speed: number, landTimer = 0): LocomotionSample => ({ grounded: true, speed, verticalSpeed: 0, airTime: 0, landTimer });
+const air = (airTime: number, verticalSpeed = -1): LocomotionSample => ({ grounded: false, speed: 2, verticalSpeed, airTime, landTimer: 0 });
 const settled = (state: AnimationMachine["state"]): AnimationMachine => ({ state, elapsed: 1 });
 
 describe("nextAnimationState", () => {
@@ -31,7 +32,12 @@ describe("nextAnimationState", () => {
     expect(nextAnimationState({ state: "Walk", elapsed: T.minHold }, ground(0))).toBe("Idle");
   });
 
-  it("shows the air pose only after the air delay (ignores steps)", () => {
+  it("shows the air pose on the first frame of a jump, even in a fresh state", () => {
+    expect(nextAnimationState(settled("Run"), air(1 / 60, 8))).toBe("Jump");
+    expect(nextAnimationState({ state: "Walk", elapsed: 0 }, air(1 / 60, 8))).toBe("Jump");
+  });
+
+  it("shows the air pose of a fall only after the air delay (ignores steps)", () => {
     expect(nextAnimationState(settled("Walk"), air(0.05))).toBe("Walk");
     expect(nextAnimationState(settled("Walk"), air(T.airDelay))).toBe("Jump");
   });
@@ -73,5 +79,9 @@ describe("clipTimeScale", () => {
     expect(clipTimeScale("Walk", 2.8)).toBeCloseTo(1);
     expect(clipTimeScale("Walk", 100)).toBe(1.35);
     expect(clipTimeScale("Idle", 5)).toBe(1);
+  });
+
+  it("stretches the jump over the flight time", () => {
+    expect(JUMP_CLIP_DURATION / clipTimeScale("Jump", 0)).toBeCloseTo((2 * 8.4) / 26);
   });
 });

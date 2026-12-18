@@ -2,18 +2,25 @@
 /**
  * Runs a CodeArena Blender script headless and verifies its output.
  *
- *   node scripts/blender/run-blender.mjs <script.py> <out.glb> [<out.blend>]
+ *   node scripts/blender/run-blender.mjs <script.py> <out.glb> [<out.blend> [script arguments]]
  *
  * Blender is found via BLENDER_PATH, then the default install locations.
+ * The first production models and their sources are never written to: see scripts/assets/protected-assets.mjs.
  * The script runs with --factory-startup so user add-ons/preferences cannot change the output.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
+import { isProtectedAsset } from "../assets/protected-assets.mjs";
 
-const [script, outGlb, outBlend] = process.argv.slice(2);
+const [script, outGlb, outBlend, ...extra] = process.argv.slice(2);
 if (!script || !outGlb) {
   console.error("usage: node scripts/blender/run-blender.mjs <script.py> <out.glb> [<out.blend>]");
+  process.exit(2);
+}
+const original = [outGlb, outBlend].find((file) => file && isProtectedAsset(file));
+if (original) {
+  console.error(`${original} is a protected original. Write to .cache/assets/ instead.`);
   process.exit(2);
 }
 
@@ -31,7 +38,7 @@ if (!blender) {
 }
 
 const args = ["--background", "--factory-startup", "--python", path.resolve(script), "--", path.resolve(outGlb)];
-if (outBlend) args.push(path.resolve(outBlend));
+if (outBlend) args.push(path.resolve(outBlend), ...extra);
 
 console.log(`> ${blender} ${args.join(" ")}`);
 const result = spawnSync(blender, args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });

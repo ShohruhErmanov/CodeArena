@@ -14,12 +14,12 @@ src/
     config/                   locations (camera stops, copy), quality tiers
     store/worldStore.ts       Zustand: navigation, view mode, quality, renderer + asset status, stats
     scenes/DeveloperCityScene composes the world
-    components/               SkyDome, Ground, CentralPlaza, CityBlocks, DeveloperTower, CityMap2D (2D)
+    components/               SkyDome, Ground, CityKit (streets, buildings, props), CentralPlaza and CityBlocks (fallbacks), DeveloperTower, CityMap2D (2D)
     systems/CameraRig.tsx     camera-controls driven by the store
     hooks/                    usePrefersReducedMotion
   three/                      reusable, feature-agnostic 3D building blocks
-    components/               ThreeDCanvas, RendererStatsProbe
-    loaders/                  assetRegistry, useManagedGLTF, GLBModel
+    components/               ThreeDCanvas, ContextWatch, RendererStatsProbe
+    loaders/                  assetRegistry, useManagedGLTF
     lighting/                 SceneLighting
     cameras/                  useKeyboardCamera
     materials/palette.ts      colour tokens shared with the Blender script
@@ -51,7 +51,7 @@ RendererStatsProbe (after-render, 1 Hz trailing) ─setStats─┘
 | Shadows: PCF (`"percentage"`), one caster light, ±70 m shadow camera | Avoids the deprecated PCFSoft warning; high texel density with 1024–2048 maps. |
 | Canvas keyed by the shadow flag | Shadow support is compiled into materials; a remount is simpler and safer than recompiling. |
 | Environment from Lightformers, `frames={1}` | Reflections for glass/metal without an HDR download or third-party CDN. |
-| Unlit (`toneMapped: false`) emissive accents | Keeps electric blue and violet exact under ACES tone mapping. |
+| Unlit (`toneMapped: false`) emissive accents | Keeps electric blue and violet exact under tone mapping. |
 | Instanced placeholder blocks | 2 draw calls for the whole skyline at any count. |
 | Lazy `World3D` chunk | The shell and the 2D fallback never download three.js (88 kB vs. +300 kB gzip). |
 
@@ -62,11 +62,11 @@ RendererStatsProbe (after-render, 1 Hz trailing) ─setStats─┘
 | No WebGL 2 | Probe at start-up → `rendererStatus: "unsupported"` → 2D map with an explanation |
 | Canvas/scene throws | Error boundary → `"error"` → 2D map with the error message |
 | 3D chunk fails to download | Error boundary around the lazy import → 2D map |
-| GPU context lost | Alert banner; the context is restored by the browser (`preventDefault` on loss) |
+| GPU context lost | Alert banner and loading screen; the browser restores the context (`preventDefault` on loss), `SceneReadySignal` lifts the screen and the sky light is baked again. Anything else that is drawn once on the GPU must use `useContextRestores()` as its key |
 | GLB fails | Same-size placeholder tower plus a "Placeholder shown" badge with the error text |
 
 ## Extending
 
 - **New location:** add it to `WORLD_LOCATIONS` and `LOCATION_ORDER`. Navigation, the panel and the 2D map pick it up.
-- **New model:** register it in `MODEL_ASSETS` with budgets, render it with `<GLBModel url={assetUrl(asset)} />` inside `<ErrorBoundary>` + `<Suspense>`, and add a structure test like `tests/assets/developer-tower.test.ts`.
+- **New model:** register it in `MODEL_ASSETS` with budgets, render it with `useManagedGLTF` + `mergeModel` (see `Landmarks.tsx`) inside `<ErrorBoundary>` + `<Suspense>`, and add a structure test like `tests/assets/landmarks.test.ts`.
 - **New zone:** create a component under `features/world/scenes` and mount it conditionally. `useManagedGLTF` disposes its assets 1.5 s after the last user unmounts.

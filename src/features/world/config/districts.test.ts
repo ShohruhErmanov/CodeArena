@@ -77,8 +77,9 @@ describe("buildings and world layout", () => {
 
   it("builds colliders for every building and block, with the plaza deck walkable", () => {
     const world = buildCollisionWorld(64);
-    expect(world.colliders.filter((c) => !c.id.startsWith("block-"))).toHaveLength(BUILDINGS.length);
-    expect(world.colliders.length).toBe(BUILDINGS.length + cityBlocksFor(64).length);
+    const named = world.colliders.filter((c) => !c.id.startsWith("block-") && !c.id.startsWith("prop-"));
+    expect(named.map((c) => c.id)).toEqual(BUILDINGS.map((b) => b.id));
+    expect(world.colliders.filter((c) => c.id.startsWith("block-"))).toHaveLength(cityBlocksFor(64).length);
     expect(world.walkables[0]?.height).toBeCloseTo(0.3);
   });
 

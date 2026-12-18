@@ -10,6 +10,8 @@ const CHECK_INTERVAL = 0.25; // seconds
 interface DistrictStreamingProps {
   /** The avatar in explore mode; null in tour mode, where the orbit target (what the camera looks at) is used. */
   focusRef: RefObject<Object3D | null>;
+  /** Upper limit for every district's own radius, metres. */
+  reach: number;
 }
 
 /**
@@ -17,7 +19,7 @@ interface DistrictStreamingProps {
  * Components subscribe to `useDistrictStore((s) => s.loaded.has(id))`; unmounting
  * them releases their GLBs through useManagedGLTF.
  */
-export function DistrictStreaming({ focusRef }: DistrictStreamingProps) {
+export function DistrictStreaming({ focusRef, reach }: DistrictStreamingProps) {
   const timer = useRef(CHECK_INTERVAL);
   const target = useRef(new Vector3());
   useFrame((state, delta) => {
@@ -30,7 +32,7 @@ export function DistrictStreaming({ focusRef }: DistrictStreamingProps) {
     for (const id of DISTRICT_ORDER) {
       const d = DISTRICTS[id];
       const distance = Math.hypot(focus.x - d.position[0], focus.z - d.position[1]);
-      store.setLoaded(id, shouldStream(distance, d.navigation.streamRadius, store.loaded.has(id)));
+      store.setLoaded(id, shouldStream(distance, Math.min(d.navigation.streamRadius, reach), store.loaded.has(id)));
     }
   });
   return null;

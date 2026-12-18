@@ -1,0 +1,194 @@
+{
+  "$comment": "Grounds and settings of the six districts. Read by src/features/world/config/districtSettings.ts (ground height, colliders, planting) and scripts/blender/district_settings.py (geometry). World metres, three.js axes (x east, z south). face: degrees, 0 looks south (+Z), 90 east. pieces: what the player bumps into, in the piece's own frame: box = [u, out, half width, half depth, height], post = [u, out, radius, height], arc = [radius, from, to, post radius, height] with degrees from the front.",
+  "heights": { "paving": 0.06, "deck": 0.3 },
+  "pieces": {
+    "media-sign": { "box": [[0, 0, 2.3, 0.3, 2.5]] },
+    "led-gate": { "box": [[-3.4, 0, 0.16, 0.3, 4.4], [3.4, 0, 0.16, 0.3, 4.4]] },
+    "totem": { "box": [[0, 0, 0.56, 0.18, 3]] },
+    "solar-tree": { "post": [[0, 0, 0.24, 4.6]] },
+    "data-rack": { "box": [[0, 0, 0.95, 0.5, 2.2]] },
+    "work-pod": { "box": [[0, -1.2, 1.5, 0.12, 2.6], [-1.42, 0, 0.1, 1.2, 2.6], [1.42, 0, 0.1, 1.2, 2.6], [0, -0.25, 0.75, 0.35, 0.76]] },
+    "light-bench": { "box": [[0, 0, 1.3, 0.27, 0.46]] },
+    "book-sign": { "box": [[0, 0, 2.2, 0.3, 1.5]] },
+    "book-stack": { "box": [[0, 0, 1.25, 0.95, 2.2]] },
+    "pergola": { "box": [[-4.4, -1.05, 1.6, 0.22, 2], [0, -1.05, 1.6, 0.22, 2], [4.4, -1.05, 1.6, 0.22, 2]], "post": [[-6.6, 1.1, 0.12, 2.9], [-2.2, 1.1, 0.12, 2.9], [2.2, 1.1, 0.12, 2.9], [6.6, 1.1, 0.12, 2.9], [-6.6, -1.1, 0.12, 2.9], [6.6, -1.1, 0.12, 2.9]] },
+    "study-table": { "box": [[0, 0, 1.15, 0.95, 0.76]] },
+    "code-board": { "box": [[0, 0, 2.1, 0.2, 2.5]] },
+    "amphitheatre": { "arc": [[5.7, 95, 265, 0.55, 0.46], [7.2, 95, 265, 0.75, 1.3]] },
+    "scoreboard": { "box": [[0, 0, 3.1, 0.24, 4.6]] },
+    "banner-mast": { "post": [[0, 0, 0.14, 6.2]] },
+    "floodlight": { "post": [[0, 0, 0.26, 10]] },
+    "podium": { "box": [[0, 0, 1.8, 0.6, 0.95]] },
+    "bleacher": { "box": [[0, 0, 4, 1.2, 1.4]] },
+    "duel-desks": { "box": [[-1.5, 0, 0.42, 0.85, 1.3], [1.5, 0, 0.42, 0.85, 1.3]], "post": [[-2.45, 0, 0.3, 1], [2.45, 0, 0.3, 1]] },
+    "reflecting-pool": { "box": [[0, 0, 1.9, 6.6, 0.5]] },
+    "steel-sculpture": {},
+    "steel-sign": { "box": [[0, 0, 2.3, 0.28, 1.7]] },
+    "flag-pole": { "post": [[0, 0, 0.16, 8]] },
+    "hedge": { "box": [[0, 0, 1.6, 0.36, 0.95]] },
+    "stone-bench": { "box": [[0, 0, 1.25, 0.28, 0.46]] },
+    "meeting-pod": { "post": [[-1.6, -1.6, 0.1, 2.8], [1.6, -1.6, 0.1, 2.8], [-1.6, 1.6, 0.1, 2.8], [1.6, 1.6, 0.1, 2.8], [0, 0, 0.95, 0.76]] },
+    "market-arch": { "box": [[-8.7, 0, 0.4, 0.4, 6.2], [8.7, 0, 0.4, 0.4, 6.2]] },
+    "string-lights": { "post": [[-8.4, 0, 0.1, 5], [8.4, 0, 0.1, 5]] },
+    "stall": { "box": [[0, 0.15, 1.65, 1.0, 2.6]] },
+    "plinth": { "box": [[0, 0, 0.5, 0.5, 1.6]] },
+    "cafe-set": { "post": [[0, 0, 0.85, 0.8]] },
+    "wayfinder": { "post": [[0, 0, 0.12, 3.4]] },
+    "city-relief": { "post": [[0, 0, 1.7, 0.95]] }
+  },
+  "districts": {
+    "central-plaza": {
+      "paving": [],
+      "paths": [],
+      "discs": [],
+      "items": [
+        { "type": "banner-mast", "at": [-8.9, 12.9], "face": 0, "label": "CA" },
+        { "type": "banner-mast", "at": [8.9, 12.9], "face": 0, "label": "CA" },
+        { "type": "wayfinder", "at": [-8.9, 20], "face": 0, "to": [["TECH", 40, -40], ["LEARNING", -40, -40], ["COMPETITION", -40, 40]] },
+        { "type": "wayfinder", "at": [8.9, 20], "face": 0, "to": [["COMPANY", 40, 40], ["MARKETPLACE", 0, 60], ["TECH", 40, -40]] },
+        { "type": "stone-bench", "at": [-18.3, 3.6], "face": 90 },
+        { "type": "stone-bench", "at": [-18.3, -3.6], "face": 90 },
+        { "type": "stone-bench", "at": [18.3, 3.6], "face": -90 },
+        { "type": "stone-bench", "at": [18.3, -3.6], "face": -90 },
+        { "type": "stone-bench", "at": [-3.6, -18.3], "face": 0 },
+        { "type": "stone-bench", "at": [3.6, -18.3], "face": 0 },
+        { "type": "city-relief", "at": [0, -15.6], "face": 180 }
+      ],
+      "props": []
+    },
+    "tech": {
+      "paving": [[34, 74.9, -44, -32], [34.9, 40.1, -68.9, -44], [81.1, 100.5, -43.9, -36], [43, 50.4, -87.5, -75.1]],
+      "paths": [],
+      "discs": [],
+      "lawns": [[41.4, 45.4, -68.4, -45], [30.6, 33.6, -68.4, -33]],
+      "items": [
+        { "type": "media-sign", "at": [47.4, -40.6], "face": -62, "label": "TECH DISTRICT" },
+        { "type": "led-gate", "at": [37.5, -47.5], "face": 0 },
+        { "type": "led-gate", "at": [37.5, -55.5], "face": 0 },
+        { "type": "led-gate", "at": [37.5, -63.5], "face": 0 },
+        { "type": "totem", "at": [64.4, -42.4], "face": -20, "label": "INNOVATION HUB" },
+        { "type": "totem", "at": [83.4, -40.4], "face": -35, "label": "CLOUD DATA CENTER" },
+        { "type": "totem", "at": [51.6, -77.2], "face": 0, "label": "OPEN SOURCE LAB" },
+        { "type": "solar-tree", "at": [51, -34], "face": 0 },
+        { "type": "solar-tree", "at": [61, -34], "face": 0 },
+        { "type": "solar-tree", "at": [71, -34], "face": 0 },
+        { "type": "light-bench", "at": [56, -34.6], "face": 180 },
+        { "type": "light-bench", "at": [66, -34.6], "face": 180 },
+        { "type": "data-rack", "at": [95.4, -38], "face": 0 },
+        { "type": "data-rack", "at": [97.6, -38], "face": 0 },
+        { "type": "data-rack", "at": [99.4, -41], "face": -90 },
+        { "type": "work-pod", "at": [46, -79], "face": 90 },
+        { "type": "work-pod", "at": [46, -84], "face": 90 }
+      ],
+      "props": [
+        ["Street_Tree", 43.4, -49], ["Street_Tree", 43.4, -57], ["Street_Tree", 43.4, -65],
+        ["Street_Tree", 32, -44], ["Street_Tree", 32, -52], ["Street_Tree", 32, -60], ["Street_Tree", 32, -67],
+        ["Planter", 73.6, -38, 270], ["Planter", 60, -43.2, 0], ["Planter", 52, -43.2, 0]
+      ]
+    },
+    "learning": {
+      "paving": [[-46.6, -29, -60.6, -44.4], [-88, -59.4, -47.2, -44.2]],
+      "paths": [],
+      "discs": [[-80, -55.6, 8.3]],
+      "items": [
+        { "type": "book-sign", "at": [-50.2, -45.6], "face": 18, "label": "LEARNING DISTRICT" },
+        { "type": "book-stack", "at": [-43.4, -48.2], "face": 38 },
+        { "type": "pergola", "at": [-37.8, -58.8], "face": 0 },
+        { "type": "study-table", "at": [-40.8, -53.4], "face": 0 },
+        { "type": "study-table", "at": [-36.4, -53.4], "face": 0 },
+        { "type": "study-table", "at": [-36.4, -49.4], "face": 0 },
+        { "type": "code-board", "at": [-30.4, -50.4], "face": -90 },
+        { "type": "amphitheatre", "at": [-80, -55.6], "face": 0 }
+      ],
+      "props": [
+        ["Street_Tree", -27.2, -47], ["Street_Tree", -27.2, -53.6], ["Street_Tree", -41.5, -62.8],
+        ["Street_Tree", -72.2, -49.4], ["Street_Tree", -72.2, -62.6], ["Street_Tree", -89.4, -50], ["Street_Tree", -86, -64.4], ["Street_Tree", -80, -65.6],
+        ["Plaza_Lamp", -29.8, -46], ["Bench", -76, -46.7, 0], ["Planter", -71.2, -46.6, 0]
+      ]
+    },
+    "competition": {
+      "paving": [[-76, -46.4, 31, 71.1]],
+      "paths": [],
+      "discs": [],
+      "items": [
+        { "type": "scoreboard", "at": [-50.6, 41.4], "face": 112, "label": "CODING ARENA" },
+        { "type": "banner-mast", "at": [-46.9, 53.8], "face": 120, "label": "</>" },
+        { "type": "banner-mast", "at": [-52.8, 45.2], "face": 142, "label": "( )" },
+        { "type": "banner-mast", "at": [-55.4, 44], "face": 150, "label": "</>" },
+        { "type": "banner-mast", "at": [-60, 43.2], "face": 180, "label": "</>" },
+        { "type": "banner-mast", "at": [-65.4, 43.4], "face": 200, "label": "{ }" },
+        { "type": "banner-mast", "at": [-70.9, 46.8], "face": 224, "label": "( )" },
+        { "type": "banner-mast", "at": [-74.5, 52.2], "face": 248, "label": "</>" },
+        { "type": "banner-mast", "at": [-47.8, 33], "face": 120, "label": "</>" },
+        { "type": "floodlight", "at": [-74.4, 33], "face": 45 },
+        { "type": "floodlight", "at": [-74.4, 69], "face": 135 },
+        { "type": "podium", "at": [-68, 37.6], "face": 120 },
+        { "type": "duel-desks", "at": [-58.6, 37], "face": 0 },
+        { "type": "bleacher", "at": [-58.6, 32.6], "face": 0 }
+      ],
+      "props": [
+        ["Street_Tree", -78, 38], ["Street_Tree", -78, 47], ["Street_Tree", -78, 56], ["Street_Tree", -78, 65],
+        ["Street_Tree", -70, 29], ["Street_Tree", -61, 29], ["Street_Tree", -52, 29],
+        ["Bench", -74.8, 41, 90], ["Planter", -74.8, 61, 90]
+      ]
+    },
+    "company": {
+      "paving": [[38.6, 68.6, 36.6, 67.6]],
+      "paths": [[28, 16, 40.4, 37.2, 1.7]],
+      "discs": [],
+      "items": [
+        { "type": "steel-sign", "at": [50.6, 42.4], "face": -115, "label": "COMPANY DISTRICT" },
+        { "type": "reflecting-pool", "at": [45.9, 53.6], "face": 0 },
+        { "type": "steel-sculpture", "at": [45.9, 50], "face": 20 },
+        { "type": "hedge", "at": [42.9, 49], "face": 90 },
+        { "type": "hedge", "at": [42.9, 53.6], "face": 90 },
+        { "type": "hedge", "at": [42.9, 58.2], "face": 90 },
+        { "type": "stone-bench", "at": [41.9, 51.3], "face": -90 },
+        { "type": "stone-bench", "at": [41.9, 55.9], "face": -90 },
+        { "type": "flag-pole", "at": [55, 45.2], "face": 0, "style": 2 },
+        { "type": "flag-pole", "at": [58, 45.2], "face": 0, "style": 0 },
+        { "type": "flag-pole", "at": [61, 45.2], "face": 0, "style": 1 },
+        { "type": "meeting-pod", "at": [59, 40.2], "face": 0 },
+        { "type": "meeting-pod", "at": [65, 40.2], "face": 0 }
+      ],
+      "props": [
+        ["Street_Tree", 39.6, 47], ["Street_Tree", 39.6, 53], ["Street_Tree", 39.6, 59], ["Street_Tree", 39.6, 65],
+        ["Street_Tree", 46, 34.4], ["Street_Tree", 53, 34.4],
+        ["Plaza_Lamp", 53.2, 38], ["Plaza_Lamp", 67.6, 46.4]
+      ]
+    },
+    "marketplace": {
+      "paving": [[8, 15.8, 41, 67.6], [-15.8, -8, 41, 71.1]],
+      "paths": [],
+      "discs": [],
+      "items": [
+        { "type": "market-arch", "at": [0, 43.4], "face": 180, "label": "MARKETPLACE" },
+        { "type": "string-lights", "at": [0, 50.2], "face": 0 },
+        { "type": "string-lights", "at": [0, 57.2], "face": 0 },
+        { "type": "string-lights", "at": [0, 64.2], "face": 0 },
+        { "type": "stall", "at": [12.6, 47.2], "face": -90, "style": 0 },
+        { "type": "stall", "at": [12.6, 53.2], "face": -90, "style": 1 },
+        { "type": "stall", "at": [12.6, 59.2], "face": -90, "style": 2 },
+        { "type": "stall", "at": [12.6, 65], "face": -90, "style": 0 },
+        { "type": "stall", "at": [-12.6, 47.2], "face": 90, "style": 2 },
+        { "type": "stall", "at": [-12.6, 53.2], "face": 90, "style": 0 },
+        { "type": "stall", "at": [-12.6, 59.2], "face": 90, "style": 1 },
+        { "type": "stall", "at": [-12.6, 65], "face": 90, "style": 2 },
+        { "type": "plinth", "at": [11.6, 50.2], "face": -90, "style": 0 },
+        { "type": "plinth", "at": [11.6, 56.2], "face": -90, "style": 1 },
+        { "type": "plinth", "at": [11.6, 62.1], "face": -90, "style": 2 },
+        { "type": "plinth", "at": [-11.6, 50.2], "face": 90, "style": 1 },
+        { "type": "plinth", "at": [-11.6, 56.2], "face": 90, "style": 2 },
+        { "type": "plinth", "at": [-11.6, 62.1], "face": 90, "style": 0 },
+        { "type": "cafe-set", "at": [-7, 94.6], "face": 20, "style": 0 },
+        { "type": "cafe-set", "at": [7, 94.6], "face": -20, "style": 1 },
+        { "type": "cafe-set", "at": [-10.8, 84.6], "face": 60, "style": 1 },
+        { "type": "cafe-set", "at": [10.8, 84.6], "face": -60, "style": 0 }
+      ],
+      "props": [
+        ["Street_Tree", 17.6, 46], ["Street_Tree", 17.6, 53], ["Street_Tree", 17.6, 60],
+        ["Street_Tree", -17.6, 46], ["Street_Tree", -17.6, 53], ["Street_Tree", -17.6, 60], ["Street_Tree", -17.6, 67]
+      ]
+    }
+  }
+}

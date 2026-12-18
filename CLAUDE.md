@@ -8,8 +8,22 @@ CA Coins / CA Gems economy, mentor and admin dashboards).
 `WORLD_ARCHITECTURE.md`, `CHARACTER_CONTROLLER.md`, `AVATAR_SYSTEM.md`, `DISTRICT_SYSTEM.md`, `INTERACTION_SYSTEM.md`.
 Phase 1 docs: `docs/3d/PHASE_1_IMPLEMENTATION.md`, `3D_ARCHITECTURE.md`. Setup reports live at the repo root.
 
-Commands: `npm run dev` · `npm run build` · `npm run typecheck` · `npm run lint` · `npm test` ·
-`npm run assets` (or `asset:tower`, `asset:avatar`, `asset:tech`; local Blender 4.5, headless; no Blender MCP exists).
+**3D reconstruction (done 2026-12-15):** the city, six district settings, eight enterable buildings (plus one shared
+far model) and the modular avatar v3 with its wardrobe and Low-tier `-lite` files are Blender-made; Auto quality follows
+the measured frame rate. Accepted on the development computer with open items (no real phone or 60 Hz check, licence
+of the 3D sign letters, no walkable interiors): see `docs/3d/3D_ACCEPTANCE_REPORT.md`. Also `3D_RECONSTRUCTION_PLAN.md`,
+`FULL_3D_INVENTORY.md`, `ASSET_INTEGRATION_MAP.md` (gameplay contracts), `WORLD_STYLE_GUIDE.md`, `BLENDER_PIPELINE.md`.
+
+Commands: `npm run dev` · `npm run build` · `npm run typecheck` · `npm run lint` · `npm test`.
+Assets: `npm run assets` rebuilds every current model with headless Blender 4.5 into `.cache/assets/` and saves its
+`.blend` source in `assets-src/blender/` (single models: `asset:city-streets`, `asset:building-kit`, `asset:street-props`,
+`asset:district-settings`, `asset:landmarks`, `asset:avatar-v3`, `asset:avatar-lite`). Publish a staged file with
+`npm run asset:optimize -- <staged.glb> public/assets/3d/<folder>/<file>.glb` (meshopt; it never overwrites, so delete
+the old output first), then update its budget in `src/three/loaders/assetRegistry.ts`. The original `developer-tower`,
+`developer-avatar` and `tech-district` GLB and `.blend` files are protected (`scripts/assets/protected-assets.mjs`):
+`asset:tower`, `asset:avatar`, `asset:tech` only write to `.cache/assets/`.
+Blender MCP is registered in Claude Code (local scope) and passed its probe on 2026-12-15 (`docs/3d/BLENDER_MCP_SETUP.md`).
+Keep its asset download and generator integrations off: every asset is original and made by this repo's scripts.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`
@@ -51,13 +65,17 @@ Zustand state. React Hooks v7 forbids assigning to props and hook values: mutate
 through helper functions or setter methods (`recordClip`, `orbitCamera`, `position.setY`). Node 20.20 is installed, so
 Vitest stays on 4.x and TypeScript on 6.0.x (typescript-eslint does not support TS 7 yet).
 
-## Target stack (not yet installed)
+## Target stack
 
-- Frontend: React + TypeScript + Vite, React Three Fiber, Three.js, @react-three/drei, Zustand,
-  Tailwind CSS, shadcn/ui, Motion.
-- 3D: WebGL2 (WebGPU optional later), glTF/GLB from Blender, Draco/meshopt + KTX2, Web Workers.
-- Backend: NestJS + TypeScript, PostgreSQL, Prisma, Redis, BullMQ, WebSockets.
-- Infra: Docker, GitHub Actions, automated tests, performance monitoring.
+Installed: React 19 + TypeScript + Vite, React Three Fiber, Three.js, @react-three/drei, Zustand, Tailwind CSS,
+shadcn/ui (a few components), react-router; NestJS, PostgreSQL, Prisma; Docker (Postgres and the code sandbox); Vitest.
+
+Not yet added:
+- Frontend: Motion.
+- 3D: WebGPU (optional later), Web Workers. Draco and KTX2 are not used: Draco's decoder would come from a CDN, and
+  textures were measured well under budget (see `docs/3d/ASSET_OPTIMIZATION_GUIDELINES.md`).
+- Backend: Redis, BullMQ, WebSockets.
+- Infra: GitHub Actions (CI), Playwright E2E, an API container image, performance monitoring.
 
 Add a dependency only when a task needs it, and say why.
 
@@ -99,14 +117,16 @@ User-level skills also apply here: `ui-styling` (shadcn/Tailwind), `ui-ux-pro-ma
   When a skill and the installed package's types/docs disagree, follow the installed package.
   `prisma-*` skills target Prisma ORM 7; the R3F skill targets fiber 9 / drei 10 / React 19.
 - **3D budget:** WebGL2 baseline; design for a mid-range laptop at 60 fps and a phone fallback.
-  Instance repeated props, compress meshes (Draco/meshopt) and textures (KTX2), lazy-load zones,
-  dispose GPU resources on unmount, respect `prefers-reduced-motion`.
+  Instance repeated props, compress meshes with meshopt, keep each GLB within its `assetRegistry.ts` budget
+  (checked by `tests/assets`), lazy-load zones, dispose GPU resources on unmount, respect `prefers-reduced-motion`.
 - **Economy and progression are server-authoritative.** CA Coins, CA Gems, XP, ranks and rewards
   change only in NestJS services inside DB transactions, never from client-side state.
-- **RBAC everywhere:** student, mentor, company owner, admin. Guard every endpoint and socket event.
+- **RBAC everywhere:** STUDENT, MENTOR, COMPANY_OWNER, ADMIN, SUPER_ADMIN (passes every role check).
+  Guard every endpoint and socket event.
 - **Secrets:** never read, print or commit `.env` files, keys or tokens. Project settings deny
   reading them.
-- **Testing:** Vitest for units, Playwright for E2E, Jest/supertest for NestJS. A task is done when
-  its tests pass and you ran them.
+- **Testing:** Vitest everywhere: frontend units, jsdom component tests and `tests/assets` (GLB checks), backend
+  units, and backend integration tests over HTTP against the built server. Playwright for E2E once it is added (needs
+  approval as a new dependency). A task is done when its tests pass and you ran them.
 - **Skill hygiene:** do not install new skills without the vetting steps in
   `SKILL_SECURITY_AUDIT.md`; record each one in `.claude/skills-lock.json`.

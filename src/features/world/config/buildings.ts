@@ -1,11 +1,6 @@
+import type { LandmarkAssetId } from "../../../three/loaders/assetRegistry";
 import type { DistrictId } from "./districts";
 import techLayout from "./tech-district.layout.json";
-
-export type BuildingSource =
-  /** Part of a GLB asset (registered in assetRegistry). */
-  | { kind: "glb"; assetId: "developerTower" | "techDistrict" }
-  /** Built in code from shared materials: placeholder landmarks for districts not built yet. */
-  | { kind: "procedural"; shape: "academy" | "arena" | "hq" | "pavilion" };
 
 export interface Building {
   id: string;
@@ -17,13 +12,26 @@ export interface Building {
   height: number;
   /** Round buildings collide as cylinders (radius = size[0] / 2). */
   round?: boolean;
-  source: BuildingSource;
+  /** Its detailed model; the simple one is in landmarks-far.glb (both from scripts/blender/landmark_buildings.py). */
+  assetId: LandmarkAssetId;
 }
 
 function pair(value: readonly number[], field: string, id: string): readonly [number, number] {
   const [a, b] = value;
   if (value.length !== 2 || a === undefined || b === undefined) throw new Error(`tech-district.layout.json: ${id}.${field} must be [x, z]`);
   return [a, b];
+}
+
+const TECH_ASSETS: Record<string, LandmarkAssetId> = {
+  "innovation-hub": "innovationHub",
+  "cloud-data-center": "cloudDataCenter",
+  "open-source-lab": "openSourceLab",
+};
+
+function techAsset(id: string): LandmarkAssetId {
+  const asset = TECH_ASSETS[id];
+  if (!asset) throw new Error(`tech-district.layout.json: ${id} has no model`);
+  return asset;
 }
 
 /** The layout JSON is shared with Blender, so it is validated instead of cast. */
@@ -34,7 +42,7 @@ const techBuildings: Building[] = techLayout.buildings.map((b) => ({
   center: pair(b.center, "center", b.id),
   size: pair(b.size, "size", b.id),
   height: b.height,
-  source: { kind: "glb", assetId: "techDistrict" },
+  assetId: techAsset(b.id),
 }));
 
 /** Every solid building in the city. Colliders, interactions and the 2D map derive from this list. */
@@ -46,7 +54,7 @@ export const BUILDINGS: readonly Building[] = [
     center: [0, 0],
     size: [20, 20],
     height: 63,
-    source: { kind: "glb", assetId: "developerTower" },
+    assetId: "developerTower",
   },
   ...techBuildings,
   {
@@ -56,7 +64,7 @@ export const BUILDINGS: readonly Building[] = [
     center: [-58, -56],
     size: [22, 16],
     height: 14,
-    source: { kind: "procedural", shape: "academy" },
+    assetId: "learningAcademy",
   },
   {
     id: "coding-arena",
@@ -66,7 +74,7 @@ export const BUILDINGS: readonly Building[] = [
     size: [26, 26],
     height: 12,
     round: true,
-    source: { kind: "procedural", shape: "arena" },
+    assetId: "codingArena",
   },
   {
     id: "company-hq",
@@ -75,7 +83,7 @@ export const BUILDINGS: readonly Building[] = [
     center: [58, 56],
     size: [16, 16],
     height: 30,
-    source: { kind: "procedural", shape: "hq" },
+    assetId: "companyHq",
   },
   {
     id: "developer-marketplace",
@@ -84,7 +92,7 @@ export const BUILDINGS: readonly Building[] = [
     center: [0, 84],
     size: [16, 12],
     height: 8,
-    source: { kind: "procedural", shape: "pavilion" },
+    assetId: "developerMarketplace",
   },
 ];
 

@@ -10,6 +10,8 @@ import { useDistrictStore } from "@/features/world/store/districtStore";
 import { stepCharacter } from "../controllers/characterController";
 import { consumeMovement } from "../input/inputStore";
 import type { CollisionWorld } from "../physics/collision";
+import { drawnHeight } from "@/features/world/config/worldLayout";
+import { absorbStep, decayStep } from "../visual/stepSmoothing";
 import type { CharacterRuntime } from "../runtime";
 
 /** Simulation rate. Fixed steps make movement identical at 30, 60 or 144 Hz. */
@@ -33,14 +35,16 @@ function lerpAngle(a: number, b: number, t: number): number {
  * Explore-mode game loop. Per frame:
  * 1. switch the Canvas to continuous rendering (restored to on-demand on unmount),
  * 2. read input once, run fixed 60 Hz controller steps, carry an unconsumed jump press,
- * 3. place the avatar node, interpolated between the last two steps (no stutter on 144 Hz),
+ * 3. place the avatar node, interpolated between the last two steps (no stutter on 144 Hz) and
+ *    eased over kerbs (the simulated height is untouched),
  * 4. publish low-frequency changes only: current district, nearby location, interact presses.
  */
 export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProps) {
   const setFrameloop = useThree((s) => s.setFrameloop);
   const accumulator = useRef(0);
   const jumpLatch = useRef(false);
-  const previous = useRef({ x: runtime.character.x, y: runtime.character.y, z: runtime.character.z, yaw: runtime.character.yaw });
+  const previous = useRef({ x: runtime.character.x, y: drawnHeight(runtime.character), z: runtime.character.z, yaw: runtime.character.yaw });
+  const step = useRef({ offset: 0 });
 
   useEffect(() => {
     setFrameloop("always");
@@ -63,7 +67,8 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     if (travel) {
       const { entryPoint, entryYaw } = DISTRICTS[travel].navigation;
       teleportCharacter(world, entryPoint[0], entryPoint[1], entryYaw);
-      previous.current = { x: c.x, y: c.y, z: c.z, yaw: c.yaw };
+      previous.current = { x: c.x, y: drawnHeight(c), z: c.z, yaw: c.yaw };
+      step.current.offset = 0;
       accumulator.current = 0;
     }
     const input = consumeMovement();
@@ -72,11 +77,17 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     accumulator.current += Math.min(delta, MAX_FRAME);
     while (accumulator.current >= SIMULATION_STEP) {
       previous.current.x = c.x;
-      previous.current.y = c.y;
+      previous.current.y = drawnHeight(c);
       previous.current.z = c.z;
       previous.current.yaw = c.yaw;
+      const wasGrounded = c.grounded;
       stepCharacter(c, { x: input.x, y: input.y, sprint: input.sprint, jumpPressed: jumpLatch.current }, runtime.cameraYaw, SIMULATION_STEP, world);
       jumpLatch.current = false;
+      if (wasGrounded && c.grounded) {
+        const height = drawnHeight(c);
+        absorbStep(step.current, previous.current.y, height);
+        previous.current.y = height;
+      }
       accumulator.current -= SIMULATION_STEP;
     }
 
@@ -84,7 +95,8 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     const node = nodeRef.current;
     if (node) {
       const p = previous.current;
-      node.position.set(p.x + (c.x - p.x) * alpha, p.y + (c.y - p.y) * alpha, p.z + (c.z - p.z) * alpha);
+      const y = p.y + (drawnHeight(c) - p.y) * alpha + decayStep(step.current, Math.min(delta, MAX_FRAME));
+      node.position.set(p.x + (c.x - p.x) * alpha, y, p.z + (c.z - p.z) * alpha);
       node.rotation.y = lerpAngle(p.yaw, c.yaw, alpha);
     }
 
