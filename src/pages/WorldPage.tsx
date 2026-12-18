@@ -9,21 +9,24 @@ import { isRendererUnavailable, useWorldStore } from "@/features/world/store/wor
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { cn } from "@/lib/utils";
 import { detectWebGL2 } from "@/three/utils/webgl";
+import { useT } from "@/i18n";
 
 // three.js, fiber and drei live behind this boundary (≈190 kB gzip): the 2D map never loads them.
 const World3D = lazy(() => import("@/features/world/World3D"));
 
 function WorldChunkFallback() {
+  const t = useT();
   return (
     <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-background">
       <BrandMark className="size-12" />
-      <p className="font-display text-lg tracking-wide">Loading the 3D engine</p>
+      <p className="font-display text-lg tracking-wide">{t("world.loadingEngine")}</p>
     </div>
   );
 }
 
 /** The 3D Developer City (Phases 1–2): world, 2D map fallback and the location panel. */
 export function WorldPage() {
+  const t = useT();
   const viewMode = useWorldStore((s) => s.viewMode);
   const rendererStatus = useWorldStore((s) => s.rendererStatus);
   const qualitySetting = useWorldStore((s) => s.qualitySetting);
@@ -49,7 +52,7 @@ export function WorldPage() {
         href="#world-info"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface-solid focus:px-3 focus:py-2"
       >
-        Skip to location details
+        {t("world.skipToDetails")}
       </a>
       <main className="relative flex-1 overflow-hidden">
         {show3D ? (

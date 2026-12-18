@@ -23,7 +23,8 @@ export type BlockReason =
 
 export interface Eligibility {
   allowed: boolean;
-  reasons: Array<{ code: BlockReason; message: string }>;
+  /** `params` carries the values in the message so clients can render it in their own language. */
+  reasons: Array<{ code: BlockReason; message: string; params?: Record<string, string | number> }>;
 }
 
 /**
@@ -44,13 +45,14 @@ export function assessLevelEligibility(input: EligibilityInput): Eligibility {
       reasons.push({
         code: "PREREQUISITE_MISSING",
         message: `Requires ${prerequisite.skillName} at ${prerequisite.requiredLevel.toLowerCase()} level`,
+        params: { skill: prerequisite.skillName, level: prerequisite.requiredLevel },
       });
     }
   }
   if (input.hasPendingReview) reasons.push({ code: "REVIEW_PENDING", message: "A mentor review for this level is pending" });
   if (!input.assessmentAvailable) reasons.push({ code: "NO_ASSESSMENT", message: "No assessment is available for this level yet" });
   if (input.attemptsInLast24h >= input.maxAttemptsPerDay) {
-    reasons.push({ code: "DAILY_ATTEMPT_LIMIT", message: `Up to ${input.maxAttemptsPerDay} attempts per 24 hours` });
+    reasons.push({ code: "DAILY_ATTEMPT_LIMIT", message: `Up to ${input.maxAttemptsPerDay} attempts per 24 hours`, params: { limit: input.maxAttemptsPerDay } });
   }
   return { allowed: reasons.length === 0, reasons };
 }

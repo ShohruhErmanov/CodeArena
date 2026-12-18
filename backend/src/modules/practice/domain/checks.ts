@@ -1,0 +1,291 @@
+/**
+ * Validation rules of practice challenges. A challenge stores a list of checks (JSON,
+ * server-side only); the client sees only each check's id and label. Checks describe
+ * what a solution must contain, never one exact solution, so different valid HTML and
+ * CSS pass. Pure TypeScript: no Nest, no Prisma, no DOM.
+ */
+
+/** How many matching elements are needed. Default: at least one. */
+export interface Count {
+  min?: number;
+  max?: number;
+  exact?: number;
+}
+
+/** A CSS value condition. Values are compared lower-cased with whitespace collapsed. */
+export interface ValueRule {
+  oneOf?: string[];
+  /** Regular expression source, tested case-insensitively. */
+  matches?: string;
+  notOneOf?: string[];
+}
+
+export interface AttrRule {
+  name: string;
+  nonEmpty?: boolean;
+  oneOf?: string[];
+  /** Regular expression source, tested case-insensitively against the raw attribute value. */
+  matches?: string;
+}
+
+export interface TextRule {
+  /** Trimmed text length; defaults to 1 when a text rule is given. */
+  minLength?: number;
+  matches?: string;
+}
+
+/**
+ * Where a CSS rule must live: "any" (default) anywhere, "none" outside every @media,
+ * or inside an @media whose condition mentions `feature` (e.g. "max-width").
+ */
+export type MediaRule = "any" | "none" | { feature: string };
+
+export type CheckSpec =
+  /** The document starts with <!DOCTYPE html>. */
+  | { type: "doctype" }
+  /** Every element that must be closed is closed, and tags are nested properly. */
+  | { type: "wellFormed" }
+  /** The stylesheet has no unclosed blocks, stray braces or declarations without a value. */
+  | { type: "cssWellFormed" }
+  /** No <script>, no on* event attributes, no javascript: URLs. */
+  | { type: "htmlOnly" }
+  /** Elements matching `selector` that also satisfy `text` and `attrs`; their number must satisfy `count`. */
+  | { type: "element"; selector: string; count?: Count; text?: TextRule; attrs?: AttrRule[] }
+  /** Every form control matching `selector` has a label (label[for], a wrapping label or aria-label). */
+  | { type: "labelledControls"; selector: string; count?: Count }
+  /** In-page links (href="#id") exist and each one points at an element with that id. */
+  | { type: "anchorTargets"; count?: Count }
+  /** No element matches `selector`. */
+  | { type: "forbidden"; selector: string }
+  /**
+   * Some CSS rule applies to an element matching `target` and declares one of `property`
+   * with a value satisfying `value` ("--*" stands for any custom property). `pseudo` requires the rule's selector to use one of
+   * these pseudo-classes or pseudo-elements (e.g. "hover", "before"); `selector` is a
+   * regular expression the rule's selector must match.
+   */
+  | { type: "css"; target: string; property: string | string[]; value?: ValueRule; pseudo?: string[]; media?: MediaRule; selector?: string }
+  /** Some CSS rule anywhere declares one of `property` (optionally with a selector pattern, pseudo and media). */
+  | { type: "cssAny"; property: string | string[]; value?: ValueRule; pseudo?: string[]; media?: MediaRule; selector?: string }
+  /** At least `minRules` style rules inside @media conditions that mention `feature`. */
+  | { type: "media"; feature: string; minRules?: number }
+  /** An @keyframes animation with at least `minSteps` steps that some rule uses (animation / animation-name). */
+  | { type: "keyframes"; minSteps?: number }
+  /** Every class name in the HTML matches `pattern` (case-sensitive); at least `min` distinct class names. */
+  | { type: "classNames"; pattern: string; min?: number }
+  /** Custom properties: at least `minDefined` defined and `minUsed` declarations using var() on a defined one. */
+  | { type: "customProperties"; minDefined: number; minUsed: number }
+  /** No CSS selector matches the regular expression `selector`. */
+  | { type: "cssAvoid"; selector: string }
+  /** Passes when any nested check passes (alternative valid techniques, e.g. Flexbox or Grid). */
+  | { type: "anyOf"; checks: CheckSpec[] };
+
+export type CheckType = CheckSpec["type"];
+
+/** A top-level check: the public label is shown before submitting, the hint after a failure. */
+export type Check = CheckSpec & { id: string; label: string; hint: string };
+
+/** Checks every challenge gets after its own ones. */
+export const STANDARD_CHECKS: readonly Check[] = [
+  {
+    id: "std-html-structure",
+    type: "wellFormed",
+    label: "Every HTML element you open is closed, in the right order",
+    hint: "Close each element you open, and close inner elements before outer ones.",
+  },
+  {
+    id: "std-css-syntax",
+    type: "cssWellFormed",
+    label: "The CSS has no syntax errors",
+    hint: "Check that every { has a matching } and that every declaration looks like property: value;",
+  },
+  {
+    id: "std-html-css-only",
+    type: "htmlOnly",
+    label: "Only HTML and CSS: no <script>, no on… event attributes, no javascript: links",
+    hint: "These challenges are about HTML and CSS. Remove scripts, event-handler attributes and javascript: URLs.",
+  },
+];
+
+/** The challenge's own checks followed by the standard ones. */
+export function effectiveChecks(own: readonly Check[]): Check[] {
+  return [...own, ...STANDARD_CHECKS];
+}
+
+/** What the client may see: the requirement checklist, without the rules behind it. */
+export function publicRequirements(own: readonly Check[]): Array<{ id: string; label: string }> {
+  return effectiveChecks(own).map(({ id, label }) => ({ id, label }));
+}
+
+export class CheckDefinitionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "CheckDefinitionError";
+  }
+}
+
+const CHECK_TYPES: ReadonlySet<string> = new Set<CheckType>([
+  "doctype",
+  "wellFormed",
+  "cssWellFormed",
+  "htmlOnly",
+  "element",
+  "labelledControls",
+  "anchorTargets",
+  "forbidden",
+  "css",
+  "cssAny",
+  "media",
+  "keyframes",
+  "classNames",
+  "customProperties",
+  "cssAvoid",
+  "anyOf",
+]);
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+function assertRegex(source: unknown, where: string): void {
+  if (typeof source !== "string" || source.length === 0) throw new CheckDefinitionError(`${where} must be a non-empty regular expression`);
+  try {
+    new RegExp(source, "i");
+  } catch {
+    throw new CheckDefinitionError(`${where} is not a valid regular expression`);
+  }
+}
+
+function assertString(value: unknown, where: string): asserts value is string {
+  if (typeof value !== "string" || value.trim().length === 0) throw new CheckDefinitionError(`${where} must be a non-empty string`);
+}
+
+function assertCount(value: unknown, where: string): void {
+  if (value === undefined) return;
+  if (!isRecord(value)) throw new CheckDefinitionError(`${where} must be an object`);
+  for (const key of Object.keys(value)) {
+    if (!["min", "max", "exact"].includes(key)) throw new CheckDefinitionError(`${where}.${key} is not allowed`);
+    const n = value[key];
+    if (typeof n !== "number" || !Number.isInteger(n) || n < 0) throw new CheckDefinitionError(`${where}.${key} must be a non-negative integer`);
+  }
+}
+
+function assertValueRule(value: unknown, where: string): void {
+  if (value === undefined) return;
+  if (!isRecord(value)) throw new CheckDefinitionError(`${where} must be an object`);
+  if (value.matches !== undefined) assertRegex(value.matches, `${where}.matches`);
+  for (const key of ["oneOf", "notOneOf"] as const) {
+    const list = value[key];
+    if (list !== undefined && (!Array.isArray(list) || list.some((item) => typeof item !== "string"))) throw new CheckDefinitionError(`${where}.${key} must be a list of strings`);
+  }
+}
+
+function assertProperty(value: unknown, where: string): void {
+  const list = Array.isArray(value) ? value : [value];
+  if (list.length === 0) throw new CheckDefinitionError(`${where} must name a CSS property`);
+  list.forEach((item, index) => assertString(item, `${where}[${index}]`));
+}
+
+function assertMedia(value: unknown, where: string): void {
+  if (value === undefined || value === "any" || value === "none") return;
+  if (!isRecord(value)) throw new CheckDefinitionError(`${where} must be "any", "none" or { feature }`);
+  assertString(value.feature, `${where}.feature`);
+}
+
+/**
+ * Validates the shape of one check spec (recursively for anyOf). Selector syntax is
+ * checked separately by the validator, which has a DOM to parse selectors with.
+ */
+function assertSpec(spec: unknown, where: string): void {
+  if (!isRecord(spec) || typeof spec.type !== "string" || !CHECK_TYPES.has(spec.type)) throw new CheckDefinitionError(`${where}.type is not a known check type`);
+  switch (spec.type) {
+    case "element":
+      assertString(spec.selector, `${where}.selector`);
+      assertCount(spec.count, `${where}.count`);
+      if (spec.text !== undefined) {
+        if (!isRecord(spec.text)) throw new CheckDefinitionError(`${where}.text must be an object`);
+        if (spec.text.matches !== undefined) assertRegex(spec.text.matches, `${where}.text.matches`);
+      }
+      if (spec.attrs !== undefined) {
+        if (!Array.isArray(spec.attrs)) throw new CheckDefinitionError(`${where}.attrs must be a list`);
+        spec.attrs.forEach((attr: unknown, index) => {
+          if (!isRecord(attr)) throw new CheckDefinitionError(`${where}.attrs[${index}] must be an object`);
+          assertString(attr.name, `${where}.attrs[${index}].name`);
+          if (attr.matches !== undefined) assertRegex(attr.matches, `${where}.attrs[${index}].matches`);
+        });
+      }
+      return;
+    case "labelledControls":
+      assertString(spec.selector, `${where}.selector`);
+      assertCount(spec.count, `${where}.count`);
+      return;
+    case "anchorTargets":
+      assertCount(spec.count, `${where}.count`);
+      return;
+    case "forbidden":
+      assertString(spec.selector, `${where}.selector`);
+      return;
+    case "css":
+      assertString(spec.target, `${where}.target`);
+      assertProperty(spec.property, `${where}.property`);
+      assertValueRule(spec.value, `${where}.value`);
+      assertMedia(spec.media, `${where}.media`);
+      if (spec.selector !== undefined) assertRegex(spec.selector, `${where}.selector`);
+      return;
+    case "cssAny":
+      assertProperty(spec.property, `${where}.property`);
+      assertValueRule(spec.value, `${where}.value`);
+      assertMedia(spec.media, `${where}.media`);
+      if (spec.selector !== undefined) assertRegex(spec.selector, `${where}.selector`);
+      return;
+    case "media":
+      assertString(spec.feature, `${where}.feature`);
+      return;
+    case "classNames":
+      assertRegex(spec.pattern, `${where}.pattern`);
+      return;
+    case "customProperties":
+      if (!Number.isInteger(spec.minDefined) || !Number.isInteger(spec.minUsed)) throw new CheckDefinitionError(`${where} needs integer minDefined and minUsed`);
+      return;
+    case "cssAvoid":
+      assertRegex(spec.selector, `${where}.selector`);
+      return;
+    case "anyOf":
+      if (!Array.isArray(spec.checks) || spec.checks.length < 2) throw new CheckDefinitionError(`${where}.checks needs at least two alternatives`);
+      spec.checks.forEach((nested: unknown, index) => assertSpec(nested, `${where}.checks[${index}]`));
+      return;
+    default:
+      return;
+  }
+}
+
+/** Validates untrusted JSON (database or seed) into the challenge's own checks. */
+export function parseChecks(raw: unknown): Check[] {
+  if (!Array.isArray(raw) || raw.length === 0) throw new CheckDefinitionError("checks must be a non-empty list");
+  const ids = new Set<string>();
+  raw.forEach((check: unknown, index) => {
+    const where = `checks[${index}]`;
+    if (!isRecord(check)) throw new CheckDefinitionError(`${where} must be an object`);
+    assertString(check.id, `${where}.id`);
+    if (!/^[a-z0-9-]{1,48}$/.test(check.id) || check.id.startsWith("std-")) throw new CheckDefinitionError(`${where}.id must be lower-case kebab-case and not start with std-`);
+    if (ids.has(check.id)) throw new CheckDefinitionError(`${where}.id ${check.id} is duplicated`);
+    ids.add(check.id);
+    assertString(check.label, `${where}.label`);
+    assertString(check.hint, `${where}.hint`);
+    assertSpec(check, where);
+  });
+  return raw as Check[];
+}
+
+/** Every selector a check uses, for syntax validation against a DOM. */
+export function selectorsOf(spec: CheckSpec): string[] {
+  switch (spec.type) {
+    case "element":
+    case "labelledControls":
+    case "forbidden":
+      return [spec.selector];
+    case "css":
+      return [spec.target];
+    case "anyOf":
+      return spec.checks.flatMap(selectorsOf);
+    default:
+      return [];
+  }
+}

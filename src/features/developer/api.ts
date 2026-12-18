@@ -54,6 +54,8 @@ export interface RequirementCheck {
   met: boolean;
   current: number | boolean | null;
   required: number | boolean;
+  /** Rule parameters (absent from older servers): used to word the requirement in the interface language. */
+  params?: unknown;
 }
 
 export interface PromotionEvaluation {

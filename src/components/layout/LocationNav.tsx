@@ -1,7 +1,9 @@
-import { LOCATION_ORDER, WORLD_LOCATIONS } from "@/features/world/config/locations";
+import { LOCATION_ORDER } from "@/features/world/config/locations";
 import { useWorldStore } from "@/features/world/store/worldStore";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
+import { stopText } from "@/i18n/world";
 
 interface LocationNavProps {
   variant: "bar" | "segmented";
@@ -13,6 +15,7 @@ interface LocationNavProps {
  * "bar" sits in the header on wide screens; "segmented" docks at the bottom on phones.
  */
 export function LocationNav({ variant, className }: LocationNavProps) {
+  const t = useT();
   const touring = useCameraStore((s) => s.mode === "tour");
   const setMode = useCameraStore((s) => s.setMode);
   // Highlight a stop only while touring; in explore mode these buttons start a tour.
@@ -20,7 +23,7 @@ export function LocationNav({ variant, className }: LocationNavProps) {
   const goTo = useWorldStore((s) => s.goTo);
 
   return (
-    <nav aria-label="World locations" className={className}>
+    <nav aria-label={t("world.locationsNav")} className={className}>
       <ul
         className={cn(
           "flex items-center",
@@ -28,7 +31,6 @@ export function LocationNav({ variant, className }: LocationNavProps) {
         )}
       >
         {LOCATION_ORDER.map((id) => {
-          const location = WORLD_LOCATIONS[id];
           const isActive = id === active;
           return (
             <li key={id} className={variant === "segmented" ? "flex-1" : undefined}>
@@ -45,7 +47,7 @@ export function LocationNav({ variant, className }: LocationNavProps) {
                   isActive ? "bg-primary/15 text-foreground" : "text-muted hover:bg-white/5 hover:text-foreground",
                 )}
               >
-                {variant === "bar" ? location.label : location.shortLabel}
+                {stopText(t, id, variant === "bar" ? "label" : "shortLabel")}
                 {isActive && (
                   <span aria-hidden="true" className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-primary" />
                 )}

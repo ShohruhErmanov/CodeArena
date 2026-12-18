@@ -3,6 +3,7 @@ import { Navigate, useLocation } from "react-router";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { isReviewer } from "@/features/skills/api";
 import { canAuthor } from "@/features/authoring/model";
+import { useT } from "@/i18n";
 
 const AuthoringLazy = lazy(() => import("@/pages/AuthoringPage"));
 
@@ -24,9 +25,10 @@ const AttemptPageLazy = lazy(() => import("@/pages/AttemptPage"));
 const MentorReviewsPageLazy = lazy(() => import("@/pages/MentorReviewsPage"));
 
 export function PageFallback() {
+  const t = useT();
   return (
     <div role="status" className="flex flex-1 items-center justify-center text-sm text-muted">
-      Loading…
+      {t("common.loading")}
     </div>
   );
 }
@@ -70,6 +72,7 @@ export const AttemptRoute = () => <RequireSession><Lazy><AttemptPageLazy /></Laz
 
 /** Mentors and admins only. The API enforces the same rule; this keeps others from a page of 403s. */
 export function MentorReviewsRoute() {
+  const t = useT();
   const role = useSessionStore((s) => s.user?.role);
   return (
     <RequireSession>
@@ -78,7 +81,7 @@ export function MentorReviewsRoute() {
           <MentorReviewsPageLazy />
         </Lazy>
       ) : (
-        <main className="flex flex-1 items-center justify-center p-6 text-sm text-muted">Skill reviews are for mentors.</main>
+        <main className="flex flex-1 items-center justify-center p-6 text-sm text-muted">{t("common.routes.mentorsOnly")}</main>
       )}
     </RequireSession>
   );
@@ -105,6 +108,7 @@ export const PortfolioRoute = () => <Lazy><PortfolioPageLazy /></Lazy>;
 export const PortfolioProjectRoute = () => <Lazy><PortfolioProjectPageLazy /></Lazy>;
 
 export function MentorProjectReviewsRoute() {
+  const t = useT();
   const role = useSessionStore((s) => s.user?.role);
   return (
     <RequireSession>
@@ -113,8 +117,15 @@ export function MentorProjectReviewsRoute() {
           <MentorProjectReviewsPageLazy />
         </Lazy>
       ) : (
-        <main className="flex flex-1 items-center justify-center p-6 text-sm text-muted">Project reviews are for mentors.</main>
+        <main className="flex flex-1 items-center justify-center p-6 text-sm text-muted">{t("common.routes.projectReviewsMentorsOnly")}</main>
       )}
     </RequireSession>
   );
 }
+
+const PracticeCatalogPageLazy = lazy(() => import("@/pages/PracticeCatalogPage"));
+const PracticeChallengePageLazy = lazy(() => import("@/pages/PracticeChallengePage"));
+
+/** HTML & CSS practice: a 2D page outside the city. The API checks the session and locks. */
+export const PracticeCatalogRoute = () => <RequireSession><Lazy><PracticeCatalogPageLazy /></Lazy></RequireSession>;
+export const PracticeChallengeRoute = () => <RequireSession><Lazy><PracticeChallengePageLazy /></Lazy></RequireSession>;

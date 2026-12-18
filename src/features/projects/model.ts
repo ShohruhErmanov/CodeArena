@@ -1,4 +1,18 @@
+import { getLocale, translate, type TKey } from "@/i18n";
+import { formatDate as formatLocaleDate } from "@/i18n/core";
 import type { CriterionCode, CriterionRating, ProjectCategory, ProjectEventType, ProjectInput, ProjectStatus, Project, ReviewDecision, SubmissionStatus, VerificationState } from "./api";
+
+const tr = (key: string, params?: Record<string, string | number>) => translate(key as TKey, params);
+
+/**
+ * A code → label map whose values are read in the current interface language each time
+ * (getters), so components re-rendered after a language switch show the new text.
+ */
+function labels<K extends string>(prefix: string, keys: readonly K[]): Readonly<Record<K, string>> {
+  const out = {} as Record<K, string>;
+  for (const key of keys) Object.defineProperty(out, key, { enumerable: true, get: () => tr(`${prefix}.${key}`) });
+  return out;
+}
 
 /** Mirrors the server limits so the form can say so early. The server still decides. */
 export const LIMITS = {
@@ -13,67 +27,86 @@ export const LIMITS = {
   noteMax: 300,
 } as const;
 
-export const CATEGORIES: Array<{ value: ProjectCategory; label: string }> = [
-  { value: "WEB_APP", label: "Web app" },
-  { value: "MOBILE_APP", label: "Mobile app" },
-  { value: "BACKEND_API", label: "Backend or API" },
-  { value: "LIBRARY", label: "Library" },
-  { value: "CLI_TOOL", label: "Command-line tool" },
-  { value: "GAME", label: "Game" },
-  { value: "DATA_AI", label: "Data or AI" },
-  { value: "DEVOPS", label: "DevOps" },
-  { value: "OTHER", label: "Other" },
-];
+const CATEGORY_CODES: readonly ProjectCategory[] = ["WEB_APP", "MOBILE_APP", "BACKEND_API", "LIBRARY", "CLI_TOOL", "GAME", "DATA_AI", "DEVOPS", "OTHER"];
+const CATEGORY_LABEL = labels("projects.category", CATEGORY_CODES);
+
+export const CATEGORIES: ReadonlyArray<{ value: ProjectCategory; readonly label: string }> = CATEGORY_CODES.map((value) => ({
+  value,
+  get label() {
+    return CATEGORY_LABEL[value];
+  },
+}));
 
 export const categoryLabel = (value: ProjectCategory | null) => CATEGORIES.find((c) => c.value === value)?.label ?? null;
 
-export const STATUS_LABEL: Record<ProjectStatus, string> = { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" };
+export const STATUS_LABEL = labels<ProjectStatus>("projects.status", ["DRAFT", "PUBLISHED", "ARCHIVED"]);
 
 type Tone = "neutral" | "success" | "warning" | "danger" | "info";
 
-export const VERIFICATION: Record<VerificationState, { label: string; tone: Tone; hint: string }> = {
-  NOT_SUBMITTED: { label: "Not submitted", tone: "neutral", hint: "Publish the project, then submit it for mentor verification." },
-  PENDING_REVIEW: { label: "Waiting for review", tone: "info", hint: "A mentor will review the version you submitted. Content is locked until then." },
-  VERIFIED: { label: "Verified", tone: "success", hint: "A mentor verified this version of the project." },
-  OUTDATED: { label: "Changed since verification", tone: "warning", hint: "An earlier version was verified. Submit again to verify the current one." },
-  CHANGES_REQUESTED: { label: "Changes requested", tone: "warning", hint: "Read the mentor's feedback, update the project, then submit again." },
-  REJECTED: { label: "Not verified", tone: "danger", hint: "A mentor declined to verify this project. This decision is final." },
-  WITHDRAWN: { label: "Withdrawn", tone: "neutral", hint: "You withdrew the last submission. You can submit again." },
+const VERIFICATION_TONE: Record<VerificationState, Tone> = {
+  NOT_SUBMITTED: "neutral",
+  PENDING_REVIEW: "info",
+  VERIFIED: "success",
+  OUTDATED: "warning",
+  CHANGES_REQUESTED: "warning",
+  REJECTED: "danger",
+  WITHDRAWN: "neutral",
 };
 
-export const SUBMISSION_LABEL: Record<SubmissionStatus, string> = {
-  PENDING_REVIEW: "Waiting for review",
-  APPROVED: "Verified",
-  CHANGES_REQUESTED: "Changes requested",
-  REJECTED: "Not verified",
-  WITHDRAWN: "Withdrawn",
+export const VERIFICATION = Object.fromEntries(
+  (Object.keys(VERIFICATION_TONE) as VerificationState[]).map((state) => [
+    state,
+    {
+      tone: VERIFICATION_TONE[state],
+      get label() {
+        return tr(`projects.verification.${state}.label`);
+      },
+      get hint() {
+        return tr(`projects.verification.${state}.hint`);
+      },
+    },
+  ]),
+) as Readonly<Record<VerificationState, { tone: Tone; readonly label: string; readonly hint: string }>>;
+
+export const SUBMISSION_LABEL = labels<SubmissionStatus>("projects.submission", ["PENDING_REVIEW", "APPROVED", "CHANGES_REQUESTED", "REJECTED", "WITHDRAWN"]);
+
+export const DECISION_LABEL = labels<ReviewDecision>("projects.decision", ["APPROVED", "CHANGES_REQUESTED", "REJECTED"]);
+
+export const RATINGS: readonly CriterionRating[] = ["MEETS", "PARTIALLY_MEETS", "DOES_NOT_MEET", "NOT_ASSESSED"];
+
+export const RATING_LABEL = labels("projects.rating", RATINGS);
+
+export const EVENT_LABEL = labels<ProjectEventType>("projects.event", ["CREATED", "UPDATED", "PUBLISHED", "RESTORED", "ARCHIVED", "SUBMITTED", "WITHDRAWN", "REVIEWED"]);
+
+const DECISION_WORDS: Record<string, ReviewDecision> = { approved: "APPROVED", "changes requested": "CHANGES_REQUESTED", rejected: "REJECTED" };
+
+/** Event notes the server writes in English (stored, never edited); others are shown as written. */
+export function eventNoteText(note: string): string {
+  const sent = /^Submission (\d+) sent for mentor review$/.exec(note);
+  if (sent) return tr("projects.notes.sent", { n: Number(sent[1]) });
+  const reviewed = /^Submission (\d+): (approved|changes requested|rejected)$/.exec(note);
+  if (reviewed) return tr("projects.notes.reviewed", { n: Number(reviewed[1]), decision: tr(`projects.result.${DECISION_WORDS[reviewed[2]!]}`).toLowerCase() });
+  if (note === "Withdrawn because the project was archived") return tr("projects.notes.withdrawnArchived");
+  if (note === "Withdrawn by the developer") return tr("projects.notes.withdrawnByDeveloper");
+  return note;
+}
+
+const BLOCKED: Record<string, string> = {
+  "This version of the project is already verified": "alreadyVerified",
+  "A mentor rejected this project as verification evidence. That decision is final for this project.": "rejectedFinal",
+  "Publish the project before submitting it for verification": "publishFirst",
+  "This project has reached the submission limit": "limit",
+  "Update the project with the requested changes before resubmitting": "updateFirst",
+  "This project is waiting for mentor review. Withdraw the submission to edit it.": "underReview",
+  "This project is already waiting for mentor review": "pending",
+  "Restore the project before editing it": "restoreFirst",
 };
 
-export const DECISION_LABEL: Record<ReviewDecision, string> = {
-  APPROVED: "Verify project",
-  CHANGES_REQUESTED: "Request changes",
-  REJECTED: "Decline verification",
-};
-
-export const RATING_LABEL: Record<CriterionRating, string> = {
-  MEETS: "Meets",
-  PARTIALLY_MEETS: "Partly meets",
-  DOES_NOT_MEET: "Does not meet",
-  NOT_ASSESSED: "Could not assess",
-};
-
-export const RATINGS = Object.keys(RATING_LABEL) as CriterionRating[];
-
-export const EVENT_LABEL: Record<ProjectEventType, string> = {
-  CREATED: "Created",
-  UPDATED: "Edited",
-  PUBLISHED: "Published",
-  RESTORED: "Restored",
-  ARCHIVED: "Archived",
-  SUBMITTED: "Submitted for verification",
-  WITHDRAWN: "Submission withdrawn",
-  REVIEWED: "Reviewed",
-};
+/** Why a project cannot be submitted, from the server's fixed wording. */
+export function blockedReasonText(message: string): string {
+  const key = BLOCKED[message];
+  return key ? tr(`projects.blocked.${key}`) : message;
+}
 
 export interface FormValues {
   title: string;
@@ -142,15 +175,15 @@ export function changedInput(project: Project, values: FormValues): Partial<Proj
 export function linkProblem(value: string): string | null {
   const text = value.trim();
   if (!text) return null;
-  if (text.length > LIMITS.url) return `Use at most ${LIMITS.url} characters.`;
+  if (text.length > LIMITS.url) return tr("projects.validation.urlTooLong", { max: LIMITS.url });
   let url: URL;
   try {
     url = new URL(text);
   } catch {
-    return "Enter a full link starting with https://";
+    return tr("projects.validation.urlFormat");
   }
-  if (url.protocol !== "https:") return "Only https:// links are accepted.";
-  if (url.username || url.password) return "Remove the user name or password from the link.";
+  if (url.protocol !== "https:") return tr("projects.validation.urlProtocol");
+  if (url.username || url.password) return tr("projects.validation.urlCredentials");
   return null;
 }
 
@@ -160,16 +193,16 @@ export function formProblems(values: FormValues): Partial<Record<keyof FormValue
   const length = (key: "title" | "shortDescription" | "description", label: string) => {
     const [min, max] = LIMITS[key];
     const n = values[key].trim().length;
-    if (n < min) problems[key] = `${label} needs at least ${min} characters.`;
-    else if (n > max) problems[key] = `${label} can be at most ${max} characters.`;
+    if (n < min) problems[key] = tr("projects.validation.tooShort", { field: label, min });
+    else if (n > max) problems[key] = tr("projects.validation.tooLong", { field: label, max });
   };
-  length("title", "Title");
-  length("shortDescription", "Summary");
-  length("description", "Description");
-  if (values.technologies.length < LIMITS.technologies[0]) problems.technologies = "Choose at least one technology.";
-  if (values.technologies.length > LIMITS.technologies[1]) problems.technologies = `Choose at most ${LIMITS.technologies[1]} technologies.`;
-  if (values.skills.length < LIMITS.skills[0]) problems.skills = "Link at least one skill this project shows.";
-  if (values.skills.length > LIMITS.skills[1]) problems.skills = `Link at most ${LIMITS.skills[1]} skills.`;
+  length("title", tr("projects.formTitle"));
+  length("shortDescription", tr("projects.summary"));
+  length("description", tr("projects.description"));
+  if (values.technologies.length < LIMITS.technologies[0]) problems.technologies = tr("projects.validation.techMin");
+  if (values.technologies.length > LIMITS.technologies[1]) problems.technologies = tr("projects.validation.techMax", { max: LIMITS.technologies[1] });
+  if (values.skills.length < LIMITS.skills[0]) problems.skills = tr("projects.validation.skillsMin");
+  if (values.skills.length > LIMITS.skills[1]) problems.skills = tr("projects.validation.skillsMax", { max: LIMITS.skills[1] });
   const repo = linkProblem(values.repositoryUrl);
   if (repo) problems.repositoryUrl = repo;
   const demo = linkProblem(values.demoUrl);
@@ -187,10 +220,8 @@ export function seedOf(text: string): number {
   return hash >>> 0;
 }
 
-export const DATE = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
-export const DATE_TIME = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
-export const formatDate = (value: string | null) => (value ? DATE.format(new Date(value)) : "");
-export const formatDateTime = (value: string | null) => (value ? DATE_TIME.format(new Date(value)) : "");
+export const formatDate = (value: string | null) => (value ? formatLocaleDate(getLocale(), value, "date") : "");
+export const formatDateTime = (value: string | null) => (value ? formatLocaleDate(getLocale(), value, "dateTime") : "");
 
 /** Links to portfolio pages use the display name as typed; the server matches it case-insensitively. */
 export const portfolioPath = (displayName: string) => `/portfolio/${encodeURIComponent(displayName)}`;
@@ -226,14 +257,7 @@ export function isHttpsLink(href: string): boolean {
   }
 }
 
-export const CRITERION_NAMES: Record<CriterionCode, string> = {
-  COMPLETENESS: "Project completeness",
-  CODE_ORGANIZATION: "Code organisation evidence",
-  SKILL_RELEVANCE: "Skill relevance",
-  DOCUMENTATION: "Documentation quality",
-  FUNCTIONALITY: "Practical functionality evidence",
-  PRESENTATION: "Overall presentation",
-};
+export const CRITERION_NAMES = labels<CriterionCode>("projects.criteria", ["COMPLETENESS", "CODE_ORGANIZATION", "SKILL_RELEVANCE", "DOCUMENTATION", "FUNCTIONALITY", "PRESENTATION"]);
 
 export interface ReviewDraft {
   decision: ReviewDecision | null;
@@ -247,10 +271,10 @@ export const EMPTY_REVIEW: ReviewDraft = { decision: null, feedback: "", ratings
 /** What is still missing before a review can be sent. Mirrors the server rules. */
 export function reviewProblems(draft: ReviewDraft, criteria: CriterionCode[]): string[] {
   const problems: string[] = [];
-  if (!draft.decision) problems.push("Choose a decision.");
+  if (!draft.decision) problems.push(tr("projects.validation.chooseDecision"));
   const unrated = criteria.filter((c) => !draft.ratings[c]);
-  if (unrated.length > 0) problems.push(`Rate every criterion (${unrated.length} left).`);
-  if (draft.decision === "APPROVED" && criteria.some((c) => draft.ratings[c] === "DOES_NOT_MEET")) problems.push("A verified project cannot have a criterion rated Does not meet.");
-  if (draft.decision && draft.decision !== "APPROVED" && draft.feedback.trim().length < LIMITS.feedbackMin) problems.push(`Explain what to change in at least ${LIMITS.feedbackMin} characters.`);
+  if (unrated.length > 0) problems.push(tr("projects.validation.rateEvery", { count: unrated.length }));
+  if (draft.decision === "APPROVED" && criteria.some((c) => draft.ratings[c] === "DOES_NOT_MEET")) problems.push(tr("projects.validation.approveNotMet"));
+  if (draft.decision && draft.decision !== "APPROVED" && draft.feedback.trim().length < LIMITS.feedbackMin) problems.push(tr("projects.validation.explain", { min: LIMITS.feedbackMin }));
   return problems;
 }

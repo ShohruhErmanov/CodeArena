@@ -29,6 +29,8 @@ export interface RequirementCheck {
   /** Human-comparable progress: current value and the target. */
   current: number | boolean | null;
   required: number | boolean;
+  /** The rule's parameters, so clients can word the requirement in their own language. */
+  params: unknown;
 }
 
 export interface PromotionEvaluation {
@@ -48,7 +50,7 @@ export const UNAVAILABLE_IN_THIS_BUILD: ReadonlySet<RequirementKind> = new Set<R
 ]);
 
 function check(requirement: RankRequirementConfig, metrics: CareerMetrics): RequirementCheck {
-  const base = { kind: requirement.kind, description: requirement.description };
+  const base = { kind: requirement.kind, description: requirement.description, params: requirement.params };
   switch (requirement.kind) {
     case "MIN_XP": {
       const { value } = requirement.params as { value: number };

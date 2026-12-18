@@ -21,11 +21,15 @@ export class ApiClient {
     return this;
   }
 
+  /** Sends Accept-Language on every later request, as the web client does. */
+  language: string | null = null;
+
   async request<T = unknown>(method: string, path: string, body?: unknown, options: { csrf?: boolean } = {}): Promise<ApiResponse<T>> {
     const headers: Record<string, string> = {};
     if (body !== undefined) headers["content-type"] = "application/json";
     if (options.csrf !== false && method !== "GET") headers["x-codearena-request"] = "1";
     if (this.cookie) headers.cookie = this.cookie;
+    if (this.language) headers["accept-language"] = this.language;
     const response = await fetch(`${this.baseUrl}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     const setCookie = response.headers.get("set-cookie");
     if (setCookie) {

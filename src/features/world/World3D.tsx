@@ -7,6 +7,7 @@ import { useWorldStore } from "./store/worldStore";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { ExploreOverlay } from "@/features/character/components/ExploreOverlay";
 import { AVATAR_URL } from "@/features/avatar/assets";
+import { useT } from "@/i18n";
 
 // This module is loaded lazily, only on devices with WebGL 2. Start the tower
 // download as soon as it arrives, in parallel with the Canvas start-up.
@@ -19,6 +20,7 @@ useManagedGLTF.preload(AVATAR_URL);
  * shell never download the 3D runtime.
  */
 export default function World3D({ profile }: { profile: QualityProfile }) {
+  const t = useT();
   const contextLost = useWorldStore((s) => s.rendererStatus === "context-lost");
   const exploring = useCameraStore((s) => s.mode === "explore");
   const ready = useWorldStore((s) => s.sceneReady);
@@ -32,7 +34,7 @@ export default function World3D({ profile }: { profile: QualityProfile }) {
           role="alert"
           className="absolute top-4 left-1/2 z-20 -translate-x-1/2 rounded-lg border border-danger/40 bg-surface-solid px-4 py-2 text-sm"
         >
-          The graphics context was lost. Waiting for the browser to restore it.
+          {t("world.contextLost")}
         </p>
       )}
     </>

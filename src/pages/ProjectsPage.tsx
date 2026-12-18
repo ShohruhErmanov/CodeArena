@@ -9,13 +9,9 @@ import { EVENT_LABEL, formatDate, formatDateTime, portfolioPath, STATUS_LABEL } 
 import { useSessionStore } from "@/features/session/sessionStore";
 import { describeApiError, type Page } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 
-const FILTERS: Array<{ value: ProjectStatus | "ALL"; label: string }> = [
-  { value: "ALL", label: "All" },
-  { value: "DRAFT", label: "Drafts" },
-  { value: "PUBLISHED", label: "Published" },
-  { value: "ARCHIVED", label: "Archived" },
-];
+const FILTERS: ReadonlyArray<ProjectStatus | "ALL"> = ["ALL", "DRAFT", "PUBLISHED", "ARCHIVED"];
 
 function useDebounced(value: string, ms: number) {
   const [debounced, setDebounced] = useState(value);
@@ -27,6 +23,7 @@ function useDebounced(value: string, ms: number) {
 }
 
 export function ProjectCard({ project }: { project: Project }) {
+  const t = useT();
   return (
     <li>
       <Link to={`/projects/${project.id}`} className="group grid overflow-hidden rounded-xl border border-line bg-surface-solid hover:border-line-strong focus-visible:outline-2 focus-visible:outline-primary">
@@ -35,12 +32,12 @@ export function ProjectCard({ project }: { project: Project }) {
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge tone={project.status === "PUBLISHED" ? "info" : "neutral"}>{STATUS_LABEL[project.status]}</Badge>
             {project.status !== "DRAFT" && <VerificationBadge state={project.verification.state} />}
-            {project.visibility === "PUBLIC" && <Badge>Public</Badge>}
+            {project.visibility === "PUBLIC" && <Badge>{t("projects.public")}</Badge>}
           </div>
           <h3 className="font-medium group-hover:underline group-hover:underline-offset-4">{project.title}</h3>
           <p className="line-clamp-2 text-sm text-muted">{project.shortDescription}</p>
-          <Tags items={project.technologies.slice(0, 4)} label="Technologies" />
-          <p className="text-xs text-muted">Updated {formatDate(project.updatedAt)}</p>
+          <Tags items={project.technologies.slice(0, 4)} label={t("projects.technologies")} />
+          <p className="text-xs text-muted">{t("projects.updated", { date: formatDate(project.updatedAt) })}</p>
         </div>
       </Link>
     </li>
@@ -48,12 +45,13 @@ export function ProjectCard({ project }: { project: Project }) {
 }
 
 function Counts({ summary }: { summary: ProjectSummary }) {
+  const t = useT();
   const items = [
-    { label: "Projects", value: summary.total },
-    { label: "Drafts", value: summary.drafts },
-    { label: "Published", value: summary.published },
-    { label: "Waiting for review", value: summary.pendingReview },
-    { label: "Verified", value: summary.verified },
+    { label: t("projects.counts.total"), value: summary.total },
+    { label: t("projects.counts.drafts"), value: summary.drafts },
+    { label: t("projects.counts.published"), value: summary.published },
+    { label: t("projects.counts.pending"), value: summary.pendingReview },
+    { label: t("projects.counts.verified"), value: summary.verified },
   ];
   return (
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -69,6 +67,7 @@ function Counts({ summary }: { summary: ProjectSummary }) {
 
 /** Projects dashboard: your projects with real counts, filters, search and recent activity. */
 export default function ProjectsPage() {
+  const t = useT();
   const displayName = useSessionStore((s) => s.user?.profile?.displayName);
   const [summary, setSummary] = useState<ProjectSummary | null>(null);
   const [listed, setListed] = useState<{ key: string; page: Page<Project> } | null>(null);
@@ -116,17 +115,17 @@ export default function ProjectsPage() {
       <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 py-8 sm:px-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-3xl font-semibold tracking-wide">Projects</h1>
-            <p className="mt-1 max-w-prose text-sm text-muted">What you have built. Publish a project, link the skills it shows, and ask a mentor to verify it.</p>
+            <h1 className="font-display text-3xl font-semibold tracking-wide">{t("projects.title")}</h1>
+            <p className="mt-1 max-w-prose text-sm text-muted">{t("projects.lead")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {displayName && summary && summary.published > 0 && (
               <Link to={portfolioPath(displayName)} className={buttonVariants({ variant: "secondary" })}>
-                View portfolio
+                {t("projects.viewPortfolio")}
               </Link>
             )}
             <Link to="/projects/new" className={buttonVariants()}>
-              <Plus aria-hidden="true" /> New project
+              <Plus aria-hidden="true" /> {t("projects.newProject")}
             </Link>
           </div>
         </header>
@@ -136,7 +135,7 @@ export default function ProjectsPage() {
             <ErrorNote>{error}</ErrorNote>
             <div>
               <Button variant="secondary" size="sm" onClick={() => setReloadKey((k) => k + 1)}>
-                Try again
+                {t("projects.tryAgain")}
               </Button>
             </div>
           </div>
@@ -146,37 +145,35 @@ export default function ProjectsPage() {
 
         {noProjects ? (
           <section className="grid justify-items-start gap-3 rounded-xl border border-dashed border-line-strong bg-surface-solid p-8">
-            <h2 className="font-display text-xl font-semibold">Add your first project</h2>
-            <p className="max-w-prose text-sm text-muted">
-              Describe something you built, list its technologies and the skills it shows, and link the repository. It stays a private draft until you publish it.
-            </p>
+            <h2 className="font-display text-xl font-semibold">{t("projects.firstTitle")}</h2>
+            <p className="max-w-prose text-sm text-muted">{t("projects.firstLead")}</p>
             <Link to="/projects/new" className={buttonVariants()}>
-              <Plus aria-hidden="true" /> New project
+              <Plus aria-hidden="true" /> {t("projects.newProject")}
             </Link>
           </section>
         ) : (
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-            <section aria-label="Your projects" className="grid content-start gap-4">
+            <section aria-label={t("projects.yourProjects")} className="grid content-start gap-4">
               <div className="flex flex-wrap items-center gap-3">
-                <div role="tablist" aria-label="Project status" className="flex gap-1.5">
+                <div role="tablist" aria-label={t("projects.statusFilter")} className="flex gap-1.5">
                   {FILTERS.map((f) => (
                     <button
-                      key={f.value}
+                      key={f}
                       type="button"
                       role="tab"
-                      aria-selected={status === f.value}
+                      aria-selected={status === f}
                       onClick={() => {
-                        setStatus(f.value);
+                        setStatus(f);
                         setPage(1);
                       }}
-                      className={cn("rounded-md border px-3 py-1.5 text-sm", status === f.value ? "border-primary bg-primary/15" : "border-line text-muted hover:border-line-strong hover:text-foreground")}
+                      className={cn("rounded-md border px-3 py-1.5 text-sm", status === f ? "border-primary bg-primary/15" : "border-line text-muted hover:border-line-strong hover:text-foreground")}
                     >
-                      {f.label}
+                      {t(`projects.filters.${f}`)}
                     </button>
                   ))}
                 </div>
                 <label className="relative ml-auto w-full sm:w-64">
-                  <span className="sr-only">Search projects</span>
+                  <span className="sr-only">{t("projects.search")}</span>
                   <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" />
                   <input
                     type="search"
@@ -186,15 +183,15 @@ export default function ProjectsPage() {
                       setSearch(e.target.value);
                       setPage(1);
                     }}
-                    placeholder="Search by title or summary"
+                    placeholder={t("projects.searchPlaceholder")}
                     className="h-9 w-full rounded-md border border-line bg-surface-raised pr-3 pl-8 text-sm"
                   />
                 </label>
               </div>
 
-              {loading && !list && !error && <Loading label="Loading projects…" />}
+              {loading && !list && !error && <Loading label={t("projects.loading")} />}
               {list && list.items.length === 0 && (
-                <p className="rounded-xl border border-line bg-surface-solid p-5 text-sm text-muted">{filtered ? "No projects match these filters." : "No projects yet."}</p>
+                <p className="rounded-xl border border-line bg-surface-solid p-5 text-sm text-muted">{filtered ? t("projects.noMatch") : t("projects.noneYet")}</p>
               )}
               {list && list.items.length > 0 && (
                 <ul aria-busy={loading} className={cn("grid gap-4 sm:grid-cols-2 xl:grid-cols-3", loading && "opacity-60")}>
@@ -203,14 +200,14 @@ export default function ProjectsPage() {
                   ))}
                 </ul>
               )}
-              {list && <Pager page={page} total={list.meta.total} pageSize={PROJECT_PAGE_SIZE} onPage={setPage} label="Project pages" />}
+              {list && <Pager page={page} total={list.meta.total} pageSize={PROJECT_PAGE_SIZE} onPage={setPage} label={t("projects.pages")} />}
             </section>
 
             <aside aria-labelledby="recent-activity" className="grid content-start gap-3">
               <h2 id="recent-activity" className="text-sm font-medium">
-                Recent activity
+                {t("projects.recent")}
               </h2>
-              {summary && summary.recentActivity.length === 0 && <p className="text-sm text-muted">Nothing yet.</p>}
+              {summary && summary.recentActivity.length === 0 && <p className="text-sm text-muted">{t("projects.nothingYet")}</p>}
               <ol className="grid gap-2">
                 {summary?.recentActivity.map((e) => (
                   <li key={e.id} className="rounded-lg border border-line bg-surface-solid px-3 py-2 text-sm">

@@ -5,23 +5,25 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { projectsApi, type Project, type Submission } from "@/features/projects/api";
 import { ErrorNote, Loading, ProjectBody, ProjectCover, ReviewResult, VerificationBadge } from "@/features/projects/components";
-import { categoryLabel, formatDate, formatDateTime, portfolioPath, STATUS_LABEL, SUBMISSION_LABEL, VERIFICATION } from "@/features/projects/model";
+import { blockedReasonText, categoryLabel, formatDate, formatDateTime, portfolioPath, STATUS_LABEL, SUBMISSION_LABEL, VERIFICATION } from "@/features/projects/model";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { describeApiError } from "@/lib/api/client";
+import { useT } from "@/i18n";
 
 type Pending = "archive" | "withdraw" | null;
 
 /** Asks once more before an action the developer might regret. */
 function Confirm({ text, action, busy, onConfirm, onCancel }: { text: string; action: string; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
+  const t = useT();
   return (
     <div role="alertdialog" aria-label={action} className="grid gap-3 rounded-lg border border-accent/50 bg-accent/10 p-4 text-sm">
       <p>{text}</p>
       <div className="flex gap-2">
         <Button size="sm" onClick={onConfirm} disabled={busy}>
-          {busy ? "Working…" : action}
+          {busy ? t("projects.working") : action}
         </Button>
         <Button size="sm" variant="ghost" onClick={onCancel} disabled={busy}>
-          Keep it
+          {t("projects.keepIt")}
         </Button>
       </div>
     </div>
@@ -29,6 +31,7 @@ function Confirm({ text, action, busy, onConfirm, onCancel }: { text: string; ac
 }
 
 export function ProjectActions({ project, onChange }: { project: Project; onChange: (p: Project) => void }) {
+  const t = useT();
   const [pending, setPending] = useState<Pending>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,42 +55,42 @@ export function ProjectActions({ project, onChange }: { project: Project; onChan
       <div className="flex flex-wrap gap-2">
         {project.status !== "ARCHIVED" && (
           <Link to={`/projects/${project.id}/edit`} className={buttonVariants({ variant: "secondary" })}>
-            <Pencil aria-hidden="true" /> {underReview ? "Change visibility" : "Edit"}
+            <Pencil aria-hidden="true" /> {underReview ? t("projects.changeVisibility") : t("projects.edit")}
           </Link>
         )}
         {project.status === "DRAFT" && (
           <Button onClick={() => run(() => projectsApi.publish(project.id))} disabled={busy}>
-            <Upload aria-hidden="true" /> Publish
+            <Upload aria-hidden="true" /> {t("projects.publish")}
           </Button>
         )}
         {project.status === "PUBLISHED" && project.verification.canSubmit && (
           <Link to={`/projects/${project.id}/submit`} className={buttonVariants()}>
-            <Send aria-hidden="true" /> Submit for verification
+            <Send aria-hidden="true" /> {t("projects.submitForVerification")}
           </Link>
         )}
         {underReview && project.latestSubmission && (
           <Button variant="secondary" onClick={() => setPending("withdraw")} disabled={busy}>
-            Withdraw submission
+            {t("projects.withdraw")}
           </Button>
         )}
         {project.status !== "ARCHIVED" && (
           <Button variant="ghost" onClick={() => setPending("archive")} disabled={busy}>
-            <Archive aria-hidden="true" /> Archive
+            <Archive aria-hidden="true" /> {t("projects.archive")}
           </Button>
         )}
         {project.status === "ARCHIVED" && (
           <Button onClick={() => run(() => projectsApi.restore(project.id))} disabled={busy}>
-            <RotateCcw aria-hidden="true" /> Restore
+            <RotateCcw aria-hidden="true" /> {t("projects.restore")}
           </Button>
         )}
         <Link to={`/projects/${project.id}/history`} className={buttonVariants({ variant: "ghost" })}>
-          <History aria-hidden="true" /> History
+          <History aria-hidden="true" /> {t("projects.history")}
         </Link>
       </div>
       {pending === "archive" && (
         <Confirm
-          action="Archive project"
-          text={underReview ? "Archiving withdraws the submission a mentor is waiting to review, and hides the project from your portfolio. You can restore it later." : "Archived projects are hidden from your portfolio and cannot be edited until you restore them."}
+          action={t("projects.archiveProject")}
+          text={underReview ? t("projects.archiveUnderReview") : t("projects.archiveText")}
           busy={busy}
           onConfirm={() => run(() => projectsApi.archive(project.id))}
           onCancel={() => setPending(null)}
@@ -95,8 +98,8 @@ export function ProjectActions({ project, onChange }: { project: Project; onChan
       )}
       {pending === "withdraw" && project.latestSubmission && (
         <Confirm
-          action="Withdraw submission"
-          text="The mentor will no longer see this submission. You can submit again afterwards."
+          action={t("projects.withdraw")}
+          text={t("projects.withdrawText")}
           busy={busy}
           onConfirm={() => run(async () => {
             await projectsApi.withdraw(project.id, project.latestSubmission!.id);
@@ -112,6 +115,7 @@ export function ProjectActions({ project, onChange }: { project: Project; onChan
 
 /** One project, as its owner sees it. */
 export default function ProjectDetailPage() {
+  const t = useT();
   const { id = "" } = useParams();
   const displayName = useSessionStore((s) => s.user?.profile?.displayName);
   const [project, setProject] = useState<Project | null>(null);
@@ -142,7 +146,7 @@ export default function ProjectDetailPage() {
       <main className="mx-auto grid w-full max-w-3xl gap-4 px-4 py-8 sm:px-6">
         <ErrorNote>{error}</ErrorNote>
         <Link to="/projects" className="text-sm text-muted hover:text-foreground">
-          Back to projects
+          {t("projects.backToProjects")}
         </Link>
       </main>
     );
@@ -160,11 +164,11 @@ export default function ProjectDetailPage() {
         <article className="grid content-start gap-6">
           <header className="grid gap-2">
             <Link to="/projects" className="text-sm text-muted hover:text-foreground">
-              Back to projects
+              {t("projects.backToProjects")}
             </Link>
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge tone={project.status === "PUBLISHED" ? "info" : "neutral"}>{STATUS_LABEL[project.status]}</Badge>
-              <Badge>{project.visibility === "PUBLIC" ? "Public" : "Private"}</Badge>
+              <Badge>{project.visibility === "PUBLIC" ? t("projects.public") : t("projects.private")}</Badge>
               {categoryLabel(project.category) && <Badge>{categoryLabel(project.category)}</Badge>}
             </div>
             <h1 className="font-display text-3xl font-semibold tracking-wide break-words">{project.title}</h1>
@@ -177,47 +181,47 @@ export default function ProjectDetailPage() {
         <aside className="grid content-start gap-4">
           <section aria-labelledby="verification" className="grid gap-3 rounded-xl border border-line bg-surface-solid p-4">
             <h2 id="verification" className="text-sm font-medium">
-              Mentor verification
+              {t("projects.mentorVerification")}
             </h2>
             <VerificationBadge state={project.verification.state} />
             <p className="text-sm text-muted">{state.hint}</p>
             {!project.verification.canSubmit && project.verification.submitBlockedReason && project.status === "PUBLISHED" && project.verification.state !== "PENDING_REVIEW" && (
-              <p className="text-xs text-muted">{project.verification.submitBlockedReason}</p>
+              <p className="text-xs text-muted">{blockedReasonText(project.verification.submitBlockedReason)}</p>
             )}
             {project.latestSubmission && (
               <p className="text-xs text-muted">
-                Submission {project.latestSubmission.number}: {SUBMISSION_LABEL[project.latestSubmission.status]}, {formatDateTime(project.latestSubmission.submittedAt)}
+                {t("projects.submissionLine", { n: project.latestSubmission.number, status: SUBMISSION_LABEL[project.latestSubmission.status], date: formatDateTime(project.latestSubmission.submittedAt) })}
               </p>
             )}
-            <p className="text-xs text-muted">Verification records a mentor's review. It does not award XP, REP or rank.</p>
+            <p className="text-xs text-muted">{t("projects.noRewards")}</p>
           </section>
 
           {latestReview && (
             <section aria-labelledby="latest-feedback" className="grid gap-3 rounded-xl border border-line bg-surface-solid p-4">
               <h2 id="latest-feedback" className="text-sm font-medium">
-                Latest mentor feedback
+                {t("projects.latestFeedback")}
               </h2>
               <ReviewResult review={latestReview} />
             </section>
           )}
 
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl border border-line bg-surface-solid p-4 text-sm">
-            <dt className="text-muted">Version</dt>
+            <dt className="text-muted">{t("projects.version")}</dt>
             <dd>{project.revision}</dd>
-            <dt className="text-muted">Created</dt>
+            <dt className="text-muted">{t("projects.created")}</dt>
             <dd>{formatDate(project.createdAt)}</dd>
             {project.publishedAt && (
               <>
-                <dt className="text-muted">Published</dt>
+                <dt className="text-muted">{t("projects.published")}</dt>
                 <dd>{formatDate(project.publishedAt)}</dd>
               </>
             )}
-            <dt className="text-muted">Updated</dt>
+            <dt className="text-muted">{t("projects.updatedLabel")}</dt>
             <dd>{formatDate(project.updatedAt)}</dd>
           </dl>
           {isPublic && displayName && (
             <Link to={`${portfolioPath(displayName)}/projects/${project.id}`} className="text-sm text-blue-200 underline underline-offset-4">
-              See it on your public portfolio
+              {t("projects.seeOnPortfolio")}
             </Link>
           )}
         </aside>

@@ -1,5 +1,7 @@
 import { useInteractionStore } from "../interactions/interactionStore";
 import { LOCATIONS_BY_ID } from "../registry/locations";
+import { useT } from "@/i18n";
+import { placeText } from "@/i18n/world";
 
 /**
  * Proximity prompt: building name, one-line summary and how to enter.
@@ -7,6 +9,7 @@ import { LOCATIONS_BY_ID } from "../registry/locations";
  * mouse users can click "Enter". Announced politely to screen readers.
  */
 export function InteractionPrompt({ touch }: { touch: boolean }) {
+  const t = useT();
   const nearbyId = useInteractionStore((s) => s.nearbyId);
   const panelOpen = useInteractionStore((s) => s.openId !== null);
   const open = useInteractionStore((s) => s.open);
@@ -20,11 +23,11 @@ export function InteractionPrompt({ touch }: { touch: boolean }) {
       {location && !panelOpen && (
         <div className="pointer-events-auto flex max-w-md items-center gap-4 rounded-xl border border-line bg-surface px-4 py-3 shadow-[0_20px_50px_-20px_rgb(2_6_18/0.9)] backdrop-blur-md">
           <div className="min-w-0">
-            <p className="font-display text-base leading-tight font-semibold tracking-wide">{location.name}</p>
-            <p className="truncate text-sm text-muted">{location.summary}</p>
+            <p className="font-display text-base leading-tight font-semibold tracking-wide">{placeText(t, location.id, "name", location.name)}</p>
+            <p className="truncate text-sm text-muted">{placeText(t, location.id, "summary", location.summary)}</p>
           </div>
           {touch ? (
-            <span className="shrink-0 text-sm text-muted">Tap the hand button</span>
+            <span className="shrink-0 text-sm text-muted">{t("world.prompt.tapHand")}</span>
           ) : (
             <button
               type="button"
@@ -32,7 +35,7 @@ export function InteractionPrompt({ touch }: { touch: boolean }) {
               className="flex shrink-0 items-center gap-2 rounded-md border border-line-strong bg-surface-raised px-3 py-1.5 text-sm hover:border-accent/70"
             >
               <kbd className="rounded border border-line-strong bg-background px-1.5 font-sans text-xs">E</kbd>
-              Enter
+              {t("world.prompt.enter")}
             </button>
           )}
         </div>

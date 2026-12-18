@@ -4,17 +4,17 @@ import { Badge } from "@/components/ui/badge";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { useIsTouchDevice } from "@/features/character/input/useIsTouchDevice";
 import { DISTRICT_ORDER, DISTRICTS } from "@/features/world/config/districts";
-import { WORLD_LOCATIONS } from "@/features/world/config/locations";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import { useWorldStore, type AssetState } from "@/features/world/store/worldStore";
 import { cn } from "@/lib/utils";
-
-const TIER_LABEL = { low: "Low", medium: "Medium", high: "High" } as const;
+import { useI18n, useT } from "@/i18n";
+import { districtDescription, districtName, districtShort, stopFacts, stopText } from "@/i18n/world";
 
 function AssetBadge({ state }: { state: AssetState | undefined }) {
-  if (!state || state.status === "loading") return <Badge tone="info">Loading</Badge>;
-  if (state.status === "loaded") return <Badge tone="success">Loaded</Badge>;
-  return <Badge tone="danger">Placeholder shown</Badge>;
+  const t = useT();
+  if (!state || state.status === "loading") return <Badge tone="info">{t("world.asset.loading")}</Badge>;
+  if (state.status === "loaded") return <Badge tone="success">{t("world.asset.loaded")}</Badge>;
+  return <Badge tone="danger">{t("world.asset.placeholder")}</Badge>;
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -39,31 +39,29 @@ function Hint({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 
 /** Device-appropriate controls help: keyboard instructions never appear on touch devices. */
 function ControlsHelp({ exploring, touch }: { exploring: boolean; touch: boolean }) {
+  const t = useT();
   if (exploring && touch) {
     return (
-      <Hint icon={<Smartphone />}>
-        Joystick to walk, lightning to sprint, arrow to jump, hand to enter a building. Drag the view to look around, pinch to zoom.
-      </Hint>
+      <Hint icon={<Smartphone />}>{t("world.help.touchExplore")}</Hint>
     );
   }
   if (exploring) {
     return (
       <>
         <Hint icon={<Keyboard />}>
-          <kbd>W A S D</kbd> walk, <kbd>Shift</kbd> sprint, <kbd>Space</kbd> jump, <kbd>E</kbd> enter, <kbd>Esc</kbd> close.
+          <kbd>W A S D</kbd> {t("world.help.keysWalk")}, <kbd>Shift</kbd> {t("world.help.keysSprint")}, <kbd>Space</kbd> {t("world.help.keysJump")},{" "}
+          <kbd>E</kbd> {t("world.help.keysEnter")}, <kbd>Esc</kbd> {t("world.help.keysClose")}.
         </Hint>
-        <Hint icon={<MousePointer2 />}>Drag to look around, scroll to zoom.</Hint>
+        <Hint icon={<MousePointer2 />}>{t("world.help.mouseExplore")}</Hint>
       </>
     );
   }
   return (
     <>
       <Hint icon={<MousePointer2 />}>
-        {touch
-          ? "Drag to orbit, pinch to zoom. Tap the tower to fly to it."
-          : "Drag to orbit, right-drag to pan, scroll to zoom. Select the tower to fly to it."}
+        {touch ? t("world.help.touchTour") : t("world.help.mouseTour")}
       </Hint>
-      {!touch && <Hint icon={<Keyboard />}>Focus the world, then use W A S D or the arrow keys. Q and E rotate.</Hint>}
+      {!touch && <Hint icon={<Keyboard />}>{t("world.help.keyboardTour")}</Hint>}
     </>
   );
 }
@@ -74,6 +72,7 @@ function ControlsHelp({ exploring, touch }: { exploring: boolean; touch: boolean
  * honest scene status (renderer, quality, draw calls, asset state).
  */
 export function WorldInfoPanel() {
+  const { t, number } = useI18n();
   const panelId = useId();
   const touch = useIsTouchDevice();
   const exploring = useCameraStore((s) => s.mode === "explore");
@@ -94,16 +93,17 @@ export function WorldInfoPanel() {
   const in3D = viewMode === "3d";
   const explore = in3D && exploring;
   const district = districtId ? DISTRICTS[districtId] : null;
-  const location = WORLD_LOCATIONS[activeLocation];
-  const title = explore ? (district?.name ?? "City avenues") : location.title;
+  const title = explore ? (district ? districtName(t, district.id) : t("world.cityAvenues")) : stopText(t, activeLocation, "title");
   const description = explore
-    ? (district?.description ?? "The avenues connect the plaza with every district.")
-    : location.description;
+    ? district
+      ? districtDescription(t, district.id)
+      : t("world.avenuesDescription")
+    : stopText(t, activeLocation, "description");
   const show3DStatus = in3D && rendererStatus === "ready";
 
   return (
     <aside
-      aria-label="Location details"
+      aria-label={t("world.locationDetails")}
       className="pointer-events-auto flex w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[0_24px_60px_-20px_rgb(2_6_18/0.9)] backdrop-blur-md md:w-80"
     >
       <button
@@ -124,18 +124,18 @@ export function WorldInfoPanel() {
           <>
             {district && (
               <dl className="mt-3 divide-y divide-line/70 border-y border-line/70 text-sm">
-                <Row label="Status">
+                <Row label={t("world.status")}>
                   {district.status === "active" ? (
-                    <Badge tone="success">Open</Badge>
+                    <Badge tone="success">{t("world.open")}</Badge>
                   ) : (
-                    <Badge tone="warning">Phase {district.plannedPhase}</Badge>
+                    <Badge tone="warning">{t("world.phase", { phase: district.plannedPhase ?? 0 })}</Badge>
                   )}
                 </Row>
-                <Row label="Buildings">{district.buildingIds.length}</Row>
+                <Row label={t("world.buildingsCount")}>{district.buildingIds.length}</Row>
               </dl>
             )}
             <h2 className="mt-5 mb-2 flex items-center gap-2 text-sm font-semibold">
-              <Navigation aria-hidden="true" className="size-4 text-accent" /> Travel
+              <Navigation aria-hidden="true" className="size-4 text-accent" /> {t("world.travel")}
             </h2>
             <ul className="grid grid-cols-2 gap-1.5 text-sm">
               {DISTRICT_ORDER.map((id) => (
@@ -149,7 +149,7 @@ export function WorldInfoPanel() {
                       id === districtId ? "border-primary/60 bg-primary/10" : "border-line hover:border-line-strong",
                     )}
                   >
-                    {DISTRICTS[id].name.replace(" District", "")}
+                    {districtShort(t, id)}
                   </button>
                 </li>
               ))}
@@ -158,7 +158,7 @@ export function WorldInfoPanel() {
         ) : (
           in3D && (
             <dl className="mt-3 divide-y divide-line/70 border-y border-line/70 text-sm">
-              {location.facts.map((fact) => (
+              {stopFacts(t, activeLocation).map((fact) => (
                 <Row key={fact.label} label={fact.label}>
                   {fact.value}
                 </Row>
@@ -167,36 +167,36 @@ export function WorldInfoPanel() {
           )
         )}
 
-        <h2 className="mt-5 mb-1 text-sm font-semibold">Scene</h2>
+        <h2 className="mt-5 mb-1 text-sm font-semibold">{t("world.scene")}</h2>
         <dl className="divide-y divide-line/70 text-sm">
           {show3DStatus ? (
             <>
-              <Row label="Avatar">
+              <Row label={t("world.avatar")}>
                 <AssetBadge state={assets.developerAvatar} />
               </Row>
-              <Row label="Developer Tower">
+              <Row label={t("world.developerTower")}>
                 <AssetBadge state={assets.developerTower} />
               </Row>
-              <Row label="Tech District">
-                {techLoaded ? <AssetBadge state={assets.techDistrict} /> : <Badge>Not streamed</Badge>}
+              <Row label={t("world.techDistrict")}>
+                {techLoaded ? <AssetBadge state={assets.techDistrict} /> : <Badge>{t("world.notStreamed")}</Badge>}
               </Row>
-              <Row label="Renderer">WebGL 2</Row>
-              {rendererName && <Row label="GPU">{rendererName}</Row>}
-              <Row label="Graphics">
-                {TIER_LABEL[tier]}
-                {qualitySetting === "auto" ? " (auto)" : ""}
+              <Row label={t("world.renderer")}>WebGL 2</Row>
+              {rendererName && <Row label={t("world.gpu")}>{rendererName}</Row>}
+              <Row label={t("world.graphics")}>
+                {t(`world.tier.${tier}`)}
+                {qualitySetting === "auto" ? ` ${t("world.auto")}` : ""}
               </Row>
               {stats && (
                 <>
-                  <Row label="Draw calls">{stats.drawCalls}</Row>
-                  <Row label="Triangles">{stats.triangles.toLocaleString()}</Row>
+                  <Row label={t("world.drawCalls")}>{number(stats.drawCalls)}</Row>
+                  <Row label={t("world.triangles")}>{number(stats.triangles)}</Row>
                 </>
               )}
             </>
           ) : in3D && (rendererStatus === "checking" || rendererStatus === "context-lost") ? (
-            <Row label="Renderer">{rendererStatus === "checking" ? "Starting" : "Reconnecting"}</Row>
+            <Row label={t("world.renderer")}>{rendererStatus === "checking" ? t("world.starting") : t("world.reconnecting")}</Row>
           ) : (
-            <Row label="View">2D map</Row>
+            <Row label={t("world.view")}>{t("world.map2d")}</Row>
           )}
         </dl>
 

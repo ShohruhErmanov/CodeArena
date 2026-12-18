@@ -30,6 +30,18 @@ containers on startup. Back up the dev DB (`pg_dump -Fc` into the git-ignored `b
 Projects (`backend/src/modules/projects`): owner routes lock `projects` by id and `owner_id` and answer 404 for others' rows; mentors
 review the frozen submission snapshot, never their own projects; a decision grants nothing (career wiring is Slice 3.2); the
 server never fetches submitted links; `project_reviews`, `project_events` and decided submissions are immutable in the database.
+HTML & CSS practice (`backend/src/modules/practice`, page `/practice/frontend`, see `docs/phase-3/PRACTICE_CHALLENGES.md`): solutions
+are checked statically (jsdom without scripts plus an own CSS parser), never executed; only requirement labels reach the client.
+XP goes only through `XpLedgerService.grantOnce` (append-only `xp_ledger`, one grant per user and challenge). Content lives in
+`backend/prisma/seed-data/practice/`; every challenge needs a reference solution in `backend/test/unit/practice-solutions.ts`.
+
+i18n (en default, uz, ru; no library): UI text lives in `src/i18n/messages/<area>.ts` (en/uz/ru side by side; `Translation<T>`
+forces the same keys) and is read with `useT()`/`useI18n()`, or `translate()` outside React; catalogue content (ranks, skills,
+levels, districts) is translated by stable code in `src/i18n/content.ts` / `world.ts` with the server's English as fallback.
+The choice is stored in `localStorage` (`codearena.locale`) and sent as `Accept-Language`. The API keeps error codes and stored
+data in English; `ApiExceptionFilter` localizes messages from `backend/src/common/i18n/api-messages.ts` (a unit test fails on any
+new literal message without uz/ru), and practice text is localized in `practice-i18n.ts` (grading itself never changes).
+Uzbek uses ʻ (U+02BB) and ʼ (U+02BC); Uzbek dates and numbers are formatted in `core.ts`, not by the browser's ICU.
 
 Per-frame values (position, velocity, camera angles, clip) live in `CharacterRuntime`, never in React or
 Zustand state. React Hooks v7 forbids assigning to props and hook values: mutate runtime/three.js objects

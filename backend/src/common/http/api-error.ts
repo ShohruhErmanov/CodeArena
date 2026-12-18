@@ -32,6 +32,7 @@ export type ApiErrorCode =
   | "SUBMISSION_PENDING"
   | "ALREADY_VERIFIED"
   | "PROJECT_LIMIT_REACHED"
+  | "CHALLENGE_LOCKED"
   | "INTERNAL_ERROR";
 
 export class ApiError extends HttpException {

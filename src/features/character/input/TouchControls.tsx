@@ -5,8 +5,10 @@ import { capturePointer } from "@/lib/pointer";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import { requestInteract, requestJump, setJoystick, setSprintToggle } from "./inputStore";
 import { JOYSTICK_RADIUS as RADIUS, joystickAxes } from "./joystick";
+import { useT } from "@/i18n";
 
 function Joystick() {
+  const t = useT();
   const base = useRef<HTMLDivElement>(null);
   const pointer = useRef<number | null>(null);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
@@ -35,7 +37,7 @@ function Joystick() {
     <div
       ref={base}
       role="application"
-      aria-label="Movement joystick"
+      aria-label={t("world.touch.joystick")}
       className="relative size-36 touch-none rounded-full border border-line-strong/70 bg-surface/70 backdrop-blur-sm select-none"
       onPointerDown={(event) => {
         if (pointer.current !== null) return;
@@ -100,6 +102,7 @@ function ActionButton({
  * Camera orbit and pinch zoom happen on the 3D view itself.
  */
 export function TouchControls() {
+  const t = useT();
   const [sprinting, setSprinting] = useState(false);
   const nearby = useInteractionStore((s) => s.nearbyId);
   const panelOpen = useInteractionStore((s) => s.openId !== null);
@@ -114,7 +117,7 @@ export function TouchControls() {
       </div>
       <div className="pointer-events-auto grid grid-cols-2 gap-3">
         <ActionButton
-          label={sprinting ? "Stop sprinting" : "Sprint"}
+          label={sprinting ? t("world.touch.stopSprint") : t("world.touch.sprint")}
           active={sprinting}
           onPress={() => {
             const next = !sprinting;
@@ -124,11 +127,11 @@ export function TouchControls() {
         >
           <Zap aria-hidden="true" />
         </ActionButton>
-        <ActionButton label="Jump" onPress={requestJump}>
+        <ActionButton label={t("world.touch.jump")} onPress={requestJump}>
           <ArrowBigUpDash aria-hidden="true" />
         </ActionButton>
         {nearby && (
-          <ActionButton label="Interact" onPress={requestInteract} className="col-span-2 w-full border-accent/70 bg-accent/30">
+          <ActionButton label={t("world.touch.interact")} onPress={requestInteract} className="col-span-2 w-full border-accent/70 bg-accent/30">
             <Hand aria-hidden="true" />
           </ActionButton>
         )}
