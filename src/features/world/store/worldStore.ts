@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { LocationId } from "../config/locations";
+import { AUTO_START, type AutoQuality } from "../config/adaptiveQuality";
 import type { QualitySetting, QualityTier } from "../config/quality";
 import type { AssetId } from "@/three/loaders/assetRegistry";
 
@@ -21,6 +22,8 @@ interface WorldState {
   navigationNonce: number;
   viewMode: ViewMode;
   qualitySetting: QualitySetting;
+  /** What the measured frame rate did to Auto. */
+  auto: AutoQuality;
   resolvedTier: QualityTier;
   rendererStatus: RendererStatus;
   rendererName: string | null;
@@ -33,6 +36,7 @@ interface WorldState {
   goTo: (location: LocationId) => void;
   setViewMode: (mode: ViewMode) => void;
   setQualitySetting: (setting: QualitySetting) => void;
+  setAuto: (auto: AutoQuality) => void;
   setResolvedTier: (tier: QualityTier) => void;
   setRenderer: (status: RendererStatus, details?: { name?: string | null; error?: string | null }) => void;
   setSceneReady: (ready: boolean) => void;
@@ -46,6 +50,7 @@ export const useWorldStore = create<WorldState>()((set) => ({
   navigationNonce: 0,
   viewMode: "3d",
   qualitySetting: "auto",
+  auto: AUTO_START,
   resolvedTier: "medium",
   rendererStatus: "checking",
   rendererName: null,
@@ -58,7 +63,8 @@ export const useWorldStore = create<WorldState>()((set) => ({
 
   goTo: (location) => set((s) => ({ activeLocation: location, navigationNonce: s.navigationNonce + 1 })),
   setViewMode: (viewMode) => set({ viewMode }),
-  setQualitySetting: (qualitySetting) => set({ qualitySetting }),
+  setQualitySetting: (qualitySetting) => set({ qualitySetting, auto: AUTO_START }),
+  setAuto: (auto) => set({ auto }),
   setResolvedTier: (resolvedTier) => set({ resolvedTier }),
   setRenderer: (rendererStatus, details) =>
     set((s) => ({

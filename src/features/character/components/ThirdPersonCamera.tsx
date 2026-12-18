@@ -5,7 +5,7 @@ import { clampPitch, computeFollowCamera, dampFactor, DEFAULT_FOLLOW_CAMERA } fr
 import { useCameraStore } from "../camera/cameraStore";
 import { capturePointer, releasePointer } from "@/lib/pointer";
 import { groundHeightAt, type CollisionWorld } from "../physics/collision";
-import { orbitCamera, recordCameraDistance, type CharacterRuntime } from "../runtime";
+import { orbitCamera, recordCameraCanvas, recordCameraDistance, type CharacterRuntime } from "../runtime";
 
 interface ThirdPersonCameraProps {
   runtime: CharacterRuntime;
@@ -24,7 +24,8 @@ const PINCH_SPEED = 0.02; // metres per pixel of pinch change
  * - smooth exponential follow; snaps in faster when a building blocks the view,
  * - never below the ground or inside a building (ray test in computeFollowCamera).
  * The first frame starts from wherever the camera already is, so switching from
- * the tour camera eases over instead of cutting.
+ * the tour camera eases over instead of cutting. On a replaced canvas it starts
+ * behind the avatar: the visitor was already walking there.
  */
 export function ThirdPersonCamera({ runtime, world, targetRef, reducedMotion }: ThirdPersonCameraProps) {
   const camera = useThree((s) => s.camera);
@@ -104,6 +105,7 @@ export function ThirdPersonCamera({ runtime, world, targetRef, reducedMotion }: 
     const result = computeFollowCamera(feet.current, runtime.cameraYaw, runtime.cameraPitch, useCameraStore.getState().followDistance, world);
     recordCameraDistance(runtime, result.distance);
     desired.current.set(...result.position);
+    if (!lookAt.current && recordCameraCanvas(runtime, element)) camera.position.copy(desired.current);
 
     // Pull in fast when obstructed (never show the inside of a wall); otherwise ease.
     const followRate = reducedMotion ? 30 : result.obstructed ? 28 : 10;

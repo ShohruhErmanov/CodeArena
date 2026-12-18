@@ -1,9 +1,8 @@
-import { Check, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { OUTFIT_ORDER, OUTFITS, SKIN_TONE_ORDER, SKIN_TONES } from "@/features/avatar/customization/appearance";
-import { useAvatarStore } from "@/features/avatar/stores/avatarStore";
+import { AvatarCustomizer } from "@/features/avatar/components/AvatarCustomizer";
 import { DISTRICTS } from "@/features/world/config/districts";
 import { cn } from "@/lib/utils";
 import { useInteractionStore } from "../interactions/interactionStore";
@@ -11,71 +10,6 @@ import { LOCATIONS_BY_ID, type InteractiveLocation } from "../registry/locations
 
 /** Mirrors the seven seeded ranks (backend/prisma/seed-data/ranks.ts). */
 const CAREER_LADDER = ["Intern", "Junior", "Middle", "Senior", "Tech Lead", "Principal Engineer", "Distinguished Engineer"] as const;
-
-function AvatarCustomizer() {
-  const appearance = useAvatarStore((s) => s.appearance);
-  const setOutfit = useAvatarStore((s) => s.setOutfit);
-  const setSkinTone = useAvatarStore((s) => s.setSkinTone);
-  return (
-    <section aria-labelledby="avatar-heading" className="mt-5">
-      <h3 id="avatar-heading" className="text-sm font-semibold">
-        Your developer
-      </h3>
-      <p className="mt-1 text-sm text-muted">Changes apply instantly. Signed in, they are saved to your profile; otherwise on this device.</p>
-      <fieldset className="mt-3">
-        <legend className="mb-2 text-sm text-muted">Outfit</legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {OUTFIT_ORDER.map((id) => {
-            const outfit = OUTFITS[id];
-            const selected = appearance.outfit === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => setOutfit(id)}
-                className={cn(
-                  "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm",
-                  selected ? "border-primary bg-primary/15" : "border-line hover:border-line-strong",
-                )}
-              >
-                <span aria-hidden="true" className="flex">
-                  <span className="size-3.5 rounded-full border border-white/20" style={{ background: outfit.colors.hoodie }} />
-                  <span className="-ml-1 size-3.5 rounded-full border border-white/20" style={{ background: outfit.colors.accent }} />
-                </span>
-                {outfit.label}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
-      <fieldset className="mt-4">
-        <legend className="mb-2 text-sm text-muted">Skin tone</legend>
-        <div className="flex gap-2">
-          {SKIN_TONE_ORDER.map((id, index) => {
-            const selected = appearance.skinTone === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={selected}
-                aria-label={`Skin tone ${index + 1}`}
-                onClick={() => setSkinTone(id)}
-                className={cn(
-                  "flex size-9 items-center justify-center rounded-full border-2",
-                  selected ? "border-primary" : "border-transparent hover:border-line-strong",
-                )}
-                style={{ background: SKIN_TONES[id] }}
-              >
-                {selected && <Check aria-hidden="true" className="size-4 text-background" />}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
-    </section>
-  );
-}
 
 function PanelBody({ location }: { location: InteractiveLocation }) {
   const district = DISTRICTS[location.districtId];
@@ -169,7 +103,10 @@ export function LocationPanel() {
         aria-labelledby={titleId}
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
-        className="max-h-[88dvh] w-full max-w-xl overflow-y-auto rounded-xl border border-line bg-surface-solid p-5 shadow-[0_30px_80px_-20px_rgb(2_6_18/0.95)] outline-none"
+        className={cn(
+          "max-h-[88dvh] w-full overflow-y-auto rounded-xl border border-line bg-surface-solid p-5 shadow-[0_30px_80px_-20px_rgb(2_6_18/0.95)] outline-none",
+          location.panel === "developer-tower" ? "max-w-3xl" : "max-w-xl",
+        )}
       >
         <div className="flex items-start justify-between gap-4">
           <div>

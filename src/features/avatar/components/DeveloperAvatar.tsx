@@ -1,90 +1,132 @@
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
-import type { Group, Material, Mesh, MeshStandardMaterial } from "three";
-import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
+import { useEffect, useRef } from "react";
+import { Vector3, type Camera, type Group, type MeshStandardMaterial, type Scene, type WebGLRenderer } from "three";
 import { horizontalSpeed } from "@/features/character/controllers/characterController";
-import { recordClip, type CharacterRuntime } from "@/features/character/runtime";
-import { AVATAR_URL } from "../assets";
+import { HEAD_HEIGHT, recordClip, type CharacterRuntime } from "@/features/character/runtime";
+import { createBodyLean, stepBodyLean, type BodyLean } from "@/features/character/visual/bodyLean";
+import { cameraFadeOpacity } from "@/features/character/visual/cameraFade";
+import type { AvatarDetail } from "../assets";
 import { AvatarAnimator } from "../animations/AvatarAnimator";
-import { resolveAppearanceColors } from "../customization/appearance";
-import { useAvatarStore } from "../stores/avatarStore";
-import { AVATAR_MATERIAL_NAMES } from "../types/avatar";
+import { useDressedAvatar } from "../model/useDressedAvatar";
 
 interface DeveloperAvatarProps {
   runtime: CharacterRuntime;
+  detail: AvatarDetail;
   castShadow: boolean;
   /** When false the pose freezes (tour mode renders on demand). */
   animate: boolean;
+  /** Keeps the clips but drops the extra body lean. */
+  reducedMotion: boolean;
   onLoaded?: () => void;
+}
+
+const head = new Vector3();
+
+/** Seconds of animation before the dissolve shaders are prepared; by then lights and environment are in place. */
+const WARM_UP_AFTER = 1.5;
+
+function setOpacity(materials: ReadonlyMap<string, MeshStandardMaterial>, opacity: number, hashed = opacity < 1): void {
+  for (const material of materials.values()) {
+    // Hashed alpha keeps depth writing, so hair, eyes and clothes still hide each other mid-fade.
+    if (material.alphaHash !== hashed) {
+      material.alphaHash = hashed;
+      material.needsUpdate = true;
+    }
+    material.opacity = opacity;
+  }
+}
+
+/** Compiles the dissolve variant ahead of time, so the first wall does not stall a frame. */
+function warmUpDissolve(gl: WebGLRenderer, scene: Scene, camera: Camera, model: Group, materials: ReadonlyMap<string, MeshStandardMaterial>): void {
+  setOpacity(materials, 1, true);
+  gl.compile(model, camera, scene);
+  setOpacity(materials, 1);
+}
+
+function headDistance(model: Group, camera: Camera): number {
+  return head.setFromMatrixPosition(model.matrixWorld).setY(head.y + HEAD_HEIGHT).distanceTo(camera.position);
+}
+
+function applyLean(model: Group, lean: BodyLean | null): void {
+  model.rotation.set(lean?.pitch ?? 0, 0, lean?.roll ?? 0);
 }
 
 /**
  * The rigged developer. Suspends while the GLB loads (wrap in Suspense + an
  * error boundary). Each instance gets:
- * - its own skeleton (SkeletonUtils.clone; a plain clone would share bones),
- * - its own material copies so outfits recolour without touching the cache,
- * - an AvatarAnimator (mixer + state machine) fed from the character runtime.
+ * - an AvatarBody: its own skeleton, its own materials and the chosen clothes as one mesh per material,
+ * - an AvatarAnimator (mixer + state machine) fed from the character runtime,
+ * - a slight lean into turns and starts, and a dissolve when a wall pushes the camera into it.
  */
-export function DeveloperAvatar({ runtime, castShadow, animate, onLoaded }: DeveloperAvatarProps) {
-  const gltf = useManagedGLTF(AVATAR_URL);
-  const appearance = useAvatarStore((s) => s.appearance);
-
-  const { model, materials } = useMemo(() => {
-    const instance = cloneSkinned(gltf.scene) as Group;
-    const owned = new Map<string, MeshStandardMaterial>();
-    instance.traverse((object) => {
-      const mesh = object as Mesh;
-      if (!mesh.isMesh) return;
-      mesh.castShadow = castShadow;
-      mesh.receiveShadow = false;
-      mesh.frustumCulled = false; // skinned bounds are bind-pose only; poses can leave them
-      const source = mesh.material as Material;
-      const copy = (owned.get(source.name) ?? source.clone()) as MeshStandardMaterial;
-      owned.set(source.name, copy);
-      mesh.material = copy;
-    });
-    return { model: instance, materials: owned };
-  }, [gltf.scene, castShadow]);
+export function DeveloperAvatar({ runtime, detail, castShadow, animate, reducedMotion, onLoaded }: DeveloperAvatarProps) {
+  const { body, clips, wardrobe } = useDressedAvatar(detail, castShadow);
+  const { root: model, materials } = body;
 
   // The animator is created by the effect, not memoised: StrictMode (and fast refresh) run
   // effects mount → cleanup → mount while memoised values survive, so a memoised animator
   // would be disposed and then reused. Each mount gets its own; cleanup disposes exactly it.
   const animator = useRef<AvatarAnimator | null>(null);
   useEffect(() => {
-    const instance = new AvatarAnimator(model, gltf.animations);
+    const instance = new AvatarAnimator(model, clips);
     animator.current = instance;
     onLoaded?.();
     return () => {
       instance.dispose();
       if (animator.current === instance) animator.current = null;
     };
-  }, [model, gltf.animations, onLoaded]);
+  }, [model, clips, onLoaded]);
 
-  // Release the per-instance material copies (geometry stays with the shared cache).
-  useEffect(() => () => materials.forEach((m) => m.dispose()), [materials]);
-
+  const lean = useRef<BodyLean | null>(null);
+  const opacity = useRef(1);
+  const warmUpIn = useRef(WARM_UP_AFTER);
+  // Tour mode draws the avatar but stops updating it: leave it standing, upright and solid.
   useEffect(() => {
-    for (const [name, hex] of resolveAppearanceColors(appearance)) {
-      const material = materials.get(name);
-      if (!material) continue;
-      material.color.set(hex);
-      if (name === AVATAR_MATERIAL_NAMES.accent) material.emissive.set(hex);
-    }
-  }, [appearance, materials]);
+    if (animate) return;
+    animator.current?.settle();
+    lean.current = null;
+    applyLean(model, null);
+    opacity.current = 1;
+    setOpacity(materials, 1);
+  }, [animate, model, materials]);
 
-  useFrame((_, delta) => {
+  useFrame(({ camera, gl, scene }, delta) => {
     const instance = animator.current;
     if (!animate || !instance) return;
+    const dt = Math.min(delta, 0.1);
     const c = runtime.character;
-    const clip = instance.update(Math.min(delta, 0.1), {
+    const speed = horizontalSpeed(c);
+    const clip = instance.update(dt, {
       grounded: c.grounded,
-      speed: horizontalSpeed(c),
+      speed,
+      verticalSpeed: c.vy,
       airTime: c.airTime,
       landTimer: c.landTimer,
     });
     recordClip(runtime, clip);
+
+    if (reducedMotion) {
+      lean.current = null;
+    } else {
+      lean.current ??= createBodyLean({ speed, yaw: c.yaw });
+      stepBodyLean(lean.current, { speed, yaw: c.yaw, grounded: c.grounded }, dt);
+    }
+    applyLean(model, lean.current);
+
+    if (warmUpIn.current > 0) {
+      warmUpIn.current -= dt;
+      if (warmUpIn.current <= 0 && opacity.current === 1) warmUpDissolve(gl, scene, camera, model, materials);
+    }
+    const nextOpacity = cameraFadeOpacity(headDistance(model, camera));
+    if (nextOpacity !== opacity.current) {
+      opacity.current = nextOpacity;
+      setOpacity(materials, nextOpacity);
+    }
   });
 
-  return <primitive object={model} dispose={null} />;
+  return (
+    <>
+      <primitive object={model} dispose={null} />
+      {wardrobe}
+    </>
+  );
 }

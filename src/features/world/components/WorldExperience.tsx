@@ -11,13 +11,14 @@ import { DeveloperCityScene } from "../scenes/DeveloperCityScene";
 
 interface WorldExperienceProps {
   profile: QualityProfile;
+  resolutionScale: number;
 }
 
 /**
  * The 3D view: a focusable wrapper (keyboard navigation scope) around the Canvas,
  * with an error boundary that hands control to the 2D experience if WebGL fails.
  */
-export function WorldExperience({ profile }: WorldExperienceProps) {
+export function WorldExperience({ profile, resolutionScale }: WorldExperienceProps) {
   const scopeRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
   const setRenderer = useWorldStore((s) => s.setRenderer);
@@ -52,9 +53,10 @@ export function WorldExperience({ profile }: WorldExperienceProps) {
           // Shadow-map support is fixed when materials compile, so toggling shadows remounts the canvas.
           key={profile.shadows ? "shadows" : "no-shadows"}
           maxDpr={profile.maxDpr}
+          resolutionScale={resolutionScale}
           shadows={profile.shadows}
           cameraPosition={initial}
-          label="CodeArena Developer City: a night-time district with the Developer Tower at its centre."
+          label="CodeArena Developer City: a city at dusk with the Developer Tower at its centre."
           onCreated={handleCreated}
           onContextLost={handleContextLost}
           onContextRestored={handleContextRestored}

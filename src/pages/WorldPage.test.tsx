@@ -1,0 +1,45 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useWorldStore } from "@/features/world/store/worldStore";
+import { WorldPage } from "./WorldPage";
+
+const loads = vi.hoisted(() => ({ world3D: 0, webgl: true }));
+vi.mock("@/features/world/World3D", () => {
+  loads.world3D += 1;
+  return { default: () => <p>the 3D city</p> };
+});
+vi.mock("@/three/utils/webgl", () => ({
+  detectWebGL2: () => (loads.webgl ? { supported: true, version: 2, renderer: null } : { supported: false, reason: "no-webgl2" }),
+}));
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const initial = useWorldStore.getState();
+let host: HTMLElement;
+let root: Root;
+beforeEach(() => {
+  host = document.createElement("div");
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  useWorldStore.setState(initial, true);
+});
+const show = () => act(async () => root.render(<MemoryRouter><WorldPage /></MemoryRouter>));
+
+it("shows the map without loading anything 3D when the device has no WebGL 2", async () => {
+  loads.webgl = false;
+  await show();
+  expect(host.textContent).toContain("does not support WebGL 2");
+  expect(loads.world3D).toBe(0);
+  expect(useWorldStore.getState().rendererStatus).toBe("unsupported");
+});
+
+it("loads the 3D city where WebGL 2 works", async () => {
+  loads.webgl = true;
+  await show();
+  await vi.waitFor(() => act(async () => expect(host.textContent).toContain("the 3D city")));
+  expect(loads.world3D).toBe(1);
+});

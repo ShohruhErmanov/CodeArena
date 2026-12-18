@@ -1,3 +1,7 @@
+import type { AvatarDetail } from "@/features/avatar/assets";
+import type { SurfaceDetail } from "@/three/materials/materialLibrary";
+import { autoStep } from "./adaptiveQuality";
+
 export type QualityTier = "low" | "medium" | "high";
 export type QualitySetting = QualityTier | "auto";
 
@@ -9,8 +13,14 @@ export interface QualityProfile {
   shadowMapSize: number;
   starCount: number;
   environmentResolution: number;
+  /** Which tiling surface maps the material library loads. */
+  surfaceDetail: SurfaceDetail;
   /** Placeholder city blocks rendered (instanced, one draw call either way). */
   cityBlockCount: number;
+  /** Which avatar files are loaded. */
+  avatarDetail: AvatarDetail;
+  /** While walking, districts farther than this are not loaded, metres. The tour shows the whole city and ignores it. */
+  streamReach: number;
 }
 
 export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
@@ -21,7 +31,10 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     shadowMapSize: 0,
     starCount: 600,
     environmentResolution: 64,
+    surfaceDetail: "color",
     cityBlockCount: 36,
+    avatarDetail: "lite",
+    streamReach: 110,
   },
   medium: {
     tier: "medium",
@@ -30,7 +43,10 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     shadowMapSize: 1024,
     starCount: 1500,
     environmentResolution: 128,
+    surfaceDetail: "full",
     cityBlockCount: 64,
+    avatarDetail: "full",
+    streamReach: 115,
   },
   high: {
     tier: "high",
@@ -39,7 +55,10 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     shadowMapSize: 2048,
     starCount: 3000,
     environmentResolution: 256,
+    surfaceDetail: "full",
     cityBlockCount: 96,
+    avatarDetail: "full",
+    streamReach: Infinity,
   },
 };
 
@@ -75,7 +94,9 @@ export function readDeviceHints(): DeviceHints {
   };
 }
 
-export function resolveQualityProfile(setting: QualitySetting, hints: DeviceHints): QualityProfile {
-  const tier = setting === "auto" ? resolveAutoTier(hints) : setting;
-  return QUALITY_PROFILES[tier];
+/** What to draw with. `autoDrop`: how many steps the measured frame rate has lowered Auto by. */
+export function resolveQuality(setting: QualitySetting, hints: DeviceHints, autoDrop = 0): { profile: QualityProfile; resolutionScale: number } {
+  if (setting !== "auto") return { profile: QUALITY_PROFILES[setting], resolutionScale: 1 };
+  const { tier, scale } = autoStep(resolveAutoTier(hints), autoDrop);
+  return { profile: QUALITY_PROFILES[tier], resolutionScale: scale };
 }

@@ -1,0 +1,35 @@
+{
+  "$comment": "Single source of truth for streets and the plaza. Read by src/features/world/config/streets.ts (drawn ground height, props, colliders) and scripts/blender/city_streets.py (geometry). World coordinates in metres, three.js axes (x east, z south). Widths are half-widths from the centre line.",
+  "heights": { "road": 0.02, "walk": 0.12, "deck": 0.3 },
+  "plaza": { "radius": 24, "walkOuter": 25.4 },
+  "ring": { "roadOuter": 30.4, "walkOuter": 33 },
+  "avenue": { "road": 4, "walk": 8, "end": 150 },
+  "street": { "road": 2.4, "walk": 3.4 },
+  "streets": [
+    { "id": "learning-north", "from": [-4, -41], "to": [-56, -41] },
+    { "id": "learning-west", "from": [-56, -41], "to": [-56, -4] },
+    { "id": "competition-south", "from": [-4, 74.5], "to": [-43, 74.5] },
+    { "id": "competition-front", "from": [-43, 74.5], "to": [-74, 74.5] },
+    { "id": "competition-west", "from": [-43, 74.5], "to": [-43, 4] },
+    { "id": "company-south", "from": [4, 71], "to": [72, 71] },
+    { "id": "company-east", "from": [72, 71], "to": [72, 4] },
+    { "id": "tech-north", "from": [4, -72], "to": [30, -72] },
+    { "id": "tech-east", "from": [78, -4], "to": [78, -30] }
+  ],
+  "square": { "minX": -15, "maxX": 15, "minZ": 78, "maxZ": 100 },
+  "crossings": { "depth": 3, "ringOffset": 34.4 },
+  "pools": [
+    { "minX": -7.4, "maxX": -5.2, "minZ": 14.6, "maxZ": 21.4 },
+    { "minX": 5.2, "maxX": 7.4, "minZ": 14.6, "maxZ": 21.4 }
+  ],
+  "poolRim": 0.78,
+  "canopyPosts": [[-3.6, 13.3], [3.6, 13.3]],
+  "tech": { "minX": 30, "maxX": 130, "minZ": -130, "maxZ": -30, "plate": 0.01 },
+  "signs": [
+    { "text": "TECH", "at": [23.9, -23.9], "face": 135 },
+    { "text": "LEARNING", "at": [-23.9, -23.9], "face": 225 },
+    { "text": "COMPETITION", "at": [-23.9, 23.9], "face": 315 },
+    { "text": "COMPANY", "at": [23.9, 23.9], "face": 45 },
+    { "text": "MARKETPLACE", "at": [10.2, 36.4], "face": 0 }
+  ]
+}

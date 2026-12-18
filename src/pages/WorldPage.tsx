@@ -1,9 +1,9 @@
-import { lazy, Suspense, useEffect, useMemo } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { BrandMark } from "@/components/layout/BrandMark";
 import { LocationNav } from "@/components/layout/LocationNav";
 import { WorldInfoPanel } from "@/components/layout/WorldInfoPanel";
-import { readDeviceHints, resolveQualityProfile } from "@/features/world/config/quality";
+import { readDeviceHints, resolveQuality } from "@/features/world/config/quality";
 import { CityMap2D } from "@/features/world/components/CityMap2D";
 import { isRendererUnavailable, useWorldStore } from "@/features/world/store/worldStore";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
@@ -30,16 +30,17 @@ export function WorldPage() {
   const setRenderer = useWorldStore((s) => s.setRenderer);
   const setResolvedTier = useWorldStore((s) => s.setResolvedTier);
 
-  // Probe once before mounting a Canvas; devices without WebGL 2 go straight to the map.
+  // Probe before the first render: devices without WebGL 2 go straight to the map and download no 3D files.
+  const [support] = useState(detectWebGL2);
   useEffect(() => {
-    const support = detectWebGL2();
     if (!support.supported) setRenderer("unsupported", { error: support.reason });
-  }, [setRenderer]);
+  }, [setRenderer, support]);
 
-  const profile = useMemo(() => resolveQualityProfile(qualitySetting, readDeviceHints()), [qualitySetting]);
+  const autoDrop = useWorldStore((s) => s.auto.drop);
+  const { profile, resolutionScale } = useMemo(() => resolveQuality(qualitySetting, readDeviceHints(), autoDrop), [qualitySetting, autoDrop]);
   useEffect(() => setResolvedTier(profile.tier), [profile.tier, setResolvedTier]);
 
-  const show3D = viewMode === "3d" && !isRendererUnavailable(rendererStatus);
+  const show3D = viewMode === "3d" && support.supported && !isRendererUnavailable(rendererStatus);
   // Walking on a phone: info at the top, on-screen controls own the bottom edge.
   const exploring = useCameraStore((s) => s.mode === "explore") && show3D;
 
@@ -58,7 +59,7 @@ export function WorldPage() {
             onError={(error) => setRenderer("error", { error: `3D module failed to load: ${error.message}` })}
           >
             <Suspense fallback={<WorldChunkFallback />}>
-              <World3D profile={profile} />
+              <World3D profile={profile} resolutionScale={resolutionScale} />
             </Suspense>
           </ErrorBoundary>
         ) : (

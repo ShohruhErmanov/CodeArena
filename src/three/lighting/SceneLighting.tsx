@@ -1,57 +1,58 @@
-import { Environment, Lightformer } from "@react-three/drei";
+import { Environment } from "@react-three/drei";
 import type { Ref } from "react";
 import type { DirectionalLight } from "three";
-import { palette } from "../materials/palette";
+import { useContextRestores } from "../utils/useContextRestores";
+import { useDisposables } from "../utils/useDisposables";
+import { atmosphere, createSkyMaterial } from "./atmosphere";
 import { KEY_LIGHT_OFFSET } from "./lightingConfig";
+import { installShadowFade } from "./shadowFade";
+
+installShadowFade();
 
 interface SceneLightingProps {
   /** Lets ShadowFollow move the shadow frustum with the player. */
   keyLightRef?: Ref<DirectionalLight>;
   shadows: boolean;
   shadowMapSize: number;
+  /** Half-size of the area with shadows, metres. Explore mode tightens it around the player. */
+  shadowExtent: number;
   environmentResolution: number;
 }
 
 /**
- * Night-time key light plus image-based reflections.
+ * Blue-hour light: one warm shadow-casting key plus the sky itself.
  *
- * - Hemisphere + low ambient fill keep unlit faces readable (navy sky, charcoal ground).
- * - One shadow-casting directional "moon" light. Its shadow camera is fitted to the
- *   central district only (±70 m), which keeps texel density high at small map sizes.
- * - The environment is baked once from Lightformer cards (no HDR download): electric
- *   blue and violet strips give glass and metal something to reflect.
+ * - The gradient sky is baked once into an environment map (no HDR download). It supplies
+ *   all ambient light and every reflection, so no separate fill lights are needed.
+ * - Shadows fade out towards the edge of their area. Explore mode tightens it around the player,
+ *   which keeps texel density high at small map sizes.
  */
-export function SceneLighting({ keyLightRef, shadows, shadowMapSize, environmentResolution }: SceneLightingProps) {
+export function SceneLighting({ keyLightRef, shadows, shadowMapSize, shadowExtent, environmentResolution }: SceneLightingProps) {
+  const { sky } = useDisposables(() => ({ sky: createSkyMaterial() }));
+  const restores = useContextRestores();
   return (
     <>
-      <hemisphereLight args={["#2a3a66", palette.ground, 2.4]} />
-      <ambientLight intensity={0.28} color={palette.moonlight} />
       <directionalLight
         ref={keyLightRef}
         position={[...KEY_LIGHT_OFFSET]}
-        intensity={2.1}
-        color={palette.moonlight}
+        intensity={atmosphere.key.intensity}
+        color={atmosphere.key.color}
         castShadow={shadows}
         shadow-mapSize={[shadowMapSize || 512, shadowMapSize || 512]}
-        shadow-bias={-0.0004}
+        shadow-bias={-0.0002}
         shadow-normalBias={0.04}
-        shadow-camera-near={10}
-        shadow-camera-far={200}
-        shadow-camera-left={-70}
-        shadow-camera-right={70}
-        shadow-camera-top={70}
-        shadow-camera-bottom={-70}
+        shadow-camera-near={-120}
+        shadow-camera-far={260}
+        shadow-camera-left={-shadowExtent}
+        shadow-camera-right={shadowExtent}
+        shadow-camera-top={shadowExtent}
+        shadow-camera-bottom={-shadowExtent}
       />
-      {/* Two accent fills at the plaza; no shadows, short range. */}
-      <pointLight position={[14, 6, 14]} color={palette.electricBlue} intensity={60} distance={40} decay={2} />
-      <pointLight position={[-14, 6, -10]} color={palette.violet} intensity={45} distance={36} decay={2} />
-
-      <Environment resolution={environmentResolution} frames={1} environmentIntensity={1.0}>
-        <color attach="background" args={[palette.navy]} />
-        <Lightformer form="rect" intensity={3} color={palette.electricBlue} position={[0, 6, -14]} scale={[22, 2.5, 1]} />
-        <Lightformer form="rect" intensity={2.2} color={palette.violet} position={[-14, 4, 8]} rotation-y={Math.PI / 2} scale={[18, 2, 1]} />
-        <Lightformer form="rect" intensity={1.4} color={palette.moonlight} position={[10, 12, 10]} rotation-y={-Math.PI / 4} scale={[10, 10, 1]} />
-        <Lightformer form="circle" intensity={0.8} color={palette.electricBlueSoft} position={[0, 18, 0]} rotation-x={Math.PI / 2} scale={8} />
+      {/* Baked once, so a lost graphics context takes it along: the key bakes it again. */}
+      <Environment key={restores} resolution={environmentResolution} frames={1}>
+        <mesh material={sky} frustumCulled={false}>
+          <sphereGeometry args={[100, 32, 16]} />
+        </mesh>
       </Environment>
     </>
   );

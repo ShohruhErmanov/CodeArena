@@ -8,13 +8,26 @@ scripts/blender/<asset>.py ──(Blender 4.5, headless)──▶ public/assets/
 public/…/<asset>.glb ──▶ tests/assets/<asset>.test.ts (GLTFLoader parse + budgets) ──▶ useManagedGLTF in the app
 ```
 
-Regenerate the tower:
+Regenerate models. Every command stages its GLB in `.cache/assets/`; nothing in `public/` changes until you optimise the result into place:
 
 ```powershell
-npm run asset:tower
+npm run asset:avatar-v3   # current avatar and its wardrobe, staged in .cache/assets
+npm run asset:avatar-lite # the same for the Low tier; optimise with --drop-uv
+npm run asset:landmarks        # eight buildings and the far model; or add -- <building-id> far
+npm run asset:district-settings # six districts; or add -- <district-id>
+npm run asset:city-streets
+npm run asset:building-kit
+npm run asset:street-props
+npm run assets                 # all of the above
 ```
 
+`asset:tower`, `asset:avatar` and `asset:tech` rebuild the first models, also into `.cache/assets/`. The originals in `public/` and `assets-src/` are protected: both `run-blender.mjs` and the optimiser refuse to write to them (`scripts/assets/protected-assets.mjs`).
+
+Keep stacked surfaces at least 10 mm apart. Positions are rounded on export (about 5 mm in `city-streets.glb`, up to 8 mm in a district), so a 3 mm gap can become none and flicker.
+
 `scripts/blender/run-blender.mjs` finds Blender (`BLENDER_PATH`, then default install paths) and runs it with `--background --factory-startup`, so user add-ons cannot change the output. It fails unless the script prints a `CODEARENA_EXPORT_REPORT` line and the GLB exists and is non-empty.
+
+Staged files are then compressed with `npm run asset:optimize -- <staged.glb> <public.glb>`. Use `--position-bits=16` for `city-streets.glb`: with the default 14 bits over 300 m, heights move in 18 mm steps and markings can flicker.
 
 ## Conventions
 
@@ -46,6 +59,8 @@ npm run asset:tower
 
 ## Budgets per asset class (proposed for Phase 2)
 
+> Superseded for the 3D reconstruction by `ASSET_OPTIMIZATION_GUIDELINES.md` §2 (with LOD and texture budgets). Naming: `ASSET_NAMING_CONVENTIONS.md`. Contracts per asset: `ASSET_INTEGRATION_MAP.md`.
+
 | Class | Triangles | GLB size | Materials |
 |---|---|---|---|
 | Landmark building | ≤ 60k | ≤ 1.5 MB | ≤ 8 |
@@ -55,8 +70,8 @@ npm run asset:tower
 
 ## Adding an asset
 
-1. Write `scripts/blender/<asset>.py` following `developer_tower.py` (palette, join by material, report line), or export an artist file with the conventions above.
+1. Write `scripts/blender/<asset>.py` following `landmark_buildings.py` (library materials, one node per model), or export an artist file with the conventions above.
 2. Add an npm script that calls `run-blender.mjs`.
 3. Register the asset in `src/three/loaders/assetRegistry.ts` with `maxBytes` and `maxTriangles`.
-4. Copy `tests/assets/developer-tower.test.ts` and assert the structure (node name, materials, origin, scale).
-5. Render it with `GLBModel` inside `ErrorBoundary` + `Suspense`, with a same-size placeholder.
+4. Add a structure test like `tests/assets/landmarks.test.ts` (materials, origin, scale).
+5. Render it with `useManagedGLTF` + `mergeModel` inside `ErrorBoundary` + `Suspense`, with a same-size placeholder (see `Landmarks.tsx`).

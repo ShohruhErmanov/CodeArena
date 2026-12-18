@@ -23,7 +23,7 @@ export function DistrictLabels() {
               font={fontUrl}
               position={[0, -0.6, 0]}
               fontSize={1.6}
-              color={placeholder ? palette.violet : palette.electricBlue}
+              color={placeholder ? "#a9b1cc" : palette.electricBlue}
               anchorX="center"
               anchorY="top"
             >

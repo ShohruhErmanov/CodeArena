@@ -3,6 +3,7 @@ import { useId, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { useIsTouchDevice } from "@/features/character/input/useIsTouchDevice";
+import { BUILDINGS } from "@/features/world/config/buildings";
 import { DISTRICT_ORDER, DISTRICTS } from "@/features/world/config/districts";
 import { WORLD_LOCATIONS } from "@/features/world/config/locations";
 import { useDistrictStore } from "@/features/world/store/districtStore";
@@ -15,6 +16,14 @@ function AssetBadge({ state }: { state: AssetState | undefined }) {
   if (!state || state.status === "loading") return <Badge tone="info">Loading</Badge>;
   if (state.status === "loaded") return <Badge tone="success">Loaded</Badge>;
   return <Badge tone="danger">Placeholder shown</Badge>;
+}
+
+/** One line for every building in the streamed districts. */
+function BuildingsBadge({ states }: { states: ReadonlyArray<AssetState | undefined> }) {
+  const failed = states.filter((s) => s?.status === "error").length;
+  if (failed > 0) return <Badge tone="danger">{`${failed} shown in simple form`}</Badge>;
+  const loaded = states.filter((s) => s?.status === "loaded").length;
+  return <Badge tone={loaded === states.length ? "success" : "info"}>{`${loaded} of ${states.length} loaded`}</Badge>;
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -88,7 +97,8 @@ export function WorldInfoPanel() {
   const stats = useWorldStore((s) => s.stats);
   const assets = useWorldStore((s) => s.assets);
   const districtId = useDistrictStore((s) => s.currentId);
-  const techLoaded = useDistrictStore((s) => s.loaded.has("tech"));
+  const streamed = useDistrictStore((s) => s.loaded);
+  const nearbyBuildings = BUILDINGS.filter((b) => streamed.has(b.districtId));
   const requestTravel = useDistrictStore((s) => s.requestTravel);
 
   const in3D = viewMode === "3d";
@@ -177,8 +187,8 @@ export function WorldInfoPanel() {
               <Row label="Developer Tower">
                 <AssetBadge state={assets.developerTower} />
               </Row>
-              <Row label="Tech District">
-                {techLoaded ? <AssetBadge state={assets.techDistrict} /> : <Badge>Not streamed</Badge>}
+              <Row label="Buildings nearby">
+                <BuildingsBadge states={nearbyBuildings.map((b) => assets[b.assetId])} />
               </Row>
               <Row label="Renderer">WebGL 2</Row>
               {rendererName && <Row label="GPU">{rendererName}</Row>}

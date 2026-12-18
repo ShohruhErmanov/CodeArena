@@ -2,17 +2,17 @@ import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { Box3, type Mesh, type Object3D, type SkinnedMesh } from "three";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { assetUrl, describeAssetError, MODEL_ASSETS } from "../../src/three/loaders/assetRegistry";
 import { AVATAR_CLIPS, AVATAR_MATERIAL_NAMES } from "../../src/features/avatar/types/avatar";
-import { BUILDINGS } from "../../src/features/world/config/buildings";
 
 const fileOf = (id: keyof typeof MODEL_ASSETS) => path.resolve(import.meta.dirname, "../../public", MODEL_ASSETS[id].path);
 
 function parse(file: string): Promise<GLTF> {
   const buffer = readFileSync(file);
   const arrayBuffer = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer;
-  return new Promise((resolve, reject) => new GLTFLoader().parse(arrayBuffer, "", resolve, reject));
+  return new Promise((resolve, reject) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(arrayBuffer, "", resolve, reject));
 }
 
 function meshes(root: Object3D): Mesh[] {
@@ -38,8 +38,8 @@ describe("asset registry", () => {
   });
 
   it("builds URLs under the deploy base path", () => {
-    expect(assetUrl(MODEL_ASSETS.developerAvatar, "/")).toBe("/assets/3d/characters/developer-avatar.glb");
-    expect(assetUrl(MODEL_ASSETS.developerAvatar, "/app")).toBe("/app/assets/3d/characters/developer-avatar.glb");
+    expect(assetUrl(MODEL_ASSETS.developerAvatar, "/")).toBe("/assets/3d/characters/developer-avatar-v3.glb");
+    expect(assetUrl(MODEL_ASSETS.developerAvatar, "/app")).toBe("/app/assets/3d/characters/developer-avatar-v3.glb");
   });
 
   it("rejects corrupt files and reports a readable reason", async () => {
@@ -59,8 +59,14 @@ describe("asset registry", () => {
   });
 });
 
-describe("developer-avatar.glb", () => {
-  it("is one skinned mesh bound to a 13-bone skeleton", async () => {
+/** The joints of the first avatar. Later versions keep their names and parents and add only leaves. */
+const CORE_BONES = [
+  "hips", "spine", "chest", "neck", "head", "thighL", "thighR", "shinL", "shinR", "upper_armL", "upper_armR", "lower_armL", "lower_armR",
+];
+const LEAF_BONES = ["footL", "footR", "handL", "handR"];
+
+describe("developer-avatar-v3.glb", () => {
+  it("is skinned to the 13 core joints plus hand and foot leaves", async () => {
     const gltf = await parse(fileOf("developerAvatar"));
     const skinned: SkinnedMesh[] = [];
     gltf.scene.traverse((o) => {
@@ -68,9 +74,34 @@ describe("developer-avatar.glb", () => {
     });
     expect(skinned.length).toBeGreaterThan(0);
     const bones = skinned[0]!.skeleton.bones.map((b) => b.name).sort();
-    expect(bones).toHaveLength(13);
-    for (const name of ["hips", "spine", "chest", "neck", "head", "thigh.L", "shin.R", "upper_arm.L", "lower_arm.R"]) {
-      expect(bones).toContain(name.replace(".", ""));
+    expect(bones).toEqual([...CORE_BONES, ...LEAF_BONES].sort());
+    const parentOf = (name: string) => gltf.scene.getObjectByName(name)!.parent!.name;
+    expect(parentOf("footL")).toBe("shinL");
+    expect(parentOf("handR")).toBe("lower_armR");
+    expect(parentOf("thighL")).toBe("hips");
+    expect(parentOf("upper_armR")).toBe("chest");
+  });
+
+  it("has UVs and weights every vertex to at most four joints that sum to one", async () => {
+    const gltf = await parse(fileOf("developerAvatar"));
+    for (const mesh of meshes(gltf.scene)) {
+      expect(mesh.geometry.attributes.uv, mesh.name).toBeDefined();
+      const weights = mesh.geometry.attributes.skinWeight!;
+      expect(weights.itemSize).toBe(4);
+      for (let i = 0; i < weights.count; i += 1) {
+        expect(Math.abs(weights.getX(i) + weights.getY(i) + weights.getZ(i) + weights.getW(i) - 1)).toBeLessThan(0.02);
+      }
+    }
+  });
+
+  it("ends Land in the first Idle pose", async () => {
+    const gltf = await parse(fileOf("developerAvatar"));
+    const track = (clip: string, name: string) => gltf.animations.find((c) => c.name === clip)!.tracks.find((t) => t.name === name)!;
+    for (const bone of ["hips", "shinL", "upper_armR"]) {
+      const idle = Array.from(track("Idle", `${bone}.quaternion`).values.slice(0, 4));
+      const landed = Array.from(track("Land", `${bone}.quaternion`).values.slice(-4));
+      const dot = Math.abs(idle.reduce((sum, value, i) => sum + value * landed[i]!, 0));
+      expect(dot, bone).toBeGreaterThan(0.999);
     }
   });
 
@@ -89,12 +120,12 @@ describe("developer-avatar.glb", () => {
     expect(first).not.toEqual(middle); // the leg actually moves
   });
 
-  it("is a 1.6–1.9 m character with its origin between the feet", async () => {
+  it("is a 1.80 m character with its origin between the feet", async () => {
     const gltf = await parse(fileOf("developerAvatar"));
     const box = new Box3().setFromObject(gltf.scene);
     expect(box.min.y).toBeCloseTo(0, 1);
-    expect(box.max.y).toBeGreaterThan(1.6);
-    expect(box.max.y).toBeLessThan(1.9);
+    expect(box.max.y).toBeGreaterThan(1.78);
+    expect(box.max.y).toBeLessThan(1.83);
     expect(Math.abs(box.min.x + box.max.x)).toBeLessThan(0.05);
   });
 
@@ -102,27 +133,5 @@ describe("developer-avatar.glb", () => {
     const gltf = await parse(fileOf("developerAvatar"));
     const names = new Set(meshes(gltf.scene).map((m) => (m.material as { name: string }).name));
     for (const name of Object.values(AVATAR_MATERIAL_NAMES)) expect(names).toContain(name);
-  });
-});
-
-describe("tech-district.glb", () => {
-  it("contains one node per Tech District building, matching the registry footprint", async () => {
-    const gltf = await parse(fileOf("techDistrict"));
-    const tech = BUILDINGS.filter((b) => b.districtId === "tech");
-    expect(tech).toHaveLength(3);
-    for (const building of tech) {
-      const node = gltf.scene.getObjectByName(`Tech_${building.id}`);
-      expect(node, building.id).toBeDefined();
-      const box = new Box3().setFromObject(node!);
-      const cx = (box.min.x + box.max.x) / 2;
-      const cz = (box.min.z + box.max.z) / 2;
-      expect(Math.abs(cx - building.center[0]), `${building.id} x`).toBeLessThan(0.5);
-      expect(Math.abs(cz - building.center[1]), `${building.id} z`).toBeLessThan(0.5);
-      expect(Math.abs(box.max.x - box.min.x - building.size[0]), `${building.id} width`).toBeLessThan(1);
-      expect(Math.abs(box.max.z - box.min.z - building.size[1]), `${building.id} depth`).toBeLessThan(1);
-      expect(box.min.y).toBeCloseTo(0, 1);
-      expect(box.max.y).toBeGreaterThanOrEqual(building.height - 0.5);
-      expect(box.max.y).toBeLessThanOrEqual(building.height + 2);
-    }
   });
 });

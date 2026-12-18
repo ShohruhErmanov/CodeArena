@@ -1,30 +1,35 @@
 import { LoadingOverlay } from "@/components/layout/LoadingOverlay";
 import { assetUrl, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
-import type { QualityProfile } from "./config/quality";
+import { readDeviceHints, resolveQuality, type QualityProfile } from "./config/quality";
 import { WorldExperience } from "./components/WorldExperience";
 import { useWorldStore } from "./store/worldStore";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { ExploreOverlay } from "@/features/character/components/ExploreOverlay";
-import { AVATAR_URL } from "@/features/avatar/assets";
+import { AVATAR_URLS } from "@/features/avatar/assets";
 
 // This module is loaded lazily, only on devices with WebGL 2. Start the tower
 // download as soon as it arrives, in parallel with the Canvas start-up.
 useManagedGLTF.preload(assetUrl(MODEL_ASSETS.developerTower));
-useManagedGLTF.preload(AVATAR_URL);
+useManagedGLTF.preload(assetUrl(MODEL_ASSETS.landmarksFar));
+const { qualitySetting, auto } = useWorldStore.getState();
+useManagedGLTF.preload(AVATAR_URLS[resolveQuality(qualitySetting, readDeviceHints(), auto.drop).profile.avatarDetail].avatar);
+useManagedGLTF.preload(assetUrl(MODEL_ASSETS.cityStreets));
+useManagedGLTF.preload(assetUrl(MODEL_ASSETS.buildingKit));
+useManagedGLTF.preload(assetUrl(MODEL_ASSETS.streetProps));
 
 /**
  * Everything that needs three.js: the Canvas, its loading overlay and the
  * context-loss notice. Kept behind React.lazy so the 2D experience and the app
  * shell never download the 3D runtime.
  */
-export default function World3D({ profile }: { profile: QualityProfile }) {
+export default function World3D({ profile, resolutionScale }: { profile: QualityProfile; resolutionScale: number }) {
   const contextLost = useWorldStore((s) => s.rendererStatus === "context-lost");
   const exploring = useCameraStore((s) => s.mode === "explore");
   const ready = useWorldStore((s) => s.sceneReady);
   return (
     <>
-      <WorldExperience profile={profile} />
+      <WorldExperience profile={profile} resolutionScale={resolutionScale} />
       <LoadingOverlay />
       {exploring && ready && <ExploreOverlay />}
       {contextLost && (

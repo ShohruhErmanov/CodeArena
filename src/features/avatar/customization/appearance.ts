@@ -1,5 +1,6 @@
 import type { AvatarAppearance, AvatarMaterialSlot, Outfit, OutfitId, SkinToneId } from "../types/avatar";
 import { AVATAR_MATERIAL_NAMES } from "../types/avatar";
+import { DEFAULT_DETAILS, hairColorHex, type HairColorId } from "./wardrobe";
 
 export const OUTFITS: Record<OutfitId, Outfit> = {
   midnight: {
@@ -39,13 +40,14 @@ export const SKIN_TONE_ORDER: readonly SkinToneId[] = ["tone1", "tone2", "tone3"
 export const DEFAULT_APPEARANCE: AvatarAppearance = { outfit: "midnight", skinTone: "tone2" };
 
 /** Material name → colour for an appearance. The accent drives emissive too. */
-export function resolveAppearanceColors(appearance: AvatarAppearance): Map<string, string> {
+export function resolveAppearanceColors(appearance: AvatarAppearance, hairColor: HairColorId = DEFAULT_DETAILS.hairColor): Map<string, string> {
   const outfit = OUTFITS[appearance.outfit] ?? OUTFITS.midnight;
   const colors = new Map<string, string>();
   for (const [slot, color] of Object.entries(outfit.colors) as Array<[AvatarMaterialSlot, string]>) {
     colors.set(AVATAR_MATERIAL_NAMES[slot], color);
   }
   colors.set(AVATAR_MATERIAL_NAMES.skin, SKIN_TONES[appearance.skinTone] ?? SKIN_TONES.tone2);
+  colors.set(AVATAR_MATERIAL_NAMES.hair, hairColorHex(hairColor));
   return colors;
 }
 

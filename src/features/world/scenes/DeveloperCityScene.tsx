@@ -1,31 +1,32 @@
 import { Stars } from "@react-three/drei";
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useMemo, useRef, type RefObject } from "react";
 import type { DirectionalLight, Group } from "three";
 import { SceneLighting } from "@/three/lighting/SceneLighting";
 import { KEY_LIGHT_OFFSET } from "@/three/lighting/lightingConfig";
 import { ShadowFollow } from "@/three/lighting/ShadowFollow";
 import { FollowLight } from "@/three/lighting/FollowLight";
-import { palette } from "@/three/materials/palette";
+import { atmosphere } from "@/three/lighting/atmosphere";
 import { RendererStatsProbe } from "@/three/components/RendererStatsProbe";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
+import { ContactShadow } from "@/features/character/components/ContactShadow";
 import { CharacterSystem } from "@/features/character/components/CharacterSystem";
 import { PlayerCharacter } from "@/features/character/components/PlayerCharacter";
 import { ThirdPersonCamera } from "@/features/character/components/ThirdPersonCamera";
 import { getCharacterRuntime } from "@/features/character/runtimeStore";
 import type { QualityProfile } from "../config/quality";
 import { buildCollisionWorld } from "../config/worldLayout";
-import { useDistrictStore } from "../store/districtStore";
 import { useWorldStore } from "../store/worldStore";
+import { AdaptiveQuality } from "../systems/AdaptiveQuality";
 import { CameraRig } from "../systems/CameraRig";
 import { DistrictStreaming } from "../systems/DistrictStreaming";
-import { CentralPlaza } from "../components/CentralPlaza";
-import { CityBlocks } from "../components/CityBlocks";
+import { SceneReadySignal } from "../systems/SceneReadySignal";
+import { CityBuildings, CityStreets, StreetFurniture } from "../components/CityKit";
 import { DeveloperTower } from "../components/DeveloperTower";
 import { Ground } from "../components/Ground";
 import { SkyDome } from "../components/SkyDome";
 import { DistrictLabels } from "../districts/DistrictLabels";
-import { LandmarkBuildings } from "../districts/LandmarkBuildings";
-import { TechDistrict } from "../districts/TechDistrict";
+import { DistrictSettings } from "../districts/DistrictSettings";
+import { Landmarks } from "../districts/Landmarks";
 
 interface DeveloperCitySceneProps {
   profile: QualityProfile;
@@ -33,20 +34,10 @@ interface DeveloperCitySceneProps {
   keyboardScopeRef: RefObject<HTMLElement | null>;
 }
 
-/** Tour-mode shadow frustum (Phase 1): the central district around the origin. */
-const TOUR_SHADOW_EXTENT = 70;
+/** Tour-mode shadow frustum: the whole built city, so no shadow ends in the middle of a lawn. */
+const TOUR_SHADOW_EXTENT = 140;
 /** Explore-mode shadow frustum: tight around the player for sharp shadows anywhere. */
 const EXPLORE_SHADOW_EXTENT = 38;
-
-/** Marks the scene as mounted once its first commit has landed inside the Canvas. */
-function SceneReadySignal() {
-  const setSceneReady = useWorldStore((s) => s.setSceneReady);
-  useEffect(() => {
-    setSceneReady(true);
-    return () => setSceneReady(false);
-  }, [setSceneReady]);
-  return null;
-}
 
 /**
  * The Developer City. Two camera modes share one world:
@@ -55,18 +46,20 @@ function SceneReadySignal() {
  */
 export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }: DeveloperCitySceneProps) {
   const setStats = useWorldStore((s) => s.setStats);
+  const automatic = useWorldStore((s) => s.qualitySetting === "auto");
   const mode = useCameraStore((s) => s.mode);
-  const techLoaded = useDistrictStore((s) => s.loaded.has("tech"));
   const world = useMemo(() => buildCollisionWorld(profile.cityBlockCount), [profile.cityBlockCount]);
   const runtime = getCharacterRuntime(world);
   const playerRef = useRef<Group>(null);
   const keyLightRef = useRef<DirectionalLight>(null);
   const exploring = mode === "explore";
+  // On Low it is the only shadow under the avatar; elsewhere it just darkens the contact point.
+  const contactOpacity = profile.shadows ? 0.35 : 0.6;
 
   return (
     <>
-      <color attach="background" args={[palette.void]} />
-      <fog attach="fog" args={[palette.navy, 110, 360]} />
+      <color attach="background" args={[atmosphere.fog.color]} />
+      <fog attach="fog" args={[atmosphere.fog.color, atmosphere.fog.near, atmosphere.fog.far]} />
       <SkyDome />
       <Stars radius={320} depth={60} count={profile.starCount} factor={3} saturation={0} fade speed={0} />
 
@@ -74,24 +67,35 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
         keyLightRef={keyLightRef}
         shadows={profile.shadows}
         shadowMapSize={profile.shadowMapSize}
+        shadowExtent={TOUR_SHADOW_EXTENT}
         environmentResolution={profile.environmentResolution}
       />
 
-      <Ground />
-      <CentralPlaza />
-      <CityBlocks count={profile.cityBlockCount} castShadow={profile.shadows} />
+      <Ground detail={profile.surfaceDetail} />
+      <CityStreets profile={profile} />
+      <CityBuildings profile={profile} />
+      <StreetFurniture profile={profile} followRef={exploring ? playerRef : null} />
+      <DistrictSettings profile={profile} />
+      <Landmarks profile={profile} />
       <DeveloperTower />
-      {techLoaded && <TechDistrict />}
-      <LandmarkBuildings />
       <DistrictLabels />
 
-      <PlayerCharacter runtime={runtime} nodeRef={playerRef} castShadow={profile.shadows} animate={exploring} />
+      <PlayerCharacter
+        runtime={runtime}
+        nodeRef={playerRef}
+        detail={profile.avatarDetail}
+        castShadow={profile.shadows && exploring}
+        animate={exploring}
+        reducedMotion={reducedMotion}
+      />
 
       {exploring ? (
         <>
           <CharacterSystem runtime={runtime} world={world} nodeRef={playerRef} />
+          <ContactShadow world={world} targetRef={playerRef} opacity={contactOpacity} />
           <ThirdPersonCamera runtime={runtime} world={world} targetRef={playerRef} reducedMotion={reducedMotion} />
           <FollowLight targetRef={playerRef} />
+          {automatic && <AdaptiveQuality />}
           {profile.shadows && (
             <ShadowFollow
               lightRef={keyLightRef}
@@ -103,10 +107,13 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
           )}
         </>
       ) : (
-        <CameraRig reducedMotion={reducedMotion} keyboardScopeRef={keyboardScopeRef} />
+        <>
+          <ContactShadow world={world} targetRef={playerRef} opacity={contactOpacity} />
+          <CameraRig reducedMotion={reducedMotion} keyboardScopeRef={keyboardScopeRef} />
+        </>
       )}
 
-      <DistrictStreaming focusRef={exploring ? playerRef : { current: null }} />
+      <DistrictStreaming focusRef={exploring ? playerRef : { current: null }} reach={exploring ? profile.streamReach : Infinity} />
       <RendererStatsProbe onSample={setStats} />
       <SceneReadySignal />
     </>
