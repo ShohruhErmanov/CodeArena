@@ -44,12 +44,12 @@ containers on startup. Back up the dev DB (`pg_dump -Fc` into the git-ignored `b
 Projects (`backend/src/modules/projects`): owner routes lock `projects` by id and `owner_id` and answer 404 for others' rows; mentors
 review the frozen submission snapshot, never their own projects; a decision grants nothing (career wiring is Slice 3.2); the
 server never fetches submitted links; `project_reviews`, `project_events` and decided submissions are immutable in the database.
-HTML & CSS practice (`backend/src/modules/practice`, page `/practice/frontend`, see `docs/phase-3/PRACTICE_CHALLENGES.md`): solutions
+HTML & CSS practice (`backend/src/modules/practice`, page `/practice/frontend`; 3D and API docs in the Practice section below): solutions
 are checked statically (jsdom without scripts plus an own CSS parser), never executed; only requirement labels reach the client.
 XP goes only through `XpLedgerService.grantOnce` (append-only `xp_ledger`, one grant per user and challenge). Content lives in
 `backend/prisma/seed-data/practice/`; every challenge needs a reference solution in `backend/test/unit/practice-solutions.ts`.
-JavaScript practice (lessons 24–41, same module and page, see `docs/phase-3/PRACTICE_JAVASCRIPT.md`) runs submitted code only in
-the Docker `CodeRunner` (`practice/javascript/`); expected values stay in the API. The browser preview is an `allow-scripts`
+JavaScript practice (lessons 24–41, same module and page) runs submitted code only in the Docker `CodeRunner`
+(`practice/javascript/`), which production disables (`503 RUNNER_UNAVAILABLE`); expected values stay in the API. The browser preview is an `allow-scripts`
 iframe (never add `allow-same-origin`). Reference solutions: `practice-js-solutions.ts`.
 
 i18n (en default, uz, ru; no library): UI text lives in `src/i18n/messages/<area>.ts` (en/uz/ru side by side; `Translation<T>`
@@ -64,6 +64,37 @@ Per-frame values (position, velocity, camera angles, clip) live in `CharacterRun
 Zustand state. React Hooks v7 forbids assigning to props and hook values: mutate runtime/three.js objects
 through helper functions or setter methods (`recordClip`, `orbitCamera`, `position.setY`). Node 20.20 is installed, so
 Vitest stays on 4.x and TypeScript on 6.0.x (typescript-eslint does not support TS 7 yet).
+
+## Practice System — Official Technical Documentation
+
+Three handoff documents for connecting the Practice system to the 3D city. They were written on 2026-12-18 on branch
+`feature/frontend-practice` and updated on 2026-12-19 for JavaScript practice (lessons 24–41, track `JAVASCRIPT`) and the
+Blender-made `learning-academy`. Release Readiness keeps its 2026-12-18 snapshot and adds a dated update section.
+
+- [3D Mapping Guide](docs/phase-3/PRACTICE_3D_MAPPING_GUIDE.md): the City → FRONTEND hierarchy; the `html` and `css`
+  neighborhoods; lesson → building and challenge → interactive object mapping; stable identifiers; challenge states and how
+  each one looks; how the FRONTEND area relates to the existing `learning` district.
+- [API Integration Guide](docs/phase-3/PRACTICE_API_INTEGRATION_GUIDE.md): the Practice endpoints; session authentication;
+  the CSRF header; localization (`Accept-Language`); the TypeScript contracts; challenge navigation (`/practice/frontend/:code`);
+  submission ownership; completion and once-only XP; error codes.
+- [Release Readiness](docs/phase-3/PRACTICE_RELEASE_READINESS.md): the release status of Practice on 2026-12-18, the Git state at
+  that moment, automated test evidence, known issues and risks, database migration and seed steps, release prerequisites.
+
+Rules for Practice and its 3D integration:
+1. Read the relevant document above before changing Practice code or its 3D integration, then inspect the current
+   implementation: the documents describe a moment, the code is what runs.
+2. The backend seed files (`backend/prisma/seed-data/practice/`) and the API implementation are the source of truth for the
+   curriculum. Do not invent JavaScript, React or Git practice content.
+3. Identify a lesson by its `number` and a challenge by its `code`, never by a translated display title.
+4. Use the existing `practiceApi` client in `src/features/practice/api.ts`; do not create a second Practice API client.
+5. The 3D city only reads Practice data. It never submits solutions, calculates or awards XP, writes completions or works out
+   unlock states itself. The backend owns challenge validation, submission evaluation, completion records, XP and
+   prerequisite enforcement.
+6. Show the `state` the API returns (`COMPLETED`, `AVAILABLE`, `LOCKED`). Refetch the catalogue when the player returns to
+   the city, or on focus; never update states optimistically.
+7. Keep the existing world, location, character, navigation, camera and interaction behaviour working.
+8. A database schema or API contract change needs explicit approval (and a dev-DB backup before any migration).
+9. Release readiness is a dated snapshot, not proof of the current Git, database or deployment state.
 
 ## Target stack
 
