@@ -1,28 +1,25 @@
 import { Check, Hourglass, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { LevelStatus, SkillLevelView } from "../api";
-
-const STATUS_TEXT: Record<LevelStatus, string> = {
-  VERIFIED: "verified",
-  IN_REVIEW: "in mentor review",
-  AVAILABLE: "ready to attempt",
-  LOCKED: "locked",
-};
+import { useT } from "@/i18n";
+import { levelName } from "@/i18n/content";
 
 /**
  * The four levels of one skill as a connected track. Without a session every
  * node is neutral (the catalogue is public; progress is personal).
  */
 export function LevelTrack({ levels, size = "md", className }: { levels: SkillLevelView[]; size?: "sm" | "md"; className?: string }) {
+  const t = useT();
   return (
-    <ol className={cn("flex items-center", className)} aria-label="Skill levels">
+    <ol className={cn("flex items-center", className)} aria-label={t("skills.levelsLabel")}>
       {levels.map((level, index) => {
         const status = level.status;
+        const name = levelName(t, level.level, level.name);
         const node = size === "sm" ? "size-6" : "size-8";
         return (
           <li key={level.level} className="flex flex-1 items-center last:flex-none">
             <span
-              title={`${level.name}${status ? `: ${STATUS_TEXT[status]}` : ""}`}
+              title={`${name}${status ? `: ${t(`skills.status.${status}`)}` : ""}`}
               className={cn(
                 "flex shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold tabular-nums",
                 node,
@@ -42,8 +39,8 @@ export function LevelTrack({ levels, size = "md", className }: { levels: SkillLe
                 level.number
               )}
               <span className="sr-only">
-                {level.name}
-                {status ? `, ${STATUS_TEXT[status]}` : ""}
+                {name}
+                {status ? `, ${t(`skills.status.${status}`)}` : ""}
               </span>
             </span>
             {index < levels.length - 1 && (
@@ -60,8 +57,8 @@ export function LevelTrack({ levels, size = "md", className }: { levels: SkillLe
 }
 
 export function LevelStatusBadge({ status }: { status: LevelStatus | undefined }) {
+  const t = useT();
   if (!status) return null;
   const tone = status === "VERIFIED" ? "text-success" : status === "IN_REVIEW" ? "text-violet-200" : status === "AVAILABLE" ? "text-blue-200" : "text-muted";
-  const label = status === "VERIFIED" ? "Verified" : status === "IN_REVIEW" ? "In review" : status === "AVAILABLE" ? "Available" : "Locked";
-  return <span className={cn("text-xs font-medium", tone)}>{label}</span>;
+  return <span className={cn("text-xs font-medium", tone)}>{t(`skills.badge.${status}`)}</span>;
 }

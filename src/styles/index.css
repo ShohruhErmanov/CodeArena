@@ -1,6 +1,17 @@
 @import "tailwindcss";
 
 /*
+ * Uzbek oʻ, gʻ and the tutuq belgisi use U+02BB / U+02BC. IBM Plex Sans and Chakra Petch draw
+ * them as wide spacing marks ("Ko ʻnikmalar"), so only these two code points come from the
+ * system's sans font, which draws them like an apostrophe. No download: local fonts only.
+ */
+@font-face {
+  font-family: "CA Uzbek Marks";
+  src: local("Arial"), local("Helvetica Neue"), local("Segoe UI"), local("Roboto"), local("Noto Sans");
+  unicode-range: U+02BB-02BC;
+}
+
+/*
  * CodeArena design tokens.
  * The city is the hero; the interface is quiet instrument glass over it.
  * Electric blue marks state (active, focus); violet marks hover/secondary accents.
@@ -38,8 +49,8 @@
   --color-danger: var(--danger);
   --color-success: var(--success);
 
-  --font-sans: "IBM Plex Sans Variable", "Segoe UI", system-ui, sans-serif;
-  --font-display: "Chakra Petch", "IBM Plex Sans Variable", system-ui, sans-serif;
+  --font-sans: "CA Uzbek Marks", "IBM Plex Sans Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: "CA Uzbek Marks", "Chakra Petch", "IBM Plex Sans Variable", system-ui, sans-serif;
 
   --radius-sm: calc(var(--radius) - 0.375rem);
   --radius-md: calc(var(--radius) - 0.25rem);

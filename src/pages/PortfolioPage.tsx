@@ -6,6 +6,8 @@ import { projectsApi, PROJECT_PAGE_SIZE, type Portfolio, type PublicProject } fr
 import { ErrorNote, Loading, Pager, ProjectBody, ProjectCover } from "@/features/projects/components";
 import { categoryLabel, formatDate, portfolioPath } from "@/features/projects/model";
 import { ApiRequestError, describeApiError, type Page } from "@/lib/api/client";
+import { useT } from "@/i18n";
+import { rankTitle } from "@/i18n/content";
 
 interface Loaded<T> {
   key: string;
@@ -30,22 +32,24 @@ const START = { key: "", value: null, missing: false, error: null };
 const current = <T,>(loaded: Loaded<T>, key: string): Loaded<T> => (loaded.key === key ? loaded : { ...START, key });
 
 function NotAvailable() {
+  const t = useT();
   return (
     <main className="mx-auto grid w-full max-w-3xl justify-items-start gap-3 px-4 py-16 sm:px-6">
-      <h1 className="font-display text-2xl font-semibold">This portfolio is not available</h1>
-      <p className="text-sm text-muted">The name may be misspelled, or the developer has no public projects right now.</p>
+      <h1 className="font-display text-2xl font-semibold">{t("projects.portfolio.notAvailable")}</h1>
+      <p className="text-sm text-muted">{t("projects.portfolio.notAvailableLead")}</p>
       <Link to="/" className="text-sm text-blue-200 underline underline-offset-4">
-        Go to the city
+        {t("projects.portfolio.goToCity")}
       </Link>
     </main>
   );
 }
 
 function VerifiedMark({ project }: { project: PublicProject }) {
+  const t = useT();
   if (!project.verified) return null;
   return (
-    <Badge tone="success" className="justify-self-start" title={project.verifiedAt ? `Verified by a CodeArena mentor on ${formatDate(project.verifiedAt)}` : undefined}>
-      <ShieldCheck aria-hidden="true" className="size-3.5" /> Mentor verified
+    <Badge tone="success" className="justify-self-start" title={project.verifiedAt ? t("projects.portfolio.verifiedOn", { date: formatDate(project.verifiedAt) }) : undefined}>
+      <ShieldCheck aria-hidden="true" className="size-3.5" /> {t("projects.portfolio.mentorVerified")}
     </Badge>
   );
 }
@@ -66,6 +70,7 @@ function Initials({ name }: { name: string }) {
 
 /** Public portfolio: `/portfolio/:name`. Only public, published projects; no private data. */
 export default function PortfolioPage() {
+  const t = useT();
   const { name = "" } = useParams();
   const [page, setPage] = useState(1);
   const [profileState, setProfile] = useState<Loaded<Portfolio>>(START);
@@ -102,16 +107,16 @@ export default function PortfolioPage() {
           <div className="grid gap-1">
             <h1 className="font-display text-3xl font-semibold tracking-wide break-words">{p.displayName}</h1>
             <p className="text-sm text-muted">
-              {p.rank.title} on CodeArena, {p.publicProjects} public {p.publicProjects === 1 ? "project" : "projects"}
+              {t("projects.portfolio.summary", { rank: rankTitle(t, p.rank), count: p.publicProjects })}
             </p>
             {p.headline && <p className="max-w-prose">{p.headline}</p>}
           </div>
         </header>
 
         <ErrorNote>{projects.error}</ErrorNote>
-        {!projects.value && !projects.error && <Loading label="Loading projects…" />}
+        {!projects.value && !projects.error && <Loading label={t("projects.loading")} />}
         {projects.value && (
-          <section aria-label="Projects" className="grid gap-4">
+          <section aria-label={t("projects.portfolio.projects")} className="grid gap-4">
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {projects.value.items.map((project) => (
                 <li key={project.id}>
@@ -127,7 +132,7 @@ export default function PortfolioPage() {
                 </li>
               ))}
             </ul>
-            <Pager page={page} total={projects.value.meta.total} pageSize={PROJECT_PAGE_SIZE} onPage={setPage} label="Portfolio pages" />
+            <Pager page={page} total={projects.value.meta.total} pageSize={PROJECT_PAGE_SIZE} onPage={setPage} label={t("projects.portfolio.pages")} />
           </section>
         )}
       </div>
@@ -137,6 +142,7 @@ export default function PortfolioPage() {
 
 /** One public project: `/portfolio/:name/projects/:projectId`. */
 export function PortfolioProjectPage() {
+  const t = useT();
   const { name = "", projectId = "" } = useParams();
   const [projectState, setProject] = useState<Loaded<PublicProject>>(START);
   const project = current(projectState, `${name}:${projectId}`);
@@ -160,7 +166,7 @@ export function PortfolioProjectPage() {
       <article className="mx-auto grid max-w-3xl gap-6 px-4 py-8 sm:px-6">
         <header className="grid gap-2">
           <Link to={portfolioPath(name)} className="text-sm text-muted hover:text-foreground">
-            Back to {name}'s portfolio
+            {t("projects.portfolio.back", { name })}
           </Link>
           <div className="flex flex-wrap items-center gap-1.5">
             <VerifiedMark project={p} />
@@ -168,10 +174,10 @@ export function PortfolioProjectPage() {
           </div>
           <h1 className="font-display text-3xl font-semibold tracking-wide break-words">{p.title}</h1>
           <p className="text-muted">{p.shortDescription}</p>
-          {p.publishedAt && <p className="text-xs text-muted">Published {formatDate(p.publishedAt)}</p>}
+          {p.publishedAt && <p className="text-xs text-muted">{t("projects.portfolio.publishedOn", { date: formatDate(p.publishedAt) })}</p>}
         </header>
         <ProjectBody content={p} />
-        {p.verified && <p className="text-xs text-muted">A CodeArena mentor reviewed this version of the project. Verification is a review of the submitted description and links, not a code audit.</p>}
+        {p.verified && <p className="text-xs text-muted">{t("projects.portfolio.verifiedNote")}</p>}
       </article>
     </main>
   );

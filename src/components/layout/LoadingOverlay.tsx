@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useWorldStore } from "@/features/world/store/worldStore";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./BrandMark";
+import { useT } from "@/i18n";
 
 /**
  * Covers the canvas until the scene is mounted and the tower asset has settled
@@ -10,6 +11,7 @@ import { BrandMark } from "./BrandMark";
  * useProgress, so it reflects real bytes, not a timer.
  */
 export function LoadingOverlay() {
+  const t = useT();
   const { progress, loaded, total, errors } = useProgress();
   const sceneReady = useWorldStore((s) => s.sceneReady);
   const towerStatus = useWorldStore((s) => s.assets.developerTower?.status ?? "loading");
@@ -29,10 +31,10 @@ export function LoadingOverlay() {
   const percent = Math.round(total > 0 ? progress : sceneReady ? 100 : 8);
   const message =
     rendererStatus === "checking" && !sceneReady
-      ? "Starting the 3D renderer"
+      ? t("world.startingRenderer")
       : errors.length > 0
-        ? "Some assets failed to load. Continuing with placeholders."
-        : "Loading the Developer City";
+        ? t("world.assetsFailed")
+        : t("world.loadingCity");
 
   return (
     <div
@@ -48,7 +50,7 @@ export function LoadingOverlay() {
         <div
           className="h-1 w-full overflow-hidden rounded-full bg-line"
           role="progressbar"
-          aria-label="Loading progress"
+          aria-label={t("world.loadingProgress")}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
@@ -56,7 +58,7 @@ export function LoadingOverlay() {
           <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${percent}%` }} />
         </div>
         <p className="text-sm text-muted">
-          {total > 0 ? `${loaded} of ${total} files` : "Preparing scene"}
+          {total > 0 ? t("world.filesLoaded", { loaded, total }) : t("world.preparingScene")}
         </p>
       </div>
     </div>

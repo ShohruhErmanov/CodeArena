@@ -1,10 +1,9 @@
 import { AuthoringController } from "../assessments/authoring.controller.js";
 import { AuthoringService } from "../assessments/authoring.service.js";
 import { Module } from "@nestjs/common";
-import { APP_CONFIG, type AppConfig } from "../../config/env.js";
 import { AssessmentsController } from "../assessments/assessments.controller.js";
 import { AssessmentsService } from "../assessments/assessments.service.js";
-import { CodeRunner, DisabledCodeRunner, DockerCodeRunner } from "../assessments/runner/code-runner.js";
+import { RunnerModule } from "../assessments/runner/runner.module.js";
 import { VerificationController } from "../verification/verification.controller.js";
 import { VerificationService } from "../verification/verification.service.js";
 import { SkillProgressService } from "./skill-progress.service.js";
@@ -17,6 +16,7 @@ import { SkillsService } from "./skills.service.js";
  * a level) around SkillProgressService.
  */
 @Module({
+  imports: [RunnerModule],
   controllers: [AuthoringController, SkillsController, AssessmentsController, VerificationController],
   providers: [
     AuthoringService,
@@ -24,11 +24,6 @@ import { SkillsService } from "./skills.service.js";
     SkillProgressService,
     AssessmentsService,
     VerificationService,
-    {
-      provide: CodeRunner,
-      inject: [APP_CONFIG],
-      useFactory: (config: AppConfig) => (config.codeRunner === "docker" ? new DockerCodeRunner(config) : new DisabledCodeRunner()),
-    },
   ],
   exports: [SkillsService],
 })

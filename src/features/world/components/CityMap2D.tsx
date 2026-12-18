@@ -1,11 +1,13 @@
 import { useMemo } from "react";
-import { LOCATION_ORDER, WORLD_LOCATIONS, type LocationId } from "../config/locations";
+import { LOCATION_ORDER, type LocationId } from "../config/locations";
 import { useWorldStore, type RendererStatus } from "../store/worldStore";
 import { DISTRICT_COURTS } from "../config/districtSettings";
 import { STREET_ROADS } from "../config/streets";
 import { cityBlocksFor } from "../config/worldLayout";
 import { BUILDINGS } from "../config/buildings";
 import { DISTRICT_ORDER, DISTRICTS } from "../config/districts";
+import { useT, type TFunction } from "@/i18n";
+import { districtShort, placeText, stopText } from "@/i18n/world";
 
 const VIEW = 140; // half-extent in metres shown by the map
 const MARKERS: Record<LocationId, { x: number; z: number }> = {
@@ -14,9 +16,9 @@ const MARKERS: Record<LocationId, { x: number; z: number }> = {
   plaza: { x: -17, z: 17 },
 };
 
-function reasonText(status: RendererStatus, error: string | null): string | null {
-  if (status === "unsupported") return "This device or browser does not support WebGL 2, so the city is shown as a map.";
-  if (status === "error") return `The 3D renderer stopped (${error ?? "unknown error"}). The city is shown as a map instead.`;
+function reasonText(t: TFunction, status: RendererStatus, error: string | null): string | null {
+  if (status === "unsupported") return t("world.map.unsupported");
+  if (status === "error") return t("world.map.error", { error: error ?? t("world.map.unknownError") });
   return null;
 }
 
@@ -26,11 +28,12 @@ function reasonText(status: RendererStatus, error: string | null): string | null
  * when the renderer fails, or when the user prefers it.
  */
 export function CityMap2D() {
+  const t = useT();
   const blocks = useMemo(() => cityBlocksFor(64), []);
   const active = useWorldStore((s) => s.activeLocation);
   const status = useWorldStore((s) => s.rendererStatus);
   const error = useWorldStore((s) => s.rendererError);
-  const reason = reasonText(status, error);
+  const reason = reasonText(t, status, error);
 
   return (
     <div className="absolute inset-0 overflow-auto bg-background">
@@ -40,13 +43,13 @@ export function CityMap2D() {
             {reason}
           </p>
         ) : (
-          <p className="text-sm text-muted">Top-down map of the Developer City: six districts around the Central Plaza. Dashed districts are still in development.</p>
+          <p className="text-sm text-muted">{t("world.map.intro")}</p>
         )}
 
         <svg
           viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`}
           role="img"
-          aria-label="Top-down map of the Developer City: the Developer Tower on the Central Plaza, the Tech District to the north-east, and four districts in development."
+          aria-label={t("world.map.label")}
           className="aspect-square w-full max-w-[640px] self-center rounded-xl border border-line bg-[radial-gradient(circle_at_center,#101a30,var(--background)_70%)]"
         >
           <defs>
@@ -96,7 +99,7 @@ export function CityMap2D() {
                   strokeDasharray={d.status === "placeholder" ? "3 3" : undefined}
                 />
                 <text x={d.position[0]} y={d.bounds.minZ + 9} textAnchor="middle" fontSize={7} fill="var(--foreground)" opacity={0.85}>
-                  {d.name.replace(" District", "")}
+                  {districtShort(t, id)}
                 </text>
               </g>
             );
@@ -119,7 +122,7 @@ export function CityMap2D() {
                 stroke="var(--primary)"
                 strokeWidth={0.8}
               >
-                <title>{b.name}</title>
+                <title>{placeText(t, b.id, "name", b.name)}</title>
               </rect>
             ),
           )}
@@ -130,7 +133,7 @@ export function CityMap2D() {
               <g key={id} transform={`translate(${marker.x} ${marker.z})`}>
                 <circle r={isActive ? 4 : 2.6} fill={isActive ? "var(--primary)" : "var(--accent)"} />
                 <text y={-6.5} textAnchor="middle" fontSize={7} fill="var(--foreground)" className="font-sans">
-                  {WORLD_LOCATIONS[id].shortLabel}
+                  {stopText(t, id, "shortLabel")}
                 </text>
               </g>
             );

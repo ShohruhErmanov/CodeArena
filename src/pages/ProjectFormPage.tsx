@@ -8,6 +8,8 @@ import { CATEGORIES, changedInput, EMPTY_FORM, formProblems, LIMITS, toForm, toI
 import { skillsApi, type CategoryTree } from "@/features/skills/api";
 import { ApiRequestError, describeApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
+import { categoryName, skillName } from "@/i18n/content";
 
 const input = "w-full rounded-md border border-line bg-surface-raised px-3 py-2 text-sm aria-[invalid=true]:border-danger";
 
@@ -47,6 +49,7 @@ function TagPicker({ id, label, options, groups, value, max, disabled, problem, 
   problem?: string;
   onChange: (codes: string[]) => void;
 }) {
+  const t = useT();
   const [filter, setFilter] = useState("");
   const all = useMemo(() => options ?? groups?.flatMap((g) => g.items) ?? [], [options, groups]);
   const byCode = useMemo(() => new Map(all.map((t) => [t.code, t])), [all]);
@@ -74,23 +77,23 @@ function TagPicker({ id, label, options, groups, value, max, disabled, problem, 
       <legend className="flex w-full items-baseline justify-between gap-3 text-sm font-medium">
         {label}
         <span className="text-xs font-normal text-muted tabular-nums">
-          {value.length} of {max}
+          {t("projects.ofMax", { count: value.length, max })}
         </span>
       </legend>
       {value.length > 0 && (
-        <ul aria-label={`Selected ${label.toLowerCase()}`} className="flex flex-wrap gap-1.5">
+        <ul aria-label={t("projects.selected", { label })} className="flex flex-wrap gap-1.5">
           {value.map((code) => (
             <li key={code}>
               <button type="button" disabled={disabled} onClick={() => toggle(code)} className="inline-flex items-center gap-1 rounded-md border border-primary/60 bg-primary/15 px-2 py-1 text-xs">
                 {byCode.get(code)?.name ?? code}
                 <X aria-hidden="true" className="size-3" />
-                <span className="sr-only">Remove</span>
+                <span className="sr-only">{t("projects.remove")}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      <input id={id} type="search" value={filter} onChange={(e) => setFilter(e.target.value)} disabled={disabled} placeholder={`Filter ${label.toLowerCase()}`} className={cn(input, "h-9 py-0")} />
+      <input id={id} type="search" value={filter} onChange={(e) => setFilter(e.target.value)} disabled={disabled} placeholder={t("projects.filter", { label })} className={cn(input, "h-9 py-0")} />
       <div className="max-h-52 overflow-y-auto rounded-md border border-line p-2">
         {groups ? (
           groups.map((g) => {
@@ -117,6 +120,7 @@ function TagPicker({ id, label, options, groups, value, max, disabled, problem, 
 }
 
 export function ProjectForm({ project, technologies, tree, onSaved }: { project: Project | null; technologies: Tag[]; tree: CategoryTree[]; onSaved: (project: Project) => void }) {
+  const t = useT();
   const [values, setValues] = useState<FormValues>(() => (project ? toForm(project) : EMPTY_FORM));
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -126,7 +130,7 @@ export function ProjectForm({ project, technologies, tree, onSaved }: { project:
   const underReview = project?.verification.state === "PENDING_REVIEW";
   const locked = project?.status === "ARCHIVED";
   const contentLocked = underReview || locked;
-  const groups = useMemo(() => tree.map((c) => ({ name: c.name, items: c.skills.map((s) => ({ code: s.code, name: s.name })) })), [tree]);
+  const groups = useMemo(() => tree.map((c) => ({ name: categoryName(t, c), items: c.skills.map((s) => ({ code: s.code, name: skillName(t, s) })) })), [tree, t]);
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => setValues((v) => ({ ...v, [key]: value }));
   const describe = (id: keyof FormValues) => (shown[id] ? { "aria-invalid": true, "aria-describedby": `${id}-problem` } : { "aria-describedby": `${id}-hint` });
 
@@ -148,7 +152,7 @@ export function ProjectForm({ project, technologies, tree, onSaved }: { project:
       }
       onSaved(await projectsApi.update(project.id, { ...changes, revision: project.revision }));
     } catch (e) {
-      if (e instanceof ApiRequestError && e.code === "CONCURRENT_UPDATE") setError("This project was changed somewhere else since you opened it. Reload the page to edit the latest version.");
+      if (e instanceof ApiRequestError && e.code === "CONCURRENT_UPDATE") setError(t("projects.concurrent"));
       else setError(describeApiError(e));
     } finally {
       setSaving(false);
@@ -157,21 +161,21 @@ export function ProjectForm({ project, technologies, tree, onSaved }: { project:
 
   return (
     <form noValidate onSubmit={save} className="grid gap-5">
-      {underReview && <p className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">A mentor is reviewing this project. Content is locked until the review is done; you can still change who can see it.</p>}
-      {locked && <p className="rounded-lg border border-line bg-surface-raised px-4 py-3 text-sm">This project is archived. Restore it to edit the content.</p>}
+      {underReview && <p className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm">{t("projects.reviewingLocked")}</p>}
+      {locked && <p className="rounded-lg border border-line bg-surface-raised px-4 py-3 text-sm">{t("projects.archivedLocked")}</p>}
 
-      <Field id="title" label="Title" problem={shown.title} count={`${values.title.trim().length}/${LIMITS.title[1]}`}>
+      <Field id="title" label={t("projects.formTitle")} problem={shown.title} count={`${values.title.trim().length}/${LIMITS.title[1]}`}>
         <input id="title" value={values.title} disabled={contentLocked} maxLength={LIMITS.title[1]} onChange={(e) => set("title", e.target.value)} className={input} {...describe("title")} />
       </Field>
-      <Field id="shortDescription" label="Summary" hint="One line shown on cards and your portfolio." problem={shown.shortDescription} count={`${values.shortDescription.trim().length}/${LIMITS.shortDescription[1]}`}>
+      <Field id="shortDescription" label={t("projects.summary")} hint={t("projects.summaryHint")} problem={shown.shortDescription} count={`${values.shortDescription.trim().length}/${LIMITS.shortDescription[1]}`}>
         <input id="shortDescription" value={values.shortDescription} disabled={contentLocked} maxLength={LIMITS.shortDescription[1]} onChange={(e) => set("shortDescription", e.target.value)} className={input} {...describe("shortDescription")} />
       </Field>
-      <Field id="description" label="Description" hint="What it does, how you built it, and what you would improve. Plain text." problem={shown.description} count={`${values.description.trim().length}/${LIMITS.description[1]}`}>
+      <Field id="description" label={t("projects.description")} hint={t("projects.descriptionHint")} problem={shown.description} count={`${values.description.trim().length}/${LIMITS.description[1]}`}>
         <textarea id="description" rows={8} value={values.description} disabled={contentLocked} maxLength={LIMITS.description[1]} onChange={(e) => set("description", e.target.value)} className={input} {...describe("description")} />
       </Field>
-      <Field id="category" label="Category" hint="Optional.">
+      <Field id="category" label={t("projects.categoryLabel")} hint={t("projects.optional")}>
         <select id="category" value={values.category} disabled={contentLocked} onChange={(e) => set("category", e.target.value as FormValues["category"])} className={cn(input, "h-9 py-0")} aria-describedby="category-hint">
-          <option value="">No category</option>
+          <option value="">{t("projects.noCategory")}</option>
           {CATEGORIES.map((c) => (
             <option key={c.value} value={c.value}>
               {c.label}
@@ -180,27 +184,27 @@ export function ProjectForm({ project, technologies, tree, onSaved }: { project:
         </select>
       </Field>
 
-      <TagPicker id="technologies" label="Technologies" options={technologies} value={values.technologies} max={LIMITS.technologies[1]} disabled={contentLocked} problem={shown.technologies} onChange={(v) => set("technologies", v)} />
-      <TagPicker id="skills" label="Skills it shows" groups={groups} value={values.skills} max={LIMITS.skills[1]} disabled={contentLocked} problem={shown.skills} onChange={(v) => set("skills", v)} />
-      <p className="-mt-3 text-xs text-muted">Linking a skill does not verify it. Skill levels change only through assessments and skill reviews.</p>
+      <TagPicker id="technologies" label={t("projects.technologies")} options={technologies} value={values.technologies} max={LIMITS.technologies[1]} disabled={contentLocked} problem={shown.technologies} onChange={(v) => set("technologies", v)} />
+      <TagPicker id="skills" label={t("projects.skillsItShows")} groups={groups} value={values.skills} max={LIMITS.skills[1]} disabled={contentLocked} problem={shown.skills} onChange={(v) => set("skills", v)} />
+      <p className="-mt-3 text-xs text-muted">{t("projects.linkingNote")}</p>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field id="repositoryUrl" label="Repository link" hint="Optional. https only, for example your GitHub repository." problem={shown.repositoryUrl}>
+        <Field id="repositoryUrl" label={t("projects.repositoryLink")} hint={t("projects.repositoryHint")} problem={shown.repositoryUrl}>
           <input id="repositoryUrl" type="url" inputMode="url" value={values.repositoryUrl} disabled={contentLocked} maxLength={LIMITS.url} onChange={(e) => set("repositoryUrl", e.target.value)} placeholder="https://github.com/you/project" className={input} {...describe("repositoryUrl")} />
         </Field>
-        <Field id="demoUrl" label="Live demo link" hint="Optional. https only." problem={shown.demoUrl}>
+        <Field id="demoUrl" label={t("projects.demoLink")} hint={t("projects.demoHint")} problem={shown.demoUrl}>
           <input id="demoUrl" type="url" inputMode="url" value={values.demoUrl} disabled={contentLocked} maxLength={LIMITS.url} onChange={(e) => set("demoUrl", e.target.value)} placeholder="https://" className={input} {...describe("demoUrl")} />
         </Field>
       </div>
 
       <fieldset className="grid gap-2">
-        <legend className="text-sm font-medium">Who can see it</legend>
+        <legend className="text-sm font-medium">{t("projects.whoCanSee")}</legend>
         {(["PRIVATE", "PUBLIC"] as const).map((v) => (
           <label key={v} className="flex items-start gap-2 text-sm">
             <input type="radio" name="visibility" value={v} checked={values.visibility === v} disabled={locked} onChange={() => set("visibility", v)} className="mt-1" />
             <span>
-              {v === "PRIVATE" ? "Only me" : "Anyone, on my portfolio"}
-              <span className="block text-xs text-muted">{v === "PRIVATE" ? "Mentors still see what you submit for verification." : "Shown once the project is published. Drafts and archived projects are never public."}</span>
+              {v === "PRIVATE" ? t("projects.onlyMe") : t("projects.anyone")}
+              <span className="block text-xs text-muted">{v === "PRIVATE" ? t("projects.onlyMeHint") : t("projects.anyoneHint")}</span>
             </span>
           </label>
         ))}
@@ -209,10 +213,10 @@ export function ProjectForm({ project, technologies, tree, onSaved }: { project:
       <ErrorNote>{error}</ErrorNote>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={saving || locked}>
-          {saving ? "Saving…" : project ? "Save changes" : "Create draft"}
+          {saving ? t("projects.saving") : project ? t("projects.saveChanges") : t("projects.createDraft")}
         </Button>
         <Link to={project ? `/projects/${project.id}` : "/projects"} className={buttonVariants({ variant: "ghost" })}>
-          Cancel
+          {t("projects.cancel")}
         </Link>
       </div>
     </form>
@@ -221,6 +225,7 @@ export function ProjectForm({ project, technologies, tree, onSaved }: { project:
 
 /** Create (`/projects/new`) and edit (`/projects/:id/edit`). */
 export default function ProjectFormPage() {
+  const t = useT();
   const { id } = useParams();
   const navigate = useNavigate();
   const [project, setProject] = useState<Project | null>(null);
@@ -250,10 +255,10 @@ export default function ProjectFormPage() {
       <div className="mx-auto grid max-w-3xl gap-6 px-4 py-8 sm:px-6">
         <header>
           <Link to={id ? `/projects/${id}` : "/projects"} className="text-sm text-muted hover:text-foreground">
-            {id ? "Back to project" : "Back to projects"}
+            {id ? t("projects.backToProject") : t("projects.backToProjects")}
           </Link>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-wide">{id ? "Edit project" : "New project"}</h1>
-          {!id && <p className="mt-1 text-sm text-muted">It starts as a private draft. Publish it when it is ready.</p>}
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-wide">{id ? t("projects.editProject") : t("projects.newProject")}</h1>
+          {!id && <p className="mt-1 text-sm text-muted">{t("projects.draftLead")}</p>}
         </header>
         <ErrorNote>{error}</ErrorNote>
         {!error && !ready && <Loading />}

@@ -1,6 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Prisma } from "../src/generated/prisma/client.js";
 import { parseRequirementParams } from "../src/modules/career/domain/requirements.js";
+import { PRACTICE_CHALLENGES, PRACTICE_LESSONS, validatePracticeContent, XP_BY_DIFFICULTY } from "./seed-data/practice/index.js";
 import { RANKS } from "./seed-data/ranks.js";
 import { ASSESSMENTS, CATEGORIES, LEVEL_RULES } from "./seed-data/skills.js";
 import { TECHNOLOGIES } from "./seed-data/technologies.js";
@@ -43,6 +44,7 @@ async function main(): Promise<void> {
     console.log(`Seed complete: ${RANKS.length} ranks, ${inserted} new requirement rows.`);
     await seedSkills(prisma);
     await seedTechnologies(prisma);
+    await seedPractice(prisma);
   } finally {
     await prisma.$disconnect();
   }
@@ -160,4 +162,59 @@ async function seedTechnologies(prisma: PrismaClient): Promise<void> {
     created += 1;
   }
   console.log(`Technologies: ${created} new of ${TECHNOLOGIES.length}.`);
+}
+
+/**
+ * Practice curriculum (HTML, CSS, JavaScript). The seed files are the source of truth for challenge
+ * content (there is no authoring UI), so lessons and challenges are upserted by number
+ * and code and their prerequisites replaced. Challenges removed from the files are
+ * deactivated, never deleted (submissions and completions refer to them). XP already
+ * granted is never changed by a new reward value: the ledger keeps what was granted.
+ */
+async function seedPractice(prisma: PrismaClient): Promise<void> {
+  validatePracticeContent();
+  await prisma.$transaction(
+    async (tx) => {
+      const lessonIds = new Map<number, number>();
+      for (const lesson of PRACTICE_LESSONS) {
+        const data = { track: lesson.track, title: lesson.title, summary: lesson.summary, status: lesson.status, note: lesson.note ?? null };
+        const saved = await tx.practiceLesson.upsert({ where: { number: lesson.number }, update: data, create: { number: lesson.number, ...data }, select: { id: true } });
+        lessonIds.set(lesson.number, saved.id);
+      }
+      // validatePracticeContent guarantees every lesson and every (earlier) prerequisite exists: the lookups below cannot miss.
+      const challengeIds = new Map<string, number>();
+      const order = new Map<number, number>();
+      for (const challenge of PRACTICE_CHALLENGES) {
+        const sortOrder = order.get(challenge.lesson) ?? 0;
+        order.set(challenge.lesson, sortOrder + 1);
+        const data = {
+          lessonId: lessonIds.get(challenge.lesson)!,
+          sortOrder,
+          title: challenge.title,
+          description: challenge.description,
+          difficulty: challenge.difficulty,
+          learningObjective: challenge.learningObjective,
+          instructions: challenge.instructions,
+          starterHtml: challenge.starterHtml,
+          starterCss: challenge.starterCss,
+          starterJs: challenge.starterJs ?? "",
+          checks: challenge.checks as unknown as Prisma.InputJsonValue,
+          xpReward: XP_BY_DIFFICULTY[challenge.difficulty],
+          estimatedMinutes: challenge.estimatedMinutes,
+          isActive: true,
+        };
+        const saved = await tx.practiceChallenge.upsert({ where: { code: challenge.code }, update: data, create: { code: challenge.code, ...data }, select: { id: true } });
+        challengeIds.set(challenge.code, saved.id);
+        await tx.practiceChallengePrerequisite.deleteMany({ where: { challengeId: saved.id } });
+        if (challenge.prerequisites.length > 0) {
+          await tx.practiceChallengePrerequisite.createMany({
+            data: challenge.prerequisites.map((code) => ({ challengeId: saved.id, requiredChallengeId: challengeIds.get(code)! })),
+          });
+        }
+      }
+      const retired = await tx.practiceChallenge.updateMany({ where: { code: { notIn: [...challengeIds.keys()] }, isActive: true }, data: { isActive: false } });
+      console.log(`Practice: ${PRACTICE_LESSONS.length} lessons, ${PRACTICE_CHALLENGES.length} active challenges, ${retired.count} retired.`);
+    },
+    { timeout: 120_000 },
+  );
 }

@@ -17,6 +17,8 @@ export const LEVEL_NAMES: Record<SkillLevel, string> = {
 export interface EligibilityReason {
   code: string;
   message: string;
+  /** Values in the message, for rendering it in the interface language. */
+  params?: Record<string, string | number>;
 }
 
 export interface SkillLevelView {

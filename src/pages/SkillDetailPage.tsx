@@ -7,16 +7,18 @@ import { skillsApi, type AttemptSummary, type MySkills, type SkillLevelView, typ
 import { LevelStatusBadge, LevelTrack } from "@/features/skills/components/LevelTrack";
 import { describeApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
+import { useT, type TFunction } from "@/i18n";
+import { assessmentTitle, categoryName, eligibilityReason, levelName, levelRule, skillDescription, skillName, skillObjectives } from "@/i18n/content";
 
-function minutes(seconds: number | null): string {
-  if (!seconds) return "no time limit";
-  return `${Math.round(seconds / 60)} minutes`;
+function minutes(t: TFunction, seconds: number | null): string {
+  if (!seconds) return t("skills.noTimeLimit");
+  return t("skills.minutes", { count: Math.round(seconds / 60) });
 }
 
-function verificationText(level: SkillLevelView): string {
-  if (!level.requiresMentorReview && !level.requiresEvidence) return "Verified automatically when you pass the assessment.";
-  if (level.requiresEvidence) return "Pass the assessment, then submit a link to project work for mentor review.";
-  return "Pass the assessment, then a mentor reviews your result.";
+function verificationText(t: TFunction, level: SkillLevelView): string {
+  if (!level.requiresMentorReview && !level.requiresEvidence) return t("skills.verifyAuto");
+  if (level.requiresEvidence) return t("skills.verifyEvidence");
+  return t("skills.verifyMentor");
 }
 
 function LevelCard({
@@ -25,55 +27,62 @@ function LevelCard({
   passedAttempt,
   onStart,
   starting,
+  skill,
 }: {
+  skill: SkillView;
   level: SkillLevelView;
   signedIn: boolean;
   passedAttempt: AttemptSummary | undefined;
   onStart: (assessmentId: number) => void;
   starting: boolean;
 }) {
+  const t = useT();
   const reasons = level.eligibility?.reasons ?? [];
+  const prerequisiteNames = new Map(skill.prerequisites.map((p) => [p.skillName, skillName(t, { code: p.skillCode, name: p.skillName })]));
   return (
     <li className={cn("rounded-xl border bg-surface-solid p-5", level.status === "AVAILABLE" ? "border-primary/50" : "border-line")}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-display text-lg font-semibold tracking-wide">
           <span className="mr-2 text-muted tabular-nums">{level.number}</span>
-          {level.name}
+          {levelName(t, level.level, level.name)}
         </h3>
         <LevelStatusBadge status={level.status} />
       </div>
-      <p className="mt-1 text-sm text-foreground/85">{level.description}</p>
-      <p className="mt-2 text-xs text-muted">{verificationText(level)}</p>
+      <p className="mt-1 text-sm text-foreground/85">{levelRule(t, level.level, level.description)}</p>
+      <p className="mt-2 text-xs text-muted">{verificationText(t, level)}</p>
 
       {level.assessment ? (
         <p className="mt-3 text-sm">
-          {level.assessment.title}{" "}
+          {assessmentTitle(t, level.assessment.title, { skill })}{" "}
           <span className="text-muted">
-            ({level.assessment.kind === "PRACTICAL_CODE" ? "coding task" : "multiple choice"}, {minutes(level.assessment.timeLimitSeconds)}, pass at{" "}
-            {level.assessment.passingScore}%)
+            {t("skills.assessmentMeta", {
+              kind: level.assessment.kind === "PRACTICAL_CODE" ? t("skills.kindPractical") : t("skills.kindChoice"),
+              time: minutes(t, level.assessment.timeLimitSeconds),
+              score: level.assessment.passingScore,
+            })}
           </span>
         </p>
       ) : (
-        level.status !== "VERIFIED" && <p className="mt-3 text-sm text-muted">No assessment is open for this level yet.</p>
+        level.status !== "VERIFIED" && <p className="mt-3 text-sm text-muted">{t("skills.noAssessment")}</p>
       )}
 
       {signedIn && level.status === "AVAILABLE" && level.assessment && !passedAttempt && (
         <Button className="mt-4" size="sm" disabled={starting} onClick={() => onStart(level.assessment!.id)}>
-          {starting ? "Starting…" : "Start assessment"}
+          {starting ? t("skills.starting") : t("skills.start")}
         </Button>
       )}
       {signedIn && passedAttempt && level.status === "AVAILABLE" && (
         <p className="mt-4 text-sm">
-          You passed this assessment.{" "}
+          {t("skills.passedThis")}{" "}
           <Link to={`/assessments/attempts/${passedAttempt.id}`} className="text-blue-200 underline underline-offset-4">
-            Submit it for mentor review
+            {t("skills.submitForReview")}
           </Link>
         </p>
       )}
       {signedIn && level.status === "LOCKED" && reasons.length > 0 && (
         <ul className="mt-3 grid gap-1 text-xs text-muted">
           {reasons.map((r) => (
-            <li key={r.code}>{r.message}</li>
+            <li key={r.code}>{eligibilityReason(t, { ...r, params: r.params && typeof r.params.skill === "string" ? { ...r.params, skill: prerequisiteNames.get(r.params.skill) ?? r.params.skill } : r.params })}</li>
           ))}
         </ul>
       )}
@@ -83,6 +92,7 @@ function LevelCard({
 
 /** Skill Detail: objectives, prerequisites, the four levels and what each needs. */
 export default function SkillDetailPage() {
+  const t = useT();
   const { code = "" } = useParams();
   const status = useSessionStore((s) => s.status);
   const signedIn = status === "authenticated";
@@ -135,7 +145,7 @@ export default function SkillDetailPage() {
   if (!skill) {
     return (
       <main role="status" className="flex flex-1 items-center justify-center text-sm text-muted">
-        Loading skill…
+        {t("skills.loadingSkill")}
       </main>
     );
   }
@@ -149,37 +159,38 @@ export default function SkillDetailPage() {
     <main className="flex-1 overflow-y-auto">
       <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6 px-4 py-8 sm:px-6">
         <Link to="/skills" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
-          <ArrowLeft aria-hidden="true" className="size-4" /> All skills
+          <ArrowLeft aria-hidden="true" className="size-4" /> {t("skills.allSkills")}
         </Link>
         <header>
-          <p className="text-sm text-muted">{skill.category.name}</p>
-          <h1 className="font-display text-3xl font-semibold tracking-wide">{skill.name}</h1>
-          <p className="mt-2 text-foreground/85">{skill.description}</p>
+          <p className="text-sm text-muted">{categoryName(t, skill.category)}</p>
+          <h1 className="font-display text-3xl font-semibold tracking-wide">{skillName(t, skill)}</h1>
+          <p className="mt-2 text-foreground/85">{skillDescription(t, skill)}</p>
           {skill.myLevel !== undefined && (
-            <p className="mt-2 text-sm text-muted">{skill.myLevel ? `Your verified level: ${skill.myLevel.name}.` : "You have not verified a level yet."}</p>
+            <p className="mt-2 text-sm text-muted">{skill.myLevel ? t("skills.yourLevel", { level: levelName(t, skill.myLevel.level, skill.myLevel.name) }) : t("skills.noLevel")}</p>
           )}
           <LevelTrack levels={skill.levels} className="mt-5 max-w-md" />
         </header>
 
         <section aria-labelledby="objectives-heading">
           <h2 id="objectives-heading" className="font-display text-lg font-semibold tracking-wide">
-            What you will be able to do
+            {t("skills.objectives")}
           </h2>
           <ul className="mt-2 grid list-disc gap-1 pl-5 text-sm text-foreground/85">
-            {skill.learningObjectives.map((objective) => (
+            {skillObjectives(t, skill.code, skill.learningObjectives).map((objective) => (
               <li key={objective}>{objective}</li>
             ))}
           </ul>
           {skill.prerequisites.length > 0 && (
             <p className="mt-3 text-sm text-muted">
-              Before you start:{" "}
+              {t("skills.beforeStart")}{" "}
               {skill.prerequisites.map((p, i) => (
                 <span key={p.skillCode}>
                   {i > 0 && ", "}
                   <Link to={`/skills/${p.skillCode}`} className={cn("underline underline-offset-4", p.met ? "text-success" : "text-foreground")}>
-                    {p.skillName}
+                    {skillName(t, { code: p.skillCode, name: p.skillName })}
                   </Link>{" "}
-                  at {p.level.toLowerCase()} level{p.met ? " (done)" : ""}
+                  {t("skills.atLevel", { level: levelName(t, p.level) })}
+                  {p.met ? ` ${t("skills.done")}` : ""}
                 </span>
               ))}
             </p>
@@ -192,10 +203,11 @@ export default function SkillDetailPage() {
           </p>
         )}
 
-        <ol className="grid gap-3" aria-label="Levels">
+        <ol className="grid gap-3" aria-label={t("skills.levels")}>
           {skill.levels.map((level) => (
             <LevelCard
               key={level.level}
+              skill={skill}
               level={level}
               signedIn={signedIn}
               passedAttempt={passedFor(level)}
@@ -208,14 +220,14 @@ export default function SkillDetailPage() {
         {requests.length > 0 && (
           <section aria-labelledby="requests-heading" className="rounded-xl border border-line bg-surface-solid p-5">
             <h2 id="requests-heading" className="font-display text-lg font-semibold tracking-wide">
-              Mentor reviews
+              {t("skills.mentorReviews")}
             </h2>
             <ul className="mt-2 divide-y divide-line/70">
               {requests.map((r) => (
                 <li key={r.id} className="py-2.5 text-sm">
                   <div className="flex flex-wrap justify-between gap-2">
-                    <span>{r.level.charAt(0) + r.level.slice(1).toLowerCase()}</span>
-                    <span className="text-muted">{r.status === "PENDING_REVIEW" ? "Waiting for a mentor" : r.status.charAt(0) + r.status.slice(1).toLowerCase()}</span>
+                    <span>{levelName(t, r.level)}</span>
+                    <span className="text-muted">{t(`skills.requestStatus.${r.status}`)}</span>
                   </div>
                   {r.latestReview && <p className="mt-1 text-muted">“{r.latestReview.feedback}”</p>}
                 </li>
@@ -226,9 +238,9 @@ export default function SkillDetailPage() {
         {status === "anonymous" && (
           <p className="text-sm text-muted">
             <Link to={`/signin?next=/skills/${skill.code}`} className="text-foreground underline underline-offset-4">
-              Sign in
+              {t("skills.signInLink")}
             </Link>{" "}
-            to take this skill&apos;s assessments.
+            {t("skills.signInDetailRest")}
           </p>
         )}
       </div>

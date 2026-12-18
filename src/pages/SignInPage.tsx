@@ -5,6 +5,7 @@ import { BrandMark } from "@/components/layout/BrandMark";
 import { describeApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { useSessionStore } from "@/features/session/sessionStore";
+import { useT } from "@/i18n";
 
 type Mode = "signin" | "register";
 
@@ -41,6 +42,7 @@ function Field({
 }
 
 export default function SignInPage() {
+  const t = useT();
   const [mode, setMode] = useState<Mode>("signin");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -74,12 +76,12 @@ export default function SignInPage() {
         <div className="mb-6 flex items-center gap-3">
           <BrandMark className="size-10" />
           <div>
-            <h1 className="font-display text-2xl font-semibold tracking-wide">{mode === "signin" ? "Welcome back" : "Join CodeArena"}</h1>
-            <p className="text-sm text-muted">{mode === "signin" ? "Sign in to continue your developer career." : "Start as an Intern Developer."}</p>
+            <h1 className="font-display text-2xl font-semibold tracking-wide">{mode === "signin" ? t("auth.welcomeBack") : t("auth.join")}</h1>
+            <p className="text-sm text-muted">{mode === "signin" ? t("auth.signInLead") : t("auth.registerLead")}</p>
           </div>
         </div>
 
-        <div role="tablist" aria-label="Account" className="mb-5 grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface p-1">
+        <div role="tablist" aria-label={t("auth.account")} className="mb-5 grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface p-1">
           {(["signin", "register"] as const).map((value) => (
             <button
               key={value}
@@ -92,25 +94,25 @@ export default function SignInPage() {
               }}
               className={cn("h-9 rounded-md text-sm", mode === value ? "bg-primary/15 text-foreground" : "text-muted hover:text-foreground")}
             >
-              {value === "signin" ? "Sign in" : "Create account"}
+              {value === "signin" ? t("auth.signIn") : t("auth.createAccount")}
             </button>
           ))}
         </div>
 
         <form onSubmit={onSubmit} className="grid gap-4" noValidate>
           {mode === "register" && (
-            <Field id="displayName" label="Display name" autoComplete="nickname" required minLength={3} maxLength={32} hint="3–32 characters. Shown to other developers." />
+            <Field id="displayName" label={t("auth.displayName")} autoComplete="nickname" required minLength={3} maxLength={32} hint={t("auth.displayNameHint")} />
           )}
-          <Field id="email" label="Email" type="email" autoComplete="email" required maxLength={254} />
+          <Field id="email" label={t("auth.email")} type="email" autoComplete="email" required maxLength={254} />
           <Field
             id="password"
-            label="Password"
+            label={t("auth.password")}
             type="password"
             autoComplete={mode === "signin" ? "current-password" : "new-password"}
             required
             minLength={mode === "register" ? 10 : 1}
             maxLength={128}
-            hint={mode === "register" ? "At least 10 characters." : undefined}
+            hint={mode === "register" ? t("auth.passwordHint") : undefined}
           />
           {error && (
             <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm">
@@ -118,7 +120,7 @@ export default function SignInPage() {
             </p>
           )}
           <Button type="submit" disabled={busy} className="h-10">
-            {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
+            {busy ? t("auth.pleaseWait") : mode === "signin" ? t("auth.signIn") : t("auth.createAccount")}
           </Button>
         </form>
       </div>

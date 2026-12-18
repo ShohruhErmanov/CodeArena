@@ -1,11 +1,20 @@
 import type { AssessmentKind, AttemptView, SkillLevel } from "@/features/skills/api";
 import type { RankCode } from "@/features/developer/api";
+import { translate } from "@/i18n";
 import { api } from "@/lib/api/client";
 
 export const root = "/admin/assessments";
 export const canAuthor = (role?: string) => role === "ADMIN" || role === "SUPER_ADMIN";
 export const statuses = ["DRAFT", "PUBLISHED", "ARCHIVED"] as const;
-export const kinds = { MULTIPLE_CHOICE: "Multiple choice", PRACTICAL_CODE: "JavaScript" };
+/** Kind labels in the current interface language (read on each render). */
+export const kinds: Readonly<Record<AssessmentKind, string>> = {
+  get MULTIPLE_CHOICE() {
+    return translate("authoring.kinds.MULTIPLE_CHOICE");
+  },
+  get PRACTICAL_CODE() {
+    return translate("authoring.kinds.PRACTICAL_CODE");
+  },
+};
 
 export interface Summary {
   id: number;
@@ -106,7 +115,7 @@ export function toDraft(row?: Detail): Draft {
 }
 
 export function payload(draft: Draft) {
-  if (!draft.rankCode && !draft.skillCode) throw new Error("Select a target skill or rank.");
+  if (!draft.rankCode && !draft.skillCode) throw new Error(translate("authoring.selectTarget"));
   const p = draft.practical;
   if (!p) return draft;
   const tests = p.tests.map((t, i) => {
@@ -115,7 +124,7 @@ export function payload(draft: Draft) {
       if (!Array.isArray(input)) throw new Error();
       return { ...t, input, expected: JSON.parse(t.expected) as unknown };
     } catch {
-      throw new Error("Case " + (i + 1) + " needs a JSON argument array and a valid JSON result.");
+      throw new Error(translate("authoring.caseJson", { n: i + 1 }));
     }
   });
   return { ...draft, practical: { ...p, tests } };

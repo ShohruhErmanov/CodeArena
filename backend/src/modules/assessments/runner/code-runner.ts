@@ -24,11 +24,38 @@ export type RunOutcome =
   /** Refused before running: the queue is full or this owner already has a run. Nothing executed. */
   | { kind: "busy"; reason: SlotDenial };
 
+/** A harness to run in the sandbox instead of the assessment one (e.g. JavaScript practice). */
+export interface ProgramJob {
+  /** ES module source executed by `node -e` inside the container; reads `input` from stdin as JSON. */
+  harness: string;
+  input: unknown;
+  /** Read-only directories the harness needs (libraries), as host path → container path. */
+  mounts?: ReadonlyArray<{ source: string; target: string }>;
+  limits?: SandboxLimits;
+  owner: string;
+}
+
+/** What the sandbox process did. Its stdout is untrusted: the caller parses and validates it. */
+export type ProgramOutcome =
+  | { kind: "exited"; code: number | null; stdout: string }
+  | { kind: "timeout" }
+  | { kind: "output-limit" }
+  | { kind: "unavailable" }
+  | { kind: "busy"; reason: SlotDenial };
+
+export interface SandboxLimits {
+  memoryMb: number;
+  cpus: number;
+}
+
 export abstract class CodeRunner {
   abstract readonly available: boolean;
   abstract run(job: RunJob): Promise<RunOutcome>;
+  abstract runProgram(job: ProgramJob): Promise<ProgramOutcome>;
 }
 
+/** Exit code of a container killed by SIGKILL: out of memory, or the time limit. */
+export const KILLED_EXIT_CODE = 137;
 const MAX_OUTPUT_BYTES = 64 * 1024;
 const WALL_CLOCK_MS = 15_000;
 /** Hard limit inside the container, a little above the API's wall clock: it fires only if the API never kills the run. */
@@ -67,18 +94,20 @@ export function parseRunnerOutput(stdout: string, expectedCount: number): RunOut
   return { kind: "ok", results };
 }
 
+const DEFAULT_LIMITS: SandboxLimits = { memoryMb: 128, cpus: 0.5 };
+
 /** Isolation flags for every sandbox container. Changing these changes the security boundary. */
-const ISOLATION_FLAGS = [
+const isolationFlags = ({ memoryMb, cpus }: SandboxLimits): string[] => [
   "--network", "none",
   "--read-only",
   "--cap-drop", "ALL",
   "--security-opt", "no-new-privileges",
   "--pids-limit", "64",
-  "--memory", "128m", "--memory-swap", "128m",
-  "--cpus", "0.5",
+  "--memory", `${memoryMb}m`, "--memory-swap", `${memoryMb}m`,
+  "--cpus", String(cpus),
   "--ulimit", "nofile=64:64",
   "--user", "node",
-] as const;
+];
 
 /**
  * The full `docker run` command line. `--init` puts a minimal init at PID 1, so
@@ -86,13 +115,14 @@ const ISOLATION_FLAGS = [
  * itself PID 1 ignores signals from inside its container. The in-container limit
  * ends the run even if the API process dies and never sends `docker kill`.
  */
-export function dockerRunArgs(name: string, image: string): string[] {
+export function dockerRunArgs(name: string, image: string, program: Pick<ProgramJob, "harness" | "mounts" | "limits"> = { harness: HARNESS_SOURCE }): string[] {
   return [
     "run", "--rm", "-i", "--init", "--pull", "never", "--name", name,
-    ...ISOLATION_FLAGS,
+    ...isolationFlags(program.limits ?? DEFAULT_LIMITS),
+    ...(program.mounts ?? []).flatMap(({ source, target }) => ["--mount", `type=bind,source=${source},target=${target},readonly`]),
     image,
     "timeout", "-s", "KILL", String(CONTAINER_LIMIT_SECONDS),
-    "node", "--input-type=module", "-e", HARNESS_SOURCE,
+    "node", "--input-type=module", "-e", program.harness,
   ];
 }
 
@@ -107,15 +137,16 @@ export function staleContainerIds(inspectOutput: string, now: number): string[] 
 
 /** A started run: its result, and when its container process has really ended. */
 interface Execution {
-  outcome: Promise<RunOutcome>;
+  outcome: Promise<ProgramOutcome>;
   exited: Promise<void>;
 }
 
 /**
  * Runs submissions in a throwaway Docker container: no network, read-only root
  * filesystem, all capabilities dropped, no privilege escalation, non-root user,
- * 128 MB memory, half a CPU, 64 processes, 15 s wall clock enforced by the API
- * and a 20 s hard limit inside the container. At most two containers run at
+ * 128 MB memory and half a CPU (unless a program asks for other limits), 64
+ * processes, 15 s wall clock enforced by the API and a 20 s hard limit inside
+ * the container. At most two containers run at
  * once, at most eight wait, and each user holds one place at most; anything
  * beyond that is refused as "busy" without running. A slot is freed only when
  * its container process has exited, not when a timeout is first noticed. On
@@ -144,6 +175,22 @@ export class DockerCodeRunner extends CodeRunner implements OnApplicationBootstr
   }
 
   async run(job: RunJob): Promise<RunOutcome> {
+    const outcome = await this.runProgram({ harness: HARNESS_SOURCE, input: sandboxInput(job), owner: job.owner });
+    switch (outcome.kind) {
+      case "busy":
+      case "timeout":
+        return outcome;
+      case "output-limit":
+        return { kind: "runner-error", message: "Output limit exceeded" };
+      case "unavailable":
+        return { kind: "runner-error", message: "The code runner is unavailable" };
+      case "exited":
+        if (outcome.code === KILLED_EXIT_CODE) return { kind: "runner-error", message: "Memory, process or time limit exceeded" };
+        return parseRunnerOutput(outcome.stdout, job.inputs.length);
+    }
+  }
+
+  async runProgram(job: ProgramJob): Promise<ProgramOutcome> {
     const admission = this.slots.acquire(job.owner);
     if (typeof admission === "string") return { kind: "busy", reason: admission };
     const release = await admission;
@@ -191,9 +238,9 @@ export class DockerCodeRunner extends CodeRunner implements OnApplicationBootstr
     );
   }
 
-  private execute(job: RunJob): Execution {
+  private execute(job: ProgramJob): Execution {
     const name = `${CONTAINER_PREFIX}${randomBytes(6).toString("hex")}`;
-    const child = this.spawnProcess(dockerRunArgs(name, this.config.codeRunnerImage));
+    const child = this.spawnProcess(dockerRunArgs(name, this.config.codeRunnerImage, job));
 
     let markExited!: () => void;
     const exited = new Promise<void>((resolve) => (markExited = resolve));
@@ -214,10 +261,10 @@ export class DockerCodeRunner extends CodeRunner implements OnApplicationBootstr
     };
     child.on("close", exitedNow);
 
-    const outcome = new Promise<RunOutcome>((resolve) => {
+    const outcome = new Promise<ProgramOutcome>((resolve) => {
       let stdout = "";
       let settled = false;
-      const finish = (result: RunOutcome) => {
+      const finish = (result: ProgramOutcome) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
@@ -232,7 +279,7 @@ export class DockerCodeRunner extends CodeRunner implements OnApplicationBootstr
         stdout += chunk.toString("utf8");
         if (stdout.length > MAX_OUTPUT_BYTES) {
           stop();
-          finish({ kind: "runner-error", message: "Output limit exceeded" });
+          finish({ kind: "output-limit" });
         }
       });
       child.stderr.on("data", () => {
@@ -241,15 +288,12 @@ export class DockerCodeRunner extends CodeRunner implements OnApplicationBootstr
       child.on("error", (error) => {
         this.logger.error(`Could not start the sandbox: ${error.message}`);
         exitedNow();
-        finish({ kind: "runner-error", message: "The code runner is unavailable" });
+        finish({ kind: "unavailable" });
       });
-      child.on("close", (code) => {
-        if (code === 137) return finish({ kind: "runner-error", message: "Memory, process or time limit exceeded" });
-        finish(parseRunnerOutput(stdout, job.inputs.length));
-      });
+      child.on("close", (code) => finish({ kind: "exited", code, stdout }));
       // A container that dies before reading its input must not crash the API with EPIPE.
       child.stdin.on("error", () => undefined);
-      child.stdin.end(JSON.stringify(sandboxInput(job)));
+      child.stdin.end(JSON.stringify(job.input));
     });
 
     return { outcome, exited };
@@ -261,11 +305,14 @@ export function sandboxInput(job: RunJob): Pick<RunJob, "code" | "functionName" 
   return { code: job.code, functionName: job.functionName, inputs: job.inputs, timeoutMs: job.timeoutMs };
 }
 
-/** Used when CODE_RUNNER=disabled: practical assessments report "unavailable" instead of pretending. */
+/** Used when CODE_RUNNER=disabled: practical assessments and JavaScript practice report "unavailable" instead of pretending. */
 @Injectable()
 export class DisabledCodeRunner extends CodeRunner {
   readonly available = false;
   run(): Promise<RunOutcome> {
     return Promise.resolve({ kind: "runner-error", message: "The code runner is disabled on this server" });
+  }
+  runProgram(): Promise<ProgramOutcome> {
+    return Promise.resolve({ kind: "unavailable" });
   }
 }

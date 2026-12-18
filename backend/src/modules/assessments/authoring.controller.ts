@@ -5,6 +5,8 @@ import { CurrentUser, Roles } from "../../common/auth/decorators.js";
 import type { RequestUser } from "../../common/auth/request-user.js";
 import { AuthoringService } from "./authoring.service.js";
 import { AuthoringQuery, DraftDto, RevisionDto, SaveDraftDto } from "./dto/authoring.dto.js";
+import { localizeMessage } from "../../common/i18n/api-messages.js";
+import { RequestLocale, type Locale } from "../../common/i18n/locale.js";
 
 @ApiTags("assessment authoring")
 @ApiCookieAuth("ca_session")
@@ -44,8 +46,9 @@ export class AuthoringController {
 
   @Get(":id/validate")
   @Header("Cache-Control", "private, no-store")
-  validate(@Param("id", ParseIntPipe) id: number) {
-    return this.service.validate(id);
+  async validate(@Param("id", ParseIntPipe) id: number, @RequestLocale() locale: Locale) {
+    const result = await this.service.validate(id);
+    return { ...result, errors: result.errors.map((error) => localizeMessage(locale, error)) };
   }
 
   @Get(":id/history")

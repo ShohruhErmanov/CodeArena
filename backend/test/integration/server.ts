@@ -49,6 +49,7 @@ export async function startServer(port: number, extraEnv: Record<string, string>
       PROJECT_RATE_LIMIT: "1000",
       PROJECT_REVIEW_RATE_LIMIT: "1000",
       PORTFOLIO_RATE_LIMIT: "1000",
+      PRACTICE_RATE_LIMIT: "1000",
       CODE_RUNNER: "docker",
       ...(process.env.CODE_RUNNER_IMAGE ? { CODE_RUNNER_IMAGE: process.env.CODE_RUNNER_IMAGE } : {}),
       ...extraEnv,

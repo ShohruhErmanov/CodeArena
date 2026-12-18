@@ -8,6 +8,7 @@ import type { QualityProfile } from "../config/quality";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { useWorldStore } from "../store/worldStore";
 import { DeveloperCityScene } from "../scenes/DeveloperCityScene";
+import { useT } from "@/i18n";
 
 interface WorldExperienceProps {
   profile: QualityProfile;
@@ -19,6 +20,7 @@ interface WorldExperienceProps {
  * with an error boundary that hands control to the 2D experience if WebGL fails.
  */
 export function WorldExperience({ profile, resolutionScale }: WorldExperienceProps) {
+  const t = useT();
   const scopeRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
   const setRenderer = useWorldStore((s) => s.setRenderer);
@@ -45,7 +47,7 @@ export function WorldExperience({ profile, resolutionScale }: WorldExperiencePro
     <div
       ref={scopeRef}
       tabIndex={0}
-      aria-label="3D Developer City. Use W A S D or arrow keys to move, Q and E to rotate, plus and minus to zoom."
+      aria-label={t("world.canvasLabel")}
       className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/70"
     >
       <ErrorBoundary fallback={null} onError={handleError}>
@@ -56,7 +58,7 @@ export function WorldExperience({ profile, resolutionScale }: WorldExperiencePro
           resolutionScale={resolutionScale}
           shadows={profile.shadows}
           cameraPosition={initial}
-          label="CodeArena Developer City: a city at dusk with the Developer Tower at its centre."
+          label={t("world.canvasFallback")}
           onCreated={handleCreated}
           onContextLost={handleContextLost}
           onContextRestored={handleContextRestored}

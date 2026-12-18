@@ -1,7 +1,9 @@
 import { Catch, HttpException, HttpStatus, Logger, type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
 import { ThrottlerException } from "@nestjs/throttler";
-import type { Response } from "express";
+import type { Request, Response } from "express";
 import { Prisma } from "../../generated/prisma/client.js";
+import { localizeMessage } from "../i18n/api-messages.js";
+import { localeOf, type Locale } from "../i18n/locale.js";
 import type { ApiErrorCode } from "./api-error.js";
 
 interface ErrorBody {
@@ -20,16 +22,19 @@ const STATUS_CODES: Partial<Record<number, ApiErrorCode>> = {
 /**
  * Maps every error to { error: { code, message, details? } }. Unknown errors become
  * a generic 500: stack traces and database details are logged, never returned.
+ * `message` (and validation details) follow the request's Accept-Language; `code` never
+ * changes, so clients branch on the code, not the text.
  */
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger("ApiExceptionFilter");
 
   catch(exception: unknown, host: ArgumentsHost): void {
-    const response = host.switchToHttp().getResponse<Response>();
+    const http = host.switchToHttp();
+    const response = http.getResponse<Response>();
     const { status, body } = this.toBody(exception);
     if (status >= 500) this.logger.error(exception instanceof Error ? exception.stack : String(exception));
-    response.status(status).json(body);
+    response.status(status).json(localizeBody(body, localeOf(http.getRequest<Request>())));
   }
 
   private toBody(exception: unknown): { status: number; body: ErrorBody } {
@@ -66,4 +71,24 @@ export class ApiExceptionFilter implements ExceptionFilter {
     }
     return { status: 500, body: { error: { code: "INTERNAL_ERROR", message: "Something went wrong on our side" } } };
   }
+}
+
+/** Translates the message, validation details and eligibility reasons; leaves codes and other details as they are. */
+function localizeBody(body: ErrorBody, locale: Locale): ErrorBody {
+  if (locale === "en") return body;
+  const { code, message, details } = body.error;
+  return { error: { code, message: localizeMessage(locale, message), ...(details === undefined ? {} : { details: localizeDetails(details, locale) }) } };
+}
+
+function localizeDetails(details: unknown, locale: Locale): unknown {
+  if (Array.isArray(details)) return details.map((item) => (typeof item === "string" ? localizeMessage(locale, item) : item));
+  if (typeof details === "object" && details !== null && "reasons" in details && Array.isArray(details.reasons)) {
+    const reasons = details.reasons.map((reason: unknown) =>
+      typeof reason === "object" && reason !== null && "message" in reason && typeof reason.message === "string"
+        ? { ...reason, message: localizeMessage(locale, reason.message) }
+        : reason,
+    );
+    return { ...details, reasons };
+  }
+  return details;
 }

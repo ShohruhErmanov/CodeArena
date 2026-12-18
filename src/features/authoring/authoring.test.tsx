@@ -54,7 +54,7 @@ it("lists the target, version, state and draft actions with pagination", async (
   await render(<AssessmentList />);
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 15)); });
   expect(host.textContent).toContain("Cache design · v2");
-  expect(host.textContent).toContain("Node.js EXPERT");
+  expect(host.textContent).toContain("Node.js Expert");
   expect(host.textContent).toContain("Edit draft");
   await click("Next");
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 15)); });

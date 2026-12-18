@@ -15,6 +15,7 @@ import { CareerModule } from "./modules/career/career.module.js";
 import { SkillsModule } from "./modules/skills/skills.module.js";
 import { DeveloperProfileModule } from "./modules/developer-profile/developer-profile.module.js";
 import { HealthController } from "./modules/health/health.controller.js";
+import { PracticeModule } from "./modules/practice/practice.module.js";
 import { ProjectsModule } from "./modules/projects/projects.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 
@@ -41,6 +42,7 @@ class ConfigModule {}
     CareerModule,
     SkillsModule,
     ProjectsModule,
+    PracticeModule,
   ],
   controllers: [HealthController],
   providers: [

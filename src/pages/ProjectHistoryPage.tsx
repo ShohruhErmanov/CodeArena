@@ -3,13 +3,15 @@ import { Link, useParams } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { projectsApi, type Project, type ProjectEvent, type Submission } from "@/features/projects/api";
 import { ErrorNote, Loading, Pager, ProjectBody, ReviewResult } from "@/features/projects/components";
-import { EVENT_LABEL, formatDateTime, SUBMISSION_LABEL } from "@/features/projects/model";
+import { EVENT_LABEL, eventNoteText, formatDateTime, SUBMISSION_LABEL } from "@/features/projects/model";
 import { describeApiError, type Page } from "@/lib/api/client";
+import { useT } from "@/i18n";
 
 const SUBMISSION_TONE = { PENDING_REVIEW: "info", APPROVED: "success", CHANGES_REQUESTED: "warning", REJECTED: "danger", WITHDRAWN: "neutral" } as const;
 
 /** Every change and every submission of one project, newest first. Nothing here can be edited. */
 export default function ProjectHistoryPage() {
+  const t = useT();
   const { id = "" } = useParams();
   const [project, setProject] = useState<Project | null>(null);
   const [events, setEvents] = useState<Page<ProjectEvent> | null>(null);
@@ -48,9 +50,9 @@ export default function ProjectHistoryPage() {
       <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 sm:px-6">
         <header>
           <Link to={`/projects/${id}`} className="text-sm text-muted hover:text-foreground">
-            Back to project
+            {t("projects.backToProject")}
           </Link>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-wide">History{project ? `: ${project.title}` : ""}</h1>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-wide">{t("projects.historyTitle")}{project ? `: ${project.title}` : ""}</h1>
         </header>
         <ErrorNote>{error}</ErrorNote>
         {!error && (!events || !submissions) && <Loading />}
@@ -59,23 +61,23 @@ export default function ProjectHistoryPage() {
           {submissions && (
             <section aria-labelledby="submissions" className="grid content-start gap-3">
               <h2 id="submissions" className="text-sm font-medium">
-                Submissions
+                {t("projects.submissions")}
               </h2>
-              {submissions.length === 0 && <p className="text-sm text-muted">Not submitted for verification yet.</p>}
+              {submissions.length === 0 && <p className="text-sm text-muted">{t("projects.notSubmitted")}</p>}
               <ol className="grid gap-3">
                 {submissions.map((s) => (
                   <li key={s.id} className="grid gap-3 rounded-xl border border-line bg-surface-solid p-4">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">Submission {s.number}</span>
+                      <span className="font-medium">{t("projects.submissionN", { n: s.number })}</span>
                       <Badge tone={SUBMISSION_TONE[s.status]}>{SUBMISSION_LABEL[s.status]}</Badge>
                     </div>
                     <p className="text-xs text-muted">
-                      Version {s.revision}, submitted {formatDateTime(s.submittedAt)}
-                      {s.decidedAt ? `, closed ${formatDateTime(s.decidedAt)}` : ""}
+                      {t("projects.versionSubmitted", { revision: s.revision, date: formatDateTime(s.submittedAt) })}
+                      {s.decidedAt ? t("projects.closed", { date: formatDateTime(s.decidedAt) }) : ""}
                     </p>
                     {s.review && <ReviewResult review={s.review} />}
                     <button type="button" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)} className="justify-self-start text-sm text-blue-200 underline underline-offset-4">
-                      {open === s.id ? "Hide submitted content" : "Show submitted content"}
+                      {open === s.id ? t("projects.hideContent") : t("projects.showContent")}
                     </button>
                     {open === s.id && (
                       <div className="grid gap-2 border-t border-line pt-3">
@@ -93,22 +95,22 @@ export default function ProjectHistoryPage() {
           {events && (
             <section aria-labelledby="timeline" className="grid content-start gap-3">
               <h2 id="timeline" className="text-sm font-medium">
-                Timeline
+                {t("projects.timeline")}
               </h2>
               <ol className="grid gap-2 border-l border-line pl-4">
                 {events.items.map((e) => (
                   <li key={e.id} className="grid gap-0.5 text-sm">
                     <span>
-                      {EVENT_LABEL[e.eventType]} <span className="text-muted">by {e.actor}</span>
+                      {EVENT_LABEL[e.eventType]} <span className="text-muted">{t("projects.byActor", { actor: e.actor })}</span>
                     </span>
-                    {e.note && <span className="text-muted">{e.note}</span>}
+                    {e.note && <span className="text-muted">{eventNoteText(e.note)}</span>}
                     <time dateTime={e.createdAt} className="text-xs text-muted">
                       {formatDateTime(e.createdAt)}
                     </time>
                   </li>
                 ))}
               </ol>
-              <Pager page={page} total={events.meta.total} pageSize={events.meta.pageSize} onPage={setPage} label="History pages" />
+              <Pager page={page} total={events.meta.total} pageSize={events.meta.pageSize} onPage={setPage} label={t("projects.historyPages")} />
             </section>
           )}
         </div>

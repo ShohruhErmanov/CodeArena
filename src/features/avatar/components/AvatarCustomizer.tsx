@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useWorldStore } from "@/features/world/store/worldStore";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { OUTFIT_ORDER, OUTFITS, SKIN_TONE_ORDER, SKIN_TONES } from "../customization/appearance";
 import { GLASSES, HAIR_COLORS, HAIR_STYLES, TOPS } from "../customization/wardrobe";
@@ -57,6 +58,7 @@ function Swatch({ color, label, selected, onClick }: { color: string; label: str
 
 /** Everything the avatar models offer, with a live preview. The avatar in the world changes at the same time. */
 export function AvatarCustomizer() {
+  const t = useT();
   const { appearance, details, setOutfit, setSkinTone, setDetails } = useAvatarStore();
   const wardrobe = useWorldStore((s) => s.assets.avatarWardrobe);
   const [view, setView] = useState<PreviewView>("body");
@@ -68,7 +70,7 @@ export function AvatarCustomizer() {
   return (
     <section aria-labelledby="avatar-heading" className="mt-5">
       <h3 id="avatar-heading" className="text-sm font-semibold">
-        Your developer
+        {t("world.panel.yourDeveloper")}
       </h3>
       <p className="mt-1 max-w-[70ch] text-sm text-muted">
         Changes apply instantly. Signed in, outfit colours and skin tone are saved to your profile. Everything else is kept on this device.
@@ -96,12 +98,12 @@ export function AvatarCustomizer() {
               <Swatch key={id} color={hex} label={label} selected={details.hairColor === id} onClick={choose("face", () => setDetails({ hairColor: id }))} />
             ))}
           </Group>
-          <Group legend="Skin tone">
+          <Group legend={t("world.panel.skinTone")}>
             {SKIN_TONE_ORDER.map((id, index) => (
               <Swatch
                 key={id}
                 color={SKIN_TONES[id]}
-                label={`Skin tone ${index + 1}`}
+                label={t("world.panel.skinToneN", { n: index + 1 })}
                 selected={appearance.skinTone === id}
                 onClick={choose("face", () => setSkinTone(id))}
               />
@@ -128,7 +130,7 @@ export function AvatarCustomizer() {
                   <span className="size-3.5 rounded-full border border-white/20" style={{ background: OUTFITS[id].colors.hoodie }} />
                   <span className="-ml-1 size-3.5 rounded-full border border-white/20" style={{ background: OUTFITS[id].colors.accent }} />
                 </span>
-                {OUTFITS[id].label}
+                {t(`world.outfits.${id}`)}
               </Chip>
             ))}
           </Group>

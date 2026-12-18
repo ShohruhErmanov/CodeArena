@@ -4,24 +4,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { projectsApi, type QueueItem, type ReviewDecision, type ReviewDetail, type SubmissionStatus } from "@/features/projects/api";
 import { ErrorNote, Loading, Pager, ProjectBody, ReviewResult, Tags } from "@/features/projects/components";
-import { DECISION_LABEL, EMPTY_REVIEW, formatDateTime, LIMITS, RATING_LABEL, RATINGS, reviewProblems, SUBMISSION_LABEL, type ReviewDraft } from "@/features/projects/model";
+import { CRITERION_NAMES, DECISION_LABEL, EMPTY_REVIEW, formatDateTime, LIMITS, RATING_LABEL, RATINGS, reviewProblems, SUBMISSION_LABEL, type ReviewDraft } from "@/features/projects/model";
 import { describeApiError, type Page } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
+import { rankTitle } from "@/i18n/content";
 
-const TABS: Array<{ status: SubmissionStatus; label: string }> = [
-  { status: "PENDING_REVIEW", label: "Waiting" },
-  { status: "APPROVED", label: "Verified" },
-  { status: "CHANGES_REQUESTED", label: "Changes requested" },
-  { status: "REJECTED", label: "Not verified" },
-];
+const TABS: ReadonlyArray<Exclude<SubmissionStatus, "WITHDRAWN">> = ["PENDING_REVIEW", "APPROVED", "CHANGES_REQUESTED", "REJECTED"];
 
-const DECISIONS: Array<{ value: ReviewDecision; hint: string }> = [
-  { value: "APPROVED", hint: "The project shows what it claims. The developer's portfolio shows it as verified." },
-  { value: "CHANGES_REQUESTED", hint: "Close, but something is missing. The developer can update it and submit again." },
-  { value: "REJECTED", hint: "It cannot be verified, for example copied work. Final for this project." },
-];
+const DECISIONS: readonly ReviewDecision[] = ["APPROVED", "CHANGES_REQUESTED", "REJECTED"];
 
 export function ReviewForm({ detail, onDecided }: { detail: ReviewDetail; onDecided: () => void }) {
+  const t = useT();
   const [draft, setDraft] = useState<ReviewDraft>(EMPTY_REVIEW);
   const [checked, setChecked] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -29,7 +23,7 @@ export function ReviewForm({ detail, onDecided }: { detail: ReviewDetail; onDeci
   const [error, setError] = useState<string | null>(null);
   const codes = detail.criteria.map((c) => c.code);
   const problems = reviewProblems(draft, codes);
-  const who = detail.developer?.displayName ?? "the developer";
+  const who = detail.developer?.displayName ?? t("projects.mentor.theDeveloper");
 
   function review(event: FormEvent) {
     event.preventDefault();
@@ -59,12 +53,12 @@ export function ReviewForm({ detail, onDecided }: { detail: ReviewDetail; onDeci
   return (
     <form noValidate onSubmit={review} className="grid gap-5 border-t border-line pt-5">
       <fieldset className="grid gap-2" disabled={confirming}>
-        <legend className="text-sm font-medium">Criteria</legend>
+        <legend className="text-sm font-medium">{t("projects.mentor.criteria")}</legend>
         <div className="grid gap-3">
           {detail.criteria.map((c) => (
             <div key={c.code} className="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
               <span className="text-sm" id={`criterion-${c.code}`}>
-                {c.name}
+                {CRITERION_NAMES[c.code] ?? c.name}
               </span>
               <div role="radiogroup" aria-labelledby={`criterion-${c.code}`} className="flex flex-wrap gap-1">
                 {RATINGS.map((r) => (
@@ -75,11 +69,11 @@ export function ReviewForm({ detail, onDecided }: { detail: ReviewDetail; onDeci
                 ))}
               </div>
               <input
-                aria-label={`Note on ${c.name} (optional)`}
+                aria-label={t("projects.mentor.noteOn", { criterion: CRITERION_NAMES[c.code] ?? c.name })}
                 value={draft.notes[c.code] ?? ""}
                 maxLength={LIMITS.noteMax}
                 onChange={(e) => setDraft((d) => ({ ...d, notes: { ...d.notes, [c.code]: e.target.value } }))}
-                placeholder="Optional note"
+                placeholder={t("projects.mentor.optionalNote")}
                 className="rounded-md border border-line bg-surface-raised px-2 py-1 text-sm sm:col-span-2"
               />
             </div>
@@ -88,13 +82,13 @@ export function ReviewForm({ detail, onDecided }: { detail: ReviewDetail; onDeci
       </fieldset>
 
       <fieldset className="grid gap-2" disabled={confirming}>
-        <legend className="text-sm font-medium">Decision</legend>
+        <legend className="text-sm font-medium">{t("projects.mentor.decisionLegend")}</legend>
         {DECISIONS.map((d) => (
-          <label key={d.value} className="flex items-start gap-2 text-sm">
-            <input type="radio" name="decision" value={d.value} checked={draft.decision === d.value} onChange={() => setDraft((x) => ({ ...x, decision: d.value }))} className="mt-1" />
+          <label key={d} className="flex items-start gap-2 text-sm">
+            <input type="radio" name="decision" value={d} checked={draft.decision === d} onChange={() => setDraft((x) => ({ ...x, decision: d }))} className="mt-1" />
             <span>
-              {DECISION_LABEL[d.value]}
-              <span className="block text-xs text-muted">{d.hint}</span>
+              {DECISION_LABEL[d]}
+              <span className="block text-xs text-muted">{t(`projects.mentor.decisionHints.${d}`)}</span>
             </span>
           </label>
         ))}
@@ -102,7 +96,7 @@ export function ReviewForm({ detail, onDecided }: { detail: ReviewDetail; onDeci
 
       <div className="grid gap-1.5">
         <label htmlFor="project-feedback" className="text-sm font-medium">
-          Feedback for {who}
+          {t("projects.mentor.feedbackFor", { who })}
         </label>
         <textarea
           id="project-feedback"
@@ -111,7 +105,7 @@ export function ReviewForm({ detail, onDecided }: { detail: ReviewDetail; onDeci
           disabled={confirming}
           value={draft.feedback}
           onChange={(e) => setDraft((d) => ({ ...d, feedback: e.target.value }))}
-          placeholder="What works, and what to change. Required unless you verify the project."
+          placeholder={t("projects.mentor.feedbackPlaceholder")}
           className="rounded-md border border-line bg-surface-raised px-3 py-2 text-sm"
         />
       </div>
@@ -126,22 +120,22 @@ export function ReviewForm({ detail, onDecided }: { detail: ReviewDetail; onDeci
       <ErrorNote>{error}</ErrorNote>
 
       {confirming && draft.decision ? (
-        <div role="alertdialog" aria-label="Confirm decision" className="grid gap-3 rounded-lg border border-accent/50 bg-accent/10 p-4 text-sm">
+        <div role="alertdialog" aria-label={t("projects.mentor.confirmLabel")} className="grid gap-3 rounded-lg border border-accent/50 bg-accent/10 p-4 text-sm">
           <p>
-            <span className="font-medium">{DECISION_LABEL[draft.decision]}</span> for submission {detail.number} of “{detail.snapshot.title}”. Decisions and feedback are permanent and audited; they award no XP, REP or rank.
+            {t("projects.mentor.confirmText", { decision: DECISION_LABEL[draft.decision], n: detail.number, title: detail.snapshot.title })}
           </p>
           <div className="flex gap-2">
             <Button onClick={send} disabled={sending}>
-              {sending ? "Sending…" : "Confirm decision"}
+              {sending ? t("projects.mentor.sending") : t("projects.mentor.confirm")}
             </Button>
             <Button variant="ghost" onClick={() => setConfirming(false)} disabled={sending}>
-              Back to the review
+              {t("projects.mentor.back")}
             </Button>
           </div>
         </div>
       ) : (
         <div>
-          <Button type="submit">Review decision</Button>
+          <Button type="submit">{t("projects.mentor.review")}</Button>
         </div>
       )}
     </form>
@@ -150,6 +144,7 @@ export function ReviewForm({ detail, onDecided }: { detail: ReviewDetail; onDeci
 
 /** Mentor project verification (MENTOR, ADMIN): queue, frozen submission, structured review. */
 export default function MentorProjectReviewsPage() {
+  const t = useT();
   const [status, setStatus] = useState<SubmissionStatus>("PENDING_REVIEW");
   const [page, setPage] = useState(1);
   const [queue, setQueue] = useState<Page<QueueItem> | null>(null);
@@ -200,11 +195,11 @@ export default function MentorProjectReviewsPage() {
       <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 py-8 sm:px-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="font-display text-3xl font-semibold tracking-wide">Project reviews</h1>
-            <p className="mt-1 max-w-prose text-sm text-muted">Projects developers submitted for verification, oldest first. Your own projects go to another mentor.</p>
+            <h1 className="font-display text-3xl font-semibold tracking-wide">{t("projects.mentor.title")}</h1>
+            <p className="mt-1 max-w-prose text-sm text-muted">{t("projects.mentor.lead")}</p>
           </div>
           <Link to="/mentor/reviews" className="text-sm text-muted hover:text-foreground">
-            Skill reviews
+            {t("projects.mentor.skillReviews")}
           </Link>
         </header>
         <ErrorNote>{error}</ErrorNote>
@@ -214,30 +209,30 @@ export default function MentorProjectReviewsPage() {
           </p>
         )}
 
-        <div role="tablist" aria-label="Submission status" className="flex flex-wrap gap-1.5">
+        <div role="tablist" aria-label={t("projects.mentor.statusTabs")} className="flex flex-wrap gap-1.5">
           {TABS.map((tab) => (
             <button
-              key={tab.status}
+              key={tab}
               type="button"
               role="tab"
-              aria-selected={status === tab.status}
+              aria-selected={status === tab}
               onClick={() => {
-                setStatus(tab.status);
+                setStatus(tab);
                 setPage(1);
                 setSelected(null);
                 setNotice(null);
               }}
-              className={cn("rounded-md border px-3 py-1.5 text-sm", status === tab.status ? "border-primary bg-primary/15" : "border-line text-muted hover:border-line-strong hover:text-foreground")}
+              className={cn("rounded-md border px-3 py-1.5 text-sm", status === tab ? "border-primary bg-primary/15" : "border-line text-muted hover:border-line-strong hover:text-foreground")}
             >
-              {tab.label}
+              {t(`projects.mentor.tabs.${tab}`)}
             </button>
           ))}
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-          <section aria-label="Submissions" className="grid content-start gap-2">
+          <section aria-label={t("projects.mentor.submissions")} className="grid content-start gap-2">
             {!queue && !error && <Loading />}
-            {queue && queue.items.length === 0 && <p className="rounded-xl border border-line bg-surface-solid p-5 text-sm text-muted">{status === "PENDING_REVIEW" ? "No projects are waiting for review." : "Nothing here yet."}</p>}
+            {queue && queue.items.length === 0 && <p className="rounded-xl border border-line bg-surface-solid p-5 text-sm text-muted">{status === "PENDING_REVIEW" ? t("projects.mentor.noneWaiting") : t("projects.mentor.nothing")}</p>}
             <ul className="grid gap-2">
               {queue?.items.map((item) => (
                 <li key={item.id}>
@@ -252,9 +247,9 @@ export default function MentorProjectReviewsPage() {
                   >
                     <span className="font-medium break-words">{item.title}</span>
                     <span className="text-muted">
-                      {item.developer?.displayName ?? "Developer"} ({item.developer?.rank.title}), submission {item.number}
+                      {t("projects.mentor.byLine", { developer: item.developer?.displayName ?? t("projects.mentor.developer"), rank: item.developer ? rankTitle(t, item.developer.rank) : "", n: item.number })}
                     </span>
-                    <Tags items={item.technologies.slice(0, 4)} label="Technologies" />
+                    <Tags items={item.technologies.slice(0, 4)} label={t("projects.technologies")} />
                     <time dateTime={item.submittedAt} className="text-xs text-muted">
                       {formatDateTime(item.submittedAt)}
                     </time>
@@ -262,11 +257,11 @@ export default function MentorProjectReviewsPage() {
                 </li>
               ))}
             </ul>
-            {queue && <Pager page={page} total={queue.meta.total} pageSize={queue.meta.pageSize} onPage={setPage} label="Submission pages" />}
+            {queue && <Pager page={page} total={queue.meta.total} pageSize={queue.meta.pageSize} onPage={setPage} label={t("projects.mentor.pages")} />}
           </section>
 
-          <section aria-label="Submission" className="grid content-start gap-5 rounded-xl border border-line bg-surface-solid p-5">
-            {!selected && <p className="text-sm text-muted">Choose a submission to review it.</p>}
+          <section aria-label={t("projects.mentor.submission")} className="grid content-start gap-5 rounded-xl border border-line bg-surface-solid p-5">
+            {!selected && <p className="text-sm text-muted">{t("projects.mentor.choose")}</p>}
             {selected && !shown && <Loading />}
             {shown && (
               <>
@@ -277,19 +272,19 @@ export default function MentorProjectReviewsPage() {
                   </div>
                   <p className="text-sm text-muted">{shown.snapshot.shortDescription}</p>
                   <p className="text-xs text-muted">
-                    {shown.developer?.displayName ?? "Developer"} ({shown.developer?.rank.title}), submission {shown.number}, {formatDateTime(shown.submittedAt)}
+                    {t("projects.mentor.byLineDate", { developer: shown.developer?.displayName ?? t("projects.mentor.developer"), rank: shown.developer ? rankTitle(t, shown.developer.rank) : "", n: shown.number, date: formatDateTime(shown.submittedAt) })}
                   </p>
                 </header>
                 <ProjectBody content={shown.snapshot} />
-                <p className="text-xs text-muted">Links open in your browser. CodeArena does not fetch or run them; check them as you would any unknown link.</p>
+                <p className="text-xs text-muted">{t("projects.mentor.linksNote")}</p>
                 {earlier.length > 0 && (
                   <details className="rounded-lg border border-line p-3 text-sm">
-                    <summary className="cursor-pointer">Earlier submissions ({earlier.length})</summary>
+                    <summary className="cursor-pointer">{t("projects.mentor.earlier", { count: earlier.length })}</summary>
                     <ol className="mt-3 grid gap-4">
                       {earlier.map((h) => (
                         <li key={h.id} className="grid gap-2">
                           <p className="text-xs text-muted">
-                            Submission {h.number}: {SUBMISSION_LABEL[h.status]}, {formatDateTime(h.submittedAt)}
+                            {t("projects.submissionLine", { n: h.number, status: SUBMISSION_LABEL[h.status], date: formatDateTime(h.submittedAt) })}
                           </p>
                           {h.review && <ReviewResult review={h.review} />}
                         </li>
@@ -302,7 +297,7 @@ export default function MentorProjectReviewsPage() {
                     key={shown.id}
                     detail={shown}
                     onDecided={() => {
-                      setNotice(`Decision recorded for “${shown.snapshot.title}”.`);
+                      setNotice(t("projects.mentor.recorded", { title: shown.snapshot.title }));
                       setSelected(null);
                       setReloadKey((k) => k + 1);
                     }}

@@ -4,6 +4,8 @@
  * - CSRF: unsafe methods send X-CodeArena-Request: 1 (the server rejects them otherwise).
  * - Responses: unwraps { data, meta }; errors become ApiRequestError with the server's code.
  */
+import { getLocale, translate } from "@/i18n";
+
 export interface ApiErrorBody {
   code: string;
   message: string;
@@ -30,7 +32,8 @@ export interface Page<T> {
 const SAFE_METHODS = new Set(["GET", "HEAD"]);
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<{ data: T; meta?: Page<unknown>["meta"] }> {
-  const headers: Record<string, string> = { accept: "application/json" };
+  // The server answers errors and translated content in this language.
+  const headers: Record<string, string> = { accept: "application/json", "accept-language": getLocale() };
   if (body !== undefined) headers["content-type"] = "application/json";
   if (!SAFE_METHODS.has(method)) headers["x-codearena-request"] = "1";
 
@@ -43,7 +46,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<{ 
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiRequestError(0, "NETWORK_ERROR", "Can't reach the CodeArena server. Check that the API is running.");
+    throw new ApiRequestError(0, "NETWORK_ERROR", translate("common.networkError"));
   }
 
   const text = await response.text();
@@ -51,10 +54,10 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<{ 
   try {
     parsed = text ? JSON.parse(text) : {};
   } catch {
-    throw new ApiRequestError(response.status, "BAD_RESPONSE", "The server sent an unexpected response.");
+    throw new ApiRequestError(response.status, "BAD_RESPONSE", translate("common.badResponse"));
   }
   if (!response.ok || parsed.error) {
-    const error = parsed.error ?? { code: "HTTP_ERROR", message: `Request failed (${response.status})` };
+    const error = parsed.error ?? { code: "HTTP_ERROR", message: translate("common.requestFailed", { status: response.status }) };
     throw new ApiRequestError(response.status, error.code, error.message, error.details);
   }
   return { data: parsed.data as T, meta: parsed.meta };
@@ -79,5 +82,5 @@ export function describeApiError(error: unknown): string {
     }
     return error.message;
   }
-  return "Something went wrong. Try again.";
+  return translate("common.unknownError");
 }
