@@ -247,6 +247,11 @@ function evaluate(ctx: Context, spec: CheckSpec): Verdict {
     }
     case "anyOf":
       return spec.checks.some((nested) => evaluate(ctx, nested).passed) ? ok : fail();
+    case "run":
+    case "source":
+    case "runs":
+      // JavaScript is graded in the sandbox (javascript/js-grader.ts), never by this static validator.
+      return fail();
   }
 }
 

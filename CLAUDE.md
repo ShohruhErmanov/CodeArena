@@ -34,6 +34,9 @@ HTML & CSS practice (`backend/src/modules/practice`, page `/practice/frontend`, 
 are checked statically (jsdom without scripts plus an own CSS parser), never executed; only requirement labels reach the client.
 XP goes only through `XpLedgerService.grantOnce` (append-only `xp_ledger`, one grant per user and challenge). Content lives in
 `backend/prisma/seed-data/practice/`; every challenge needs a reference solution in `backend/test/unit/practice-solutions.ts`.
+JavaScript practice (lessons 24–41, same module and page, see `docs/phase-3/PRACTICE_JAVASCRIPT.md`) runs submitted code only in
+the Docker `CodeRunner` (`practice/javascript/`); expected values stay in the API. The browser preview is an `allow-scripts`
+iframe (never add `allow-same-origin`). Reference solutions: `practice-js-solutions.ts`.
 
 i18n (en default, uz, ru; no library): UI text lives in `src/i18n/messages/<area>.ts` (en/uz/ru side by side; `Translation<T>`
 forces the same keys) and is read with `useT()`/`useI18n()`, or `translate()` outside React; catalogue content (ranks, skills,

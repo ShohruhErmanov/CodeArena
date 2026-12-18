@@ -1,5 +1,5 @@
-import { ApiProperty } from "@nestjs/swagger";
-import { IsString, Matches, MaxLength } from "class-validator";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { IsOptional, IsString, Matches, MaxLength } from "class-validator";
 
 /** Maximum size of each editor's content, in characters (also a CHECK in the database). */
 export const PRACTICE_SOURCE_MAX = 20_000;
@@ -27,4 +27,12 @@ export class SubmitSolutionDto {
   @MaxLength(PRACTICE_SOURCE_MAX)
   @Matches(NO_NUL, { message: "css must not contain NUL characters" })
   css: string;
+
+  /** JavaScript challenges only. For them html and css are ignored: the page is the challenge's own. */
+  @ApiPropertyOptional({ maxLength: PRACTICE_SOURCE_MAX })
+  @IsOptional()
+  @IsString()
+  @MaxLength(PRACTICE_SOURCE_MAX)
+  @Matches(NO_NUL, { message: "js must not contain NUL characters" })
+  js?: string;
 }

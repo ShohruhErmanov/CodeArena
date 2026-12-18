@@ -165,7 +165,7 @@ async function seedTechnologies(prisma: PrismaClient): Promise<void> {
 }
 
 /**
- * HTML/CSS practice curriculum. The seed files are the source of truth for challenge
+ * Practice curriculum (HTML, CSS, JavaScript). The seed files are the source of truth for challenge
  * content (there is no authoring UI), so lessons and challenges are upserted by number
  * and code and their prerequisites replaced. Challenges removed from the files are
  * deactivated, never deleted (submissions and completions refer to them). XP already
@@ -197,6 +197,7 @@ async function seedPractice(prisma: PrismaClient): Promise<void> {
           instructions: challenge.instructions,
           starterHtml: challenge.starterHtml,
           starterCss: challenge.starterCss,
+          starterJs: challenge.starterJs ?? "",
           checks: challenge.checks as unknown as Prisma.InputJsonValue,
           xpReward: XP_BY_DIFFICULTY[challenge.difficulty],
           estimatedMinutes: challenge.estimatedMinutes,

@@ -40,6 +40,23 @@ export interface TextRule {
  */
 export type MediaRule = "any" | "none" | { feature: string };
 
+/** Any JSON value: what a JavaScript case is expected to return. */
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+
+/**
+ * One hidden JavaScript test. `run` is the body of an async function evaluated in the
+ * sandbox after the learner's code; it sees their top-level names and the helper `t`
+ * (javascript/js-harness.ts). Its return value is compared with `expect` in the API.
+ */
+export interface RunCase {
+  run: string;
+  expect: JsonValue;
+  /** Runs before the learner's code, e.g. to fill localStorage. */
+  before?: string;
+  /** Only for cases the learner may see: what was called, quoted in the failure message. */
+  show?: string;
+}
+
 export type CheckSpec =
   /** The document starts with <!DOCTYPE html>. */
   | { type: "doctype" }
@@ -77,7 +94,13 @@ export type CheckSpec =
   /** No CSS selector matches the regular expression `selector`. */
   | { type: "cssAvoid"; selector: string }
   /** Passes when any nested check passes (alternative valid techniques, e.g. Flexbox or Grid). */
-  | { type: "anyOf"; checks: CheckSpec[] };
+  | { type: "anyOf"; checks: CheckSpec[] }
+  /** JavaScript: every case returns its expected value when run in the sandbox. */
+  | { type: "run"; cases: RunCase[] }
+  /** JavaScript: the code (without comments and strings) matches every `uses` and no `avoids` (case-sensitive regular expressions). */
+  | { type: "source"; uses?: string[]; avoids?: string[] }
+  /** JavaScript: the code loads without a syntax or runtime error. */
+  | { type: "runs" };
 
 export type CheckType = CheckSpec["type"];
 
@@ -106,9 +129,26 @@ export const STANDARD_CHECKS: readonly Check[] = [
   },
 ];
 
+export const JS_RUNS_CHECK_ID = "std-js-runs";
+
+/** The same for JavaScript challenges, where the HTML and CSS are given and not graded. */
+export const JS_STANDARD_CHECKS: readonly Check[] = [
+  {
+    id: JS_RUNS_CHECK_ID,
+    type: "runs",
+    label: "The code runs without syntax or runtime errors",
+    hint: "Open the console, read the first error and fix the line it points to.",
+  },
+];
+
+const JS_CHECK_TYPES: ReadonlySet<CheckType> = new Set<CheckType>(["run", "source", "runs"]);
+
+/** A challenge is graded either as JavaScript or as HTML/CSS; parseChecks rejects a mixture. */
+export const isJavaScript = (own: readonly Check[]): boolean => own.some((check) => JS_CHECK_TYPES.has(check.type));
+
 /** The challenge's own checks followed by the standard ones. */
 export function effectiveChecks(own: readonly Check[]): Check[] {
-  return [...own, ...STANDARD_CHECKS];
+  return [...own, ...(isJavaScript(own) ? JS_STANDARD_CHECKS : STANDARD_CHECKS)];
 }
 
 /** What the client may see: the requirement checklist, without the rules behind it. */
@@ -140,6 +180,8 @@ const CHECK_TYPES: ReadonlySet<string> = new Set<CheckType>([
   "customProperties",
   "cssAvoid",
   "anyOf",
+  "run",
+  "source",
 ]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -251,6 +293,24 @@ function assertSpec(spec: unknown, where: string): void {
       if (!Array.isArray(spec.checks) || spec.checks.length < 2) throw new CheckDefinitionError(`${where}.checks needs at least two alternatives`);
       spec.checks.forEach((nested: unknown, index) => assertSpec(nested, `${where}.checks[${index}]`));
       return;
+    case "run":
+      if (!Array.isArray(spec.cases) || spec.cases.length === 0) throw new CheckDefinitionError(`${where}.cases must be a non-empty list`);
+      spec.cases.forEach((item: unknown, index) => {
+        const at = `${where}.cases[${index}]`;
+        if (!isRecord(item)) throw new CheckDefinitionError(`${at} must be an object`);
+        assertString(item.run, `${at}.run`);
+        if (!/\breturn\b/.test(item.run)) throw new CheckDefinitionError(`${at}.run must return a value`);
+        if (item.expect === undefined) throw new CheckDefinitionError(`${at}.expect is missing`);
+        if (item.before !== undefined) assertString(item.before, `${at}.before`);
+        if (item.show !== undefined) assertString(item.show, `${at}.show`);
+      });
+      return;
+    case "source": {
+      const patterns = [spec.uses ?? [], spec.avoids ?? []];
+      if (!patterns.every(Array.isArray) || patterns.flat().length === 0) throw new CheckDefinitionError(`${where} needs uses or avoids patterns`);
+      patterns.flat().forEach((pattern, index) => assertRegex(pattern, `${where} pattern ${index}`));
+      return;
+    }
     default:
       return;
   }
@@ -271,7 +331,11 @@ export function parseChecks(raw: unknown): Check[] {
     assertString(check.hint, `${where}.hint`);
     assertSpec(check, where);
   });
-  return raw as Check[];
+  const checks = raw as Check[];
+  const scripted = checks.filter((check) => JS_CHECK_TYPES.has(check.type));
+  if (scripted.length > 0 && scripted.length < checks.length) throw new CheckDefinitionError("JavaScript checks cannot be mixed with HTML/CSS checks");
+  if (scripted.length > 0 && !scripted.some((check) => check.type === "run")) throw new CheckDefinitionError("a JavaScript challenge needs at least one run check");
+  return checks;
 }
 
 /** Every selector a check uses, for syntax validation against a DOM. */

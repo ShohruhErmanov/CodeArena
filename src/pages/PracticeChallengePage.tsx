@@ -3,10 +3,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { practiceApi, type ChallengeDetail, type CheckResult, type SubmissionOutcome } from "@/features/practice/api";
+import { practiceApi, type ChallengeDetail, type CheckResult, type SubmissionOutcome, type SubmissionSummary } from "@/features/practice/api";
 import { PracticeEditor } from "@/features/practice/editor/PracticeEditor";
-import type { SourceFile } from "@/features/practice/editor/types";
+import type { EditorFile, SourceFile } from "@/features/practice/editor/types";
 import { buildPreviewDocument, DIFFICULTY_TONE, instructionBlocks, sourceProblem } from "@/features/practice/model";
+import { ScriptPreview } from "@/features/practice/script/ScriptPreview";
 import { ApiRequestError, describeApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { translate, useI18n, useT } from "@/i18n";
@@ -15,6 +16,11 @@ type LoadState = { kind: "loading" } | { kind: "ready"; challenge: ChallengeDeta
 
 /** Short enough to feel live, long enough not to rebuild the preview on every keystroke. */
 const PREVIEW_DEBOUNCE_MS = 350;
+/** Half-typed JavaScript mostly fails, so a run waits for a longer pause. */
+const SCRIPT_DEBOUNCE_MS = 900;
+
+/** The server sends this many of the newest submissions. */
+const HISTORY_LENGTH = 10;
 
 const PREVIEW_WIDTHS = [
   { label: "full", width: null },
@@ -80,37 +86,56 @@ function ChallengeLoader({ code }: { code: string }) {
 
 export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
   const { t } = useI18n();
-  const [html, setHtml] = useState(challenge.latestSubmission?.html ?? challenge.starterHtml);
-  const [css, setCss] = useState(challenge.latestSubmission?.css ?? challenge.starterCss);
-  const [preview, setPreview] = useState(() => buildPreviewDocument(html, css));
+  const [html, setHtml] = useState((challenge.environment === "HTML_CSS" ? challenge.latestSubmission?.html : null) ?? challenge.starterHtml);
+  const [css, setCss] = useState((challenge.environment === "HTML_CSS" ? challenge.latestSubmission?.css : null) ?? challenge.starterCss);
+  const [js, setJs] = useState(challenge.latestSubmission?.js ?? challenge.starterJs);
+  // What the preview shows: the code at the last pause or click, not at every keystroke.
+  const [run, setRun] = useState(() => ({ id: 1, html, css, js }));
   const [previewWidth, setPreviewWidth] = useState<number | null>(null);
   const [results, setResults] = useState<CheckResult[] | null>(challenge.latestSubmission?.results ?? null);
+  const [history, setHistory] = useState<SubmissionSummary[]>(challenge.submissions);
   const [outcome, setOutcome] = useState<SubmissionOutcome | null>(null);
   const [completed, setCompleted] = useState(challenge.state === "COMPLETED");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const blocks = useMemo(() => instructionBlocks(challenge.instructions), [challenge.instructions]);
-  const problem = sourceProblem(html, css);
+  const { environment } = challenge;
+  const scripted = environment !== "HTML_CSS";
+  const problem = sourceProblem(html, css, js);
+
+  const runPreview = useCallback(() => setRun((last) => ({ id: last.id + 1, html, css, js })), [html, css, js]);
 
   // Live preview: rebuilt shortly after the learner stops typing.
   useEffect(() => {
-    const timer = setTimeout(() => setPreview(buildPreviewDocument(html, css)), PREVIEW_DEBOUNCE_MS);
+    if (run.html === html && run.css === css && run.js === js) return;
+    const timer = setTimeout(runPreview, scripted ? SCRIPT_DEBOUNCE_MS : PREVIEW_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [html, css]);
+  }, [html, css, js, run, runPreview, scripted]);
 
-  const changeSource = useCallback((file: SourceFile, value: string) => (file === "html" ? setHtml(value) : setCss(value)), []);
+  const changeSource = useCallback((file: SourceFile, value: string) => ({ html: setHtml, css: setCss, js: setJs })[file](value), []);
+
+  // The page of a JavaScript challenge is given: only app.js is the learner's.
+  const files: EditorFile[] = !scripted
+    ? [{ file: "html", value: html }, { file: "css", value: css }]
+    : [
+        ...(environment === "JS_DOM" ? [{ file: "html" as const, value: html, readOnly: true }] : []),
+        ...(environment === "JS_DOM" && css !== "" ? [{ file: "css" as const, value: css, readOnly: true }] : []),
+        { file: "js", value: js },
+      ];
 
   async function submit() {
     if (problem) return setError(problem);
     setSending(true);
     setError(null);
     try {
-      const next = await practiceApi.submit(challenge.code, { html, css });
+      const next = await practiceApi.submit(challenge.code, scripted ? { html: "", css: "", js } : { html, css });
       setOutcome(next);
       setResults(next.results);
+      const { submissionId: id, submittedAt: createdAt, passed, passedCount, totalCount } = next;
+      setHistory((last) => [{ id, createdAt, passed, passedCount, totalCount }, ...last].slice(0, HISTORY_LENGTH));
       if (next.passed) setCompleted(true);
-      setPreview(buildPreviewDocument(html, css));
+      runPreview();
     } catch (e) {
       setError(describeApiError(e));
     } finally {
@@ -118,12 +143,13 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
     }
   }
 
-  const { starterHtml, starterCss } = challenge;
+  const { starterHtml, starterCss, starterJs } = challenge;
   const reset = useCallback(() => {
     if (!window.confirm(translate("practice.resetConfirm"))) return;
     setHtml(starterHtml);
     setCss(starterCss);
-  }, [starterHtml, starterCss]);
+    setJs(starterJs);
+  }, [starterHtml, starterCss, starterJs]);
 
   return (
     <main className="flex-1 overflow-y-auto">
@@ -175,15 +201,17 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
 
           <Requirements requirements={challenge.requirements} results={results} />
 
+          {history.length > 0 && <History submissions={history} />}
+
           <p className="text-xs text-muted">{t("practice.xpOnce")}</p>
         </aside>
 
         <section aria-label={t("practice.editor")} className="grid content-start gap-4">
-          <PracticeEditor html={html} css={css} onChange={changeSource} onReset={reset} />
+          <PracticeEditor files={files} onChange={changeSource} onReset={reset} />
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" onClick={() => setPreview(buildPreviewDocument(html, css))}>
-              <Play /> {t("practice.runPreview")}
+            <Button variant="secondary" onClick={runPreview}>
+              <Play /> {t(scripted ? "practice.runCode" : "practice.runPreview")}
             </Button>
             <Button onClick={submit} disabled={sending || problem !== null}>
               <Send /> {sending ? t("practice.checking") : t("practice.submit")}
@@ -198,35 +226,41 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
 
           <div className="grid gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-medium">{t("practice.preview")}</h2>
-              <div role="group" aria-label={t("practice.previewWidth")} className="flex gap-1">
-                {PREVIEW_WIDTHS.map((option) => (
-                  <button
-                    key={option.label}
-                    type="button"
-                    aria-pressed={previewWidth === option.width}
-                    onClick={() => setPreviewWidth(option.width)}
-                    className={cn(
-                      "rounded-md border px-2.5 py-1 text-xs",
-                      previewWidth === option.width ? "border-primary bg-primary/15" : "border-line text-muted hover:text-foreground",
-                    )}
-                  >
-                    {t(`practice.widths.${option.label}`)}
-                  </button>
-                ))}
+              <h2 className="font-medium">{t(environment === "JS_CONSOLE" ? "practice.result" : "practice.preview")}</h2>
+              {environment !== "JS_CONSOLE" && (
+                <div role="group" aria-label={t("practice.previewWidth")} className="flex gap-1">
+                  {PREVIEW_WIDTHS.map((option) => (
+                    <button
+                      key={option.label}
+                      type="button"
+                      aria-pressed={previewWidth === option.width}
+                      onClick={() => setPreviewWidth(option.width)}
+                      className={cn(
+                        "rounded-md border px-2.5 py-1 text-xs",
+                        previewWidth === option.width ? "border-primary bg-primary/15" : "border-line text-muted hover:text-foreground",
+                      )}
+                    >
+                      {t(`practice.widths.${option.label}`)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {environment !== "HTML_CSS" ? (
+              <ScriptPreview environment={environment} run={run} width={previewWidth} />
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-line bg-white">
+                {/* Empty sandbox: no scripts, forms, popups, navigation or same-origin access. */}
+                <iframe
+                  title={t("practice.previewTitle")}
+                  sandbox=""
+                  srcDoc={buildPreviewDocument(run.html, run.css)}
+                  className="mx-auto block h-[28rem] bg-white"
+                  style={{ width: previewWidth === null ? "100%" : `${previewWidth}px` }}
+                />
               </div>
-            </div>
-            <div className="overflow-x-auto rounded-xl border border-line bg-white">
-              {/* Empty sandbox: no scripts, forms, popups, navigation or same-origin access. */}
-              <iframe
-                title={t("practice.previewTitle")}
-                sandbox=""
-                srcDoc={preview}
-                className="mx-auto block h-[28rem] bg-white"
-                style={{ width: previewWidth === null ? "100%" : `${previewWidth}px` }}
-              />
-            </div>
-            <p className="text-xs text-muted">{t("practice.previewNote")}</p>
+            )}
+            <p className="text-xs text-muted">{t(scripted ? "practice.scriptNote" : "practice.previewNote")}</p>
           </div>
         </section>
       </div>
@@ -262,6 +296,34 @@ function Requirements({ requirements, results }: { requirements: ChallengeDetail
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+function History({ submissions }: { submissions: SubmissionSummary[] }) {
+  const { t, dateTime } = useI18n();
+  return (
+    <section aria-labelledby="history-heading" className="grid gap-2 rounded-xl border border-line bg-surface-solid p-4 text-sm">
+      <h2 id="history-heading" className="font-medium">
+        {t("practice.history")}
+      </h2>
+      <ol className="grid gap-1.5">
+        {submissions.map((submission) => (
+          <li key={submission.id} className="flex items-center gap-2">
+            {submission.passed ? (
+              <CheckCircle2 aria-label={t("practice.passed")} className="size-4 shrink-0 text-success" />
+            ) : (
+              <XCircle aria-label={t("practice.notPassed")} className="size-4 shrink-0 text-danger" />
+            )}
+            <time dateTime={submission.createdAt} className="text-muted">
+              {dateTime(submission.createdAt)}
+            </time>
+            <span className="ml-auto tabular-nums">
+              {submission.passedCount} / {submission.totalCount}
+            </span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

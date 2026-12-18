@@ -55,6 +55,8 @@ const challenge: ChallengeDetail = {
   instructions: "Build it:\n- Add a doctype.\n- Add a title.",
   starterHtml: "<p>start</p>",
   starterCss: "",
+  starterJs: "",
+  environment: "HTML_CSS",
   xpReward: 10,
   estimatedMinutes: 5,
   lesson: { number: 1, title: "Introduction to HTML", track: "HTML" },
@@ -181,6 +183,23 @@ describe("practice catalogue", () => {
   });
 });
 
+describe("practice catalogue topics", () => {
+  it("filters the lessons by topic and shows each topic's progress", async () => {
+    const lesson = catalog.lessons[0]!;
+    vi.spyOn(practiceApi, "catalog").mockResolvedValue({
+      ...catalog,
+      lessons: [...catalog.lessons, { ...lesson, number: 24, track: "JAVASCRIPT", title: "Introduction to JavaScript", challenges: [{ ...lesson.challenges[1]!, code: "js-first-output", title: "Say hello" }] }],
+    });
+    await render(<PracticeCatalogPage />);
+    await click("JavaScript 0/1");
+    expect(host.textContent).toContain("Lesson 24 · Introduction to JavaScript");
+    expect(host.textContent).not.toContain("Lesson 1 ·");
+    expect(host.textContent).not.toContain("Lesson 13");
+    await click("All 1/3");
+    expect(host.textContent).toContain("Lesson 13");
+  });
+});
+
 describe("practice workspace", () => {
   it("renders instructions, requirements, editors and a script-free preview", async () => {
     vi.spyOn(practiceApi, "challenge").mockResolvedValue(challenge);
@@ -199,7 +218,7 @@ describe("practice workspace", () => {
     await click("Submit solution");
     expect(submit).toHaveBeenCalledWith("html-first-document", { html: "<p>start</p>", css: "" });
     expect(host.textContent).toContain("You earned 10 XP!");
-    expect(host.querySelectorAll('[aria-label="Passed"]')).toHaveLength(2);
+    expect(host.querySelectorAll('[aria-labelledby="requirements-heading"] [aria-label="Passed"]')).toHaveLength(2);
     await click("Submit solution");
     expect(host.textContent).toContain("You already earned the XP");
   });
@@ -221,6 +240,7 @@ describe("practice workspace", () => {
     await render(challengeRoute, "/practice/frontend/html-first-document");
     await click("Submit solution");
     expect(host.textContent).toContain("1 of 2 requirements passed");
+    expect(host.querySelector('[aria-labelledby="history-heading"]')!.textContent).toMatch(/Latest submissions.*1 \/ 2/);
     expect(host.textContent).toContain("Add <!DOCTYPE html> first.");
   });
 
@@ -276,5 +296,57 @@ describe("practice workspace", () => {
     await render(challengeRoute, "/practice/frontend/html-links");
     expect(host.textContent).toContain("This challenge is locked");
     expect(host.querySelector("textarea")).toBeNull();
+  });
+
+  const scripted: ChallengeDetail = {
+    ...challenge,
+    code: "js-theme-toggle",
+    starterHtml: '<head></head><body><button id="theme">Dark</button></body>',
+    starterCss: "body { margin: 0 }",
+    starterJs: "// start",
+    environment: "JS_DOM",
+    lesson: { number: 34, title: "DOM", track: "JAVASCRIPT" },
+  };
+  async function post(data: object, source: unknown = host.querySelector("iframe")!.contentWindow) {
+    await act(async () => window.dispatchEvent(new MessageEvent("message", { data, source: source as Window })));
+  }
+
+  it("runs JavaScript in a frame that only allows scripts, and keeps the given page read-only", async () => {
+    vi.spyOn(practiceApi, "challenge").mockResolvedValue(scripted);
+    await render(challengeRoute, "/practice/frontend/js-theme-toggle");
+    expect(host.querySelector("iframe")!.getAttribute("sandbox")).toBe("allow-scripts");
+    expect(host.querySelector("iframe")!.getAttribute("srcdoc")).toContain("// start");
+    const fields = ["html", "css", "js"].map((file) => host.querySelector(`#${file}-source`) as HTMLTextAreaElement);
+    expect(fields.map((f) => f.readOnly)).toEqual([true, true, false]);
+  });
+
+  it("shows console output and errors of the current run, only from its own frame", async () => {
+    vi.spyOn(practiceApi, "challenge").mockResolvedValue({ ...scripted, environment: "JS_CONSOLE", starterHtml: "", starterCss: "" });
+    await render(challengeRoute, "/practice/frontend/js-theme-toggle");
+    expect(host.querySelector("#html-source")).toBeNull();
+    const entry = { codearena: 1, kind: "entry", level: "log", text: "Salom!", line: null };
+    await post({ ...entry, text: "forged" }, window);
+    await post(entry);
+    await post({ ...entry, level: "uncaught", text: "TypeError: x", line: 4 });
+    const log = host.querySelector('[role="log"]')!;
+    expect(log.textContent).toBe("Salom!TypeError: xline 4");
+    await click("Run code");
+    expect(host.querySelector('[role="log"]')!.textContent).toBe("Running…");
+    await post({ codearena: 2, kind: "done" });
+    expect(host.querySelector('[role="log"]')!.textContent).toContain("Nothing printed yet");
+  });
+
+  it("submits only the JavaScript of a script challenge and restores it on the next visit", async () => {
+    vi.spyOn(practiceApi, "challenge").mockResolvedValue({
+      ...scripted,
+      latestSubmission: { id: "s", passed: false, passedCount: 0, totalCount: 2, createdAt: "2026-12-01T10:00:00Z", html: "", css: "", js: "let mine;", results: [] },
+    });
+    const submit = vi.spyOn(practiceApi, "submit").mockResolvedValue(outcome({}));
+    await render(challengeRoute, "/practice/frontend/js-theme-toggle");
+    expect((host.querySelector("#html-source") as HTMLTextAreaElement).value).toBe(scripted.starterHtml);
+    expect((host.querySelector("#js-source") as HTMLTextAreaElement).value).toBe("let mine;");
+    await type("#js-source", "let edited;");
+    await click("Submit solution");
+    expect(submit).toHaveBeenCalledWith("js-theme-toggle", { html: "", css: "", js: "let edited;" });
   });
 });

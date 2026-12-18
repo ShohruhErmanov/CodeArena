@@ -761,12 +761,13 @@ model XpLedgerEntry {
   @@map("xp_ledger")
 }
 
-// ───────────────────────────── Practice challenges (HTML/CSS) ─────────────────────────────
+// ───────────────────────────── Practice challenges (HTML, CSS, JavaScript) ─────────────────────────────
 
 enum PracticeTrack {
   HTML
   CSS
   GIT
+  JAVASCRIPT
 }
 
 enum PracticeLessonStatus {
@@ -806,7 +807,8 @@ model PracticeLesson {
   @@map("practice_lessons")
 }
 
-/// A hands-on HTML/CSS challenge. `checks` holds the validation rules: server-side only,
+/// A hands-on challenge (HTML/CSS, or JavaScript on a given page or in the console).
+/// `checks` holds the validation rules: server-side only,
 /// never sent to clients (only their public labels are).
 model PracticeChallenge {
   id                Int                 @id @default(autoincrement())
@@ -820,6 +822,8 @@ model PracticeChallenge {
   instructions      String              @db.VarChar(6000)
   starterHtml       String              @map("starter_html") @db.Text
   starterCss        String              @map("starter_css") @db.Text
+  /// JavaScript challenges only. There, an empty starter_html means "console, no page".
+  starterJs         String              @default("") @map("starter_js") @db.Text
   /// [{ id, label, hint, type, ... }] validated by src/modules/practice/domain/checks.ts.
   checks            Json
   /// XP granted once, on the first passing submission (CHECK > 0 in migration).
@@ -859,6 +863,7 @@ model PracticeSubmission {
   challengeId Int      @map("challenge_id")
   html        String   @db.Text
   css         String   @db.Text
+  js          String   @default("") @db.Text
   passed      Boolean
   passedCount Int      @map("passed_count")
   totalCount  Int      @map("total_count")

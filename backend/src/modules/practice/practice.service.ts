@@ -5,11 +5,13 @@ import { ApiError } from "../../common/http/api-error.js";
 import type { Locale } from "../../common/i18n/locale.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
+import { CodeRunner } from "../assessments/runner/code-runner.js";
 import { XpLedgerService } from "../xp/xp-ledger.service.js";
-import { effectiveChecks, parseChecks, publicRequirements } from "./domain/checks.js";
+import { effectiveChecks, isJavaScript, parseChecks, publicRequirements, type Check } from "./domain/checks.js";
 import { canBypassLocks, challengeState, practiceRewardKey, type ChallengeState } from "./domain/progress.js";
 import { evaluateSolution, type CheckOutcome } from "./domain/validator.js";
 import type { SubmitSolutionDto } from "./dto/practice.dto.js";
+import { gradeJavaScript, jsProgram, readReport } from "./javascript/js-grader.js";
 import { challengeText, lessonText, outcomesText, requirementsText } from "./practice-i18n.js";
 
 /** Public challenge fields. `checks` is never selected for a response. */
@@ -27,9 +29,16 @@ const SUMMARY_SELECT = {
 
 const RECENT_SUBMISSIONS = 10;
 
+/** What the workspace must offer: HTML/CSS editors, a console, or a page driven by JavaScript. */
+function environmentOf(checks: readonly Check[], starterHtml: string): "HTML_CSS" | "JS_CONSOLE" | "JS_DOM" {
+  if (!isJavaScript(checks)) return "HTML_CSS";
+  return starterHtml === "" ? "JS_CONSOLE" : "JS_DOM";
+}
+
 /**
- * HTML/CSS practice: catalogue, challenge workspace and submissions. Solutions are
- * validated on the server (domain/validator.ts); a passing submission records one
+ * Practice: catalogue, challenge workspace and submissions. HTML and CSS are validated
+ * statically (domain/validator.ts); JavaScript runs in the sandbox container and is
+ * graded from its report (javascript/js-grader.ts). A passing submission records one
  * completion per user and challenge and grants the challenge's XP once, through the
  * XP ledger, in the same transaction. Failed and repeated submissions grant nothing.
  * Text in responses follows the caller's locale (practice-i18n.ts); grading never does.
@@ -40,6 +49,7 @@ export class PracticeService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly xp: XpLedgerService,
+    private readonly runner: CodeRunner,
   ) {}
 
   /** Lessons in curriculum order with every challenge's state for the caller, and overall progress. */
@@ -116,7 +126,7 @@ export class PracticeService {
         where: { userId: user.id, challengeId: challenge.id },
         orderBy: { createdAt: "desc" },
         take: RECENT_SUBMISSIONS,
-        select: { id: true, html: true, css: true, passed: true, passedCount: true, totalCount: true, results: true, createdAt: true },
+        select: { id: true, html: true, css: true, js: true, passed: true, passedCount: true, totalCount: true, results: true, createdAt: true },
       }),
     ]);
     const [latest] = submissions;
@@ -132,6 +142,8 @@ export class PracticeService {
       difficulty: challenge.difficulty,
       starterHtml: challenge.starterHtml,
       starterCss: challenge.starterCss,
+      starterJs: challenge.starterJs,
+      environment: environmentOf(checks, challenge.starterHtml),
       xpReward: challenge.xpReward,
       estimatedMinutes: challenge.estimatedMinutes,
       lesson: {
@@ -162,7 +174,10 @@ export class PracticeService {
     await this.assertOpen(user, challenge);
 
     const checks = parseChecks(challenge.checks);
-    const results: CheckOutcome[] = evaluateSolution(checks, { html: dto.html, css: dto.css });
+    const scripted = isJavaScript(checks);
+    const js = dto.js ?? "";
+    if (!scripted && js.length > 0) throw new ApiError(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "This challenge takes HTML and CSS only");
+    const results = scripted ? await this.gradeScript(user, checks, challenge.starterHtml, js) : evaluateSolution(checks, { html: dto.html, css: dto.css });
     const passedCount = results.filter((r) => r.passed).length;
     const passed = passedCount === results.length;
 
@@ -171,8 +186,9 @@ export class PracticeService {
         data: {
           userId: user.id,
           challengeId: challenge.id,
-          html: dto.html,
-          css: dto.css,
+          html: scripted ? "" : dto.html,
+          css: scripted ? "" : dto.css,
+          js,
           passed,
           passedCount,
           totalCount: results.length,
@@ -235,6 +251,27 @@ export class PracticeService {
     };
   }
 
+  /**
+   * Runs a JavaScript solution in the sandbox and grades it. Throws, and so records
+   * nothing, when the sandbox did not run the code: that is not a failed attempt.
+   */
+  private async gradeScript(user: RequestUser, checks: Check[], starterHtml: string, code: string): Promise<CheckOutcome[]> {
+    const unavailable = () => new ApiError(HttpStatus.SERVICE_UNAVAILABLE, "RUNNER_UNAVAILABLE", "The code runner is unavailable right now");
+    if (!this.runner.available) throw unavailable();
+    const outcome = await this.runner.runProgram(jsProgram(checks, { code, html: starterHtml === "" ? null : starterHtml }, user.id));
+    if (outcome.kind === "busy") {
+      throw new ApiError(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        "RUNNER_BUSY",
+        outcome.reason === "owner-busy" ? "Your previous code submission is still running. Wait for it to finish." : "The code runner is busy. Try again in a minute.",
+        { reason: outcome.reason },
+      );
+    }
+    const report = readReport(outcome);
+    if (!report) throw unavailable();
+    return gradeJavaScript(checks, code, report);
+  }
+
   private async loadChallenge(code: string) {
     const challenge = await this.prisma.practiceChallenge.findFirst({
       where: { code, isActive: true, lesson: { status: "ACTIVE" } },
@@ -248,6 +285,7 @@ export class PracticeService {
         instructions: true,
         starterHtml: true,
         starterCss: true,
+        starterJs: true,
         checks: true,
         xpReward: true,
         estimatedMinutes: true,

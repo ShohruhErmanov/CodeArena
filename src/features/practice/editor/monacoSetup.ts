@@ -4,6 +4,7 @@ import * as monaco from "monaco-editor";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 import CssWorker from "monaco-editor/language/css/css.worker?worker";
 import HtmlWorker from "monaco-editor/language/html/html.worker?worker";
+import TsWorker from "monaco-editor/language/typescript/ts.worker?worker";
 import { translate, useLocaleStore } from "@/i18n";
 import { htmlProblems } from "./htmlTools";
 
@@ -12,23 +13,36 @@ import { htmlProblems } from "./htmlTools";
  * lazy import, so Monaco (a few MB) never loads outside the practice workspace.
  *
  * - Monaco is served from our own bundle, not the CDN @monaco-editor/react defaults to.
- * - Only the editor, HTML and CSS workers exist; other languages are never opened here.
+ * - Only the editor, HTML, CSS and JavaScript workers exist (each starts when its file is
+ *   first opened); other languages are never opened here.
  * - Emmet expands abbreviations through the suggest widget (Tab or Enter accepts), so a
  *   plain Tab still indents when no abbreviation is offered.
  */
 
 export const THEME = "codearena-dark";
+/** Models of the files a challenge gives for reference: the practice rules are not checked there. */
+export const GIVEN_FOLDER = "given/";
 const HTML_MARKER_OWNER = "codearena-html";
 
 self.MonacoEnvironment = {
   getWorker(_workerId: string, label: string) {
     if (label === "html") return new HtmlWorker();
     if (label === "css") return new CssWorker();
+    if (label === "javascript" || label === "typescript") return new TsWorker();
     return new EditorWorker();
   },
 };
 
 loader.config({ monaco });
+
+// app.js is a classic browser script: modern syntax, and completions for the DOM.
+monaco.typescript.javascriptDefaults.setCompilerOptions({
+  target: monaco.typescript.ScriptTarget.ESNext,
+  lib: ["esnext", "dom", "dom.iterable"],
+  allowNonTsExtensions: true,
+  allowJs: true,
+  checkJs: false,
+});
 
 monaco.editor.defineTheme(THEME, {
   base: "vs-dark",
@@ -109,7 +123,7 @@ emmetCSS(emmetMonaco, ["css"]);
 
 /** Puts the HTML problems on a model as editor markers (squiggles and hover messages). */
 function updateHtmlMarkers(model: monaco.editor.ITextModel) {
-  if (model.isDisposed() || model.getLanguageId() !== "html") return;
+  if (model.isDisposed() || model.getLanguageId() !== "html" || model.uri.path.startsWith(`/${GIVEN_FOLDER}`)) return;
   const markers = htmlProblems(model.getValue()).map((problem): monaco.editor.IMarkerData => {
     const start = model.getPositionAt(problem.start);
     const end = model.getPositionAt(problem.end);

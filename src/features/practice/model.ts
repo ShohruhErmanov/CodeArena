@@ -16,7 +16,7 @@ export const DIFFICULTY_TONE: Record<Difficulty, "success" | "info" | "warning" 
  * Blocks every network load from the preview (images, fonts, links): the preview shows
  * the learner's own layout and must not become a way to call out to other sites.
  */
-const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:";
+export const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:";
 
 /**
  * Builds the preview document: the learner's HTML with their CSS injected as a <style>
@@ -24,17 +24,22 @@ const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data
  * shown in an iframe with an empty sandbox (no scripts, forms, popups or same origin).
  */
 export function buildPreviewDocument(html: string, css: string): string {
+  return withHead(html, css, PREVIEW_CSP);
+}
+
+/** Puts the policy (and optional setup markup) first in <head>, and the CSS last. */
+export function withHead(html: string, css: string, csp: string, setup = ""): string {
   const safeCss = css.replace(/<\/style/gi, "<\\/style");
-  const head = `<meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}">`;
+  const head = `<meta http-equiv="Content-Security-Policy" content="${csp}">${setup}`;
   const style = `<style>${safeCss}</style>`;
   const withPolicy = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (tag) => `${tag}${head}`) : `${head}${html}`;
-  return /<\/head>/i.test(withPolicy) ? withPolicy.replace(/<\/head>/i, `${style}</head>`) : `${withPolicy}${style}`;
+  return /<\/head>/i.test(withPolicy) ? withPolicy.replace(/<\/head>/i, () => `${style}</head>`) : `${withPolicy}${style}`;
 }
 
 /** Problems that would make the server reject the solution outright. */
-export function sourceProblem(html: string, css: string): string | null {
-  if (html.length > SOURCE_MAX || css.length > SOURCE_MAX) return translate("practice.tooLong", { max: formatNumber(getLocale(), SOURCE_MAX) });
-  if (html.includes("\u0000") || css.includes("\u0000")) return translate("practice.invalidChar");
+export function sourceProblem(...sources: string[]): string | null {
+  if (sources.some((source) => source.length > SOURCE_MAX)) return translate("practice.tooLong", { max: formatNumber(getLocale(), SOURCE_MAX) });
+  if (sources.some((source) => source.includes("\u0000"))) return translate("practice.invalidChar");
   return null;
 }
 

@@ -14,7 +14,7 @@ type Translated = Exclude<Locale, "en">;
 
 const CONTENT: Record<Translated, PracticeTranslation> = { uz: PRACTICE_UZ, ru: PRACTICE_RU };
 
-/** The three checks every challenge gets (domain/checks.ts STANDARD_CHECKS). */
+/** The checks every challenge gets (domain/checks.ts STANDARD_CHECKS and JS_STANDARD_CHECKS). */
 const STANDARD: Record<Translated, Record<string, CheckText>> = {
   uz: {
     "std-html-structure": {
@@ -29,6 +29,10 @@ const STANDARD: Record<Translated, Record<string, CheckText>> = {
       label: "Faqat HTML va CSS: <script> yoʻq, on… hodisa atributlari yoʻq, javascript: havolalari yoʻq",
       hint: "Bu topshiriqlar HTML va CSS haqida. Skriptlarni, hodisa atributlarini va javascript: URL’larini olib tashlang.",
     },
+    "std-js-runs": {
+      label: "Kod sintaksis va ishga tushirish xatolarisiz ishlaydi",
+      hint: "Konsolni oching, birinchi xatoni oʻqing va u koʻrsatgan qatorni tuzating.",
+    },
   },
   ru: {
     "std-html-structure": {
@@ -42,6 +46,10 @@ const STANDARD: Record<Translated, Record<string, CheckText>> = {
     "std-html-css-only": {
       label: "Только HTML и CSS: без <script>, без атрибутов on… и без ссылок javascript:",
       hint: "Эти задания про HTML и CSS. Уберите скрипты, атрибуты-обработчики событий и URL вида javascript:.",
+    },
+    "std-js-runs": {
+      label: "Код выполняется без синтаксических ошибок и ошибок выполнения",
+      hint: "Откройте консоль, прочитайте первую ошибку и исправьте строку, на которую она указывает.",
     },
   },
 };
@@ -67,6 +75,36 @@ const COUNT_RE = "(exactly \\d+|between \\d+ and \\d+|at least \\d+)";
  * css-parser.ts). A detail may join several of them, so each rule replaces every match.
  * Quoted fragments, tags and names are the learner's own code and stay as written.
  */
+/** English names of what a visible case looked at (RunCase.show), where it is not code. */
+const SHOWN: Record<Translated, Record<string, string>> = {
+  uz: {
+    "Line 1": "1-qator",
+    "Line 2": "2-qator",
+    "The output": "Natija",
+    "The heading": "Sarlavha",
+    "The list": "Roʻyxat",
+    "The number of cards": "Kartalar soni",
+    "The messages": "Xabarlar",
+    "The slide": "Slayd",
+    "The number of dots": "Nuqtalar soni",
+    "printTable(5), line 1": "printTable(5), 1-qator",
+    "printTable(5), number of lines": "printTable(5), qatorlar soni",
+  },
+  ru: {
+    "Line 1": "Строка 1",
+    "Line 2": "Строка 2",
+    "The output": "Вывод",
+    "The heading": "Заголовок",
+    "The list": "Список",
+    "The number of cards": "Количество карточек",
+    "The messages": "Сообщения",
+    "The slide": "Слайд",
+    "The number of dots": "Количество точек",
+    "printTable(5), line 1": "printTable(5), строка 1",
+    "printTable(5), number of lines": "printTable(5), количество строк",
+  },
+};
+
 const DETAIL_RULES: readonly Rule[] = [
   { re: /Line (\d+): /g, uz: (n) => `${n}-qator: `, ru: (n) => `Строка ${n}: ` },
   { re: /A comment <!-- is never closed with -->/g, uz: () => "<!-- izohi --> bilan yopilmagan", ru: () => "Комментарий <!-- не закрыт с помощью -->" },
@@ -150,6 +188,33 @@ const DETAIL_RULES: readonly Rule[] = [
     re: /These class names do not follow the naming rule: (.+?)\.$/g,
     uz: (n) => `Bu class nomlari nomlash qoidasiga mos emas: ${n}.`,
     ru: (n) => `Эти имена классов не соответствуют правилу именования: ${n}.`,
+  },
+  // JavaScript (javascript/js-grader.ts). The engine's own error text stays in English, as the browser console shows it.
+  { re: /^Your code has a syntax error \(line (\d+)\): /g, uz: (n) => `Kodingizda sintaksis xatosi bor (${n}-qator): `, ru: (n) => `В коде синтаксическая ошибка (строка ${n}): ` },
+  { re: /^Your code has a syntax error: /g, uz: () => "Kodingizda sintaksis xatosi bor: ", ru: () => "В коде синтаксическая ошибка: " },
+  { re: /^Your code stopped with an error \(line (\d+)\): /g, uz: (n) => `Kodingiz xato bilan toʻxtadi (${n}-qator): `, ru: (n) => `Код остановился с ошибкой (строка ${n}): ` },
+  { re: /^Your code stopped with an error: /g, uz: () => "Kodingiz xato bilan toʻxtadi: ", ru: () => "Код остановился с ошибкой: " },
+  {
+    re: /^Your code did not finish within the time and memory limits\. Look for a loop that never ends\.$/g,
+    uz: () => "Kodingiz vaqt va xotira chegarasida tugamadi. Tugamaydigan siklni qidiring.",
+    ru: () => "Код не уложился в лимиты времени и памяти. Поищите бесконечный цикл.",
+  },
+  {
+    re: /^The code waits for a promise that never finishes\. Check that it is resolved or rejected\.$/g,
+    uz: () => "Kod hech qachon tugamaydigan promise’ni kutmoqda. U resolve yoki reject qilinishini tekshiring.",
+    ru: () => "Код ждёт промис, который никогда не завершается. Проверьте, что он выполняется или отклоняется.",
+  },
+  { re: /^The page has no element that matches (.+)$/g, uz: (s) => `Sahifada ${s} ga mos element yoʻq`, ru: (s) => `На странице нет элемента, подходящего под ${s}` },
+  { re: /^Not checked: first make the code run without errors\.$/g, uz: () => "Tekshirilmadi: avval kod xatosiz ishlasin.", ru: () => "Не проверено: сначала добейтесь, чтобы код работал без ошибок." },
+  {
+    re: /^([\s\S]+) is missing\. It should be ([\s\S]+)\.$/g,
+    uz: (line, expected) => `${SHOWN.uz[line] ?? line} yoʻq. U ${expected} boʻlishi kerak.`,
+    ru: (line, expected) => `${SHOWN.ru[line] ?? line} отсутствует. Должно быть ${expected}.`,
+  },
+  {
+    re: /^([\s\S]+) should give ([\s\S]+), but your code gave ([\s\S]*)\.$/g,
+    uz: (call, expected, actual) => `${SHOWN.uz[call] ?? call}: kutilgan natija ${expected}, sizning kodingiz esa ${actual} berdi.`,
+    ru: (call, expected, actual) => `${SHOWN.ru[call] ?? call}: ожидалось ${expected}, а ваш код дал ${actual}.`,
   },
   { re: /Change these selectors: (.+?)\.$/g, uz: (n) => `Bu selektorlarni oʻzgartiring: ${n}.`, ru: (n) => `Измените эти селекторы: ${n}.` },
 ];

@@ -126,6 +126,6 @@ export function MentorProjectReviewsRoute() {
 const PracticeCatalogPageLazy = lazy(() => import("@/pages/PracticeCatalogPage"));
 const PracticeChallengePageLazy = lazy(() => import("@/pages/PracticeChallengePage"));
 
-/** HTML & CSS practice: a 2D page outside the city. The API checks the session and locks. */
+/** Frontend practice (HTML, CSS, JavaScript): a 2D page outside the city. The API checks the session and locks. */
 export const PracticeCatalogRoute = () => <RequireSession><Lazy><PracticeCatalogPageLazy /></Lazy></RequireSession>;
 export const PracticeChallengeRoute = () => <RequireSession><Lazy><PracticeChallengePageLazy /></Lazy></RequireSession>;

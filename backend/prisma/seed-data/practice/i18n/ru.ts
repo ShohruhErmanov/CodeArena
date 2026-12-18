@@ -1,3 +1,4 @@
+import { PRACTICE_JS_RU } from "./js-ru.js";
 import type { PracticeTranslation } from "./types.js";
 
 const GIT_NOTE_RU =
@@ -6,6 +7,7 @@ const GIT_NOTE_RU =
 
 export const PRACTICE_RU: PracticeTranslation = {
   lessons: {
+    ...PRACTICE_JS_RU.lessons,
     1: { title: "Введение во фронтенд-разработку", summary: "Из чего состоит веб-страница: HTML-документ, браузер и ваши первые теги." },
     2: { title: "Структура HTML и контентные страницы", summary: "Заголовки, абзацы, цитаты и списки, которые делают страницу удобной для чтения." },
     3: { title: "Ссылки, изображения и медиаэлементы", summary: "Связывайте страницы ссылками и добавляйте изображения, видео и аудио с доступными альтернативами." },
@@ -42,6 +44,7 @@ export const PRACTICE_RU: PracticeTranslation = {
     },
   },
   challenges: {
+    ...PRACTICE_JS_RU.challenges,
     // ─── Lesson 1 ───
     "html-first-document": {
       title: "Ваш первый HTML-документ",

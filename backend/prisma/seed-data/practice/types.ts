@@ -1,10 +1,10 @@
-import type { Check, CheckSpec, Count, MediaRule, ValueRule } from "../../../src/modules/practice/domain/checks.js";
+import type { Check, CheckSpec, Count, JsonValue, MediaRule, RunCase, ValueRule } from "../../../src/modules/practice/domain/checks.js";
 
 export type Difficulty = "BEGINNER" | "EASY" | "INTERMEDIATE" | "ADVANCED";
 
 export interface SeedLesson {
   number: number;
-  track: "HTML" | "CSS" | "GIT" | null;
+  track: "HTML" | "CSS" | "GIT" | "JAVASCRIPT" | null;
   title: string | null;
   summary: string;
   status: "ACTIVE" | "PLACEHOLDER" | "UNSUPPORTED";
@@ -28,6 +28,8 @@ export interface SeedChallenge {
   instructions: string;
   starterHtml: string;
   starterCss: string;
+  /** JavaScript challenges only. Their starterHtml is the given page; empty means "console, no page". */
+  starterJs?: string;
   checks: Check[];
   estimatedMinutes: number;
   /** Challenge codes that must be completed first. Must be defined earlier in the list. */
@@ -82,6 +84,37 @@ export const alt = {
   }),
   cssAny: (property: string | string[], options: { value?: ValueRule; pseudo?: string[]; media?: MediaRule; selector?: string } = {}): CheckSpec => ({ type: "cssAny", property, ...options }),
 };
+
+// ─── JavaScript builders (see RunCase in domain/checks.ts; helpers on `t` in javascript/js-harness.ts) ───
+
+export const run = (m: Meta, ...cases: RunCase[]): Check => ({ ...m, type: "run", cases });
+
+export const source = (m: Meta, rules: { uses?: string[]; avoids?: string[] }): Check => ({ ...m, type: "source", ...rules });
+
+/** An expression the learner may see in the failure message, with its expected and actual value. */
+export const shown = (expression: string, expect: JsonValue): RunCase => ({ run: `return (${expression});`, expect, show: expression });
+
+/** A hidden expression: on failure only the check's hint is shown. */
+export const hidden = (expression: string, expect: JsonValue): RunCase => ({ run: `return (${expression});`, expect });
+
+/** A hidden sequence of steps; `body` must return a value. */
+export const steps = (body: string, expect: JsonValue, before?: string): RunCase => ({ run: body, expect, ...(before === undefined ? {} : { before }) });
+
+/** The given page of a DOM challenge, linked to the learner's app.js. */
+export const page = (title: string, body: string): string => `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title}</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+${body}
+</body>
+</html>
+`;
 
 /** Common value patterns (regular expression sources, matched case-insensitively). */
 export const V = {

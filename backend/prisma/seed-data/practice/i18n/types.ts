@@ -30,3 +30,7 @@ export interface PracticeTranslation {
   lessons: Record<number, LessonText>;
   challenges: Record<string, ChallengeText>;
 }
+
+/** Compact check texts: { id: [label, hint] }. */
+export const checkTexts = (texts: Record<string, [label: string, hint: string]>): Record<string, CheckText> =>
+  Object.fromEntries(Object.entries(texts).map(([id, [label, hint]]) => [id, { label, hint }]));

@@ -2,17 +2,20 @@ import { CheckCircle2, Clock, Lock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
-import { practiceApi, type Catalog, type CatalogChallenge, type CatalogLesson } from "@/features/practice/api";
+import { practiceApi, type Catalog, type CatalogChallenge, type CatalogLesson, type PracticeTrack } from "@/features/practice/api";
 import { DIFFICULTY_TONE } from "@/features/practice/model";
 import { describeApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { useI18n, useT } from "@/i18n";
 
-/** /practice/frontend: the HTML & CSS curriculum with the caller's progress. */
+const TRACKS = ["HTML", "CSS", "JAVASCRIPT"] as const satisfies readonly PracticeTrack[];
+
+/** /practice/frontend: the frontend curriculum (HTML, CSS, JavaScript) with the caller's progress. */
 export default function PracticeCatalogPage() {
   const { t, number, locale } = useI18n();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [track, setTrack] = useState<(typeof TRACKS)[number] | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -79,12 +82,37 @@ export default function PracticeCatalogPage() {
           </dl>
         </section>
 
-        {catalog.lessons.map((lesson) => (
+        <div role="group" aria-label={t("practice.tracks.label")} className="flex flex-wrap gap-2">
+          {[null, ...TRACKS].map((option) => (
+            <button
+              key={option ?? "all"}
+              type="button"
+              aria-pressed={track === option}
+              onClick={() => setTrack(option)}
+              className={cn(
+                "rounded-lg border px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-primary",
+                track === option ? "border-primary bg-primary/15" : "border-line text-muted hover:text-foreground",
+              )}
+            >
+              {t(`practice.tracks.${option ?? "all"}`)} <span className="tabular-nums text-muted">{trackProgress(catalog.lessons, option)}</span>
+            </button>
+          ))}
+        </div>
+
+        {lessonsOf(catalog.lessons, track).map((lesson) => (
           <LessonSection key={lesson.number} lesson={lesson} />
         ))}
       </div>
     </main>
   );
+}
+
+/** Lessons without a track (placeholders, Git) are listed only under "All". */
+const lessonsOf = (lessons: CatalogLesson[], track: PracticeTrack | null) => (track === null ? lessons : lessons.filter((lesson) => lesson.track === track));
+
+function trackProgress(lessons: CatalogLesson[], track: PracticeTrack | null): string {
+  const challenges = lessonsOf(lessons, track).flatMap((lesson) => lesson.challenges);
+  return `${challenges.filter((challenge) => challenge.state === "COMPLETED").length}/${challenges.length}`;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

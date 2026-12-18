@@ -135,6 +135,7 @@ export const API_MESSAGES: Readonly<Record<string, Pair>> = {
   "The review is incomplete": { uz: "Tekshiruv toʻliq emas", ru: "Проверка не завершена" },
   // Practice
   "Challenge not found": { uz: "Topshiriq topilmadi", ru: "Задание не найдено" },
+  "This challenge takes HTML and CSS only": { uz: "Bu topshiriq faqat HTML va CSS qabul qiladi", ru: "Это задание принимает только HTML и CSS" },
   "Complete the prerequisite challenges first": { uz: "Avval oldingi topshiriqlarni bajaring", ru: "Сначала выполните предыдущие задания" },
   "This reward was already recorded": { uz: "Bu mukofot allaqachon qayd etilgan", ru: "Эта награда уже начислена" },
   // Validation messages written in the DTOs
@@ -151,6 +152,7 @@ export const API_MESSAGES: Readonly<Record<string, Pair>> = {
   "Link at least one skill": { uz: "Kamida bitta koʻnikmani bogʻlang", ru: "Укажите хотя бы один навык" },
   "Use at least 10 characters for the password": { uz: "Parol kamida 10 ta belgidan iborat boʻlsin", ru: "Пароль должен содержать не менее 10 символов" },
   "code must be a challenge code": { uz: "code topshiriq kodi boʻlishi kerak", ru: "code должен быть кодом задания" },
+  "js must not contain NUL characters": { uz: "js NUL belgilarini oʻz ichiga olmasligi kerak", ru: "js не должен содержать символы NUL" },
   "css must not contain NUL characters": { uz: "css NUL belgilarini oʻz ichiga olmasligi kerak", ru: "css не должен содержать символы NUL" },
   "html must not contain NUL characters": { uz: "html NUL belgilarini oʻz ichiga olmasligi kerak", ru: "html не должен содержать символы NUL" },
   // Assessment authoring: publication checks (admin editor)
