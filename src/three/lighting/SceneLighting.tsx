@@ -1,17 +1,27 @@
 import { Environment } from "@react-three/drei";
-import type { Ref } from "react";
-import type { DirectionalLight } from "three";
+import { useThree } from "@react-three/fiber";
+import { useLayoutEffect, type Ref } from "react";
+import type { DirectionalLight, WebGLRenderer } from "three";
 import { useContextRestores } from "../utils/useContextRestores";
 import { useDisposables } from "../utils/useDisposables";
-import { atmosphere, createSkyMaterial } from "./atmosphere";
-import { KEY_LIGHT_OFFSET } from "./lightingConfig";
+import { lighting, createSkyMaterial, type LightMode } from "./atmosphere";
 import { installShadowFade } from "./shadowFade";
 
 installShadowFade();
 
+// A renderer belongs to the canvas. Restore its exposure when this lighting rig leaves.
+function expose(renderer: WebGLRenderer, exposure: number) {
+  const previous = renderer.toneMappingExposure;
+  renderer.toneMappingExposure = exposure;
+  return () => {
+    renderer.toneMappingExposure = previous;
+  };
+}
+
 interface SceneLightingProps {
   /** Lets ShadowFollow move the shadow frustum with the player. */
   keyLightRef?: Ref<DirectionalLight>;
+  mode?: LightMode;
   shadows: boolean;
   shadowMapSize: number;
   /** Half-size of the area with shadows, metres. Explore mode tightens it around the player. */
@@ -20,21 +30,24 @@ interface SceneLightingProps {
 }
 
 /**
- * Blue-hour light: one warm shadow-casting key plus the sky itself.
+ * One shadow-casting key plus the sky itself.
  *
  * - The gradient sky is baked once into an environment map (no HDR download). It supplies
  *   all ambient light and every reflection, so no separate fill lights are needed.
  * - Shadows fade out towards the edge of their area. Explore mode tightens it around the player,
  *   which keeps texel density high at small map sizes.
  */
-export function SceneLighting({ keyLightRef, shadows, shadowMapSize, shadowExtent, environmentResolution }: SceneLightingProps) {
-  const { sky } = useDisposables(() => ({ sky: createSkyMaterial() }));
+export function SceneLighting({ mode = "day", keyLightRef, shadows, shadowMapSize, shadowExtent, environmentResolution }: SceneLightingProps) {
+  const atmosphere = lighting[mode];
+  const gl = useThree((s) => s.gl);
+  useLayoutEffect(() => expose(gl, atmosphere.exposure), [atmosphere, gl]);
+  const { sky } = useDisposables(() => ({ sky: createSkyMaterial(mode) }));
   const restores = useContextRestores();
   return (
     <>
       <directionalLight
         ref={keyLightRef}
-        position={[...KEY_LIGHT_OFFSET]}
+        position={[...atmosphere.key.offset]}
         intensity={atmosphere.key.intensity}
         color={atmosphere.key.color}
         castShadow={shadows}

@@ -27,6 +27,9 @@ Thumbs.db
 # Claude Code per-user settings (project settings.json is shared and committed)
 .claude/settings.local.json
 
+# Machine-local MCP commands and installation paths
+/.codex/config.toml
+
 # Blender auto-backups (the .blend source itself is committed)
 *.blend1
 *.blend2
@@ -36,3 +39,6 @@ backend/src/generated/
 
 # Local database backups (contain user data)
 backups/
+
+# Downloaded third-party originals: large, and re-downloadable by uid (their sketchfab.json stays in git)
+assets-src/external/**/source.*

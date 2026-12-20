@@ -1,5 +1,19 @@
 # Blender production pipeline
 
+## External models through the Desktop MCP server
+
+See [registration and checks](CHATGPT_DESKTOP_MCP.md) and [selection policy](SKETCHFAB_PIPELINE.md). These external jobs have separate staging from first-party model generation.
+
+- `codearena_blender_status` checks the 4.5 binary and optionally the configured mcp-for-blender bridge. The bridge uses STDIO to its installed executable and loopback port 9876 to the add-on. A compatible status and actual scene settings report are required. `codearena_inspect_blender_scene` without a job returns counts, engine, frame range, resolution and units. A disconnected add-on does not prevent background processing.
+- Live access is read-only. The fixed Blender importer runs in a fresh background process with factory startup, automatic Python execution disabled, offline mode and four threads. Never point the importer at an open scene. Configure `BLENDER_PATH` with an absolute 4.5 executable if auto-detection fails.
+- For a downloaded registry ID, use `codearena_optimize_model` with optional `heightMeters`, `maxTriangles` and `textureSize` (512, 1024 default or 2048). Inputs must be self-contained triangle GLBs. Limits include 64 MiB, two million triangles, 20,000 nodes and 64 images. These checks reduce load, but native decoders are not isolated by a system sandbox. Review provenance and avoid untrusted or unusually complex assets.
+- Stages in `.cache/codearena-mcp/jobs/<jobId>/` contain a packed `model.blend`, `normalized.glb`, `preview.png`, Meshopt `runtime.glb` and `job.json`. Texture conversion uses WebP. Source hashes and settings deduplicate completed jobs. Keep the job directory until reviewed. Copy approved editable sources to approved storage if retention is needed.
+- Blender has 180 seconds and compression 90 seconds within a 300-second writer deadline. A client can send cancellation and should accept progress notifications. Check existing files before retrying after any interruption. Do not remove a live writer lease.
+- Inspect the stage, compare original and optimized budgets and look at the image before export. Decimation respects the existing lower ratio limit and may exceed the requested target. Check materials and scale in WebGL. The initial scene supports static instanced props. Avoid rigged or animated candidates for this renderer.
+- Export checks the original and output signatures, compares triangle counts and refuses replacement. The public file is created exclusively. After integration verify the placement, streaming, collisions and /credits. The combined CLI uses the same pipeline, from `npm run asset:external -- <id>`.
+
+## First-party workflow
+
 The [MCP connection and scratch export](BLENDER_MCP_SETUP.md) are verified. [ASSET_PIPELINE.md](ASSET_PIPELINE.md) documents how the three current assets were generated. The existing npm asset commands write directly to the canonical GLB and Blender source paths. Keep those commands away from edited scenes and review candidates.
 
 ## Working commands (2026-12-15)

@@ -41,6 +41,22 @@ describe("city-streets.glb", () => {
     scene.updateMatrixWorld(true);
   });
 
+  it("keeps the distant skyline outside the playable square and separate from street quantization", () => {
+    const coast = scene.getObjectByName("Waterfront")!;
+    const point = new Vector3();
+    let minRadius = Infinity;
+    coast.traverse((mesh) => {
+      if (!(mesh instanceof Mesh)) return;
+      const positions = mesh.geometry.getAttribute("position");
+      for (let i = 0; i < positions.count; ++i) {
+        point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
+        minRadius = Math.min(minRadius, Math.max(Math.abs(point.x), Math.abs(point.z)));
+      }
+    });
+    expect(Number.isFinite(minRadius)).toBe(true);
+    expect(minRadius).toBeGreaterThan(150);
+  });
+
   const groundAt = (x: number, z: number) => {
     const hit = new Raycaster(new Vector3(x, 0.5, z), new Vector3(0, -1, 0)).intersectObject(scene.getObjectByName("City_Ground")!, true)[0];
     return hit ? hit.point.y : 0;

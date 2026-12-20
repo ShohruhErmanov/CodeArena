@@ -1,5 +1,6 @@
 import { ChevronDown, Keyboard, MousePointer2, Navigation, Smartphone } from "lucide-react";
 import { useId, type ReactNode } from "react";
+import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { useIsTouchDevice } from "@/features/character/input/useIsTouchDevice";
@@ -216,6 +217,9 @@ export function WorldInfoPanel() {
             <ControlsHelp exploring={exploring} touch={touch} />
           </div>
         )}
+        <Link to="/credits" className="mt-4 inline-block text-xs text-muted underline-offset-2 hover:text-foreground hover:underline">
+          {t("credits.link")}
+        </Link>
       </div>
     </aside>
   );

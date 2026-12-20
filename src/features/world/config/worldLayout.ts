@@ -1,5 +1,6 @@
 import { boxCollider, groundHeightAt, type Collider, type CollisionWorld } from "@/features/character/physics/collision";
 import { FRONTEND_EXCLUSIONS, frontendColliders } from "@/features/frontend-city/config/layout";
+import { externalColliders } from "./externalPlacements";
 import { generateCityBlocks, type CityBlock, type ExclusionRect } from "../components/cityLayout";
 import { BUILDINGS } from "./buildings";
 import { DISTRICT_ORDER, DISTRICTS } from "./districts";
@@ -95,6 +96,7 @@ export function buildCollisionWorld(blockCount: number): CollisionWorld {
   });
   colliders.push(...streetColliders(CITY_PROPS));
   colliders.push(...frontendColliders());
+  colliders.push(...externalColliders());
   return {
     colliders,
     walkables: [{ x: 0, z: 0, radius: PLAZA_RADIUS, height: PLAZA_DECK_HEIGHT }],

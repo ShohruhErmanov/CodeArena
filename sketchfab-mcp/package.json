@@ -1,0 +1,30 @@
+{
+  "name": "codearena-sketchfab-mcp",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "MCP server and CLI for finding, licence-checking and downloading Sketchfab models for CodeArena",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "bin": {
+    "codearena-sketchfab-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "approve": "node dist/approve-cli.js",
+    "auth": "node dist/auth-cli.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "6.0.3",
+    "vitest": "4.1.12"
+  }
+}

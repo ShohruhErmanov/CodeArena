@@ -29,12 +29,15 @@
     "asset:landmarks": "node scripts/assets/build-landmarks.mjs",
     "asset:frontend-city": "node scripts/blender/run-blender.mjs scripts/blender/frontend_city.py .cache/assets/frontend-city.glb assets-src/blender/frontend-city.blend",
     "asset:optimize": "node scripts/assets/optimize-glb.mjs",
+    "asset:external": "npm run mcp:build && node scripts/assets/process-external.mjs",
     "db:up": "docker compose up -d postgres",
     "api:build": "npm --prefix backend run build",
     "api:start": "npm --prefix backend run start",
     "api:typecheck": "npm --prefix backend run typecheck",
     "api:test": "npm --prefix backend run test",
-    "api:test:integration": "npm --prefix backend run test:integration"
+    "api:test:integration": "npm --prefix backend run test:integration",
+    "mcp:build": "npm --prefix sketchfab-mcp run build",
+    "mcp:test": "npm --prefix sketchfab-mcp run test"
   },
   "dependencies": {
     "@fontsource-variable/ibm-plex-sans": "5.3.1",
@@ -73,6 +76,7 @@
     "globals": "17.15.0",
     "jsdom": "29.1.1",
     "meshoptimizer": "1.3.0",
+    "sharp": "0.35.6",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0",

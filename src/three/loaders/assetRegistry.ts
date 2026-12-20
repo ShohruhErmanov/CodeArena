@@ -21,9 +21,9 @@ export interface ModelAsset {
   maxTriangles: number;
 }
 
-/** Ground, signs and furniture of one district (scripts/blender/district_settings.py). */
+/** Ground, signs and furniture of one district (scripts/blender/meridian.py). */
 function setting<Id extends SettingAssetId>(id: Id, label: string, file: string, maxBytes = 260_000, maxTriangles = 12_000): ModelAsset {
-  return { id, label, path: `assets/3d/districts/setting-${file}.glb`, maxBytes, maxTriangles };
+  return { id, label, path: `assets/3d/meridian/setting-${file}.glb`, maxBytes, maxTriangles };
 }
 
 /** One building, seen from near by (scripts/blender/landmark_buildings.py). */
@@ -83,7 +83,7 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
   cityStreets: {
     id: "cityStreets",
     label: "Streets and Central Plaza",
-    path: "assets/3d/environment/city-streets.glb",
+    path: "assets/3d/meridian/city-streets.glb",
     maxBytes: 300_000,
     maxTriangles: 15_000,
   },

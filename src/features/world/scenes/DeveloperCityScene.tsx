@@ -2,10 +2,10 @@ import { Stars } from "@react-three/drei";
 import { useMemo, useRef, type RefObject } from "react";
 import type { DirectionalLight, Group } from "three";
 import { SceneLighting } from "@/three/lighting/SceneLighting";
-import { KEY_LIGHT_OFFSET } from "@/three/lighting/lightingConfig";
+import { useCityLight } from "@/three/lighting/lightingConfig";
 import { ShadowFollow } from "@/three/lighting/ShadowFollow";
 import { FollowLight } from "@/three/lighting/FollowLight";
-import { atmosphere } from "@/three/lighting/atmosphere";
+import { lighting } from "@/three/lighting/atmosphere";
 import { RendererStatsProbe } from "@/three/components/RendererStatsProbe";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { ContactShadow } from "@/features/character/components/ContactShadow";
@@ -28,6 +28,7 @@ import { DistrictLabels } from "../districts/DistrictLabels";
 import { DistrictSettings } from "../districts/DistrictSettings";
 import { Landmarks } from "../districts/Landmarks";
 import { FrontendCity } from "@/features/frontend-city/components/FrontendCity";
+import { ExternalPlacements } from "../components/ExternalPlacements";
 
 interface DeveloperCitySceneProps {
   profile: QualityProfile;
@@ -48,6 +49,8 @@ const NO_FOCUS = { current: null };
  * - tour: the Phase 1 orbit camera with location stops (frames on demand).
  */
 export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }: DeveloperCitySceneProps) {
+  const light = useCityLight((s) => s.mode);
+  const atmosphere = lighting[light];
   const setStats = useWorldStore((s) => s.setStats);
   const automatic = useWorldStore((s) => s.qualitySetting === "auto");
   const mode = useCameraStore((s) => s.mode);
@@ -63,10 +66,12 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
     <>
       <color attach="background" args={[atmosphere.fog.color]} />
       <fog attach="fog" args={[atmosphere.fog.color, atmosphere.fog.near, atmosphere.fog.far]} />
-      <SkyDome />
-      <Stars radius={320} depth={60} count={profile.starCount} factor={3} saturation={0} fade speed={0} />
+      <SkyDome key={`dome-${light}`} mode={light} />
+      {light === "night" && <Stars radius={320} depth={60} count={profile.starCount} factor={3} saturation={0} fade speed={0} />}
 
       <SceneLighting
+        key={light}
+        mode={light}
         keyLightRef={keyLightRef}
         shadows={profile.shadows}
         shadowMapSize={profile.shadowMapSize}
@@ -88,6 +93,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
         exploring={exploring}
         reducedMotion={reducedMotion}
       />
+      <ExternalPlacements profile={profile} />
       <DistrictLabels />
 
       <PlayerCharacter
@@ -110,7 +116,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
             <ShadowFollow
               lightRef={keyLightRef}
               targetRef={playerRef}
-              offset={KEY_LIGHT_OFFSET}
+              offset={atmosphere.key.offset}
               extent={EXPLORE_SHADOW_EXTENT}
               restoreExtent={TOUR_SHADOW_EXTENT}
             />

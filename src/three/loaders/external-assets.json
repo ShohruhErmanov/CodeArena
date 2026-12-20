@@ -1,0 +1,4 @@
+{
+  "$comment": "Third-party 3D assets with their source and licence. Written by sketchfab-mcp and scripts/assets/process-external.mjs; read by src/three/loaders/externalAssets.ts and the credits page. Never remove an entry's source or attribution while its file is in use.",
+  "assets": []
+}

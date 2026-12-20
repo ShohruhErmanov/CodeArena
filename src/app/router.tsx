@@ -3,6 +3,7 @@ import { WorldPage } from "@/pages/WorldPage";
 import { AppShell } from "./AppShell";
 import {
   AuthoringRoute,
+  CreditsRoute,
   AttemptRoute,
   DeveloperRoute,
   MentorProjectReviewsRoute,
@@ -44,6 +45,7 @@ export const router = createBrowserRouter([
       { path: "/practice", element: <Navigate to="/practice/frontend" replace /> },
       { path: "/practice/frontend", element: <PracticeCatalogRoute /> },
       { path: "/practice/frontend/:code", element: <PracticeChallengeRoute /> },
+      { path: "/credits", element: <CreditsRoute /> },
       { path: "/portfolio/:name", element: <PortfolioRoute /> },
       { path: "/portfolio/:name/projects/:projectId", element: <PortfolioProjectRoute /> },
       { path: "/admin/assessments", element: <AuthoringRoute /> },

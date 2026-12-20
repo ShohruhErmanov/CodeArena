@@ -1,0 +1,4 @@
+{
+  "$comment": "Placements of third-party models (src/three/loaders/external-assets.json) in the city: asset id, district, x/z in metres (three.js axes), optional y, yaw (radians), scale and solid. Read by src/features/world/config/externalPlacements.ts.",
+  "placements": []
+}

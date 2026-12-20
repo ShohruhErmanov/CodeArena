@@ -23,7 +23,14 @@ the old output first), then update its budget in `src/three/loaders/assetRegistr
 `developer-avatar` and `tech-district` GLB and `.blend` files are protected (`scripts/assets/protected-assets.mjs`):
 `asset:tower`, `asset:avatar`, `asset:tech` only write to `.cache/assets/`.
 Blender MCP is registered in Claude Code (local scope) and passed its probe on 2026-12-15 (`docs/3d/BLENDER_MCP_SETUP.md`).
-Keep its asset download and generator integrations off: every asset is original and made by this repo's scripts.
+Keep its asset download and generator integrations off. CodeArena's own models are made by this repo's scripts; since
+2026-12-19 third-party models may be added only through the Sketchfab pipeline (`sketchfab-mcp/`, MCP server
+`codearena-sketchfab`, guide `docs/3d/SKETCHFAB_PIPELINE.md`): licence gate first (CC0 and CC BY by default; never NC, ND,
+store or paid), every download approved by the user per batch, originals kept, source and attribution in
+`src/three/loaders/external-assets.json` and on `/credits`, files only under `public/assets/3d/external/`.
+For Desktop use `docs/3d/CHATGPT_DESKTOP_MCP.md`. Set CODEARENA_ROOT explicitly. Every approved UID and category
+requires a single-use local terminal grant before download. Keep live Blender read-only and inspect the staged preview
+before publishing the GLB. Follow `docs/3d/GITHUB_ASSET_WORKFLOW.md` before any Git delivery.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`
