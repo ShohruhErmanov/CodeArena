@@ -1,3 +1,4 @@
+import { DEFAULT_CONTROLLER_CONFIG } from "../../character/controllers/characterController";
 import type { AvatarClip } from "../types/avatar";
 
 export interface ClipSettings {
@@ -17,10 +18,17 @@ export const CLIP_SETTINGS: Record<AvatarClip, ClipSettings> = {
 /** Speeds (m/s) the Walk/Run clips were authored for; playback rate scales from these. */
 export const CLIP_REFERENCE_SPEED = { Walk: 2.8, Run: 6.0 } as const;
 
+/** Authored length of the Jump clip, seconds. */
+export const JUMP_CLIP_DURATION = 0.5;
+/** Time a jump on level ground spends in the air, seconds. */
+export const JUMP_AIR_TIME = (2 * DEFAULT_CONTROLLER_CONFIG.jumpSpeed) / DEFAULT_CONTROLLER_CONFIG.gravity;
+
 export interface LocomotionSample {
   grounded: boolean;
   /** Horizontal speed, m/s. */
   speed: number;
+  /** Vertical speed, m/s. Positive only after a jump, never when walking off an edge. */
+  verticalSpeed: number;
   /** Seconds since leaving the ground (0 when grounded). */
   airTime: number;
   /** Seconds left in the landing window (0 when not landing). */
@@ -57,7 +65,8 @@ export function nextAnimationState(machine: AnimationMachine, sample: Locomotion
 
   if (!sample.grounded) {
     if (state === "Jump") return "Jump";
-    return sample.airTime >= t.airDelay ? "Jump" : state;
+    // A jump shows at once; only falls wait out the delay.
+    return sample.verticalSpeed > 0 || sample.airTime >= t.airDelay ? "Jump" : state;
   }
 
   if (sample.landTimer > 0) {
@@ -88,10 +97,14 @@ export function stepAnimationMachine(machine: AnimationMachine, sample: Locomoti
   return false;
 }
 
-/** Playback rate for a clip at a given speed (feet roughly match ground speed). */
+/**
+ * Playback rate for a clip at a given speed (feet roughly match ground speed).
+ * Jump is stretched over the whole flight, so the legs reach for the ground at touchdown.
+ */
 export function clipTimeScale(clip: AvatarClip, speed: number): number {
   if (clip === "Walk") return clamp(speed / CLIP_REFERENCE_SPEED.Walk, 0.7, 1.35);
   if (clip === "Run") return clamp(speed / CLIP_REFERENCE_SPEED.Run, 0.8, 1.25);
+  if (clip === "Jump") return JUMP_CLIP_DURATION / JUMP_AIR_TIME;
   return 1;
 }
 

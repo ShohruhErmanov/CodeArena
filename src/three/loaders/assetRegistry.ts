@@ -1,4 +1,15 @@
-export type AssetId = "developerTower" | "developerAvatar" | "techDistrict";
+export type AssetId = LandmarkAssetId | "landmarksFar" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | SettingAssetId;
+/** The eight buildings that can be entered. */
+export type LandmarkAssetId =
+  | "developerTower"
+  | "innovationHub"
+  | "cloudDataCenter"
+  | "openSourceLab"
+  | "learningAcademy"
+  | "codingArena"
+  | "companyHq"
+  | "developerMarketplace";
+export type SettingAssetId = "settingPlaza" | "settingTech" | "settingLearning" | "settingCompetition" | "settingCompany" | "settingMarketplace";
 
 export interface ModelAsset {
   id: AssetId;
@@ -10,29 +21,94 @@ export interface ModelAsset {
   maxTriangles: number;
 }
 
+/** Ground, signs and furniture of one district (scripts/blender/district_settings.py). */
+function setting<Id extends SettingAssetId>(id: Id, label: string, file: string, maxBytes = 260_000, maxTriangles = 12_000): ModelAsset {
+  return { id, label, path: `assets/3d/districts/setting-${file}.glb`, maxBytes, maxTriangles };
+}
+
+/** One building, seen from near by (scripts/blender/landmark_buildings.py). */
+function landmark<Id extends LandmarkAssetId>(id: Id, label: string, file: string, maxBytes = 260_000, maxTriangles = 12_000): ModelAsset {
+  return { id, label, path: `assets/3d/buildings/${file}.glb`, maxBytes, maxTriangles };
+}
+
 /** Single source of truth for 3D assets the app is allowed to load. */
 export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
-  developerTower: {
-    id: "developerTower",
-    label: "Developer Tower",
-    path: "assets/3d/buildings/developer-tower.glb",
-    maxBytes: 1_500_000,
-    maxTriangles: 60_000,
+  developerTower: landmark("developerTower", "Developer Tower", "developer-tower-v2", 420_000, 16_000),
+  innovationHub: landmark("innovationHub", "Innovation Hub", "innovation-hub"),
+  cloudDataCenter: landmark("cloudDataCenter", "Cloud Data Center", "cloud-data-center"),
+  openSourceLab: landmark("openSourceLab", "Open Source Lab", "open-source-lab"),
+  learningAcademy: landmark("learningAcademy", "Learning Academy", "learning-academy"),
+  codingArena: landmark("codingArena", "Coding Arena", "coding-arena"),
+  companyHq: landmark("companyHq", "Company Headquarters", "company-hq"),
+  developerMarketplace: landmark("developerMarketplace", "Developer Marketplace", "developer-marketplace"),
+  // All eight in simple form, drawn together in one call.
+  landmarksFar: {
+    id: "landmarksFar",
+    label: "Buildings from afar",
+    path: "assets/3d/buildings/landmarks-far.glb",
+    maxBytes: 350_000,
+    maxTriangles: 10_000,
   },
   developerAvatar: {
     id: "developerAvatar",
     label: "Developer avatar",
-    path: "assets/3d/characters/developer-avatar.glb",
+    path: "assets/3d/characters/developer-avatar-v3.glb",
     maxBytes: 600_000,
+    // Sculpted hero character, drawn once per world: face, hands and cloth folds need the extra density.
+    maxTriangles: 24_000,
+  },
+  // The same avatar for the Low tier.
+  developerAvatarLite: {
+    id: "developerAvatarLite",
+    label: "Developer avatar, light",
+    path: "assets/3d/characters/developer-avatar-lite.glb",
+    maxBytes: 260_000,
+    maxTriangles: 10_500,
+  },
+  // Every choice that is not part of the default look; loaded when one is picked. Never all drawn at once.
+  avatarWardrobe: {
+    id: "avatarWardrobe",
+    label: "Avatar wardrobe",
+    path: "assets/3d/characters/avatar-wardrobe.glb",
+    maxBytes: 600_000,
+    maxTriangles: 24_000,
+  },
+  avatarWardrobeLite: {
+    id: "avatarWardrobeLite",
+    label: "Avatar wardrobe, light",
+    path: "assets/3d/characters/avatar-wardrobe-lite.glb",
+    maxBytes: 160_000,
+    maxTriangles: 10_500,
+  },
+  cityStreets: {
+    id: "cityStreets",
+    label: "Streets and Central Plaza",
+    path: "assets/3d/environment/city-streets.glb",
+    maxBytes: 300_000,
     maxTriangles: 15_000,
   },
-  techDistrict: {
-    id: "techDistrict",
-    label: "Tech District buildings",
-    path: "assets/3d/districts/tech-district.glb",
-    maxBytes: 1_200_000,
-    maxTriangles: 30_000,
+  // Kits: each piece counts once here; the frame cost depends on how many are placed.
+  buildingKit: {
+    id: "buildingKit",
+    label: "City buildings kit",
+    path: "assets/3d/environment/building-kit.glb",
+    maxBytes: 400_000,
+    maxTriangles: 18_000,
   },
+  streetProps: {
+    id: "streetProps",
+    label: "Street furniture kit",
+    path: "assets/3d/environment/street-props.glb",
+    maxBytes: 300_000,
+    maxTriangles: 9_000,
+  },
+  settingPlaza: setting("settingPlaza", "Central Plaza setting", "central-plaza"),
+  settingTech: setting("settingTech", "Tech District setting", "tech"),
+  settingLearning: setting("settingLearning", "Learning District setting", "learning", 340_000),
+  settingCompetition: setting("settingCompetition", "Competition District setting", "competition"),
+  settingCompany: setting("settingCompany", "Company District setting", "company", 340_000),
+  // Eight stocked stalls and the string lights.
+  settingMarketplace: setting("settingMarketplace", "Marketplace setting", "marketplace", 380_000, 18_000),
 };
 
 /** Short, user-facing reason for a failed asset load (no stack traces in the UI). */

@@ -61,7 +61,23 @@ Velocity approaches its target along the difference vector, so diagonal input ac
 - Follow rate is 10/s normally, 28/s when obstructed (so it never shows a wall's inside), and 30/s under reduced motion. The look target eases more slowly vertically, so jumps don't jolt the view.
 - When the camera takes over from tour mode, it starts from the current camera pose, so the switch eases instead of cutting.
 
+## Drawn motion (`visual/`, `components/ContactShadow.tsx`)
+
+These change only what is drawn. The simulation, collision and speeds never read them.
+
+| Effect | Where | Behaviour |
+|---|---|---|
+| Step easing | `stepSmoothing.ts`, applied in `CharacterSystem` | The simulation snaps 0.3 m at the plaza edge; the drawn height eases over about 0.2 s |
+| Paving height | `drawnHeight` in `world/config/worldLayout.ts` | Avenues (0.12 m) and Tech walkways (0.05 m) are not in the collision ground, so the avatar is drawn on top of them. New thin paving must be added to `surfaceLiftAt` |
+| Body lean | `bodyLean.ts`, applied in `DeveloperAvatar` | Up to 4° forward or back on starts and stops, up to 6.3° into turns. Off in the air and under reduced motion |
+| Contact shadow | `contactShadow.ts`, `ContactShadow` | Soft disc on the ground, one draw call, no texture. The only avatar shadow on Low. Shrinks in strength with height |
+| Camera dissolve | `cameraFade.ts`, applied in `DeveloperAvatar` | When a wall pushes the camera closer than 1.5 m to the head, the avatar dissolves and is gone at 0.85 m. Its shader is compiled 1.5 s after the avatar starts |
+
+In tour mode the avatar cuts to the standing pose.
+
 ## Known limitations
+
+- Switching to the tour in the middle of a jump leaves the avatar in the air until walking resumes.
 
 - Building tops aren't walkable. The only raised walkable surface is the plaza disc.
 - No slopes and no dynamic bodies, by design (see the Rapier decision in `PHASE_2_IMPLEMENTATION.md`).

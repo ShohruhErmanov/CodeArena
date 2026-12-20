@@ -14,6 +14,8 @@ export interface BoxCollider {
   maxZ: number;
   /** Top of the solid, metres. Used by the camera ray and to skip low obstacles. */
   height: number;
+  /** Street furniture: blocks the player but not the camera, which would jump at every lamp post. */
+  seeThrough?: boolean;
 }
 
 export interface CylinderCollider {
@@ -23,6 +25,7 @@ export interface CylinderCollider {
   z: number;
   radius: number;
   height: number;
+  seeThrough?: boolean;
 }
 
 export type Collider = BoxCollider | CylinderCollider;
@@ -157,6 +160,7 @@ export function raycastColliders(
 ): number {
   let nearest = maxT;
   for (const c of world.colliders) {
+    if (c.seeThrough) continue;
     const t =
       c.kind === "box"
         ? rayBox(origin, dir, [c.minX, 0, c.minZ], [c.maxX, c.height, c.maxZ])

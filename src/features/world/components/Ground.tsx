@@ -1,31 +1,44 @@
-import { Grid } from "@react-three/drei";
-import { palette } from "@/three/materials/palette";
+import { Suspense } from "react";
+import { PlaneGeometry, type MeshStandardMaterial } from "three";
+import { createLibraryMaterial, type SurfaceDetail } from "@/three/materials/materialLibrary";
+import { useMaterialLibrary, useMaterialLibraryCleanup } from "@/three/materials/useMaterialLibrary";
+import { useDisposables } from "@/three/utils/useDisposables";
+import { addMeadowVariation } from "./grassMaterial";
 
-/**
- * Ground plane plus a fading navigation grid (2 m cells, 20 m sections). The grid
- * is a single shader quad, so it costs one draw call at any size.
- */
-export function Ground() {
+/** Reaches past the fog, so its edge never shows against the sky. */
+const GROUND_SIZE = 1800;
+
+/** Ground plane with UVs in metres, so the shared surface maps keep their real scale. */
+function createGroundGeometry(): PlaneGeometry {
+  const geometry = new PlaneGeometry(GROUND_SIZE, GROUND_SIZE);
+  const uv = geometry.getAttribute("uv");
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * GROUND_SIZE, uv.getY(i) * GROUND_SIZE);
+  return geometry;
+}
+
+function GroundPlane({ material }: { material: MeshStandardMaterial }) {
+  const { geometry } = useDisposables(() => ({ geometry: createGroundGeometry() }));
+  return <mesh rotation-x={-Math.PI / 2} receiveShadow geometry={geometry} material={material} />;
+}
+
+function TexturedGround({ detail }: { detail: SurfaceDetail }) {
+  const library = useMaterialLibrary(detail);
+  // Its own copy: the variation must not reach other uses of the shared material.
+  const { material } = useDisposables(() => ({ material: addMeadowVariation(library.get("CA_Grass").clone()) }));
+  return <GroundPlane material={material} />;
+}
+
+function FlatGround() {
+  const { material } = useDisposables(() => ({ material: createLibraryMaterial("CA_Grass", null) }));
+  return <GroundPlane material={material} />;
+}
+
+/** Grass under the whole city; streets and plots lie on top. Shows the flat library colour until the surface maps arrive. */
+export function Ground({ detail }: { detail: SurfaceDetail }) {
+  useMaterialLibraryCleanup(detail);
   return (
-    <group>
-      <mesh rotation-x={-Math.PI / 2} receiveShadow>
-        <planeGeometry args={[700, 700]} />
-        <meshStandardMaterial color={palette.ground} roughness={0.92} metalness={0.05} />
-      </mesh>
-      <Grid
-        position={[0, 0.02, 0]}
-        args={[10, 10]}
-        infiniteGrid
-        cellSize={2}
-        cellThickness={0.6}
-        cellColor="#16203a"
-        sectionSize={20}
-        sectionThickness={1}
-        sectionColor="#24407a"
-        fadeDistance={260}
-        fadeStrength={1.6}
-        followCamera={false}
-      />
-    </group>
+    <Suspense fallback={<FlatGround />}>
+      <TexturedGround key={detail} detail={detail} />
+    </Suspense>
   );
 }

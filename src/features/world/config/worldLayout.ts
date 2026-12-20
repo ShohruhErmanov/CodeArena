@@ -1,12 +1,17 @@
-import { boxCollider, type Collider, type CollisionWorld } from "@/features/character/physics/collision";
+import { boxCollider, groundHeightAt, type Collider, type CollisionWorld } from "@/features/character/physics/collision";
 import { generateCityBlocks, type CityBlock, type ExclusionRect } from "../components/cityLayout";
 import { BUILDINGS } from "./buildings";
-import { DISTRICTS } from "./districts";
+import { DISTRICT_ORDER, DISTRICTS } from "./districts";
+import { boundsOf, DISTRICT_COURTS, SETTING_FOOTPRINTS } from "./districtSettings";
+import { streetColliders, streetProps, type PropPlacement } from "./streetProps";
+import { pavingHeightAt, STREET_HEIGHTS } from "./streets";
 
 /** Half-size of the walkable world square, metres. */
 export const WORLD_HALF_EXTENT = 150;
 export const PLAZA_RADIUS = 24;
-export const PLAZA_DECK_HEIGHT = 0.3;
+export const PLAZA_DECK_HEIGHT = STREET_HEIGHTS.deck;
+/** Centre lines of the two Tech walkways (they cross) and the height of their top face. */
+export const TECH_WALKWAY = { z: -72, x: 78, width: 6, height: 0.05 } as const;
 
 const MARGIN = 8;
 
@@ -39,10 +44,41 @@ export const PLACEHOLDER_EXCLUSIONS: readonly ExclusionRect[] = (() => {
 
 /** The placeholder skyline for a quality tier: shared by the 3D scene, the colliders and the 2D map. */
 export function cityBlocksFor(count: number): CityBlock[] {
-  return generateCityBlocks(count, undefined, PLACEHOLDER_EXCLUSIONS);
+  // Filtered afterwards, so the rest of the skyline stays exactly as it was.
+  return generateCityBlocks(count, undefined, PLACEHOLDER_EXCLUSIONS).filter(
+    (b) =>
+      !DISTRICT_COURTS.some(
+        (r) => b.x + b.width / 2 > r.minX - 1 && b.x - b.width / 2 < r.maxX + 1 && b.z + b.depth / 2 > r.minZ - 1 && b.z - b.depth / 2 < r.maxZ + 1,
+      ),
+  );
 }
 
-/** Static collision world: buildings, placeholder blocks, the plaza deck and the world edge. */
+/** Street furniture and planting. Laid out against the full skyline, so every quality tier has the same city. */
+export const CITY_PROPS: readonly PropPlacement[] = streetProps({
+  solids: [
+    ...BUILDINGS.map((b) => rectAround(b.center, b.size, 0)),
+    ...cityBlocksFor(Infinity).map((b) => rectAround([b.x, b.z], [b.width, b.depth], 0)),
+    ...SETTING_FOOTPRINTS.map(boundsOf),
+  ],
+  clear: [
+    // A lamp here would stand in front of the Arena's scoreboard for everyone who arrives.
+    { x: -45.9, z: 39.5, radius: 1 },
+    ...BUILDINGS.map((b) => ({ x: b.center[0], z: b.center[1] + b.size[1] / 2 + 3, radius: 3.4 })),
+    ...DISTRICT_ORDER.map((id) => {
+      const [x, z] = DISTRICTS[id].navigation.entryPoint;
+      return { x, z, radius: 2.5 };
+    }),
+    // Where the camera stands behind an arriving player: no tree may fill the first view.
+    ...DISTRICT_ORDER.flatMap((id) => {
+      const { entryPoint: [x, z], entryYaw } = DISTRICTS[id].navigation;
+      return [3, 7].map((back) => ({ x: x - Math.sin(entryYaw) * back, z: z - Math.cos(entryYaw) * back, radius: 3.6 }));
+    }),
+  ],
+  // Where the camera stands behind a player at a door: the sign above it must be readable.
+  views: BUILDINGS.flatMap((b) => [8, 12.5].map((out) => ({ x: b.center[0], z: b.center[1] + b.size[1] / 2 + out, radius: 3.8 }))),
+});
+
+/** Static collision world: buildings, city blocks, street furniture, the plaza deck and the world edge. */
 export function buildCollisionWorld(blockCount: number): CollisionWorld {
   const colliders: Collider[] = BUILDINGS.map((b) =>
     b.round
@@ -52,9 +88,33 @@ export function buildCollisionWorld(blockCount: number): CollisionWorld {
   cityBlocksFor(blockCount).forEach((block, index) => {
     colliders.push(boxCollider(`block-${index}`, [block.x, block.z], [block.width, block.depth], block.height));
   });
+  colliders.push(...streetColliders(CITY_PROPS));
   return {
     colliders,
     walkables: [{ x: 0, z: 0, radius: PLAZA_RADIUS, height: PLAZA_DECK_HEIGHT }],
     bounds: { minX: -WORLD_HALF_EXTENT, maxX: WORLD_HALF_EXTENT, minZ: -WORLD_HALF_EXTENT, maxZ: WORLD_HALF_EXTENT },
   };
+}
+
+/**
+ * Height of thin paving that collision ignores (it treats everything but the plaza as 0).
+ * Only for drawing: the character is shown standing on the paving, not sunk into it.
+ */
+export function surfaceLiftAt(x: number, z: number): number {
+  const tech = DISTRICTS.tech.bounds;
+  if (tech.kind === "rect" && x >= tech.minX && x <= tech.maxX && z >= tech.minZ && z <= tech.maxZ) {
+    const half = TECH_WALKWAY.width / 2;
+    if (Math.abs(z - TECH_WALKWAY.z) <= half || Math.abs(x - TECH_WALKWAY.x) <= half) return TECH_WALKWAY.height;
+  }
+  return pavingHeightAt(x, z);
+}
+
+/** Height at which to draw the character: its simulated height, or the paving if that is higher. */
+export function drawnHeight(position: { readonly x: number; readonly y: number; readonly z: number }): number {
+  return Math.max(position.y, surfaceLiftAt(position.x, position.z));
+}
+
+/** Top of whatever is drawn under (x, z). */
+export function visualGroundHeight(world: CollisionWorld, x: number, z: number): number {
+  return Math.max(groundHeightAt(world, x, z), surfaceLiftAt(x, z));
 }

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>West Portal · CodeArena material study</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #0a1020; color: #e3eaff; font: 15px/1.45 system-ui,sans-serif }
+    main { max-width: 1440px; margin: auto }
+    header,footer { padding: 16px 22px; display: flex; gap: 12px 24px; flex-wrap: wrap; align-items: center }
+    header { border-bottom: 1px solid #293856 }
+    h1 { font-size: 1.15rem; margin: 0 auto 0 0; font-weight: 550 }
+    span { color: #89b6ff; font-size: .76rem; letter-spacing: .16em }
+    output { font-variant-numeric: tabular-nums; color: #b9caea }
+    canvas { display: block; width: 100%; height: auto; touch-action: none }
+    footer { color: #b9caea; font-size: .86rem; border-top: 1px solid #293856 }
+    button { background: #192b4d; color: inherit; border: 1px solid #436598; border-radius: 6px; padding: 8px 14px; cursor: pointer }
+    button:hover { background: #29426e }
+    footer button:first-of-type { margin-left: auto }
+  </style>
+</head>
+<body>
+<main>
+  <header><span>CODEARENA / 01</span><h1>West Portal</h1><output>Loading GLB…</output></header>
+  <canvas aria-label="West Portal architectural study"></canvas>
+  <footer>Drag to orbit · Scroll to zoom <button id="reset">Reset camera</button><button id="shadows" aria-pressed="true">Shadows on</button></footer>
+</main>
+<script type="module">
+  // Standalone Vite review entry. No world registry, runtime state or API access.
+  import * as THREE from 'three';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+  const canvas = document.querySelector('canvas');
+  const status = document.querySelector('output');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setSize(1440, 900, false);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x172848);
+  const room = new RoomEnvironment();
+  const generator = new THREE.PMREMGenerator(renderer);
+  const reflection = generator.fromScene(room);
+  scene.environment = reflection.texture;
+  scene.environmentIntensity = 0.36;
+  generator.dispose();
+  room.dispose();
+
+  const camera = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(2*Math.atan(11.25/45)),1.6,0.05,150);
+  camera.position.set(8.5,5.47,20.25);
+  const controls = new OrbitControls(camera, canvas);
+  controls.target.set(.1,2.12,.44);
+  controls.minDistance = 2;
+  controls.maxDistance = 46;
+  controls.maxPolarAngle = Math.PI * .524;
+  controls.update();
+  controls.saveState();
+  const key = new THREE.DirectionalLight(0xc8daff,2.1);
+  key.position.set(-5,10,7);
+  key.castShadow = true;
+  Object.assign(key.shadow.camera,{ left:-12, right:12, bottom:-10, top:10, near:.1, far:40 });
+  key.shadow.mapSize.set(2048,2048);
+  key.shadow.normalBias = .018;
+  scene.add(key, new THREE.HemisphereLight(0xd9e8ff,0x635478,.67));
+  for (const [x,y,z,power] of [[2.3,3.6,-1.68,38],[4.5,3,-2.1,19],[2,3.7,1.7,12],[-5.44,1,2.09,5]]) {
+    const light = new THREE.PointLight(0xffcd92,power,6);
+    light.position.set(x,y,z);
+    scene.add(light);
+  }
+  try {
+    const gltf = await new GLTFLoader().loadAsync('./west-portal.glb');
+    gltf.scene.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = !o.material.transparent;
+      o.receiveShadow = true;
+    });
+    scene.add(gltf.scene);
+    const draw = () => {
+      renderer.render(scene,camera);
+      const { calls, triangles } = renderer.info.render;
+      status.textContent = 'WebGL 2  ·  ' + calls + ' draws  ·  ' + triangles.toLocaleString('en-US') + ' triangles';
+    };
+    controls.addEventListener('change',draw);
+    document.querySelector('#reset').onclick = () => controls.reset();
+    document.querySelector('#shadows').onclick = (event) => {
+      key.castShadow = !key.castShadow;
+      event.currentTarget.textContent = key.castShadow ? 'Shadows on' : 'Shadows off';
+      event.currentTarget.setAttribute('aria-pressed', String(key.castShadow));
+      draw();
+    };
+    draw();
+  } catch (error) {
+    status.textContent = 'GLB failed to load';
+    throw error;
+  }
+</script>
+</body>
+</html>
