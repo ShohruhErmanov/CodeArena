@@ -1,4 +1,257 @@
 {
   "$comment": "Third-party 3D assets with their source and licence. Written by sketchfab-mcp and scripts/assets/process-external.mjs; read by src/three/loaders/externalAssets.ts and the credits page. Never remove an entry's source or attribution while its file is in use.",
-  "assets": []
+  "assets": [
+    {
+      "id": "2019-chevrolet-malibu-premier-507a77",
+      "name": "2019 Chevrolet Malibu Premier",
+      "category": "vehicles",
+      "path": "assets/3d/external/vehicles/2019-chevrolet-malibu-premier-507a77.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "507a7761496748bb933cf7863f49a991",
+        "url": "https://sketchfab.com/3d-models/2019-chevrolet-malibu-premier-507a7761496748bb933cf7863f49a991",
+        "title": "2019 Chevrolet Malibu Premier",
+        "author": {
+          "username": "ddiaz-design",
+          "displayName": "Ddiaz Design",
+          "profileUrl": "https://sketchfab.com/ddiaz-design"
+        },
+        "license": {
+          "slug": "by-nc-sa",
+          "label": "CC Attribution-NonCommercial-ShareAlike",
+          "url": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+          "requirements": "Author must be credited. No commercial use. Modified versions must have the same license."
+        },
+        "retrievedAt": "2026-12-20T18:32:05.120Z"
+      },
+      "attribution": "\"2019 Chevrolet Malibu Premier\" by Ddiaz Design (https://sketchfab.com/ddiaz-design) on Sketchfab (https://sketchfab.com/3d-models/2019-chevrolet-malibu-premier-507a7761496748bb933cf7863f49a991), licensed under CC Attribution-NonCommercial-ShareAlike (http://creativecommons.org/licenses/by-nc-sa/4.0/). Optimised for real-time use by CodeArena.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/507a7761496748bb933cf7863f49a991/source.glb",
+        "bytes": 17383636,
+        "format": "glb",
+        "triangles": 330697,
+        "textures": {
+          "count": null,
+          "maxResolution": null
+        }
+      },
+      "optimized": {
+        "bytes": 2198360,
+        "triangles": 115005,
+        "materials": 7,
+        "primitives": 7,
+        "textures": [
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 1024,
+            "height": 1024,
+            "format": "image/webp"
+          },
+          {
+            "width": 1024,
+            "height": 1024,
+            "format": "image/webp"
+          },
+          {
+            "width": 1024,
+            "height": 1024,
+            "format": "image/webp"
+          },
+          {
+            "width": 1024,
+            "height": 231,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 2.225,
+          "depth": 4.912,
+          "height": 1.477
+        },
+        "decimated": 0.35
+      },
+      "status": "integrated",
+      "usedIn": [
+        "DeveloperCityScene/company"
+      ],
+      "licenseException": {
+        "slug": "by-nc-sa",
+        "reason": "The project owner explicitly asked twice to include this model (chat, 2026-12-20) after being told its original licence is CC BY-NC-SA: non-commercial use only, credit the author, and share derivatives under the same licence. A later re-upload by another account (ffa9c3dc184a4a06881f4e9704aa2268) labels the identical model CC BY; that label is not relied on.",
+        "approvedBy": "project owner (Shohruh), in chat",
+        "approvedAt": "2026-12-20T18:45:00.000Z"
+      },
+      "lite": {
+        "path": "assets/3d/external/vehicles/2019-chevrolet-malibu-premier-507a77-lite.glb",
+        "bytes": 856436,
+        "triangles": 39150,
+        "ratio": 0.34,
+        "textures": [
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 115,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          }
+        ]
+      },
+      "sha256": "84916d2ac8a0731f6974dc704a132d72a465dafa80f3348df6ed3558e343f9e1"
+    },
+    {
+      "id": "midnight-black-chevrolet-gentra-in-a-sho-c2ada6",
+      "name": "Midnight Black Chevrolet Gentra in a Showroom",
+      "category": "vehicles",
+      "path": "assets/3d/external/vehicles/midnight-black-chevrolet-gentra-in-a-sho-c2ada6.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "c2ada660984b4bcd998b28121496989a",
+        "url": "https://sketchfab.com/3d-models/midnight-black-chevrolet-gentra-in-a-showroom-c2ada660984b4bcd998b28121496989a",
+        "title": "Midnight Black Chevrolet Gentra in a Showroom",
+        "author": {
+          "username": "Aizen_Uchixa",
+          "displayName": "Aizen_Uchixa",
+          "profileUrl": "https://sketchfab.com/Aizen_Uchixa"
+        },
+        "license": {
+          "slug": "by",
+          "label": "CC Attribution",
+          "url": "http://creativecommons.org/licenses/by/4.0/",
+          "requirements": "Author must be credited. Commercial use is allowed."
+        },
+        "retrievedAt": "2026-12-20T18:22:23.285Z"
+      },
+      "attribution": "\"Midnight Black Chevrolet Gentra in a Showroom\" by Aizen_Uchixa (https://sketchfab.com/Aizen_Uchixa) on Sketchfab (https://sketchfab.com/3d-models/midnight-black-chevrolet-gentra-in-a-showroom-c2ada660984b4bcd998b28121496989a), licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Optimised for real-time use by CodeArena.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/c2ada660984b4bcd998b28121496989a/source.glb",
+        "bytes": 10757728,
+        "format": "glb",
+        "triangles": 289906,
+        "textures": {
+          "count": null,
+          "maxResolution": null
+        }
+      },
+      "optimized": {
+        "bytes": 1910436,
+        "triangles": 101499,
+        "materials": 1,
+        "primitives": 1,
+        "textures": [
+          {
+            "width": 2048,
+            "height": 2048,
+            "format": "image/webp"
+          },
+          {
+            "width": 2048,
+            "height": 2048,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 2,
+          "depth": 4.515,
+          "height": 1.49
+        },
+        "decimated": 0.35
+      },
+      "status": "integrated",
+      "usedIn": [
+        "DeveloperCityScene/company"
+      ],
+      "lite": {
+        "path": "assets/3d/external/vehicles/midnight-black-chevrolet-gentra-in-a-sho-c2ada6-lite.glb",
+        "bytes": 769424,
+        "triangles": 34467,
+        "ratio": 0.34,
+        "textures": [
+          {
+            "width": 1024,
+            "height": 1024,
+            "format": "image/webp"
+          },
+          {
+            "width": 1024,
+            "height": 1024,
+            "format": "image/webp"
+          }
+        ]
+      },
+      "sha256": "14beac4215bf5a18e541c7941aa84dac784adcc3f0013af94b430fb3ccc53663"
+    }
+  ]
 }

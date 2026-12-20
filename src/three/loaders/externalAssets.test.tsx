@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { EXTERNAL_PLACEMENTS, externalColliders } from "@/features/world/config/externalPlacements";
 import CreditsPage from "@/pages/CreditsPage";
 import { useLocaleStore } from "@/i18n";
-import { EXTERNAL_ASSETS, EXTERNAL_ASSETS_BY_ID, shippedExternalAssets, validateExternalAsset, type ExternalAsset } from "./externalAssets";
+import { EXTERNAL_ASSETS, EXTERNAL_ASSETS_BY_ID, externalAssetUrl, shippedExternalAssets, validateExternalAsset, type ExternalAsset } from "./externalAssets";
 
 function asset(extra: Partial<ExternalAsset> = {}): ExternalAsset {
   return {
@@ -42,6 +42,25 @@ describe("external asset registry", () => {
     expect(validateExternalAsset(asset({ source: { ...asset().source, license: { slug: "by-nc", label: "NC", url: null, requirements: null } } })).join()).toContain("not accepted");
     expect(validateExternalAsset(asset({ path: null }))).toContain("an optimised asset needs its path under assets/3d/external/<category>/");
     expect(validateExternalAsset(asset({ usedIn: [] }))).toContain("an integrated asset must say where it is used");
+  });
+
+  it("accepts a licence outside the policy only through an exception for that exact licence", () => {
+    const nc = { ...asset().source, license: { slug: "by-nc-sa", label: "CC BY-NC-SA", url: "http://creativecommons.org/licenses/by-nc-sa/4.0/", requirements: null } };
+    const exception = { slug: "by-nc-sa", reason: "Owner accepted it", approvedBy: "project owner", approvedAt: "2026-12-20T18:45:00.000Z" };
+    expect(validateExternalAsset(asset({ source: nc })).join()).toContain("not accepted");
+    expect(validateExternalAsset(asset({ source: nc, licenseException: exception }))).toEqual([]);
+    expect(validateExternalAsset(asset({ source: nc, licenseException: { ...exception, slug: "by-nc" } })).join()).toContain("not accepted");
+    expect(validateExternalAsset(asset({ source: nc, licenseException: { ...exception, reason: "" } })).join()).toContain("not accepted");
+    expect(validateExternalAsset(asset({ source: nc, licenseException: { ...exception, approvedAt: "soon" } })).join()).toContain("not accepted");
+  });
+
+  it("keeps a lite copy next to its model and serves it only when asked", () => {
+    const lite = { path: "assets/3d/external/furniture/office-chair-af2f07-lite.glb", bytes: 300_000, triangles: 3_400, ratio: 0.34, textures: [] };
+    expect(validateExternalAsset(asset({ lite }))).toEqual([]);
+    expect(validateExternalAsset(asset({ lite: { ...lite, path: "assets/3d/external/props/x-lite.glb" } }))).toContain("a lite copy must sit next to the main file as <id>-lite.glb");
+    expect(externalAssetUrl(asset({ lite }), "/", "lite")).toBe("/assets/3d/external/furniture/office-chair-af2f07-lite.glb");
+    expect(externalAssetUrl(asset({ lite }), "/")).toBe("/assets/3d/external/furniture/office-chair-af2f07.glb");
+    expect(externalAssetUrl(asset(), "/", "lite")).toBe("/assets/3d/external/furniture/office-chair-af2f07.glb");
   });
 
   it("holds only valid entries, and placements only use finished assets", () => {

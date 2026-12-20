@@ -6,6 +6,7 @@ Options:
     --height <m>       scale so the model is this tall (default: keep the author's scale)
     --max-faces <n>    decimate only when the model has more triangles; never below --min-ratio
     --min-ratio <r>    the strongest decimation allowed (default 0.35): quality beats the budget
+    --yaw <deg>        turn the model about the vertical axis first, so its front faces -Y (three.js +Z)
 
 What it does, in order: imports the glTF, removes cameras, lights and empty helpers, applies every
 transform, joins static meshes into one object (rigged or animated models are left as they are),
@@ -37,6 +38,7 @@ def option(name, cast, default=None):
 height = option("--height", float)
 max_faces = option("--max-faces", int)
 min_ratio = option("--min-ratio", float, 0.35)
+yaw = option("--yaw", float, 0.0)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(src))
@@ -91,6 +93,8 @@ if not rigged:
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
     bpy.ops.object.material_slot_remove_unused()
+    if yaw:
+        obj.data.transform(__import__("mathutils").Matrix.Rotation(__import__("math").radians(yaw), 4, "Z"))
 
     box = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
     lo = Vector((min(v.x for v in box), min(v.y for v in box), min(v.z for v in box)))

@@ -13,6 +13,10 @@ export const options = {
   id: assetId,
   heightMeters: z.number().finite().min(0.01).max(200).optional(),
   maxTriangles: z.number().int().positive().max(2_000_000).optional(),
+  /** Turns the model about its vertical axis before measuring, so its front faces +Z in three.js. */
+  yawDegrees: z.number().finite().min(-180).max(180).optional(),
+  /** Also publish <id>-lite.glb, simplified to this share of the triangles, for the Low and Medium tiers. */
+  liteRatio: z.number().finite().min(0.05).max(0.9).optional(),
   textureSize: z.union([z.literal(512),z.literal(1024),z.literal(2048)]).default(1024),
 };
 const pipelineOptions = z.object(options).strict();
@@ -26,6 +30,7 @@ const stats = z.object({
 const manifest = z.object({
   settings: pipelineOptions, original: z.string(), digest: z.string(), before: z.object({triangles:z.number(),materials:z.number(),meshes:z.number()}),
   optimized: stats, size, decimated: z.number().nullable(), version: z.string(),
+  lite: z.object({ ratio: z.number(), bytes: z.number().int().positive(), digest: z.string(), optimized: stats }).nullable().default(null),
 });
 
 export async function inspectGlb(file: string) {
@@ -64,14 +69,19 @@ async function record(root: string, id: string) {
   const category = z.enum(CATEGORIES).parse(entry.category);
   const original = "assets-src/external/sketchfab/" + uid + "/source.glb";
   const publicPath = "assets/3d/external/" + category + "/" + id + ".glb";
+  const litePath = "assets/3d/external/" + category + "/" + id + "-lite.glb";
   requireSafe(entry.original.file === original && (!entry.path || entry.path === publicPath), "UNSAFE_PATH", "Unexpected asset path.");
-  const license = z.enum(["by","cc0","by-sa"]).parse(entry.source.license.slug);
-  requireSafe(loadConfig().allowedLicenses.includes(license) && entry.source.platform === "sketchfab" &&
+  const slug = entry.source.license.slug;
+  const exception = entry.licenseException;
+  const excepted = !!exception && exception.slug === slug && !!exception.reason && !!exception.approvedBy && !Number.isNaN(Date.parse(exception.approvedAt));
+  const license = excepted ? slug : z.enum(["by","cc0","by-sa"]).parse(slug);
+  requireSafe((excepted || loadConfig().allowedLicenses.includes(license as "by")) && entry.source.platform === "sketchfab" &&
     /^https:\/\/sketchfab\.com\//.test(entry.source.url) && /^https:\/\/sketchfab\.com\//.test(entry.source.author.profileUrl) &&
     (!entry.source.license.url || /^https?:\/\/(www\.)?creativecommons\.org\//.test(entry.source.license.url)) &&
     entry.source.author.displayName && entry.attribution?.includes(entry.source.author.displayName),
     "CREDIT", "Check licence policy and author credit.");
-  return { registry, entry, publicPath, original, output: await inside(root,"public/"+publicPath) };
+  requireSafe(!entry.lite || entry.lite.path === litePath, "UNSAFE_PATH", "Unexpected lite path.");
+  return { registry, entry, publicPath, litePath, original, output: await inside(root,"public/"+publicPath), liteOutput: await inside(root,"public/"+litePath) };
 }
 
 function report(stdout: string, marker: string) {
@@ -83,9 +93,9 @@ function report(stdout: string, marker: string) {
 export async function optimize(job: Job, input: Settings) {
   const { root, signal, progress } = job;
   const settings = pipelineOptions.parse(input);
-  const { id, heightMeters, maxTriangles, textureSize } = settings;
-  const { entry, original, output } = await record(root,id);
-  requireSafe(!entry.optimized && !existsSync(output), "EXISTS", "An output already exists. Verify the current version.");
+  const { id, heightMeters, maxTriangles, textureSize, yawDegrees, liteRatio } = settings;
+  const { entry, original, output, liteOutput } = await record(root,id);
+  requireSafe(!entry.optimized && !existsSync(output) && !existsSync(liteOutput), "EXISTS", "An output already exists. Verify the current version.");
   const source = await inside(root,original);
   const before = await inspectGlb(source);
   const key = createHash("sha256").update(JSON.stringify({ settings, source: before.digest })).digest("hex");
@@ -105,18 +115,29 @@ export async function optimize(job: Job, input: Settings) {
     "--blend",path.join(dir,"model.blend"),"--preview",path.join(dir,"preview.png")];
   if (heightMeters) args.push("--height",String(heightMeters));
   if (maxTriangles) args.push("--max-faces",String(maxTriangles));
+  if (yawDegrees) args.push("--yaw",String(yawDegrees));
   await progress("Normalizing geometry and rendering in a separate Blender process", 25);
   const blender = report(await run(job,file,args,180_000),"CODEARENA_EXPORT_REPORT");
   await inspectGlb(normalized);
   requireSafe((await stat(path.join(dir,"model.blend"))).size > 0 && (await stat(path.join(dir,"preview.png"))).size > 0,
     "OUTPUT_MISSING","Blender source or preview missing.");
   await progress("Compressing textures and encoding Meshopt", 70);
-  const result = report(await run(job,process.execPath,["--max-old-space-size=1536",await inside(root,"scripts/assets/optimize-external.mjs"),
-    normalized,final,"--texture-size="+textureSize],90_000),"CODEARENA_OPTIMIZE_REPORT");
+  const optimizerArgs = ["--max-old-space-size=1536",await inside(root,"scripts/assets/optimize-external.mjs"),
+    normalized,final,"--texture-size="+textureSize];
+  if (liteRatio) optimizerArgs.push("--lite-ratio="+liteRatio);
+  const result = report(await run(job,process.execPath,optimizerArgs,180_000),"CODEARENA_OPTIMIZE_REPORT");
   signal.throwIfAborted();
   const checked = await inspectGlb(final);
+  let lite = null;
+  if (liteRatio) {
+    const liteFile = path.join(dir,"runtime-lite.glb");
+    requireSafe(result.lite && path.resolve(result.lite.output) === path.resolve(liteFile), "OUTPUT_MISSING", "Lite copy missing.");
+    const liteChecked = await inspectGlb(liteFile);
+    requireSafe(liteChecked.triangles === result.lite.after.triangles && liteChecked.triangles < checked.triangles, "VERIFY_FAILED", "Lite metrics did not match.");
+    lite = { ratio: liteRatio, bytes: liteChecked.bytes, digest: liteChecked.digest, optimized: result.lite.after };
+  }
   const data = manifest.parse({ settings, original: before.digest, digest: checked.digest, before: blender.before,
-    optimized: result.after, size: blender.after.size, decimated: blender.decimated, version });
+    optimized: result.after, size: blender.after.size, decimated: blender.decimated, version, lite });
   requireSafe(checked.triangles === data.optimized.triangles && data.optimized.textures.every(t => Math.max(t.width,t.height) <= textureSize),
     "VERIFY_FAILED","Output metrics did not match.");
   await writeFile(path.join(dir,"job.json"),JSON.stringify(data),{flag:"wx"});
@@ -133,24 +154,29 @@ export async function stage(job: Job,id: string,jobId: string) {
 
 export async function exportAsset(job: Job,id: string,jobId: string) {
   const {root} = job;
-  const {entry,registry,output,publicPath,original} = await record(root,id);
+  const {entry,registry,output,publicPath,original,litePath,liteOutput} = await record(root,id);
   const data = await stage(job,id,jobId);
   const file = await inside(root,CACHE+"/jobs/"+jobId+"/runtime.glb");
   const check = await inspectGlb(file);
   requireSafe(check.digest === data.digest && (await inspectGlb(await inside(root,original))).digest === data.original &&
     check.triangles === data.optimized.triangles, "STALE","Source or staged geometry changed.");
-  requireSafe(entry.status === "downloaded" && !entry.path && !existsSync(output), "EXISTS","Refusing to overwrite an asset.");
+  requireSafe(entry.status === "downloaded" && !entry.path && !existsSync(output) && !existsSync(liteOutput), "EXISTS","Refusing to overwrite an asset.");
+  const liteFile = await inside(root,CACHE+"/jobs/"+jobId+"/runtime-lite.glb");
+  if (data.lite) requireSafe((await inspectGlb(liteFile)).digest === data.lite.digest, "STALE","Lite copy changed.");
   await job.progress("Publishing verified GLB",90);
   job.signal.throwIfAborted();
   await directory(root,"public/assets/3d/external/"+entry.category);
   await copyFile(file,output,constants.COPYFILE_EXCL);
+  if (data.lite) await copyFile(liteFile,liteOutput,constants.COPYFILE_EXCL);
   const optimized: Metrics = {
     bytes:check.bytes, triangles:check.triangles, materials:data.optimized.materials, primitives:data.optimized.primitives,
     textures:data.optimized.textures.map(t=>({width:t.width,height:t.height,format:t.mimeType})),size:data.size,decimated:data.decimated,
   };
-  Object.assign(entry,{ path:publicPath, modified:true, status:"optimized", optimized, sha256:check.digest });
+  const lite = data.lite ? { path:litePath, bytes:data.lite.bytes, triangles:data.lite.optimized.triangles, ratio:data.lite.ratio,
+    textures:data.lite.optimized.textures.map(t=>({width:t.width,height:t.height,format:t.mimeType})) } : null;
+  Object.assign(entry,{ path:publicPath, modified:true, status:"optimized", optimized, lite, sha256:check.digest });
   await writeRegistry(root,registry);
-  return {id,jobId,path:publicPath,optimized};
+  return {id,jobId,path:publicPath,optimized,lite};
 }
 
 export async function processAsset(job: Job, settings: Settings) {
@@ -170,8 +196,9 @@ export const placement = {
 };
 const place = z.object(placement).strict();
 export async function verify(job: Job, id: string) {
-  const {entry,output} = await record(job.root,id);
+  const {entry,output,liteOutput} = await record(job.root,id);
   const metrics = await inspectGlb(output);
+  if (entry.lite) requireSafe((await inspectGlb(liteOutput)).triangles === entry.lite.triangles, "VERIFY_FAILED","Lite GLB and registry disagree.");
   const digest = (entry as ExternalAssetEntry & {sha256?:string}).sha256;
   requireSafe(entry.path && metrics.bytes === entry.optimized?.bytes && metrics.triangles === entry.optimized.triangles &&
     (!digest || digest === metrics.digest) && (entry.status === "optimized" || entry.status === "integrated"), "VERIFY_FAILED","GLB and registry disagree.");
@@ -186,7 +213,8 @@ export async function prepareReview(job: Job, id: string) {
   const verified = await verify(job,id);
   requireSafe(verified.credited, "CREDIT", "Integrate and check the placement before preparing review.");
   const {entry,publicPath} = await record(job.root,id);
-  const paths = [REGISTRY_PATH, PLACEMENTS, "assets-src/external/sketchfab/"+entry.source.uid+"/sketchfab.json", "public/"+publicPath];
+  const paths = [REGISTRY_PATH, PLACEMENTS, "assets-src/external/sketchfab/"+entry.source.uid+"/sketchfab.json", "public/"+publicPath,
+    ...(entry.lite ? ["public/"+entry.lite.path] : [])];
   const files = await Promise.all(paths.map(async file => {
     const target = await inside(job.root,file);
     return {file,bytes:(await stat(target)).size};

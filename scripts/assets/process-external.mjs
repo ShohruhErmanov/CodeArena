@@ -2,7 +2,7 @@
 /**
  * Turns a downloaded third-party model into a runtime asset and records the result.
  *
- *   node scripts/assets/process-external.mjs <asset-id> [--height=<m>] [--max-faces=<n>] [--texture-size=1024]
+ *   node scripts/assets/process-external.mjs <asset-id> [--height=<m>] [--max-faces=<n>] [--texture-size=1024] [--yaw=<deg>] [--lite-ratio=<0.05-0.9>]
  *
  * 1. scripts/blender/import_external.py: clean up, apply transforms, join, scale, origin, optional decimation
  *    (never below 35% of the triangles) -> .cache/codearena-mcp/jobs/<job>/normalized.glb
@@ -26,7 +26,7 @@ const job = { root, signal: AbortSignal.timeout(300000), progress: async (messag
 try {
   await audit(root, "asset:external", "start");
   const result = await exclusive(root, "asset:external", () => processAsset(job, {
-    id, heightMeters: option("height"), maxTriangles: option("max-faces"), textureSize: option("texture-size"),
+    id, heightMeters: option("height"), maxTriangles: option("max-faces"), textureSize: option("texture-size"), yawDegrees: option("yaw"), liteRatio: option("lite-ratio"),
   }));
   await audit(root, "asset:external", "ok");
   console.log(JSON.stringify(result, null, 2));

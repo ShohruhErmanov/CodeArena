@@ -4,7 +4,7 @@ import type { SketchfabModel } from "./api.js";
 
 /** Same file the app reads: src/three/loaders/external-assets.json (schema in src/three/loaders/externalAssets.ts). */
 export const REGISTRY_PATH = "src/three/loaders/external-assets.json";
-export const CATEGORIES = ["furniture", "interior", "environment", "vegetation", "technology", "props", "buildings", "characters"] as const;
+export const CATEGORIES = ["furniture", "interior", "environment", "vegetation", "technology", "props", "buildings", "characters", "vehicles"] as const;
 export type Category = (typeof CATEGORIES)[number];
 export type AssetStatus = "downloaded" | "optimized" | "integrated";
 
@@ -37,9 +37,29 @@ export interface ExternalAssetEntry {
     size: { width: number; depth: number; height: number };
     decimated: number | null;
   };
+  /** A simplified copy for the Low and Medium tiers, next to the main file as <id>-lite.glb; null when none. */
+  lite?: null | {
+    path: string;
+    bytes: number;
+    triangles: number;
+    ratio: number;
+    textures: Array<{ width: number | null; height: number | null; format: string }>;
+  };
   status: AssetStatus;
   /** Where the app places it (component or scene names); empty until integrated. */
   usedIn: string[];
+  /**
+   * Set only when the project owner explicitly accepted a licence outside the pipeline's policy for this one
+   * model. The licence itself is still recorded as the author published it and is shown on /credits.
+   */
+  licenseException?: LicenseException;
+}
+
+export interface LicenseException {
+  slug: string;
+  reason: string;
+  approvedBy: string;
+  approvedAt: string;
 }
 
 export interface Registry {

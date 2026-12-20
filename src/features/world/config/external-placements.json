@@ -1,4 +1,25 @@
 {
   "$comment": "Placements of third-party models (src/three/loaders/external-assets.json) in the city: asset id, district, x/z in metres (three.js axes), optional y, yaw (radians), scale and solid. Read by src/features/world/config/externalPlacements.ts.",
-  "placements": []
+  "placements": [
+    {
+      "asset": "midnight-black-chevrolet-gentra-in-a-sho-c2ada6",
+      "district": "company",
+      "x": 50,
+      "z": 69.6,
+      "y": 0.02,
+      "yaw": -1.5707963267948966,
+      "scale": 1,
+      "solid": true
+    },
+    {
+      "asset": "2019-chevrolet-malibu-premier-507a77",
+      "district": "company",
+      "x": 56.5,
+      "z": 69.7,
+      "y": 0.02,
+      "yaw": -1.5707963267948966,
+      "scale": 1,
+      "solid": true
+    }
+  ]
 }

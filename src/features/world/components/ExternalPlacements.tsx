@@ -15,12 +15,15 @@ interface Group {
   transforms: PropTransform[];
 }
 
-/** One group per model and district, so each streams with its district and its placements share one set of instances. */
-function groups(): Group[] {
+/**
+ * One group per model and district, so each streams with its district and its placements share one set of instances.
+ * Low and Medium draw a model's lite copy when it has one (like the avatar's -lite file); High draws the full file.
+ */
+function groups(variant: "full" | "lite"): Group[] {
   const byKey = new Map<string, Group>();
   for (const p of drawablePlacements()) {
     const key = `${p.district}:${p.model.id}`;
-    const group = byKey.get(key) ?? { key, url: externalAssetUrl(p.model), district: p.district, transforms: [] };
+    const group = byKey.get(key) ?? { key, url: externalAssetUrl(p.model, undefined, variant), district: p.district, transforms: [] };
     group.transforms.push({ x: p.x, y: p.y ?? 0, z: p.z, yaw: p.yaw ?? 0, scale: p.scale ?? 1 });
     byKey.set(key, group);
   }
@@ -42,12 +45,13 @@ function DistrictGroup({ group, castShadow }: { group: Group; castShadow: boolea
 
 /** Third-party models placed by src/features/world/config/external-placements.json. Renders nothing while it is empty. */
 export function ExternalPlacements({ profile }: { profile: QualityProfile }) {
-  const all = useMemo(() => groups(), []);
+  const variant = profile.tier === "high" ? "full" : "lite";
+  const all = useMemo(() => groups(variant), [variant]);
   if (all.length === 0) return null;
   return (
     <group name="external-placements">
       {all.map((g) => (
-        <DistrictGroup key={g.key} group={g} castShadow={profile.shadows && profile.tier === "high"} />
+        <DistrictGroup key={g.url} group={g} castShadow={profile.shadows && profile.tier === "high"} />
       ))}
     </group>
   );

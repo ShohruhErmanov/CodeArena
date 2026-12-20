@@ -12,6 +12,8 @@ import { HttpError, request } from "../src/http.js";
 import { checkEligibility } from "../src/license.js";
 import { assetId, attributionText, readRegistry } from "../src/registry.js";
 import { BUDGETS, geometryScore, rank, relevance, scoreCandidate, sizeScore } from "../src/scoring.js";
+import { options } from "../src/pipeline.js";
+import { z } from "zod";
 
 function model(extra: Partial<SketchfabModel> = {}): SketchfabModel {
   return {
@@ -84,6 +86,18 @@ describe("scoring", () => {
     expect(selected[0]!.uid).toBe(good.uid);
     expect(rejected.map((c) => c.uid)).toContain(nc.uid);
     expect(heavy.notes.join(" ")).toContain("need downscaling");
+  });
+});
+
+describe("processing options", () => {
+  const schema = z.object(options).strict();
+  it("accepts a yaw and a lite ratio within range", () => {
+    expect(schema.parse({ id: "car-abc123", yawDegrees: 90, liteRatio: 0.34 })).toMatchObject({ yawDegrees: 90, liteRatio: 0.34, textureSize: 1024 });
+  });
+  it("refuses turns past half a circle and lite copies that are no lighter", () => {
+    expect(() => schema.parse({ id: "car-abc123", yawDegrees: 270 })).toThrow();
+    expect(() => schema.parse({ id: "car-abc123", liteRatio: 1 })).toThrow();
+    expect(() => schema.parse({ id: "car-abc123", liteRatio: 0.01 })).toThrow();
   });
 });
 
