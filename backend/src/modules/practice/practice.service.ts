@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
-import type { Prisma } from "../../generated/prisma/client.js";
+import type { PracticeTrack, Prisma } from "../../generated/prisma/client.js";
 import type { RequestUser } from "../../common/auth/request-user.js";
 import { ApiError } from "../../common/http/api-error.js";
 import type { Locale } from "../../common/i18n/locale.js";
@@ -12,6 +12,7 @@ import { canBypassLocks, challengeState, practiceRewardKey, type ChallengeState 
 import { evaluateSolution, type CheckOutcome } from "./domain/validator.js";
 import type { SubmitSolutionDto } from "./dto/practice.dto.js";
 import { gradeJavaScript, jsProgram, readReport } from "./javascript/js-grader.js";
+import { gradeReact, reactProgram } from "./react/react-grader.js";
 import { challengeText, lessonText, outcomesText, requirementsText } from "./practice-i18n.js";
 
 /** Public challenge fields. `checks` is never selected for a response. */
@@ -29,16 +30,18 @@ const SUMMARY_SELECT = {
 
 const RECENT_SUBMISSIONS = 10;
 
-/** What the workspace must offer: HTML/CSS editors, a console, or a page driven by JavaScript. */
-function environmentOf(checks: readonly Check[], starterHtml: string): "HTML_CSS" | "JS_CONSOLE" | "JS_DOM" {
+/** What the workspace must offer: HTML/CSS editors, a console, a page driven by JavaScript, or a React page. */
+function environmentOf(track: PracticeTrack | null, checks: readonly Check[], starterHtml: string): "HTML_CSS" | "JS_CONSOLE" | "JS_DOM" | "REACT" {
   if (!isJavaScript(checks)) return "HTML_CSS";
+  if (track === "REACT") return "REACT";
   return starterHtml === "" ? "JS_CONSOLE" : "JS_DOM";
 }
 
 /**
  * Practice: catalogue, challenge workspace and submissions. HTML and CSS are validated
  * statically (domain/validator.ts); JavaScript runs in the sandbox container and is
- * graded from its report (javascript/js-grader.ts). A passing submission records one
+ * graded from its report (javascript/js-grader.ts), and React is compiled and rendered
+ * there too (react/react-grader.ts). A passing submission records one
  * completion per user and challenge and grants the challenge's XP once, through the
  * XP ledger, in the same transaction. Failed and repeated submissions grant nothing.
  * Text in responses follows the caller's locale (practice-i18n.ts); grading never does.
@@ -143,7 +146,7 @@ export class PracticeService {
       starterHtml: challenge.starterHtml,
       starterCss: challenge.starterCss,
       starterJs: challenge.starterJs,
-      environment: environmentOf(checks, challenge.starterHtml),
+      environment: environmentOf(challenge.lesson.track, checks, challenge.starterHtml),
       xpReward: challenge.xpReward,
       estimatedMinutes: challenge.estimatedMinutes,
       lesson: {
@@ -177,7 +180,7 @@ export class PracticeService {
     const scripted = isJavaScript(checks);
     const js = dto.js ?? "";
     if (!scripted && js.length > 0) throw new ApiError(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "This challenge takes HTML and CSS only");
-    const results = scripted ? await this.gradeScript(user, checks, challenge.starterHtml, js) : evaluateSolution(checks, { html: dto.html, css: dto.css });
+    const results = scripted ? await this.gradeScript(user, checks, challenge, js) : evaluateSolution(checks, { html: dto.html, css: dto.css });
     const passedCount = results.filter((r) => r.passed).length;
     const passed = passedCount === results.length;
 
@@ -252,13 +255,16 @@ export class PracticeService {
   }
 
   /**
-   * Runs a JavaScript solution in the sandbox and grades it. Throws, and so records
+   * Runs a JavaScript or React solution in the sandbox and grades it. Throws, and so records
    * nothing, when the sandbox did not run the code: that is not a failed attempt.
    */
-  private async gradeScript(user: RequestUser, checks: Check[], starterHtml: string, code: string): Promise<CheckOutcome[]> {
+  private async gradeScript(user: RequestUser, checks: Check[], challenge: { starterHtml: string; lesson: { track: PracticeTrack | null } }, code: string): Promise<CheckOutcome[]> {
     const unavailable = () => new ApiError(HttpStatus.SERVICE_UNAVAILABLE, "RUNNER_UNAVAILABLE", "The code runner is unavailable right now");
     if (!this.runner.available) throw unavailable();
-    const outcome = await this.runner.runProgram(jsProgram(checks, { code, html: starterHtml === "" ? null : starterHtml }, user.id));
+    const { starterHtml } = challenge;
+    const react = challenge.lesson.track === "REACT";
+    const program = react ? reactProgram(checks, { code, html: starterHtml }, user.id) : jsProgram(checks, { code, html: starterHtml === "" ? null : starterHtml }, user.id);
+    const outcome = await this.runner.runProgram(program);
     if (outcome.kind === "busy") {
       throw new ApiError(
         HttpStatus.SERVICE_UNAVAILABLE,
@@ -269,7 +275,7 @@ export class PracticeService {
     }
     const report = readReport(outcome);
     if (!report) throw unavailable();
-    return gradeJavaScript(checks, code, report);
+    return react ? gradeReact(checks, code, report) : gradeJavaScript(checks, code, report);
   }
 
   private async loadChallenge(code: string) {

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 /** Where the harness finds jsdom inside the container. */
 export const SANDBOX_LIBRARIES = "/opt/judge";
 
-function packageDir(name: string, from: string): string | null {
+export function packageDir(name: string, from: string): string | null {
   for (let dir = from; ; dir = path.dirname(dir)) {
     const candidate = path.join(dir, "node_modules", name);
     if (existsSync(path.join(candidate, "package.json"))) return candidate;

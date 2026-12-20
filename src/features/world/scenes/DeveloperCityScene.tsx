@@ -20,6 +20,7 @@ import { AdaptiveQuality } from "../systems/AdaptiveQuality";
 import { CameraRig } from "../systems/CameraRig";
 import { DistrictStreaming } from "../systems/DistrictStreaming";
 import { SceneReadySignal } from "../systems/SceneReadySignal";
+import { Birds } from "../birds/Birds";
 import { CityBuildings, CityStreets, StreetFurniture } from "../components/CityKit";
 import { DeveloperTower } from "../components/DeveloperTower";
 import { Ground } from "../components/Ground";
@@ -111,6 +112,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
           <ContactShadow world={world} targetRef={playerRef} opacity={contactOpacity} />
           <ThirdPersonCamera runtime={runtime} world={world} targetRef={playerRef} reducedMotion={reducedMotion} />
           <FollowLight targetRef={playerRef} />
+          {!reducedMotion && <Birds count={profile.birdCount} />}
           {automatic && <AdaptiveQuality />}
           {profile.shadows && (
             <ShadowFollow

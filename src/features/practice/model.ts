@@ -61,4 +61,3 @@ export function instructionBlocks(instructions: string): InstructionBlock[] {
   }
   return blocks;
 }
-

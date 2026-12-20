@@ -69,4 +69,27 @@ export const PRACTICE_LESSONS: SeedLesson[] = [
   { number: 39, track: "JAVASCRIPT", title: "Advanced Functions", summary: "Callbacks, higher-order functions, closures and pure functions.", status: "ACTIVE" },
   { number: 40, track: "JAVASCRIPT", title: "Classes and Object-Oriented Programming", summary: "Classes, constructors, this, methods, inheritance with extends and super.", status: "ACTIVE" },
   { number: 41, track: "JAVASCRIPT", title: "Asynchronous JavaScript", summary: "Timers, promises, async/await, and loading, error and retry states.", status: "ACTIVE" },
+  // React (the react neighbourhood). Lessons 55 and 56 share one presentation: its first half (the CRUD core) is
+  // lesson 55, the second (priority, deadline, search, statistics, storage) is lesson 56. The link of lesson 61 is
+  // kept as it was provided, but Canva answered 404 on 2026-12-19.
+  { number: 42, track: "REACT", title: "React and Vite", summary: "What React and Vite do, the first component and how the app starts on the page.", status: "ACTIVE", materialUrl: "https://canva.link/874qwldrtif5w6v" },
+  { number: 43, track: "REACT", title: "JSX and Components", summary: "JSX rules, expressions in curly braces, and building a page from function components.", status: "ACTIVE", materialUrl: "https://canva.link/w9bws4hdcb7gdw5" },
+  { number: 44, track: "REACT", title: "Props", summary: "Passing data from parent to child, default values, children and reusable components.", status: "ACTIVE", materialUrl: "https://canva.link/hyw65gs9z3z1jwg" },
+  { number: 45, track: "REACT", title: "State and useState", summary: "Remembering values between renders, events, limits, toggles and functional updates.", status: "ACTIVE", materialUrl: "https://canva.link/m2qsgo6wvbisk5i" },
+  { number: 46, track: "REACT", title: "Conditional Rendering", summary: "The ternary operator, &&, early returns, and screens for guests, roles, loading and errors.", status: "ACTIVE", materialUrl: "https://canva.link/zm6ze6anvuiztak" },
+  { number: 47, track: "REACT", title: "Lists, map and key", summary: "Rendering arrays, stable keys, search, filters, sorting and the empty state.", status: "ACTIVE", materialUrl: "https://canva.link/fv42chi57e5ps4r" },
+  { number: 48, track: "REACT", title: "Controlled Forms", summary: "Fields driven by state, one handler for a whole form, validation, errors and reset.", status: "ACTIVE", materialUrl: "https://canva.link/cu63p12o0iq2108" },
+  { number: 49, track: "REACT", title: "Component Architecture and Lifting State Up", summary: "The component tree, shared state in the nearest parent and callbacks, with a shopping cart.", status: "ACTIVE", materialUrl: "https://canva.link/rczl3nch7co22dg" },
+  { number: 50, track: "REACT", title: "useEffect", summary: "Work outside rendering: dependencies, intervals, cleanup and a Pomodoro timer.", status: "ACTIVE", materialUrl: "https://canva.link/tbm0i4acvaooq6w" },
+  { number: 51, track: "REACT", title: "React and APIs", summary: "fetch in an effect, loading, error, empty and retry states, with a countries explorer.", status: "ACTIVE", materialUrl: "https://canva.link/rqd43a5tnvmcctv" },
+  { number: 52, track: "REACT", title: "React Router", summary: "Pages, NavLink, layouts, dynamic addresses, navigation in code and the 404 page.", status: "ACTIVE", materialUrl: "https://canva.link/ut1xgq4pgp5xnax" },
+  { number: 53, track: "REACT", title: "Context API", summary: "Shared theme and user without prop drilling: createContext, providers and useContext.", status: "ACTIVE", materialUrl: "https://canva.link/wkmho35n1kq0ilq" },
+  { number: 54, track: "REACT", title: "Custom Hooks", summary: "Reusable logic in useToggle, useDocumentTitle and useLocalStorage.", status: "ACTIVE", materialUrl: "https://canva.link/28x59gduhsf1id2" },
+  { number: 55, track: "REACT", title: "Task Manager, Part 1", summary: "The CRUD core of the app: adding, completing, deleting and editing tasks.", status: "ACTIVE", materialUrl: "https://canva.link/4uvrxo5fzywsv2j" },
+  { number: 56, track: "REACT", title: "Task Manager, Part 2", summary: "Priorities, deadlines, search, statistics, a reducer and saved data.", status: "ACTIVE", materialUrl: "https://canva.link/4uvrxo5fzywsv2j" },
+  { number: 57, track: "REACT", title: "React and AI Prompts", summary: "The prompt formula, a landing page planned from data, and reviewing code written by AI.", status: "ACTIVE", materialUrl: "https://canva.link/24dl8zosnwqj3yh" },
+  { number: 58, track: "REACT", title: "Admin Dashboard", summary: "A sidebar, a reusable data table, statistics, filters and pages.", status: "ACTIVE", materialUrl: "https://canva.link/o609jnwlmvdbg25" },
+  { number: 59, track: "REACT", title: "Expense Tracker", summary: "Income, expenses and balance: forms, editing, categories and saved data.", status: "ACTIVE", materialUrl: "https://canva.link/24m5o3vml96etmx" },
+  { number: 60, track: "REACT", title: "Product Catalog", summary: "Products from an API with loading states, filters, a detail page and favorites.", status: "ACTIVE", materialUrl: "https://canva.link/lf24uwh2ot2tbz7" },
+  { number: 61, track: "REACT", title: "News Platform", summary: "The final project: pages, live data, comments, bookmarks and a theme in one app.", status: "ACTIVE", materialUrl: "https://canva.link/sx3xuabza3n8f" },
 ];

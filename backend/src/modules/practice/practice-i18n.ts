@@ -216,6 +216,18 @@ const DETAIL_RULES: readonly Rule[] = [
     uz: (call, expected, actual) => `${SHOWN.uz[call] ?? call}: kutilgan natija ${expected}, sizning kodingiz esa ${actual} berdi.`,
     ru: (call, expected, actual) => `${SHOWN.ru[call] ?? call}: ожидалось ${expected}, а ваш код дал ${actual}.`,
   },
+  // React (react/react-harness.ts).
+  {
+    re: /App\.jsx has no component or function named (\S+)$/g,
+    uz: (n) => `App.jsx’da ${n} nomli komponent yoki funksiya yoʻq`,
+    ru: (n) => `В App.jsx нет компонента или функции с именем ${n}`,
+  },
+  { re: /Export your component: (export default .+)$/g, uz: (c) => `Komponentingizni eksport qiling: ${c}`, ru: (c) => `Экспортируйте компонент: ${c}` },
+  {
+    re: /Cannot import "([^"]*)" here: only react, react-dom and react-router are available/g,
+    uz: (n) => `"${n}" ni bu yerda import qilib boʻlmaydi: faqat react, react-dom va react-router mavjud`,
+    ru: (n) => `Импортировать "${n}" здесь нельзя: доступны только react, react-dom и react-router`,
+  },
   { re: /Change these selectors: (.+?)\.$/g, uz: (n) => `Bu selektorlarni oʻzgartiring: ${n}.`, ru: (n) => `Измените эти селекторы: ${n}.` },
 ];
 

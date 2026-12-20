@@ -31,6 +31,8 @@ store or paid), every download approved by the user per batch, originals kept, s
 For Desktop use `docs/3d/CHATGPT_DESKTOP_MCP.md`. Set CODEARENA_ROOT explicitly. Every approved UID and category
 requires a single-use local terminal grant before download. Keep live Blender read-only and inspect the staged preview
 before publishing the GLB. Follow `docs/3d/GITHUB_ASSET_WORKFLOW.md` before any Git delivery.
+One earlier exception outside that pipeline (2026-12-20): the city's birds (`src/features/world/birds/`) use "Flying Stork"
+by Google Data Arts Team (CC BY 3.0, `asset:bird`); its credit in the info panel must stay. Details: `assets-src/third-party/README.md`.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`
@@ -58,6 +60,15 @@ XP goes only through `XpLedgerService.grantOnce` (append-only `xp_ledger`, one g
 JavaScript practice (lessons 24–41, same module and page) runs submitted code only in the Docker `CodeRunner`
 (`practice/javascript/`), which production disables (`503 RUNNER_UNAVAILABLE`); expected values stay in the API. The browser preview is an `allow-scripts`
 iframe (never add `allow-same-origin`). Reference solutions: `practice-js-solutions.ts`.
+React practice (lessons 42–61, same module and page, see `docs/phase-3/PRACTICE_REACT.md`) compiles and runs `App.jsx` (stored in
+`js`) only in the `CodeRunner` (`practice/react/`); the preview (`src/features/practice/react/`) repeats the harness's import and
+fetch rules, so change both. Reference solutions: `practice-react-solutions.ts`.
+Practice areas (`src/features/practice/area/`, see `docs/phase-3/PRACTICE_AREAS.md`): `/practice/html|css|javascript|react` each show
+one technology only (`?lesson=<number>` opens a lesson); learners choose it in the city, so `/practice/frontend` leads to `/`. Build links
+with `areaPath`. Connecting a 3D building: `docs/react-3d-integration-guide.md`.
+Admin (`backend/src/modules/admin`, pages `/admin` and `/admin/login`, see `docs/phase-3/ADMIN.md`): one sign-in system, no parallel
+admin login. `npm --prefix backend run admin:ensure` creates or restores the local administrator from `DEV_ADMIN_EMAIL` and
+`DEV_ADMIN_PASSWORD`; it only runs in development on the local `codearena` database.
 
 i18n (en default, uz, ru; no library): UI text lives in `src/i18n/messages/<area>.ts` (en/uz/ru side by side; `Translation<T>`
 forces the same keys) and is read with `useT()`/`useI18n()`, or `translate()` outside React; catalogue content (ranks, skills,

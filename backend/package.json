@@ -19,7 +19,8 @@
     "test": "vitest run",
     "test:integration": "npm run build && vitest run --config vitest.integration.config.ts",
     "test:all": "npm run test && npm run test:integration",
-    "role:grant": "node --env-file=.env dist/scripts/grant-role.js"
+    "role:grant": "node --env-file=.env dist/scripts/grant-role.js",
+    "admin:ensure": "node --env-file=.env dist/scripts/ensure-dev-admin.js"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",

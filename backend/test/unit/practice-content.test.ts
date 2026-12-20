@@ -5,18 +5,24 @@ import { evaluateSolution } from "../../src/modules/practice/domain/validator.js
 import { SOLUTIONS } from "./practice-solutions.js";
 
 const TRACK_OF = new Map(PRACTICE_LESSONS.map((lesson) => [lesson.number, lesson.track]));
-/** JavaScript challenges need the sandbox harness: practice-js-content.test.ts. */
-const MARKUP_CHALLENGES = PRACTICE_CHALLENGES.filter((c) => TRACK_OF.get(c.lesson) !== "JAVASCRIPT");
+/** Three independent subjects: HTML and CSS (with Git), JavaScript, and React. */
+const SUBJECTS = ["MARKUP", "JAVASCRIPT", "REACT"] as const;
+const subjectOf = (lesson: number): (typeof SUBJECTS)[number] => {
+  const track = TRACK_OF.get(lesson);
+  return track === "JAVASCRIPT" || track === "REACT" ? track : "MARKUP";
+};
+/** The others need a sandbox harness: practice-js-content.test.ts and practice-react-content.test.ts. */
+const MARKUP_CHALLENGES = PRACTICE_CHALLENGES.filter((c) => subjectOf(c.lesson) === "MARKUP");
 const STANDARD_IDS = new Set(STANDARD_CHECKS.map((c) => c.id));
 
 describe("practice curriculum content", () => {
-  // Parses all 99 challenges: several seconds on a busy machine.
+  // Parses every challenge: several seconds on a busy machine.
   it("passes content validation (codes, lessons, prerequisites, checks, selectors, sizes)", { timeout: 30_000 }, () => {
     expect(() => validatePracticeContent()).not.toThrow();
   });
 
-  it("covers lessons 1–41 in order, with documented placeholders for 12, 13, 22 and 23", () => {
-    expect(PRACTICE_LESSONS.map((l) => l.number)).toEqual(Array.from({ length: 41 }, (_, i) => i + 1));
+  it("covers lessons 1–61 in order, with documented placeholders for 12, 13, 22 and 23", () => {
+    expect(PRACTICE_LESSONS.map((l) => l.number)).toEqual(Array.from({ length: 61 }, (_, i) => i + 1));
     const inactive = PRACTICE_LESSONS.filter((l) => l.status !== "ACTIVE");
     expect(inactive.map((l) => [l.number, l.status])).toEqual([
       [12, "UNSUPPORTED"],
@@ -48,9 +54,9 @@ describe("practice curriculum content", () => {
     const rank = { BEGINNER: 1, EASY: 2, INTERMEDIATE: 3, ADVANCED: 4 } as const;
     const byLesson = new Map<number, number[]>();
     for (const c of PRACTICE_CHALLENGES) byLesson.set(c.lesson, [...(byLesson.get(c.lesson) ?? []), rank[c.difficulty]]);
-    // JavaScript is a new subject: its own scale starts again at BEGINNER.
-    for (const scripted of [false, true]) {
-      const lessons = [...byLesson.keys()].filter((number) => (TRACK_OF.get(number) === "JAVASCRIPT") === scripted).sort((a, b) => a - b);
+    // JavaScript and React are new subjects: their own scales start again at BEGINNER.
+    for (const subject of SUBJECTS) {
+      const lessons = [...byLesson.keys()].filter((number) => subjectOf(number) === subject).sort((a, b) => a - b);
       for (let i = 1; i < lessons.length; i++) {
         expect(Math.min(...byLesson.get(lessons[i]!)!), `lesson ${lessons[i]}`).toBeGreaterThanOrEqual(Math.min(...byLesson.get(lessons[i - 1]!)!));
       }
@@ -63,15 +69,15 @@ describe("practice curriculum content", () => {
     for (const c of PRACTICE_CHALLENGES) {
       for (const required of c.prerequisites) expect(lessonOf.get(required)!).toBeLessThanOrEqual(c.lesson);
     }
-    expect(PRACTICE_CHALLENGES.filter((c) => c.prerequisites.length === 0).map((c) => c.code)).toEqual(["html-first-document", "js-first-output"]);
+    expect(PRACTICE_CHALLENGES.filter((c) => c.prerequisites.length === 0).map((c) => c.code)).toEqual(["html-first-document", "js-first-output", "react-first-component"]);
   });
 
-  it("keeps JavaScript and HTML/CSS independent of each other", () => {
-    const scripted = new Map(PRACTICE_CHALLENGES.map((c) => [c.code, TRACK_OF.get(c.lesson) === "JAVASCRIPT"]));
-    for (const c of PRACTICE_CHALLENGES) for (const required of c.prerequisites) expect(scripted.get(required), `${c.code} requires ${required}`).toBe(scripted.get(c.code));
+  it("keeps HTML/CSS, JavaScript and React independent of each other", () => {
+    const subjects = new Map(PRACTICE_CHALLENGES.map((c) => [c.code, subjectOf(c.lesson)]));
+    for (const c of PRACTICE_CHALLENGES) for (const required of c.prerequisites) expect(subjects.get(required), `${c.code} requires ${required}`).toBe(subjects.get(c.code));
   });
 
-  it("can be completed from its two open challenges, one unlock at a time", () => {
+  it("can be completed from its three open challenges, one unlock at a time", () => {
     const done = new Set<string>();
     for (let opened = true; opened; ) {
       const next = PRACTICE_CHALLENGES.filter((c) => !done.has(c.code) && c.prerequisites.every((p) => done.has(p)));

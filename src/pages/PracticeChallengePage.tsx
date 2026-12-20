@@ -1,16 +1,22 @@
 import { ArrowLeft, CheckCircle2, Circle, Lock, Play, Send, XCircle } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { practiceApi, type ChallengeDetail, type CheckResult, type SubmissionOutcome, type SubmissionSummary } from "@/features/practice/api";
+import { areaPath, CITY_PATH, isAreaTrack } from "@/features/practice/area/areas";
+import { Emblem } from "@/features/practice/area/Emblem";
+import { useLastArea } from "@/features/practice/area/lastArea";
 import { PracticeEditor } from "@/features/practice/editor/PracticeEditor";
 import type { EditorFile, SourceFile } from "@/features/practice/editor/types";
 import { buildPreviewDocument, DIFFICULTY_TONE, instructionBlocks, sourceProblem } from "@/features/practice/model";
+import { ReactPreview } from "@/features/practice/react/ReactPreview";
 import { ScriptPreview } from "@/features/practice/script/ScriptPreview";
+import { SuccessDialog } from "@/features/practice/SuccessDialog";
 import { ApiRequestError, describeApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { translate, useI18n, useT } from "@/i18n";
+import "@/features/practice/area/area.css";
 
 type LoadState = { kind: "loading" } | { kind: "ready"; challenge: ChallengeDetail } | { kind: "locked" } | { kind: "error"; message: string };
 
@@ -75,8 +81,8 @@ function ChallengeLoader({ code }: { code: string }) {
             {load.message}
           </p>
         )}
-        <Link to="/practice/frontend" className={buttonVariants({ variant: "secondary", size: "sm" })}>
-          <ArrowLeft /> {t("practice.allChallenges")}
+        <Link to={CITY_PATH} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+          <ArrowLeft /> {t("practice.area.toCity")}
         </Link>
       </main>
     );
@@ -92,15 +98,22 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
   // What the preview shows: the code at the last pause or click, not at every keystroke.
   const [run, setRun] = useState(() => ({ id: 1, html, css, js }));
   const [previewWidth, setPreviewWidth] = useState<number | null>(null);
-  const [results, setResults] = useState<CheckResult[] | null>(challenge.latestSubmission?.results ?? null);
   const [history, setHistory] = useState<SubmissionSummary[]>(challenge.submissions);
+  // The answer to the last check, for the code as it is now: never shown before a check or after an edit.
   const [outcome, setOutcome] = useState<SubmissionOutcome | null>(null);
+  const [celebration, setCelebration] = useState<SubmissionOutcome | null>(null);
+  const checkButton = useRef<HTMLButtonElement>(null);
   const [completed, setCompleted] = useState(challenge.state === "COMPLETED");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const blocks = useMemo(() => instructionBlocks(challenge.instructions), [challenge.instructions]);
-  const { environment } = challenge;
+  const { environment, lesson } = challenge;
+  const { track } = lesson;
+  // The city opens challenges directly, so this page remembers the technology too.
+  useEffect(() => {
+    if (isAreaTrack(track)) useLastArea.setState({ track });
+  }, [track]);
   const scripted = environment !== "HTML_CSS";
   const problem = sourceProblem(html, css, js);
 
@@ -113,28 +126,43 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
     return () => clearTimeout(timer);
   }, [html, css, js, run, runPreview, scripted]);
 
-  const changeSource = useCallback((file: SourceFile, value: string) => ({ html: setHtml, css: setCss, js: setJs })[file](value), []);
+  const clearCheck = useCallback(() => {
+    setOutcome(null);
+    setError(null);
+  }, []);
 
-  // The page of a JavaScript challenge is given: only app.js is the learner's.
+  const changeSource = useCallback(
+    (file: SourceFile, value: string) => {
+      ({ html: setHtml, css: setCss, js: setJs, jsx: setJs })[file](value);
+      clearCheck();
+    },
+    [clearCheck],
+  );
+
+  const hasPage = environment === "JS_DOM" || environment === "REACT";
+  // The page of a JavaScript or React challenge is given: only app.js or App.jsx is the learner's.
   const files: EditorFile[] = !scripted
     ? [{ file: "html", value: html }, { file: "css", value: css }]
     : [
-        ...(environment === "JS_DOM" ? [{ file: "html" as const, value: html, readOnly: true }] : []),
-        ...(environment === "JS_DOM" && css !== "" ? [{ file: "css" as const, value: css, readOnly: true }] : []),
-        { file: "js", value: js },
+        ...(hasPage ? [{ file: "html" as const, value: html, readOnly: true }] : []),
+        ...(hasPage && css !== "" ? [{ file: "css" as const, value: css, readOnly: true }] : []),
+        { file: environment === "REACT" ? "jsx" : "js", value: js },
       ];
 
+  /** Grading: the only place that sends code to the server, called by the check button alone. */
   async function submit() {
     if (problem) return setError(problem);
     setSending(true);
-    setError(null);
+    clearCheck();
     try {
       const next = await practiceApi.submit(challenge.code, scripted ? { html: "", css: "", js } : { html, css });
       setOutcome(next);
-      setResults(next.results);
       const { submissionId: id, submittedAt: createdAt, passed, passedCount, totalCount } = next;
       setHistory((last) => [{ id, createdAt, passed, passedCount, totalCount }, ...last].slice(0, HISTORY_LENGTH));
-      if (next.passed) setCompleted(true);
+      if (next.passed) {
+        setCompleted(true);
+        setCelebration(next);
+      }
       runPreview();
     } catch (e) {
       setError(describeApiError(e));
@@ -143,30 +171,42 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
     }
   }
 
+  /** Back to the check button, so the learner can go on editing and check again. */
+  const closeCelebration = useCallback(() => {
+    setCelebration(null);
+    checkButton.current?.focus({ preventScroll: true });
+    checkButton.current?.scrollIntoView({ block: "center" });
+  }, []);
+
   const { starterHtml, starterCss, starterJs } = challenge;
   const reset = useCallback(() => {
     if (!window.confirm(translate("practice.resetConfirm"))) return;
     setHtml(starterHtml);
     setCss(starterCss);
     setJs(starterJs);
-  }, [starterHtml, starterCss, starterJs]);
+    clearCheck();
+  }, [starterHtml, starterCss, starterJs, clearCheck]);
 
   return (
-    <main className="flex-1 overflow-y-auto">
+    <main data-track={lesson.track ?? undefined} className="area flex-1 overflow-y-auto">
       <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <aside className="grid content-start gap-5" aria-label={t("practice.challenge")}>
-          <Link to="/practice/frontend" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
-            <ArrowLeft aria-hidden="true" className="size-4" /> {t("practice.allChallenges")}
+          <Link to={areaPath(lesson.track, lesson.number)} className="inline-flex w-fit items-center gap-1.5 text-sm text-muted hover:text-foreground">
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            {lesson.track ? t("practice.area.building", { name: t(`practice.tracks.${lesson.track}`) }) : t("practice.area.toCity")}
           </Link>
           <header className="grid gap-2">
-            <p className="text-sm text-muted">
-              {t("practice.lesson", { number: challenge.lesson.number })}
-              {challenge.lesson.title ? ` · ${challenge.lesson.title}` : ""}
-            </p>
-            <h1 className="font-display text-2xl font-semibold tracking-wide">{challenge.title}</h1>
+            <div className="area-accent flex items-center gap-3">
+              <Emblem track={lesson.track} className="size-9 shrink-0" />
+              <p className="text-sm">
+                <span className="block font-display font-semibold">{t("practice.lesson", { number: lesson.number })}</span>
+                {lesson.title && <span className="text-foreground/80">{lesson.title}</span>}
+              </p>
+            </div>
+            <h1 className="font-display text-3xl leading-tight font-semibold">{challenge.title}</h1>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <Badge tone={DIFFICULTY_TONE[challenge.difficulty]}>{t(`practice.difficulty.${challenge.difficulty}`)}</Badge>
-              <span>{t("common.xp", { value: challenge.xpReward })}</span>
+              <span className="area-quest-xp text-base">{t("common.xp", { value: challenge.xpReward })}</span>
               <span className="text-muted">{t("practice.aboutMinutes", { count: challenge.estimatedMinutes })}</span>
               {completed && (
                 <Badge tone="success">
@@ -199,7 +239,7 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
             )}
           </section>
 
-          <Requirements requirements={challenge.requirements} results={results} />
+          <Requirements requirements={challenge.requirements} results={outcome?.results ?? null} />
 
           {history.length > 0 && <History submissions={history} />}
 
@@ -213,7 +253,7 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
             <Button variant="secondary" onClick={runPreview}>
               <Play /> {t(scripted ? "practice.runCode" : "practice.runPreview")}
             </Button>
-            <Button onClick={submit} disabled={sending || problem !== null}>
+            <Button ref={checkButton} onClick={submit} disabled={sending || problem !== null}>
               <Send /> {sending ? t("practice.checking") : t("practice.submit")}
             </Button>
           </div>
@@ -223,6 +263,7 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
             </p>
           )}
           {outcome && <Feedback outcome={outcome} />}
+          {celebration && <SuccessDialog challenge={challenge} outcome={celebration} onClose={closeCelebration} />}
 
           <div className="grid gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -246,7 +287,9 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
                 </div>
               )}
             </div>
-            {environment !== "HTML_CSS" ? (
+            {environment === "REACT" ? (
+              <ReactPreview run={run} width={previewWidth} />
+            ) : environment !== "HTML_CSS" ? (
               <ScriptPreview environment={environment} run={run} width={previewWidth} />
             ) : (
               <div className="overflow-x-auto rounded-xl border border-line bg-white">
@@ -273,9 +316,16 @@ function Requirements({ requirements, results }: { requirements: ChallengeDetail
   const byId = new Map((results ?? []).map((r) => [r.id, r]));
   return (
     <section aria-labelledby="requirements-heading" className="grid gap-2 rounded-xl border border-line bg-surface-solid p-4 text-sm">
-      <h2 id="requirements-heading" className="font-medium">
-        {t("practice.requirements")}
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 id="requirements-heading" className="font-medium">
+          {t("practice.requirements")}
+        </h2>
+        {results && (
+          <p className="area-accent tabular-nums">
+            {t("practice.requirementsMet", { passed: results.filter((r) => r.passed).length, total: requirements.length })}
+          </p>
+        )}
+      </div>
       <ul className="grid gap-2">
         {requirements.map((requirement) => {
           const result = byId.get(requirement.id);

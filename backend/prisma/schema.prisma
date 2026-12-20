@@ -768,6 +768,7 @@ enum PracticeTrack {
   CSS
   GIT
   JAVASCRIPT
+  REACT
 }
 
 enum PracticeLessonStatus {
@@ -799,6 +800,8 @@ model PracticeLesson {
   status     PracticeLessonStatus
   /// Why a lesson has no challenges (placeholder or unsupported).
   note       String?              @db.VarChar(500)
+  /// The presentation the lesson was written from. Internal reference, not sent to clients.
+  materialUrl String?             @map("material_url") @db.VarChar(300)
   createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -807,7 +810,7 @@ model PracticeLesson {
   @@map("practice_lessons")
 }
 
-/// A hands-on challenge (HTML/CSS, or JavaScript on a given page or in the console).
+/// A hands-on challenge (HTML/CSS, JavaScript on a given page or in the console, or a React app).
 /// `checks` holds the validation rules: server-side only,
 /// never sent to clients (only their public labels are).
 model PracticeChallenge {
@@ -822,7 +825,7 @@ model PracticeChallenge {
   instructions      String              @db.VarChar(6000)
   starterHtml       String              @map("starter_html") @db.Text
   starterCss        String              @map("starter_css") @db.Text
-  /// JavaScript challenges only. There, an empty starter_html means "console, no page".
+  /// JavaScript and React (App.jsx) challenges only. In JavaScript an empty starter_html means "console, no page".
   starterJs         String              @default("") @map("starter_js") @db.Text
   /// [{ id, label, hint, type, ... }] validated by src/modules/practice/domain/checks.ts.
   checks            Json

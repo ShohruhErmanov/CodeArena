@@ -77,6 +77,24 @@ function ControlsHelp({ exploring, touch }: { exploring: boolean; touch: boolean
   );
 }
 
+/** Required by the licence of the bird model (assets-src/third-party/README.md). */
+function BirdCredit() {
+  const t = useT();
+  const link = "underline underline-offset-2 hover:text-foreground";
+  return (
+    <p className="mt-4 text-xs leading-relaxed text-muted">
+      {t("world.birdsCredit")}{" "}
+      <a className={link} href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
+        CC BY 3.0
+      </a>
+      {", "}
+      <a className={link} href="https://poly.pizza/m/iO3aMS7KK8" target="_blank" rel="noreferrer">
+        poly.pizza
+      </a>
+    </p>
+  );
+}
+
 /**
  * Context for where the player is. Explore mode: the current district, fast
  * travel and streaming state. Tour mode: the Phase 1 location stop. Both show
@@ -217,6 +235,7 @@ export function WorldInfoPanel() {
             <ControlsHelp exploring={exploring} touch={touch} />
           </div>
         )}
+        {in3D && <BirdCredit />}
         <Link to="/credits" className="mt-4 inline-block text-xs text-muted underline-offset-2 hover:text-foreground hover:underline">
           {t("credits.link")}
         </Link>
