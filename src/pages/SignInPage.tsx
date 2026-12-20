@@ -41,7 +41,8 @@ function Field({
   );
 }
 
-export default function SignInPage() {
+/** The sign-in form. `admin` is the /admin/login view of the same form: no registration, then the dashboard. */
+export default function SignInPage({ admin = false }: { admin?: boolean }) {
   const t = useT();
   const [mode, setMode] = useState<Mode>("signin");
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +51,9 @@ export default function SignInPage() {
   const register = useSessionStore((s) => s.register);
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const next = safeNext(params.get("next"));
+  const next = admin ? "/admin" : safeNext(params.get("next"));
+  const heading = admin ? t("admin.signInTitle") : mode === "signin" ? t("auth.welcomeBack") : t("auth.join");
+  const lead = admin ? t("admin.signInLead") : mode === "signin" ? t("auth.signInLead") : t("auth.registerLead");
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -76,12 +79,12 @@ export default function SignInPage() {
         <div className="mb-6 flex items-center gap-3">
           <BrandMark className="size-10" />
           <div>
-            <h1 className="font-display text-2xl font-semibold tracking-wide">{mode === "signin" ? t("auth.welcomeBack") : t("auth.join")}</h1>
-            <p className="text-sm text-muted">{mode === "signin" ? t("auth.signInLead") : t("auth.registerLead")}</p>
+            <h1 className="font-display text-2xl font-semibold tracking-wide">{heading}</h1>
+            <p className="text-sm text-muted">{lead}</p>
           </div>
         </div>
 
-        <div role="tablist" aria-label={t("auth.account")} className="mb-5 grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface p-1">
+        {!admin && <div role="tablist" aria-label={t("auth.account")} className="mb-5 grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface p-1">
           {(["signin", "register"] as const).map((value) => (
             <button
               key={value}
@@ -97,7 +100,7 @@ export default function SignInPage() {
               {value === "signin" ? t("auth.signIn") : t("auth.createAccount")}
             </button>
           ))}
-        </div>
+        </div>}
 
         <form onSubmit={onSubmit} className="grid gap-4" noValidate>
           {mode === "register" && (

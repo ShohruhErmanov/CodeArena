@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
-import { appendEntry, buildScriptDocument, readPreviewMessage, type ConsoleEntry, type PreviewMessage, type ScriptEnvironment } from "./sandboxDocument";
+import { buildScriptDocument, EMPTY_OUTPUT, readPreviewMessage, reduceOutput, type ConsoleEntry, type Output, type ScriptEnvironment } from "./sandboxDocument";
 
 /** One run of the learner's code. A new object (even with the same code) starts a new run. */
 export interface ScriptRun {
@@ -18,20 +18,6 @@ interface ScriptPreviewProps {
   width: number | null;
 }
 
-interface Output {
-  entries: readonly ConsoleEntry[];
-  done: boolean;
-}
-
-const EMPTY: Output = { entries: [], done: false };
-
-function reduceOutput(output: Output, message: PreviewMessage): Output {
-  if (message.kind === "entry") return { ...output, entries: appendEntry(output.entries, message.entry) };
-  if (message.kind === "clear") return { ...output, entries: [] };
-  if (message.kind === "done") return { ...output, done: true };
-  return output;
-}
-
 /** Runs the learner's JavaScript in an isolated iframe and shows its page and console. */
 export function ScriptPreview({ environment, run, width }: ScriptPreviewProps) {
   // localStorage survives a new run, as it survives a page refresh in a real browser.
@@ -42,7 +28,7 @@ export function ScriptPreview({ environment, run, width }: ScriptPreviewProps) {
 function Run({ environment, run, width, storage }: ScriptPreviewProps & { storage: { current: Record<string, string> } }) {
   const t = useT();
   const frame = useRef<HTMLIFrameElement>(null);
-  const [output, dispatch] = useReducer(reduceOutput, EMPTY);
+  const [output, dispatch] = useReducer(reduceOutput, EMPTY_OUTPUT);
   const [doc, setDoc] = useState<string | null>(null);
 
   useEffect(() => {
@@ -89,7 +75,7 @@ const ENTRY_STYLE: Record<ConsoleEntry["level"], string> = {
   truncated: "text-muted",
 };
 
-function ConsolePanel({ output, tall }: { output: Output; tall: boolean }) {
+export function ConsolePanel({ output, tall }: { output: Output; tall: boolean }) {
   const t = useT();
   return (
     <section aria-labelledby="console-heading" className="overflow-hidden rounded-xl border border-line bg-[#0a0f1c]">

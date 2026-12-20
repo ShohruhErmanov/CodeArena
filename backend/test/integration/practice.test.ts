@@ -76,18 +76,18 @@ describe("practice: catalogue and loading", () => {
     expect(response.status).toBe(200);
     const catalog = response.body.data!;
     expect(catalog.authorAccess).toBe(false);
-    expect(catalog.lessons.map((l) => l.number)).toEqual(Array.from({ length: 41 }, (_, i) => i + 1));
+    expect(catalog.lessons.map((l) => l.number)).toEqual(Array.from({ length: 61 }, (_, i) => i + 1));
     const lesson13 = catalog.lessons.find((l) => l.number === 13)!;
     expect(lesson13).toMatchObject({ title: null, status: "PLACEHOLDER", challenges: [] });
     expect(catalog.lessons.find((l) => l.number === 12)).toMatchObject({ status: "UNSUPPORTED", challenges: [] });
 
     const challenges = flatten(catalog);
     expect(challenges.length).toBe(catalog.progress.total);
-    expect(catalog.progress).toMatchObject({ completed: 0, xpEarned: 0, available: 2 });
+    expect(catalog.progress).toMatchObject({ completed: 0, xpEarned: 0, available: 3 });
     expect(challenges.find((c) => c.code === FIRST)!.state).toBe("AVAILABLE");
     expect(challenges.find((c) => c.code === SECOND)!.state).toBe("LOCKED");
-    // HTML and JavaScript each start with one open challenge.
-    expect(challenges.filter((c) => c.state === "AVAILABLE").map((c) => c.code)).toEqual([FIRST, "js-first-output"]);
+    // HTML, JavaScript and React each start with one open challenge.
+    expect(challenges.filter((c) => c.state === "AVAILABLE").map((c) => c.code)).toEqual([FIRST, "js-first-output", "react-first-component"]);
     expect(JSON.stringify(catalog)).not.toMatch(/"checks"|"selector"|"hint"/);
   });
 

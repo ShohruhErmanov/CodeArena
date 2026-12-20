@@ -6,8 +6,8 @@ import type { SessionClaims } from "../../common/auth/session.js";
 import { APP_CONFIG, type AppConfig } from "../../config/env.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
-import { DEFAULT_AVATAR } from "../developer-profile/domain/avatar.js";
 import type { LoginDto, RegisterDto } from "./dto/auth.dto.js";
+import { newAccount } from "./new-account.js";
 import { DUMMY_HASH_PROMISE, hashPassword, verifyPassword } from "./password.js";
 
 export interface SessionResult {
@@ -35,19 +35,7 @@ export class AuthService {
       const user = await this.prisma.$transaction(async (tx) => {
         const intern = await tx.developerRank.findUniqueOrThrow({ where: { code: "INTERN" } });
         const created = await tx.user.create({
-          data: {
-            email: dto.email,
-            passwordHash,
-            profile: {
-              create: {
-                displayName: dto.displayName,
-                displayNameKey: dto.displayName.toLowerCase(),
-                avatar: DEFAULT_AVATAR as unknown as Prisma.InputJsonValue,
-                rankId: intern.id,
-                careerHistory: { create: { eventType: "JOINED", toRankId: intern.id, note: "Joined CodeArena" } },
-              },
-            },
-          },
+          data: newAccount({ email: dto.email, passwordHash, displayName: dto.displayName, internRankId: intern.id }),
           select: { id: true, tokenVersion: true },
         });
         await this.audit.record({ actorUserId: created.id, action: "USER_REGISTERED", entityType: "User", entityId: created.id, ipAddress: ip }, tx);

@@ -16,6 +16,27 @@ export function AuthoringRoute() {
   );
 }
 
+const AdminPageLazy = lazy(() => import("@/pages/AdminPage"));
+const AdminOnlyLazy = lazy(() => import("@/pages/AdminPage").then((m) => ({ default: m.AdminOnly })));
+
+/** Administrators only. The API enforces the same rule; this keeps others from a page of 403s. */
+export function AdminRoute() {
+  const status = useSessionStore((s) => s.status);
+  const role = useSessionStore((s) => s.user?.role);
+  if (status === "unknown") return <PageFallback />;
+  if (status !== "authenticated") return <Navigate to="/admin/login" replace />;
+  return <Lazy>{canAuthor(role) ? <AdminPageLazy /> : <AdminOnlyLazy />}</Lazy>;
+}
+
+/** The normal sign-in for administrators. Other accounts see the form, so they can switch. */
+export function AdminLoginRoute() {
+  const status = useSessionStore((s) => s.status);
+  const role = useSessionStore((s) => s.user?.role);
+  if (status === "unknown") return <PageFallback />;
+  if (canAuthor(role)) return <Navigate to="/admin" replace />;
+  return <Lazy><SignInPageLazy admin /></Lazy>;
+}
+
 const DeveloperPageLazy = lazy(() => import("@/pages/DeveloperPage"));
 const SignInPageLazy = lazy(() => import("@/pages/SignInPage"));
 const SkillsPageLazy = lazy(() => import("@/pages/SkillsPage"));
@@ -38,7 +59,7 @@ export function RequireSession({ children }: { children: ReactNode }) {
   const status = useSessionStore((s) => s.status);
   const location = useLocation();
   if (status === "unknown") return <PageFallback />;
-  if (status !== "authenticated") return <Navigate to={`/signin?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (status !== "authenticated") return <Navigate to={`/signin?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   return children;
 }
 
@@ -123,9 +144,9 @@ export function MentorProjectReviewsRoute() {
   );
 }
 
-const PracticeCatalogPageLazy = lazy(() => import("@/pages/PracticeCatalogPage"));
+const PracticeAreaPageLazy = lazy(() => import("@/pages/PracticeAreaPage"));
 const PracticeChallengePageLazy = lazy(() => import("@/pages/PracticeChallengePage"));
 
-/** Frontend practice (HTML, CSS, JavaScript): a 2D page outside the city. The API checks the session and locks. */
-export const PracticeCatalogRoute = () => <RequireSession><Lazy><PracticeCatalogPageLazy /></Lazy></RequireSession>;
+/** Practice areas (HTML, CSS, JavaScript, React): 2D pages outside the city. The API checks the session and locks. */
+export const PracticeAreaRoute = () => <RequireSession><Lazy><PracticeAreaPageLazy /></Lazy></RequireSession>;
 export const PracticeChallengeRoute = () => <RequireSession><Lazy><PracticeChallengePageLazy /></Lazy></RequireSession>;
