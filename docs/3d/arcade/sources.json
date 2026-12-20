@@ -1,0 +1,114 @@
+{
+  "arc-building-kit": {
+    "meshes": 1081,
+    "collections": 29,
+    "packed": 12,
+    "missing": [],
+    "lights": 1
+  },
+  "arc-cloud-data-center": {
+    "meshes": 706,
+    "collections": 2,
+    "packed": 6,
+    "missing": [],
+    "lights": 1
+  },
+  "arc-coding-arena": {
+    "meshes": 587,
+    "collections": 2,
+    "packed": 9,
+    "missing": [],
+    "lights": 1
+  },
+  "arc-company-hq": {
+    "meshes": 768,
+    "collections": 2,
+    "packed": 9,
+    "missing": [],
+    "lights": 1
+  },
+  "arc-developer-marketplace": {
+    "meshes": 677,
+    "collections": 2,
+    "packed": 9,
+    "missing": [],
+    "lights": 1
+  },
+  "arc-developer-tower": {
+    "meshes": 1197,
+    "collections": 2,
+    "packed": 12,
+    "missing": [],
+    "lights": 1
+  },
+  "arc-innovation-hub": {
+    "meshes": 697,
+    "collections": 2,
+    "packed": 9,
+    "missing": [],
+    "lights": 1
+  },
+  "arc-learning-academy": {
+    "meshes": 962,
+    "collections": 2,
+    "packed": 9,
+    "missing": [],
+    "lights": 1
+  },
+  "arc-open-source-lab": {
+    "meshes": 414,
+    "collections": 2,
+    "packed": 9,
+    "missing": [],
+    "lights": 1
+  },
+  "arc-setting-central-plaza": {
+    "meshes": 362,
+    "collections": 3,
+    "packed": 9,
+    "missing": [],
+    "lights": 1
+  },
+  "arc-setting-company": {
+    "meshes": 244,
+    "collections": 4,
+    "packed": 12,
+    "missing": [],
+    "lights": 1
+  },
+  "arc-setting-competition": {
+    "meshes": 338,
+    "collections": 4,
+    "packed": 12,
+    "missing": [],
+    "lights": 1
+  },
+  "arc-setting-learning": {
+    "meshes": 477,
+    "collections": 4,
+    "packed": 12,
+    "missing": [],
+    "lights": 1
+  },
+  "arc-setting-marketplace": {
+    "meshes": 1573,
+    "collections": 4,
+    "packed": 12,
+    "missing": [],
+    "lights": 1
+  },
+  "arc-setting-tech": {
+    "meshes": 561,
+    "collections": 4,
+    "packed": 15,
+    "missing": [],
+    "lights": 1
+  },
+  "arc-street-props": {
+    "meshes": 122,
+    "collections": 13,
+    "packed": 9,
+    "missing": [],
+    "lights": 1
+  }
+}

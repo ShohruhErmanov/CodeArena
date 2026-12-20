@@ -1,0 +1,90 @@
+[
+  {
+    "moved": 1.761666666666688,
+    "travel": true,
+    "loaded": true,
+    "errors": 0,
+    "clip": "Idle",
+    "expected": "developer-tower",
+    "opened": "developer-tower",
+    "near": "developer-tower",
+    "calls": 32
+  },
+  {
+    "moved": 1.4616666666667182,
+    "travel": true,
+    "loaded": true,
+    "errors": 0,
+    "clip": "Idle",
+    "expected": "innovation-hub",
+    "opened": "innovation-hub",
+    "near": "innovation-hub",
+    "calls": 30
+  },
+  {
+    "moved": 1.7616666666667327,
+    "travel": true,
+    "loaded": true,
+    "errors": 0,
+    "clip": "Idle",
+    "expected": "cloud-data-center",
+    "opened": "cloud-data-center",
+    "near": "cloud-data-center",
+    "calls": 22
+  },
+  {
+    "moved": 1.7616666666667327,
+    "travel": true,
+    "loaded": true,
+    "errors": 0,
+    "clip": "Idle",
+    "expected": "open-source-lab",
+    "opened": "open-source-lab",
+    "near": "open-source-lab",
+    "calls": 23
+  },
+  {
+    "moved": 1.7616666666667327,
+    "travel": true,
+    "loaded": true,
+    "errors": 0,
+    "clip": "Idle",
+    "expected": "learning-academy",
+    "opened": "learning-academy",
+    "near": "learning-academy",
+    "calls": 28
+  },
+  {
+    "moved": 1.3616666666667134,
+    "travel": true,
+    "loaded": true,
+    "errors": 0,
+    "clip": "Idle",
+    "expected": "coding-arena",
+    "opened": "coding-arena",
+    "near": "coding-arena",
+    "calls": 31
+  },
+  {
+    "moved": 1.4616666666667182,
+    "travel": true,
+    "loaded": true,
+    "errors": 0,
+    "clip": "Idle",
+    "expected": "company-hq",
+    "opened": "company-hq",
+    "near": "company-hq",
+    "calls": 30
+  },
+  {
+    "moved": 1.461666666666595,
+    "travel": true,
+    "loaded": true,
+    "errors": 0,
+    "clip": "Idle",
+    "expected": "developer-marketplace",
+    "opened": "developer-marketplace",
+    "near": "developer-marketplace",
+    "calls": 33
+  }
+]

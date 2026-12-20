@@ -1,5 +1,14 @@
 # Blender production pipeline
 
+## Arcade landmarks, settings and city kits
+
+Use `node scripts/assets/build-arcade.mjs developer-tower setting-central-plaza` for a fresh
+isolated batch. The same command accepts any stem from the [Arcade inventory](ARCADE.md)
+without its `arc-` prefix. Each process creates an editable source, camera, packed surface
+references, Cycles PNG and raw GLB. Inspect the files under the printed review folder in
+`.cache/assets/`. The runtime candidate is in its `packed/` subfolder. The command never publishes.
+Keep the existing registry active until a reviewed replacement passes the asset tests.
+
 ## External models through the Desktop MCP server
 
 See [registration and checks](CHATGPT_DESKTOP_MCP.md) and [selection policy](SKETCHFAB_PIPELINE.md). These external jobs have separate staging from first-party model generation.

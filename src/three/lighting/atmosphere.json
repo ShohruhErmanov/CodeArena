@@ -1,14 +1,14 @@
 {
   "$comment": "Daylight atmosphere shared by the app (src/three/lighting/atmosphere.ts) and Blender review renders (scripts/blender/lib/ca_lib.py). `at` is the vertical component of the view direction, -1 straight down to 1 straight up. The key offset is in three.js axes.",
   "sky": [
-    { "at": -0.4, "color": "#576476" },
-    { "at": -0.1, "color": "#94bbcc" },
-    { "at": 0.03, "color": "#def3fc" },
-    { "at": 0.17, "color": "#80c5fb" },
-    { "at": 0.75, "color": "#1950a0" }
+    { "at": -0.4, "color": "#454f65" },
+    { "at": -0.1, "color": "#829cb6" },
+    { "at": 0.03, "color": "#fff0db" },
+    { "at": 0.17, "color": "#80c9f5" },
+    { "at": 0.75, "color": "#174287" }
   ],
-  "skyStrength": 1.04,
-  "key": { "color": "#fff0d9", "intensity": 3.7, "offset": [45, 70, 30] },
-  "fog": { "color": "#aed8ed", "near": 86, "far": 410 },
-  "exposure": 1.08
+  "skyStrength": 0.95,
+  "key": { "color": "#ffebcb", "intensity": 4.25, "offset": [46, 57, 39] },
+  "fog": { "color": "#c5deef", "near": 105, "far": 442 },
+  "exposure": 1.12
 }

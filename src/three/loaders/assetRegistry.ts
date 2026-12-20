@@ -21,19 +21,19 @@ export interface ModelAsset {
   maxTriangles: number;
 }
 
-/** Ground, signs and furniture of one district (scripts/blender/meridian.py). */
+/** Arcade keeps Meridian's district pivots and Ground/Setting node contract. */
 function setting<Id extends SettingAssetId>(id: Id, label: string, file: string, maxBytes = 260_000, maxTriangles = 12_000): ModelAsset {
-  return { id, label, path: `assets/3d/meridian/setting-${file}.glb`, maxBytes, maxTriangles };
+  return { id, label, path: `assets/3d/arcade/arc-setting-${file}.glb`, maxBytes, maxTriangles };
 }
 
-/** One building, seen from near by (scripts/blender/landmark_buildings.py). */
+/** Detailed facades from scripts/blender/arcade.py. Far silhouettes stay shared. */
 function landmark<Id extends LandmarkAssetId>(id: Id, label: string, file: string, maxBytes = 260_000, maxTriangles = 12_000): ModelAsset {
-  return { id, label, path: `assets/3d/buildings/${file}.glb`, maxBytes, maxTriangles };
+  return { id, label, path: `assets/3d/arcade/arc-${file}.glb`, maxBytes, maxTriangles };
 }
 
 /** Single source of truth for 3D assets the app is allowed to load. */
 export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
-  developerTower: landmark("developerTower", "Developer Tower", "developer-tower-v2", 420_000, 16_000),
+  developerTower: landmark("developerTower", "Developer Tower", "developer-tower", 420_000, 16_000),
   innovationHub: landmark("innovationHub", "Innovation Hub", "innovation-hub"),
   cloudDataCenter: landmark("cloudDataCenter", "Cloud Data Center", "cloud-data-center"),
   openSourceLab: landmark("openSourceLab", "Open Source Lab", "open-source-lab"),
@@ -91,14 +91,14 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
   buildingKit: {
     id: "buildingKit",
     label: "City buildings kit",
-    path: "assets/3d/environment/building-kit.glb",
+    path: "assets/3d/arcade/arc-building-kit.glb",
     maxBytes: 400_000,
     maxTriangles: 18_000,
   },
   streetProps: {
     id: "streetProps",
     label: "Street furniture kit",
-    path: "assets/3d/environment/street-props.glb",
+    path: "assets/3d/arcade/arc-street-props.glb",
     maxBytes: 300_000,
     maxTriangles: 9_000,
   },

@@ -1,5 +1,10 @@
 # World Architecture (Phase 2)
 
+The current landmark, district and city-kit registry uses the [Arcade art pass](ARCADE.md).
+It retains Meridian streets and the original shared far model. Each detailed building is local
+to its registry pivot, each district uses world coordinates and each repeated piece has its own
+local origin. Keep these separate when authoring additions.
+
 Extends `3D_ARCHITECTURE.md` (Phase 1), whose layers and rules still apply.
 
 ## Modules

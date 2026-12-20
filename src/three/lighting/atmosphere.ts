@@ -22,8 +22,8 @@ function variant(colors: string[], strength: number, offset: [number, number, nu
 
 export const lighting = {
   day: atmosphere,
-  golden: variant(["#52415e", "#cf8d85", "#ffbb70", "#d6939e", "#404d96"], 0.87, [-69, 27, 38], "#ffb465", 4.1, "#eba587", 1.24),
-  night: variant(["#26304c", "#414779", "#47629c", "#1a3264", "#060f2c"], 0.78, [38, 55, -42], "#91bdff", 1.48, "#344b82", 1.32),
+  golden: variant(["#423552", "#aa7274", "#ffd18b", "#d6939e", "#334991"], 0.92, [-69, 31, 38], "#ffb465", 4.3, "#efbc9c", 1.22),
+  night: variant(["#192538", "#303e6d", "#5776a9", "#172d60", "#060f2c"], 0.74, [38, 55, -42], "#a0cbff", 1.62, "#324c74", 1.34),
 } satisfies Record<LightMode, Omit<typeof atmosphere, "$comment">>;
 
 const STOPS = data.sky.length;
