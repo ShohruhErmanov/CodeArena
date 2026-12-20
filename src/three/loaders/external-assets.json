@@ -37,10 +37,10 @@
         }
       },
       "optimized": {
-        "bytes": 2198360,
-        "triangles": 115005,
+        "bytes": 2298440,
+        "triangles": 125006,
         "materials": 7,
-        "primitives": 7,
+        "primitives": 20,
         "textures": [
           {
             "width": 40,
@@ -69,16 +69,6 @@
           },
           {
             "width": 1024,
-            "height": 1024,
-            "format": "image/webp"
-          },
-          {
-            "width": 1024,
-            "height": 1024,
-            "format": "image/webp"
-          },
-          {
-            "width": 1024,
             "height": 231,
             "format": "image/webp"
           },
@@ -90,6 +80,16 @@
           {
             "width": 512,
             "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 1024,
+            "height": 1024,
+            "format": "image/webp"
+          },
+          {
+            "width": 1024,
+            "height": 1024,
             "format": "image/webp"
           }
         ],
@@ -112,8 +112,8 @@
       },
       "lite": {
         "path": "assets/3d/external/vehicles/2019-chevrolet-malibu-premier-507a77-lite.glb",
-        "bytes": 856436,
-        "triangles": 39150,
+        "bytes": 913500,
+        "triangles": 42534,
         "ratio": 0.34,
         "textures": [
           {
@@ -143,17 +143,17 @@
           },
           {
             "width": 512,
-            "height": 512,
-            "format": "image/webp"
-          },
-          {
-            "width": 512,
-            "height": 512,
-            "format": "image/webp"
-          },
-          {
-            "width": 512,
             "height": 115,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
             "format": "image/webp"
           },
           {
@@ -168,7 +168,99 @@
           }
         ]
       },
-      "sha256": "84916d2ac8a0731f6974dc704a132d72a465dafa80f3348df6ed3558e343f9e1"
+      "rig": {
+        "parts": {
+          "wheel_fl": {
+            "node": "Wheel_FL",
+            "pivot": [
+              0.7715,
+              0.3464,
+              1.4477
+            ],
+            "triangles": 4344,
+            "radius": 0.3464,
+            "width": 0.2482
+          },
+          "wheel_fr": {
+            "node": "Wheel_FR",
+            "pivot": [
+              -0.7878,
+              0.3464,
+              1.4387
+            ],
+            "triangles": 4343,
+            "radius": 0.3464,
+            "width": 0.2482
+          },
+          "wheel_rl": {
+            "node": "Wheel_RL",
+            "pivot": [
+              0.7864,
+              0.3464,
+              -1.3988
+            ],
+            "triangles": 4344,
+            "radius": 0.3464,
+            "width": 0.2482
+          },
+          "wheel_rr": {
+            "node": "Wheel_RR",
+            "pivot": [
+              -0.7729,
+              0.3464,
+              -1.4079
+            ],
+            "triangles": 4344,
+            "radius": 0.3464,
+            "width": 0.2482
+          },
+          "door": {
+            "node": "Door_Driver",
+            "pivot": [
+              0.9,
+              0.7,
+              0.93
+            ],
+            "triangles": 10208,
+            "min": [
+              0.6184,
+              0.2549,
+              -0.315
+            ],
+            "max": [
+              1.1125,
+              1.3841,
+              0.9601
+            ]
+          },
+          "steering": {
+            "node": "Steering_Wheel",
+            "pivot": [
+              0.3844,
+              0.8767,
+              0.6071
+            ],
+            "triangles": 4147,
+            "axis": [
+              -0.0011,
+              0.329,
+              -0.9443
+            ],
+            "diameter": 0.3808
+          }
+        },
+        "probes": {
+          "seat": {
+            "z": 0.5327,
+            "hit": "Body"
+          },
+          "floor": {
+            "z": 0.3181,
+            "hit": "Body"
+          }
+        }
+      },
+      "sha256": "df7ad1577250a0d837e30fd2e5b453224a73ca79d33b328c19e0f579b8bae746"
     },
     {
       "id": "midnight-black-chevrolet-gentra-in-a-sho-c2ada6",
@@ -206,10 +298,10 @@
         }
       },
       "optimized": {
-        "bytes": 1910436,
-        "triangles": 101499,
-        "materials": 1,
-        "primitives": 1,
+        "bytes": 1924748,
+        "triangles": 98928,
+        "materials": 2,
+        "primitives": 7,
         "textures": [
           {
             "width": 2048,
@@ -225,7 +317,7 @@
         "size": {
           "width": 2,
           "depth": 4.515,
-          "height": 1.49
+          "height": 1.491
         },
         "decimated": 0.35
       },
@@ -235,8 +327,8 @@
       ],
       "lite": {
         "path": "assets/3d/external/vehicles/midnight-black-chevrolet-gentra-in-a-sho-c2ada6-lite.glb",
-        "bytes": 769424,
-        "triangles": 34467,
+        "bytes": 806960,
+        "triangles": 35720,
         "ratio": 0.34,
         "textures": [
           {
@@ -251,7 +343,84 @@
           }
         ]
       },
-      "sha256": "14beac4215bf5a18e541c7941aa84dac784adcc3f0013af94b430fb3ccc53663"
+      "rig": {
+        "parts": {
+          "wheel_fl": {
+            "node": "Wheel_FL",
+            "pivot": [
+              0.7568,
+              0.3181,
+              1.3289
+            ],
+            "triangles": 6726,
+            "radius": 0.3179,
+            "width": 0.2131
+          },
+          "wheel_fr": {
+            "node": "Wheel_FR",
+            "pivot": [
+              -0.7539,
+              0.3179,
+              1.3242
+            ],
+            "triangles": 6434,
+            "radius": 0.3179,
+            "width": 0.2121
+          },
+          "wheel_rl": {
+            "node": "Wheel_RL",
+            "pivot": [
+              0.757,
+              0.3183,
+              -1.3153
+            ],
+            "triangles": 6006,
+            "radius": 0.3179,
+            "width": 0.2132
+          },
+          "wheel_rr": {
+            "node": "Wheel_RR",
+            "pivot": [
+              -0.7539,
+              0.3179,
+              -1.3076
+            ],
+            "triangles": 6222,
+            "radius": 0.3179,
+            "width": 0.2119
+          },
+          "door": {
+            "node": "Door_Driver",
+            "pivot": [
+              0.86,
+              0.7,
+              0.88
+            ],
+            "triangles": 5330,
+            "min": [
+              0.6134,
+              0.3203,
+              -0.2936
+            ],
+            "max": [
+              1.0019,
+              1.396,
+              0.9174
+            ]
+          }
+        },
+        "probes": {
+          "seat": {
+            "z": 0.2706,
+            "hit": "Body"
+          },
+          "floor": {
+            "z": 0.269,
+            "hit": "Body"
+          }
+        }
+      },
+      "sha256": "bbd3cf1d8c6c70441b7c7ad19a4a75e74081d6c54ef4fd6c0386057f8d13c804"
     }
   ]
 }

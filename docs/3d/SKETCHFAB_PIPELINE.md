@@ -38,7 +38,8 @@ Prefer `codearena_optimize_model`, then `codearena_inspect_blender_scene` with `
 | FBX originals | `scripts/blender/fbx_to_glb.py`: turns an FBX source into the GLB the pipeline reads, restating its Phong materials in PBR from a reviewable `materials.json` next to the original; `"atlas"` merges untextured materials into one palette material per group |
 | Blender step | `scripts/blender/import_external.py`: removes cameras/lights/empties, applies transforms, joins static meshes, drops unused material slots, turns the model (`--yaw`, so its front faces +Z), scales (`--height`), origin at the bottom centre, optional decimation capped at 35% of the triangles |
 | Optimiser | `scripts/assets/optimize-external.mjs`: dedup, prune (single-colour textures become factors), weld, textures to WebP at most 1024 px (2048 allowed), meshopt; `--lite-ratio` also writes `<id>-lite.glb` (meshoptimizer simplify, half-size textures) |
-| Orchestrator | `npm run asset:external -- <id> [--height=<m>] [--max-faces=<n>] [--texture-size=1024] [--yaw=<deg>] [--lite-ratio=<r>]` |
+| Orchestrator | `npm run asset:external -- <id> [--height=<m>] [--max-faces=<n>] [--texture-size=1024] [--yaw=<deg>] [--lite-ratio=<r>] [--rig]` |
+| Drivable cars | `--rig` runs `scripts/blender/prepare_vehicle.py` with the original's `rig.json`: separate wheel, door and steering-wheel nodes with real pivots, seat and floor probes, recorded as the registry's `rig` (see [VEHICLES.md](VEHICLES.md)) |
 | Tiers | High draws the main file; Low and Medium draw the lite copy when the registry lists one (`lite`) |
 | Placement data | `src/features/world/config/external-placements.json` (`ExternalPlacement` in `externalPlacements.ts`) |
 | Rendering | `src/three/external/ExternalProps.tsx`: one InstancedMesh per mesh of a model, the file's own materials, shared GLB through `useManagedGLTF`; `ExternalPlacements.tsx` streams each group with its district |

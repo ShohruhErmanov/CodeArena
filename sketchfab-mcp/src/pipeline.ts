@@ -17,6 +17,8 @@ export const options = {
   yawDegrees: z.number().finite().min(-180).max(180).optional(),
   /** Also publish <id>-lite.glb, simplified to this share of the triangles, for the Low and Medium tiers. */
   liteRatio: z.number().finite().min(0.05).max(0.9).optional(),
+  /** Prepare a drivable car from assets-src/external/sketchfab/<uid>/rig.json instead of joining the model. */
+  rig: z.boolean().optional(),
   textureSize: z.union([z.literal(512),z.literal(1024),z.literal(2048)]).default(1024),
 };
 const pipelineOptions = z.object(options).strict();
@@ -30,6 +32,8 @@ const stats = z.object({
 const manifest = z.object({
   settings: pipelineOptions, original: z.string(), digest: z.string(), before: z.object({triangles:z.number(),materials:z.number(),meshes:z.number()}),
   optimized: stats, size, decimated: z.number().nullable(), version: z.string(),
+  rig: z.object({ parts: z.record(z.string(), z.object({ node: z.string(), pivot: z.array(z.number()).length(3), triangles: z.number() }).passthrough()),
+    probes: z.record(z.string(), z.object({ z: z.number(), hit: z.string() }).nullable()) }).nullable().default(null),
   lite: z.object({ ratio: z.number(), bytes: z.number().int().positive(), digest: z.string(), optimized: stats }).nullable().default(null),
 });
 
@@ -93,7 +97,7 @@ function report(stdout: string, marker: string) {
 export async function optimize(job: Job, input: Settings) {
   const { root, signal, progress } = job;
   const settings = pipelineOptions.parse(input);
-  const { id, heightMeters, maxTriangles, textureSize, yawDegrees, liteRatio } = settings;
+  const { id, heightMeters, maxTriangles, textureSize, yawDegrees, liteRatio, rig } = settings;
   const { entry, original, output, liteOutput } = await record(root,id);
   requireSafe(!entry.optimized && !existsSync(output) && !existsSync(liteOutput), "EXISTS", "An output already exists. Verify the current version.");
   const source = await inside(root,original);
@@ -110,14 +114,19 @@ export async function optimize(job: Job, input: Settings) {
   const dir = await directory(root,CACHE + "/jobs/" + jobId);
   const normalized = path.join(dir,"normalized.glb");
   const final = path.join(dir,"runtime.glb");
+  const script = rig ? "scripts/blender/prepare_vehicle.py" : "scripts/blender/import_external.py";
   const args = ["--background","--factory-startup","--disable-autoexec","--offline-mode","--threads","4","--python-exit-code","1",
-    "--python",await inside(root,"scripts/blender/import_external.py"),"--",source,normalized,
+    "--python",await inside(root,script),"--",source,normalized,
     "--blend",path.join(dir,"model.blend"),"--preview",path.join(dir,"preview.png")];
+  if (rig) {
+    requireSafe(!heightMeters && !maxTriangles && !yawDegrees, "OPTIONS", "A rig sets its own height, yaw and decimation.");
+    args.push("--rig", await inside(root, path.posix.dirname(original) + "/rig.json"));
+  }
   if (heightMeters) args.push("--height",String(heightMeters));
   if (maxTriangles) args.push("--max-faces",String(maxTriangles));
   if (yawDegrees) args.push("--yaw",String(yawDegrees));
   await progress("Normalizing geometry and rendering in a separate Blender process", 25);
-  const blender = report(await run(job,file,args,180_000),"CODEARENA_EXPORT_REPORT");
+  const blender = report(await run(job,file,args,rig ? 600_000 : 180_000),"CODEARENA_EXPORT_REPORT");
   await inspectGlb(normalized);
   requireSafe((await stat(path.join(dir,"model.blend"))).size > 0 && (await stat(path.join(dir,"preview.png"))).size > 0,
     "OUTPUT_MISSING","Blender source or preview missing.");
@@ -137,7 +146,8 @@ export async function optimize(job: Job, input: Settings) {
     lite = { ratio: liteRatio, bytes: liteChecked.bytes, digest: liteChecked.digest, optimized: result.lite.after };
   }
   const data = manifest.parse({ settings, original: before.digest, digest: checked.digest, before: blender.before,
-    optimized: result.after, size: blender.after.size, decimated: blender.decimated, version, lite });
+    optimized: result.after, size: blender.after.size, decimated: blender.decimated, version, lite,
+    rig: rig ? { parts: blender.parts, probes: blender.probes } : null });
   requireSafe(checked.triangles === data.optimized.triangles && data.optimized.textures.every(t => Math.max(t.width,t.height) <= textureSize),
     "VERIFY_FAILED","Output metrics did not match.");
   await writeFile(path.join(dir,"job.json"),JSON.stringify(data),{flag:"wx"});
@@ -174,7 +184,7 @@ export async function exportAsset(job: Job,id: string,jobId: string) {
   };
   const lite = data.lite ? { path:litePath, bytes:data.lite.bytes, triangles:data.lite.optimized.triangles, ratio:data.lite.ratio,
     textures:data.lite.optimized.textures.map(t=>({width:t.width,height:t.height,format:t.mimeType})) } : null;
-  Object.assign(entry,{ path:publicPath, modified:true, status:"optimized", optimized, lite, sha256:check.digest });
+  Object.assign(entry,{ path:publicPath, modified:true, status:"optimized", optimized, lite, rig:data.rig, sha256:check.digest });
   await writeRegistry(root,registry);
   return {id,jobId,path:publicPath,optimized,lite};
 }

@@ -105,3 +105,106 @@ the 2D map and `/credits` work, and the console has no errors.
   is not visible from a normal camera distance.
 - High tier pays for full-detail shadow casting (about 216k shadow triangles).
 - Not checked: a real phone, a 60 Hz frame-rate measurement.
+
+# Driving (2026-12-21)
+
+Both cars can be entered, driven and left. Everything below runs in explore mode; the 2D map and tour mode are unchanged.
+
+## Asset preparation (Blender)
+
+`scripts/blender/prepare_vehicle.py` (through `process-external --rig`) reads `assets-src/external/sketchfab/<uid>/rig.json`
+and exports one GLB with separate nodes: `Body`, `Wheel_FL/FR/RL/RR`, `Door_Driver` and, for the Malibu, `Steering_Wheel`.
+Wheels pivot at their centres, the door at its hinge, the steering wheel at its hub with its spin axis fitted to the rim.
+Two ray probes measure the seat cushion and the cabin floor. The pivots, axes and probe heights go into the registry's
+`rig` (three.js metres, front +Z, origin at the bottom centre). meshopt folds dequantisation into node transforms, so the
+app mounts each part under a group at the registry pivot instead of rotating the node in place.
+
+| | Malibu | Gentra |
+|---|---|---|
+| Source of the parts | the author's FBX objects, by name (wheels: rim, tyre, cap, emblem; door: skin, card, glass, handle, mirror…; steering wheel: loose parts of the dashboard meshes inside a 0.2 m sphere at the hub) | one AI-made shell cut by region: wheels by cylinders at the measured contacts, the door by an outline that follows the window line and pillars |
+| Wheel radius, wheelbase | 0.346 m, 2.85 m | 0.318 m, 2.64 m |
+| Door hinge (car frame) | (0.90, 0.70, 0.93), opens −62° | (0.86, 0.70, 0.88), opens −62° |
+| Steering wheel | pivot (0.384, 0.877, 0.607), axis (0, 0.33, −0.94), Ø 0.38 m | none in the model: a virtual one at (0.37, 0.88, 0.50) for the hands |
+| Seat / floor probes | 0.533 m / 0.318 m (measured) | none (no cabin): 0.52 m / 0.30 m assumed |
+| Runtime | 2.30 MB, 125,006 tris, 20 primitives; lite 0.91 MB, 42,534 tris | 1.92 MB, 98,928 tris, 7 primitives; lite 0.81 MB, 35,720 tris |
+| Added geometry | none | dark wheel-arch liners (the shell has no wheel wells) |
+
+## Code (`src/features/vehicles/`)
+
+| Part | File |
+|---|---|
+| Per-car spec (anchors from the rig, seat offsets, tuning) | `config/vehicles.ts` |
+| Physics: bicycle steering limited by tyre grip, engine/brake/reverse/handbrake, drag, body pitch and roll, footprint collision with the character's `resolveCircle` | `physics/vehiclePhysics.ts` |
+| State machine (on foot → entering → seated → exiting), door states, camera cycle, entry/exit keyframes | `state/vehicleMachine.ts` |
+| Runtimes kept across canvas remounts, moving footprint colliders, car matrices | `runtime.ts` |
+| Frame loop at a fixed 60 Hz (prompt, approach, choreography, driving, HUD publishing) | `systems/vehicleLoop.ts`, mounted by `components/VehicleSystem.tsx` |
+| Driver posture: torso, neck and head turns plus two-bone IK for both legs and arms, applied after the avatar's clip | `avatar/driverPose.ts`, called from `DeveloperAvatar` |
+| Models (lite on Low/Medium), camera modes, DOM prompt/HUD/notices/touch controls | `components/Vehicles.tsx`, `VehicleCamera.tsx`, `VehicleOverlay.tsx` |
+| Texts (en/uz/ru) | `src/i18n/messages/vehicles.ts` |
+
+Existing systems reused: the input store (new keys C and R; touch buttons press the same key codes), the collision
+world (cars add four moving cylinders each; static placements skip drivable cars), `computeFollowCamera` for the chase
+camera, the camera fade (the avatar fades when the cockpit camera is at its head), district streaming.
+
+### States
+
+```
+on foot ──E at the driver's door──▶ entering (walk to the door spot → 3.5 s choreography) ──▶ seated
+   ▲                                                                                           │ E, ≤ 0.6 m/s, door spot clear
+   └──────────────────────────────── exiting (2.6 s choreography) ◀───────────────────────────┘
+door: closed → opening → open → closing → closed        camera: chase → cockpit (Malibu) → cinematic → chase
+```
+
+Refusals show a notice: moving ("Stop the vehicle before exiting."), blocked (no room beside the door), busy, airborne.
+Presses made while getting in or out are dropped, so mashing E cannot throw the driver straight out again.
+
+### Entry and exit
+
+The avatar walks to the spot beside the driver's door (Walk clip), turns to the car, reaches for the handle (right-arm
+IK), the door swings open on its hinge, the avatar steps back, turns toward the front, puts the inboard (right) leg in,
+lowers onto the seat while ducking under the roof line, brings the left leg in, takes the wheel and the door closes.
+Getting out reverses it. The avatar has no sitting or car clips, so the posture is procedural on top of Idle: legs and
+arms by IK toward pedals, wheel rim (hands follow the wheel up to ±63°) and handle; spine, chest, neck and head by turns.
+
+### Controls
+
+| Input | Action |
+|---|---|
+| W / S | accelerate / brake, then reverse after 0.25 s at a standstill |
+| A / D | steer |
+| Space | handbrake (hold) |
+| C | camera: chase, cockpit (Malibu only), cinematic |
+| R | back to the last spot where the car touched nothing for a second |
+| E | get in / get out |
+| Touch | steer buttons, accelerate, brake/reverse, handbrake, and camera / reset / get-out buttons |
+
+Tuning: Gentra 4.2 m/s² pull, grip 7 m/s²; Malibu 4.8 m/s², grip 6.8 m/s²; both settle near 80 km/h with drag.
+Full-lock turning circle about 5 m (radius). Body roll and pitch stay within 3–4°.
+
+## Verification
+
+- Unit tests: physics (smooth acceleration, progressive braking, delayed reverse, coasting to rest, grip-limited steering,
+  wall impact and backing away, own collider ignored, frame-rate independence), state machine and door, choreography
+  continuity, IK, input mapping, the frame loop end to end (prompt, entry with door, E mashing, refused exit while
+  moving, exit beside the door, C and R), and the GLB node structure (`tests/assets/vehicles.test.ts`).
+- In the browser: prompt at the Malibu's driver door; entry with the door opening and the legs going in; chase, cockpit
+  (steering wheel, cluster, screen visible) and cinematic cameras; HUD in Uzbek; the "stop first" notice; exit with the
+  door; walking afterwards; Gentra entry. Screens in this conversation.
+
+Draw calls and triangles with both parked cars in view (cars shown minus hidden, same frame):
+
+| Tier | Draw calls | Triangles |
+|---|---|---|
+| Low | 39 → 66 (+27) | +75,896 |
+| Medium | 67 → 95 (+28) | +78,262 |
+| High | 82 → 137 (+55, with shadows) | +447,880 |
+
+## Limitations
+
+- No sitting or car-entry clips exist on the avatar: the motion is procedural IK and keyframes, convincing at play
+  distance but not motion-captured. The feet do not press pedals and there is no hand-over-hand steering.
+- In the cockpit the avatar fades out (the existing camera fade), so the driver's own hands are not seen there.
+- The Gentra has no cabin: no cockpit camera, a virtual steering wheel, and its cut door edge is ragged.
+- Splitting the cars into parts raised draw calls (above); merging the Malibu's wheel materials would cut about 8.
+- Cars may drive on lawns and pavements; they stop at buildings, props, other cars and the raised plaza.
+- Frame rate in the browser pane could not be measured (the pane ran at about 2 fps here); no real phone or 60 Hz test.

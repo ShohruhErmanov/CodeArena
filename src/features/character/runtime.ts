@@ -1,4 +1,5 @@
 import type { AvatarClip } from "@/features/avatar/types/avatar";
+import type { DriverPoseFrame } from "@/features/vehicles/avatar/driverPose";
 import type { CharacterState } from "./controllers/characterController";
 
 /**
@@ -18,6 +19,8 @@ export interface CharacterRuntime {
   cameraCanvas: HTMLCanvasElement | null;
   /** Clip currently shown (diagnostics and tests). */
   clip: AvatarClip;
+  /** Procedural driver posture while getting into, sitting in or getting out of a car; null on foot. */
+  vehiclePose?: DriverPoseFrame | null;
 }
 
 /** Spawn on the plaza, south of the tower and outside its door prompt, facing it (-Z). */
@@ -29,6 +32,10 @@ export const HEAD_HEIGHT = 1.6;
 /** Mutators for the runtime (kept here so components never assign to props). */
 export function recordClip(runtime: CharacterRuntime, clip: AvatarClip): void {
   runtime.clip = clip;
+}
+
+export function recordVehiclePose(runtime: CharacterRuntime, pose: DriverPoseFrame | null): void {
+  runtime.vehiclePose = pose;
 }
 
 export function orbitCamera(runtime: CharacterRuntime, deltaYaw: number, deltaPitch: number, clampPitch: (pitch: number) => number): void {

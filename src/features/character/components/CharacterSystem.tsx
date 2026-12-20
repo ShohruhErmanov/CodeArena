@@ -13,6 +13,8 @@ import type { CollisionWorld } from "../physics/collision";
 import { drawnHeight } from "@/features/world/config/worldLayout";
 import { absorbStep, decayStep } from "../visual/stepSmoothing";
 import type { CharacterRuntime } from "../runtime";
+import { driver, requestVehicleEntry } from "@/features/vehicles/runtime";
+import { useVehicleStore } from "@/features/vehicles/store";
 
 /** Simulation rate. Fixed steps make movement identical at 30, 60 or 144 Hz. */
 export const SIMULATION_STEP = 1 / 60;
@@ -63,6 +65,13 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
 
   useFrame((_, delta) => {
     const c = runtime.character;
+    // In or around a car the vehicle system owns the body; resume from wherever it leaves the player.
+    if (driver.machine.phase !== "onFoot") {
+      accumulator.current = 0;
+      previous.current = { x: c.x, y: drawnHeight(c), z: c.z, yaw: c.yaw };
+      step.current.offset = 0;
+      return;
+    }
     const travel = useDistrictStore.getState().consumeTravel();
     if (travel) {
       const { entryPoint, entryYaw } = DISTRICTS[travel].navigation;
@@ -105,7 +114,12 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     const interaction = useInteractionStore.getState();
     const nearby = findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId);
     interaction.setNearby(nearby?.id ?? null);
-    if (input.interactPressed && nearby && interaction.openId === null) interaction.open(nearby.id);
+    if (input.interactPressed && interaction.openId === null) {
+      // A car's driver's door takes E before a building entrance.
+      const car = useVehicleStore.getState().nearby;
+      if (car) requestVehicleEntry(car.id);
+      else if (nearby) interaction.open(nearby.id);
+    }
   });
 
   return null;

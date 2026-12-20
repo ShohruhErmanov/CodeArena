@@ -11,13 +11,14 @@ import { mentor } from "./mentor";
 import { practice } from "./practice";
 import { projects } from "./projects";
 import { skills } from "./skills";
+import { vehicles } from "./vehicles";
 import { world } from "./world";
 
 /**
  * One file per area, each holding en/uz/ru side by side. Add a namespace here and the
  * typed `t()` keys (and the uz/ru completeness checks) follow automatically.
  */
-const NAMESPACES = { admin, auth, authoring, common, content, credits, developer, frontendCity, mentor, practice, projects, skills, world } as const;
+const NAMESPACES = { admin, auth, authoring, common, content, credits, developer, frontendCity, mentor, practice, projects, skills, vehicles, world } as const;
 
 type Namespaces = typeof NAMESPACES;
 export type Messages = { [N in keyof Namespaces]: Namespaces[N]["en"] };

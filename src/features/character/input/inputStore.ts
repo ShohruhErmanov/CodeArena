@@ -5,7 +5,7 @@ import { createStore } from "zustand/vanilla";
  * path: the simulation reads `getState()` inside useFrame, so key and joystick
  * events never trigger React renders.
  */
-export type InputAction = "forward" | "back" | "left" | "right" | "sprint" | "jump" | "interact";
+export type InputAction = "forward" | "back" | "left" | "right" | "sprint" | "jump" | "interact" | "camera" | "reset";
 
 export const KEY_BINDINGS: Readonly<Record<string, InputAction>> = {
   KeyW: "forward",
@@ -20,6 +20,9 @@ export const KEY_BINDINGS: Readonly<Record<string, InputAction>> = {
   ShiftRight: "sprint",
   Space: "jump",
   KeyE: "interact",
+  // In a car: C cycles the camera, R puts the car back on its last clear spot (Space is the handbrake).
+  KeyC: "camera",
+  KeyR: "reset",
 };
 
 export interface InputState {
@@ -32,6 +35,8 @@ export interface InputState {
   /** Edge-triggered presses waiting to be consumed by the simulation. */
   pendingJump: boolean;
   pendingInteract: boolean;
+  pendingCamera: boolean;
+  pendingReset: boolean;
   /** False while a dialog is open: all movement input is ignored. */
   enabled: boolean;
 }
@@ -42,6 +47,8 @@ const initialState: InputState = {
   sprintToggle: false,
   pendingJump: false,
   pendingInteract: false,
+  pendingCamera: false,
+  pendingReset: false,
   enabled: true,
 };
 
@@ -58,6 +65,8 @@ export function pressKey(code: string): void {
     keys,
     pendingJump: state.pendingJump || (action === "jump" && state.enabled),
     pendingInteract: state.pendingInteract || (action === "interact" && state.enabled),
+    pendingCamera: state.pendingCamera || (action === "camera" && state.enabled),
+    pendingReset: state.pendingReset || (action === "reset" && state.enabled),
   });
 }
 
@@ -71,7 +80,7 @@ export function releaseKey(code: string): void {
 
 /** Drops every held key and stick deflection (window blur, tab hidden, dialog opened). */
 export function releaseAll(): void {
-  inputStore.setState({ keys: new Set(), joystick: { x: 0, y: 0 }, pendingJump: false, pendingInteract: false });
+  inputStore.setState({ keys: new Set(), joystick: { x: 0, y: 0 }, pendingJump: false, pendingInteract: false, pendingCamera: false, pendingReset: false });
 }
 
 export function setJoystick(x: number, y: number): void {
@@ -132,8 +141,50 @@ export function consumeMovement(): MovementSnapshot {
     jumpPressed: state.pendingJump,
     interactPressed: state.pendingInteract,
   };
-  if (state.pendingJump || state.pendingInteract) inputStore.setState({ pendingJump: false, pendingInteract: false });
+  if (state.pendingJump || state.pendingInteract || state.pendingCamera || state.pendingReset) {
+    inputStore.setState({ pendingJump: false, pendingInteract: false, pendingCamera: false, pendingReset: false });
+  }
   return snapshot;
+}
+
+export interface DrivingSnapshot {
+  /** -1…1: W/↑ or the stick forward accelerates, S/↓ or the stick back brakes and reverses. */
+  throttle: number;
+  /** -1…1: positive steers left (A/←). */
+  steer: number;
+  handbrake: boolean;
+  interactPressed: boolean;
+  cameraPressed: boolean;
+  resetPressed: boolean;
+}
+
+/**
+ * Reads the same keys and stick for driving and consumes every edge-triggered press (so a jump queued while
+ * driving does not fire after getting out). Space is held for the handbrake.
+ */
+export function consumeDriving(): DrivingSnapshot {
+  const state = inputStore.getState();
+  if (!state.enabled) return { throttle: 0, steer: 0, handbrake: false, interactPressed: false, cameraPressed: false, resetPressed: false };
+  const { keys, joystick } = state;
+  const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+  const snapshot: DrivingSnapshot = {
+    throttle: clamp((isHeld(keys, "forward") ? 1 : 0) - (isHeld(keys, "back") ? 1 : 0) + joystick.y),
+    steer: clamp((isHeld(keys, "left") ? 1 : 0) - (isHeld(keys, "right") ? 1 : 0) - joystick.x),
+    handbrake: isHeld(keys, "jump"),
+    interactPressed: state.pendingInteract,
+    cameraPressed: state.pendingCamera,
+    resetPressed: state.pendingReset,
+  };
+  if (state.pendingJump || state.pendingInteract || state.pendingCamera || state.pendingReset) {
+    inputStore.setState({ pendingJump: false, pendingInteract: false, pendingCamera: false, pendingReset: false });
+  }
+  return snapshot;
+}
+
+/** On-screen pedal and button presses use the keyboard's own codes, so touch and keys never double up. */
+export function holdVirtualKey(code: string, down: boolean): void {
+  if (down) pressKey(code);
+  else releaseKey(code);
 }
 
 /** True when keyboard input belongs to a text field, not the game. */

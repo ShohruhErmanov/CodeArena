@@ -1,0 +1,130 @@
+import { Euler, Matrix4, Quaternion, Vector3 } from "three";
+import type { CylinderCollider } from "@/features/character/physics/collision";
+import { EXTERNAL_PLACEMENTS } from "@/features/world/config/externalPlacements";
+import { VEHICLES, type Vec3, type VehicleSpec } from "./config/vehicles";
+import { createVehicleState, footprint, type VehicleState } from "./physics/vehiclePhysics";
+import { createDoor, createDriverMachine, createDriverPose, type DoorState, type DriverMachine, type DriverPose } from "./state/vehicleMachine";
+
+/**
+ * Per-frame vehicle values, kept at module level (like the character runtime) so a quality change that
+ * replaces the canvas neither respawns the cars nor throws the driver out. React never holds these.
+ */
+export interface VehicleRuntime {
+  id: string;
+  spec: VehicleSpec;
+  state: VehicleState;
+  door: DoorState;
+  /** Where it was parked at load, and the last pose that touched nothing (for R: reset). */
+  parked: { x: number; z: number; yaw: number; y: number };
+  lastSafe: { x: number; z: number; yaw: number };
+  /** Footprint colliders in the shared collision world; moved in place as the car moves. */
+  colliders: CylinderCollider[];
+}
+
+let runtimes: VehicleRuntime[] | null = null;
+
+/** The driver (the player) and the pose of their body while getting in, sitting and getting out. */
+export const driver: { machine: DriverMachine; pose: DriverPose; request: string | null } = {
+  machine: createDriverMachine(),
+  pose: createDriverPose(),
+  request: null,
+};
+
+/** E pressed at a driver's door (from the on-foot controller); the vehicle loop picks it up next frame. */
+export function requestVehicleEntry(id: string): void {
+  driver.request = id;
+}
+
+export const colliderPrefix = (id: string) => `vehicle-${id}-`;
+
+export function getVehicleRuntimes(): VehicleRuntime[] {
+  if (runtimes) return runtimes;
+  runtimes = [];
+  for (const spec of VEHICLES) {
+    const placement = EXTERNAL_PLACEMENTS.find((p) => p.asset === spec.assetId);
+    if (!placement) continue;
+    const yaw = placement.yaw ?? 0;
+    const y = placement.y ?? 0;
+    const { radius, offsets } = footprint(spec);
+    const runtime: VehicleRuntime = {
+      id: spec.code,
+      spec,
+      state: createVehicleState(placement.x, placement.z, yaw, y),
+      door: createDoor(),
+      parked: { x: placement.x, z: placement.z, yaw, y },
+      lastSafe: { x: placement.x, z: placement.z, yaw },
+      colliders: offsets.map((_, i) => ({
+        kind: "cylinder" as const,
+        id: `${colliderPrefix(spec.code)}${i}`,
+        x: placement.x,
+        z: placement.z,
+        radius,
+        height: 1.45,
+        seeThrough: true,
+      })),
+    };
+    syncColliders(runtime);
+    runtimes.push(runtime);
+  }
+  return runtimes;
+}
+
+export function getVehicle(id: string | null): VehicleRuntime | undefined {
+  return id ? getVehicleRuntimes().find((v) => v.id === id) : undefined;
+}
+
+/** Collider objects for buildCollisionWorld: the same objects every time, moved by syncColliders. */
+export function vehicleColliders(): CylinderCollider[] {
+  return getVehicleRuntimes().flatMap((v) => v.colliders);
+}
+
+export function syncColliders(v: VehicleRuntime): void {
+  const { offsets } = footprint(v.spec);
+  const fx = Math.sin(v.state.yaw);
+  const fz = Math.cos(v.state.yaw);
+  offsets.forEach((o, i) => {
+    const c = v.colliders[i]!;
+    c.x = v.state.x + fx * o;
+    c.z = v.state.z + fz * o;
+  });
+}
+
+// ── Transforms (shared by drawing and by the driver's body so both agree within a frame) ─────────
+
+/** Body sway pivots about this point (car frame): roughly the centre of mass. */
+export const SWAY_PIVOT: Vec3 = [0, 0.45, 0];
+
+const euler = new Euler();
+const quat = new Quaternion();
+const pos = new Vector3();
+const one = new Vector3(1, 1, 1);
+const sway = new Matrix4();
+const pivot = new Matrix4();
+const unpivot = new Matrix4();
+
+/** Car root: ground position and heading. */
+export function carRootMatrix(state: VehicleState, out: Matrix4): Matrix4 {
+  quat.setFromEuler(euler.set(0, state.yaw, 0));
+  return out.compose(pos.set(state.x, state.y, state.z), quat, one);
+}
+
+/** Car body: the root with pitch and roll about the sway pivot (what the seat, door and steering wheel ride on). */
+export function carBodyMatrix(state: VehicleState, out: Matrix4): Matrix4 {
+  carRootMatrix(state, out);
+  pivot.makeTranslation(SWAY_PIVOT[0], SWAY_PIVOT[1], SWAY_PIVOT[2]);
+  unpivot.makeTranslation(-SWAY_PIVOT[0], -SWAY_PIVOT[1], -SWAY_PIVOT[2]);
+  sway.makeRotationFromEuler(euler.set(state.pitch, 0, state.roll));
+  return out.multiply(pivot).multiply(sway).multiply(unpivot);
+}
+
+/** Puts a car-frame point into the world through a car matrix. */
+export function toWorld(matrix: Matrix4, p: Vec3 | readonly number[], out: Vector3): Vector3 {
+  return out.set(p[0]!, p[1]!, p[2]!).applyMatrix4(matrix);
+}
+
+/** Test helper: forget all cars and the driver. */
+export function resetVehicles(): void {
+  runtimes = null;
+  driver.machine = createDriverMachine();
+  driver.pose = createDriverPose();
+}

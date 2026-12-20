@@ -1,0 +1,145 @@
+import { useFrame } from "@react-three/fiber";
+import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
+import { Group, Mesh, Quaternion, Vector3, type Object3D } from "three";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
+import { EXTERNAL_ASSETS_BY_ID, externalAssetUrl } from "@/three/loaders/externalAssets";
+import type { QualityProfile } from "@/features/world/config/quality";
+import { useDistrictStore } from "@/features/world/store/districtStore";
+import type { Vec3 } from "../config/vehicles";
+import { steeringWheelAngle } from "../physics/vehiclePhysics";
+import { getVehicleRuntimes, SWAY_PIVOT, type VehicleRuntime } from "../runtime";
+import { doorEase } from "../state/vehicleMachine";
+import { useVehicleStore } from "../store";
+
+interface Rigged {
+  root: Group;
+  body: Group;
+  door: Group | null;
+  steering: Group | null;
+  wheels: Array<{ steer: Group; spin: Group; front: boolean }>;
+}
+
+/**
+ * Moves a model node under a new group that sits at the part's real pivot (from the registry rig). The GLB's
+ * own node transforms carry meshopt's dequantisation, so a node cannot simply be rotated in place.
+ */
+function mountAt(node: Object3D | undefined, parent: Group, pivot: Vec3): Group | null {
+  if (!node) return null;
+  const group = new Group();
+  group.position.set(pivot[0], pivot[1], pivot[2]);
+  parent.add(group);
+  node.position.sub(group.position);
+  group.add(node);
+  return group;
+}
+
+function rig(runtime: VehicleRuntime, scene: Object3D, castShadow: boolean): Rigged {
+  const { spec } = runtime;
+  const model = scene.clone(true);
+  model.traverse((o) => {
+    if (o instanceof Mesh) {
+      o.castShadow = castShadow;
+      o.receiveShadow = true;
+    }
+  });
+  const root = new Group();
+  root.name = `vehicle-${spec.code}`;
+  const sway = new Group();
+  sway.position.set(SWAY_PIVOT[0], SWAY_PIVOT[1], SWAY_PIVOT[2]);
+  const body = new Group();
+  body.position.set(-SWAY_PIVOT[0], -SWAY_PIVOT[1], -SWAY_PIVOT[2]);
+  sway.add(body);
+  root.add(sway);
+
+  const nodes = new Map<string, Object3D>();
+  for (const child of [...model.children]) nodes.set(child.name, child);
+  const take = (name: string | null) => (name ? nodes.get(name) : undefined);
+
+  const door = mountAt(take(spec.door.node), body, spec.door.pivot);
+  const steering = mountAt(take(spec.steering.node), body, spec.steering.pivot);
+  const wheels = (Object.entries(spec.wheels) as Array<[keyof typeof spec.wheels, { node: string; pivot: Vec3 }]>).flatMap(([key, w]) => {
+    const steer = mountAt(take(w.node), root, w.pivot);
+    if (!steer) return [];
+    const spin = new Group();
+    const node = steer.children[0]!;
+    steer.add(spin);
+    spin.add(node);
+    return [{ steer, spin, front: key === "fl" || key === "fr" }];
+  });
+  // Whatever is left (the body and any part the rig did not name) rides on the sprung body.
+  for (const child of [...model.children]) body.add(child);
+  return { root, body: sway, door, steering, wheels };
+}
+
+const axis = new Vector3();
+const turn = new Quaternion();
+
+/** Puts the model where the car is: root, body sway, wheel steer and spin, door and steering wheel. */
+function poseModel(parts: Rigged, runtime: VehicleRuntime): void {
+  const { state, spec, door } = runtime;
+  parts.root.position.set(state.x, state.y, state.z);
+  parts.root.rotation.set(0, state.yaw, 0);
+  parts.body.rotation.set(state.pitch, 0, state.roll);
+  for (const w of parts.wheels) {
+    w.steer.rotation.set(0, w.front ? state.steer : 0, 0);
+    w.spin.rotation.set(state.spin, 0, 0);
+  }
+  parts.door?.rotation.set(0, spec.door.openAngle * doorEase(door), 0);
+  if (parts.steering) {
+    axis.set(spec.steering.axis[0], spec.steering.axis[1], spec.steering.axis[2]).normalize();
+    parts.steering.quaternion.copy(turn.setFromAxisAngle(axis, steeringWheelAngle(state, spec.tuning)));
+  }
+}
+
+function Vehicle({ runtime, url, castShadow }: { runtime: VehicleRuntime; url: string; castShadow: boolean }) {
+  const { scene } = useManagedGLTF(url);
+  const parts = useMemo(() => rig(runtime, scene, castShadow), [runtime, scene, castShadow]);
+  const holder = useRef<Group>(null);
+
+  useLayoutEffect(() => {
+    const host = holder.current;
+    if (!host) return;
+    host.add(parts.root);
+    return () => {
+      host.remove(parts.root);
+    };
+  }, [parts]);
+
+  useFrame(() => poseModel(parts, runtime));
+
+  return <group ref={holder} />;
+}
+
+/**
+ * The drivable cars. High draws the full models, Low and Medium their lite copies (same parts). A car streams
+ * with the district it stands in, and is always drawn while someone is in it.
+ */
+export function Vehicles({ profile }: { profile: QualityProfile }) {
+  const runtimes = getVehicleRuntimes();
+  const loaded = useDistrictStore((s) => s.loaded);
+  const districts = useVehicleStore((s) => s.districts);
+  const active = useVehicleStore((s) => s.vehicleId);
+  const variant = profile.tier === "high" ? "full" : "lite";
+  const castShadow = profile.shadows && profile.tier === "high";
+
+  return (
+    <group name="vehicles">
+      {runtimes.map((runtime) => {
+        const asset = EXTERNAL_ASSETS_BY_ID.get(runtime.spec.assetId);
+        if (!asset?.path) return null;
+        const district = districts[runtime.id];
+        const visible = runtime.id === active || district === null || district === undefined || loaded.has(district);
+        if (!visible) return null;
+        const url = externalAssetUrl(asset, undefined, variant);
+        return (
+          <ErrorBoundary key={`${runtime.id}:${url}`} fallback={null}>
+            <Suspense fallback={null}>
+              <Vehicle runtime={runtime} url={url} castShadow={castShadow} />
+            </Suspense>
+          </ErrorBoundary>
+        );
+      })}
+    </group>
+  );
+}

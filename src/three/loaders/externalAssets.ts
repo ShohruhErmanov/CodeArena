@@ -43,6 +43,14 @@ export interface ExternalAsset {
     ratio: number;
     textures: Array<{ width: number | null; height: number | null; format: string }>;
   };
+  /**
+   * Drivable cars: parts separated by scripts/blender/prepare_vehicle.py from the original's rig.json. Pivots,
+   * axes and probes are three.js metres in the model's own frame (front +Z, origin at the bottom centre).
+   */
+  rig?: null | {
+    parts: Record<string, { node: string; pivot: number[]; triangles: number; radius?: number; width?: number; axis?: number[]; diameter?: number; min?: number[]; max?: number[] }>;
+    probes: Record<string, { z: number; hit: string } | null>;
+  };
   status: ExternalStatus;
   usedIn: string[];
   /** The project owner accepted this one licence outside the policy; see sketchfab-mcp/src/registry.ts. */

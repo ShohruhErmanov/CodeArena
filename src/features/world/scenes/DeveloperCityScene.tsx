@@ -30,6 +30,10 @@ import { DistrictSettings } from "../districts/DistrictSettings";
 import { Landmarks } from "../districts/Landmarks";
 import { FrontendCity } from "@/features/frontend-city/components/FrontendCity";
 import { ExternalPlacements } from "../components/ExternalPlacements";
+import { Vehicles } from "@/features/vehicles/components/Vehicles";
+import { VehicleSystem } from "@/features/vehicles/components/VehicleSystem";
+import { VehicleCamera } from "@/features/vehicles/components/VehicleCamera";
+import { useVehicleStore } from "@/features/vehicles/store";
 
 interface DeveloperCitySceneProps {
   profile: QualityProfile;
@@ -60,6 +64,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
   const playerRef = useRef<Group>(null);
   const keyLightRef = useRef<DirectionalLight>(null);
   const exploring = mode === "explore";
+  const seated = useVehicleStore((s) => s.phase === "seated");
   // On Low it is the only shadow under the avatar; elsewhere it just darkens the contact point.
   const contactOpacity = profile.shadows ? 0.35 : 0.6;
 
@@ -95,6 +100,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
         reducedMotion={reducedMotion}
       />
       <ExternalPlacements profile={profile} />
+      <Vehicles profile={profile} />
       <DistrictLabels />
 
       <PlayerCharacter
@@ -108,9 +114,14 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
 
       {exploring ? (
         <>
+          <VehicleSystem runtime={runtime} world={world} nodeRef={playerRef} />
           <CharacterSystem runtime={runtime} world={world} nodeRef={playerRef} />
           <ContactShadow world={world} targetRef={playerRef} opacity={contactOpacity} />
-          <ThirdPersonCamera runtime={runtime} world={world} targetRef={playerRef} reducedMotion={reducedMotion} />
+          {seated ? (
+            <VehicleCamera world={world} reducedMotion={reducedMotion} />
+          ) : (
+            <ThirdPersonCamera runtime={runtime} world={world} targetRef={playerRef} reducedMotion={reducedMotion} />
+          )}
           <FollowLight targetRef={playerRef} />
           {!reducedMotion && <Birds count={profile.birdCount} />}
           {automatic && <AdaptiveQuality />}

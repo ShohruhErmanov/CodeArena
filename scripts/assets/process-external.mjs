@@ -2,9 +2,10 @@
 /**
  * Turns a downloaded third-party model into a runtime asset and records the result.
  *
- *   node scripts/assets/process-external.mjs <asset-id> [--height=<m>] [--max-faces=<n>] [--texture-size=1024] [--yaw=<deg>] [--lite-ratio=<0.05-0.9>]
+ *   node scripts/assets/process-external.mjs <asset-id> [--height=<m>] [--max-faces=<n>] [--texture-size=1024] [--yaw=<deg>] [--lite-ratio=<0.05-0.9>] [--rig]
  *
  * 1. scripts/blender/import_external.py: clean up, apply transforms, join, scale, origin, optional decimation
+ *    (with --rig: scripts/blender/prepare_vehicle.py and the original's rig.json: separate wheels, door, steering wheel)
  *    (never below 35% of the triangles) -> .cache/codearena-mcp/jobs/<job>/normalized.glb
  * 2. scripts/assets/optimize-external.mjs: textures to WebP at most --texture-size, meshopt
  *    -> public/assets/3d/external/<category>/<id>.glb
@@ -26,7 +27,7 @@ const job = { root, signal: AbortSignal.timeout(300000), progress: async (messag
 try {
   await audit(root, "asset:external", "start");
   const result = await exclusive(root, "asset:external", () => processAsset(job, {
-    id, heightMeters: option("height"), maxTriangles: option("max-faces"), textureSize: option("texture-size"), yawDegrees: option("yaw"), liteRatio: option("lite-ratio"),
+    id, heightMeters: option("height"), maxTriangles: option("max-faces"), textureSize: option("texture-size"), yawDegrees: option("yaw"), liteRatio: option("lite-ratio"), rig: args.includes("--rig") || undefined,
   }));
   await audit(root, "asset:external", "ok");
   console.log(JSON.stringify(result, null, 2));

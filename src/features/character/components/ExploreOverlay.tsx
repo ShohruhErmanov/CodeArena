@@ -5,6 +5,8 @@ import { useInteractionStore } from "@/features/locations/interactions/interacti
 import { TouchControls } from "../input/TouchControls";
 import { useIsTouchDevice } from "../input/useIsTouchDevice";
 import { useKeyboardInput } from "../input/useKeyboardInput";
+import { VehicleOverlay } from "@/features/vehicles/components/VehicleOverlay";
+import { useVehicleStore } from "@/features/vehicles/store";
 
 /**
  * DOM layer for explore mode: keyboard wiring, the proximity prompt, the
@@ -15,11 +17,14 @@ export function ExploreOverlay() {
   const close = useInteractionStore((s) => s.close);
   const onEscape = useCallback(() => close(), [close]);
   useKeyboardInput({ onEscape });
+  const onFoot = useVehicleStore((s) => s.phase === "onFoot");
+  const atCar = useVehicleStore((s) => s.nearby !== null);
 
   return (
     <>
-      <InteractionPrompt touch={touch} />
-      {touch && <TouchControls />}
+      {onFoot && !atCar && <InteractionPrompt touch={touch} />}
+      {touch && onFoot && <TouchControls />}
+      <VehicleOverlay touch={touch} />
       <LocationPanel />
     </>
   );

@@ -7,6 +7,7 @@ import { createBodyLean, stepBodyLean, type BodyLean } from "@/features/characte
 import { cameraFadeOpacity } from "@/features/character/visual/cameraFade";
 import type { AvatarDetail } from "../assets";
 import { AvatarAnimator } from "../animations/AvatarAnimator";
+import { applyDriverPose, findDriverBones, type DriverBones } from "@/features/vehicles/avatar/driverPose";
 import { useDressedAvatar } from "../model/useDressedAvatar";
 
 interface DeveloperAvatarProps {
@@ -76,6 +77,11 @@ export function DeveloperAvatar({ runtime, detail, castShadow, animate, reducedM
     };
   }, [model, clips, onLoaded]);
 
+  const bones = useRef<DriverBones | null>(null);
+  useEffect(() => {
+    bones.current = findDriverBones(model);
+  }, [model]);
+
   const lean = useRef<BodyLean | null>(null);
   const opacity = useRef(1);
   const warmUpIn = useRef(WARM_UP_AFTER);
@@ -104,7 +110,14 @@ export function DeveloperAvatar({ runtime, detail, castShadow, animate, reducedM
     });
     recordClip(runtime, clip);
 
-    if (reducedMotion) {
+    // In a car: the driver posture (IK to pedals, wheel, handle) goes on top of the clip just played.
+    const driving = runtime.vehiclePose;
+    if (driving && bones.current) {
+      lean.current = null;
+      applyLean(model, null);
+      model.updateWorldMatrix(true, true);
+      applyDriverPose(bones.current, driving);
+    } else if (reducedMotion) {
       lean.current = null;
     } else {
       lean.current ??= createBodyLean({ speed, yaw: c.yaw });

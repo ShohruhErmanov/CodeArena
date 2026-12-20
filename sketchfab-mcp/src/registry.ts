@@ -45,6 +45,14 @@ export interface ExternalAssetEntry {
     ratio: number;
     textures: Array<{ width: number | null; height: number | null; format: string }>;
   };
+  /**
+   * Drivable cars: parts separated by scripts/blender/prepare_vehicle.py from the original's rig.json. Pivots,
+   * axes and probes are three.js metres in the model's own frame (front +Z, origin at the bottom centre).
+   */
+  rig?: null | {
+    parts: Record<string, { node: string; pivot: number[]; triangles: number; radius?: number; width?: number; axis?: number[]; diameter?: number; min?: number[]; max?: number[] }>;
+    probes: Record<string, { z: number; hit: string } | null>;
+  };
   status: AssetStatus;
   /** Where the app places it (component or scene names); empty until integrated. */
   usedIn: string[];

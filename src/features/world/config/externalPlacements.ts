@@ -2,6 +2,7 @@ import { boxCollider, type Collider } from "@/features/character/physics/collisi
 import { EXTERNAL_ASSETS_BY_ID, type ExternalAsset } from "@/three/loaders/externalAssets";
 import type { DistrictId } from "./districts";
 import data from "./external-placements.json";
+import { isDrivableAsset } from "@/features/vehicles/config/vehicles";
 
 /**
  * Where third-party models stand in the city. Data only: the scene, the colliders and the tests
@@ -23,14 +24,18 @@ export interface ExternalPlacement {
 
 export const EXTERNAL_PLACEMENTS: readonly ExternalPlacement[] = data.placements as ExternalPlacement[];
 
-/** Placements of assets that are ready to draw (optimised, with a file). */
+/**
+ * Placements of assets that are ready to draw (optimised, with a file). Drivable cars are left out: their
+ * placement is only where they start, and the vehicle system draws and collides them where they are.
+ */
 export function drawablePlacements(
   placements: readonly ExternalPlacement[] = EXTERNAL_PLACEMENTS,
   byId: ReadonlyMap<string, ExternalAsset> = EXTERNAL_ASSETS_BY_ID,
+  drivable: (assetId: string) => boolean = isDrivableAsset,
 ): Array<ExternalPlacement & { model: ExternalAsset }> {
   return placements.flatMap((p) => {
     const model = byId.get(p.asset);
-    return model?.path && model.optimized ? [{ ...p, model }] : [];
+    return model?.path && model.optimized && !drivable(p.asset) ? [{ ...p, model }] : [];
   });
 }
 
@@ -38,8 +43,9 @@ export function drawablePlacements(
 export function externalColliders(
   placements: readonly ExternalPlacement[] = EXTERNAL_PLACEMENTS,
   byId: ReadonlyMap<string, ExternalAsset> = EXTERNAL_ASSETS_BY_ID,
+  drivable: (assetId: string) => boolean = isDrivableAsset,
 ): Collider[] {
-  return drawablePlacements(placements, byId)
+  return drawablePlacements(placements, byId, drivable)
     .filter((p) => p.solid !== false)
     .map((p, i) => {
       const size = p.model.optimized!.size;
