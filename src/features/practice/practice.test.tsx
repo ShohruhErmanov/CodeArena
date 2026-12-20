@@ -1,20 +1,30 @@
 // @vitest-environment jsdom
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { matchRoutes, MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PracticeCatalogRoute } from "@/app/routes";
+import { PracticeAreaRoute } from "@/app/routes";
+import { TopNav } from "@/components/layout/TopNav";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { ApiRequestError } from "@/lib/api/client";
-import PracticeCatalogPage from "@/pages/PracticeCatalogPage";
+import PracticeAreaPage from "@/pages/PracticeAreaPage";
 import PracticeChallengePage from "@/pages/PracticeChallengePage";
 import { practiceApi, type Catalog, type ChallengeDetail, type SubmissionOutcome } from "./api";
+import { router } from "@/app/router";
+import { areaPath, nextStep } from "./area/areas";
+import { useLastArea } from "./area/lastArea";
 import { buildPreviewDocument, instructionBlocks, sourceProblem } from "./model";
 import { useLocaleStore } from "@/i18n";
 
 // Monaco needs a real browser (workers, layout). Here the same props drive the plain
 // fallback editor, so the workspace wiring (state, preview, submit, reset) is what is tested.
 vi.mock("./editor/MonacoPracticeEditor", async () => ({ default: (await import("./editor/PlainEditor")).PlainEditor }));
+
+// The compile worker needs a real browser too; the same compiler runs here directly.
+vi.mock("./react/compiler", async () => {
+  const { compileJsx } = await import("./react/compileJsx");
+  return { compileInWorker: async (code: string) => compileJsx(code) };
+});
 
 const catalog: Catalog = {
   authorAccess: false,
@@ -89,9 +99,24 @@ const outcome = (over: Partial<SubmissionOutcome>): SubmissionOutcome => ({
   ...over,
 });
 
+// jsdom has no modal dialogs; these follow the standard: close() fires "close" later.
+const scrollIntoView = vi.fn();
+Object.assign(HTMLDialogElement.prototype, {
+  showModal(this: HTMLDialogElement) {
+    this.open = true;
+  },
+  close(this: HTMLDialogElement) {
+    this.open = false;
+    queueMicrotask(() => this.dispatchEvent(new Event("close")));
+  },
+});
+
 let host: HTMLDivElement;
 let app: Root;
 beforeEach(() => {
+  scrollIntoView.mockClear();
+  vi.spyOn(practiceApi, "catalog").mockResolvedValue(catalog);
+  HTMLElement.prototype.scrollIntoView = scrollIntoView;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   host = document.createElement("div");
   document.body.append(host);
@@ -134,6 +159,48 @@ async function click(name: string) {
   await settle();
 }
 
+async function closeDialog() {
+  await act(async () => host.querySelector<HTMLButtonElement>('dialog button[aria-label="Close"]')!.click());
+  await settle();
+}
+
+/** Lessons of one challenge list each: "a:COMPLETED" is challenge a with that state. */
+const lessonsOf = (...lessons: string[][]): Catalog["lessons"] =>
+  lessons.map((codes, index) => ({
+    ...catalog.lessons[0]!,
+    number: index + 1,
+    challenges: codes.map((entry) => {
+      const [code, state] = entry.split(":") as [string, "LOCKED" | "AVAILABLE" | "COMPLETED"];
+      return { ...catalog.lessons[0]!.challenges[0]!, code, state };
+    }),
+  }));
+
+describe("next challenge", () => {
+  const next = (code: string, authorAccess: boolean, lessons: Catalog["lessons"]) => nextStep({ ...catalog, lessons, authorAccess }, code);
+  const ready = (code: string) => ({ kind: "ready", code });
+
+  it.each([
+    ["follows the order inside a lesson", "a", ["a:COMPLETED", "b:AVAILABLE"], ["c:AVAILABLE"], ready("b")],
+    ["moves on to the next lesson", "b", ["a:COMPLETED", "b:COMPLETED"], ["c:AVAILABLE"], ready("c")],
+    ["keeps the order when the next one is completed already", "a", ["a:COMPLETED", "b:COMPLETED"], ["c:AVAILABLE"], ready("b")],
+    ["passes over locked challenges", "a", ["a:COMPLETED", "b:LOCKED"], ["c:AVAILABLE"], ready("c")],
+    ["returns to an unfinished one from the last", "c", ["a:COMPLETED", "b:AVAILABLE"], ["c:COMPLETED"], ready("b")],
+    ["ends when everything is completed", "c", ["a:COMPLETED", "b:COMPLETED"], ["c:COMPLETED"], { kind: "done" }],
+    ["is not done while the rest is locked", "a", ["a:COMPLETED"], ["c:LOCKED"], { kind: "blocked" }],
+  ])("%s", (_name, code, first, second, expected) => {
+    expect(next(code, false, lessonsOf(first, second))).toEqual(expected);
+  });
+
+  it("lets administrators go on to locked challenges", () => {
+    expect(next("a", true, lessonsOf(["a:COMPLETED", "b:LOCKED"]))).toEqual(ready("b"));
+  });
+
+  it("stays in its own building", () => {
+    const [html, css] = lessonsOf(["a:COMPLETED"], ["b:AVAILABLE"]);
+    expect(next("a", false, [html!, { ...css!, track: "CSS" }])).toEqual({ kind: "done" });
+  });
+});
+
 describe("practice model", () => {
   it("injects the CSS and a no-network policy into the preview document", () => {
     const doc = buildPreviewDocument("<!DOCTYPE html><html><head><title>t</title></head><body><p>x</p></body></html>", "p { color: red }");
@@ -157,46 +224,153 @@ describe("practice model", () => {
   });
 });
 
-describe("practice catalogue", () => {
-  it("sends anonymous visitors to sign in", async () => {
-    useSessionStore.setState({ status: "anonymous", user: null });
+/** Every building with one lesson (HTML has two), plus a placeholder and a Git lesson that belong to none. */
+const city: Catalog = (() => {
+  const [h1, h2, css, js, react, git] = lessonsOf(["h-one:COMPLETED", "h-two:AVAILABLE"], ["h-three:LOCKED"], ["c-one:COMPLETED"], ["j-one:LOCKED"], ["r-one:LOCKED"], ["g-one:AVAILABLE"]);
+  const locked = { ...js!.challenges[0]!, prerequisites: [{ code: "h-two", title: "Second", completed: false }] };
+  return {
+    ...catalog,
+    lessons: [
+      { ...h1!, title: "HTML basics" },
+      { ...h2!, title: "HTML links", challenges: [{ ...h2!.challenges[0]!, prerequisites: [{ code: "h-two", title: "Second", completed: false }] }] },
+      { ...css!, track: "CSS", title: "CSS basics" },
+      { ...js!, track: "JAVASCRIPT", title: "JS basics", number: 24, challenges: [locked] },
+      { ...react!, track: "REACT", title: "React basics", number: 42 },
+      { ...git!, track: "GIT", title: "Git basics", number: 50 },
+      catalog.lessons[1]!,
+    ],
+  };
+})();
+
+describe("technology building", () => {
+  const areaRoutes = (
+    <Routes>
+      <Route path="/" element={<p>the 3D city</p>} />
+      <Route path="/practice/:area" element={<PracticeAreaPage />} />
+    </Routes>
+  );
+  const enter = async (path: string, data = city) => {
+    vi.spyOn(practiceApi, "catalog").mockResolvedValue(data);
+    await render(areaRoutes, path);
+  };
+  const floors = () => [...host.querySelectorAll<HTMLButtonElement>(".area-floor")];
+  const stage = () => host.querySelector(".area-stage")!.textContent!;
+  const links = () => [...host.querySelectorAll("a.area-quest")].map((a) => a.getAttribute("href"));
+
+  it.each([
+    ["html", ["HTML basics", "HTML links"]],
+    ["css", ["CSS basics"]],
+    ["javascript", ["JS basics"]],
+    ["react", ["React basics"]],
+  ])("/practice/%s has only its own lessons", async (slug, titles) => {
+    await enter(`/practice/${slug}`);
+    expect(floors().map((f) => f.querySelector(".area-floor-title")!.textContent)).toEqual(titles);
+    const others = ["HTML basics", "HTML links", "CSS basics", "JS basics", "React basics", "Git basics", "Lesson 13"].filter((title) => !titles.includes(title));
+    for (const other of others) expect(host.textContent).not.toContain(other);
+    expect([...host.querySelectorAll("main a")].map((a) => a.getAttribute("href")).filter((href) => /^\/practice\/(html|css|javascript|react|frontend)$/.test(href!))).toEqual([]);
+  });
+
+  it("sums only this building and continues at the first open challenge", async () => {
+    await enter("/practice/html");
+    const bar = host.querySelector('[role="progressbar"]')!;
+    expect([bar.getAttribute("aria-valuenow"), bar.getAttribute("aria-valuemax")]).toEqual(["1", "3"]);
+    expect(host.querySelector("header")!.textContent).toContain("10 / 30");
+    expect(host.querySelector("a.area-continue")!.getAttribute("href")).toBe("/practice/frontend/h-two");
+    expect(floors().map((f) => f.getAttribute("aria-label"))).toEqual(["Lesson 1: HTML basics. Available", "Lesson 2: HTML links. Locked"]);
+    expect(floors()[0]!.getAttribute("aria-current")).toBe("true");
+    expect(links()).toEqual(["/practice/frontend/h-one", "/practice/frontend/h-two"]);
+  });
+
+  it("opens another floor on click; its locked challenge is no link and names what comes first", async () => {
+    await enter("/practice/html");
+    await act(async () => floors()[1]!.click());
+    expect(stage()).toContain("HTML links");
+    expect(links()).toEqual([]);
+    expect(stage()).toContain("Complete first: Second");
+  });
+
+  it("opens the lesson the city asks for, and ignores a lesson of another building", async () => {
+    await enter(areaPath("HTML", 2));
+    expect(stage()).toContain("HTML links");
+    await act(async () => app.unmount());
+    app = createRoot(host);
+    await enter("/practice/html?lesson=42");
+    expect(stage()).toContain("HTML basics");
+  });
+
+  it("says which building opens a closed one", async () => {
+    await enter("/practice/javascript");
+    expect(host.querySelector(".area-notice")!.textContent).toBe("This building opens after you complete: Second (HTML building).");
+    expect(host.querySelector("a.area-continue")).toBeNull();
+  });
+
+  it("lets administrators open locked challenges", async () => {
+    await enter("/practice/javascript", { ...city, authorAccess: true });
+    expect(links()).toEqual(["/practice/frontend/j-one"]);
+  });
+
+  it("celebrates a completed building and leads back to the city", async () => {
+    await enter("/practice/css");
+    expect(host.querySelector(".area-notice")!.textContent).toContain("completed every challenge in this building");
+    await act(async () => [...host.querySelectorAll("a")].find((a) => a.textContent!.includes("Back to the city"))!.click());
+    expect(host.textContent).toBe("the 3D city");
+  });
+
+  it("sends an unknown technology to the city", async () => {
+    await enter("/practice/cobol");
+    expect(host.textContent).toBe("the 3D city");
+  });
+
+  it.each(["/practice", "/practice/frontend"])("%s has no page of its own: it leads to the city", async (path) => {
+    const route = matchRoutes(router.routes, path)!.at(-1)!.route;
     await render(
       <Routes>
-        <Route path="/practice/frontend" element={<PracticeCatalogRoute />} />
-        <Route path="/signin" element={<p>sign in page</p>} />
+        <Route path="/" element={<p>the 3D city</p>} />
+        <Route path={path} element={route.element} />
       </Routes>,
-      "/practice/frontend",
+      path,
     );
-    expect(host.textContent).toContain("sign in page");
+    expect(host.textContent).toBe("the 3D city");
   });
 
-  it("shows progress, states, XP, locks and the lesson 13 placeholder", async () => {
-    vi.spyOn(practiceApi, "catalog").mockResolvedValue(catalog);
-    await render(<PracticeCatalogPage />);
-    expect(host.textContent).toContain("1 / 2");
-    expect(host.querySelector('[aria-label="Your first page: Completed"]')).not.toBeNull();
-    expect(host.querySelector('[aria-label="Links: Locked"]')).not.toBeNull();
-    expect(host.textContent).toContain("Complete first: Article page");
-    expect(host.textContent).toContain("Lesson 13 · Title not provided yet");
-    expect(host.textContent).toContain("Content for this lesson has not been provided yet.");
-    expect(host.textContent).toContain("20 XP");
+  it("explains a failed load", async () => {
+    vi.spyOn(practiceApi, "catalog").mockRejectedValue(new ApiRequestError(500, "X", "Try later"));
+    await render(areaRoutes, "/practice/html");
+    expect(host.querySelector('[role="alert"]')!.textContent).toBe("Try later");
   });
-});
 
-describe("practice catalogue topics", () => {
-  it("filters the lessons by topic and shows each topic's progress", async () => {
-    const lesson = catalog.lessons[0]!;
-    vi.spyOn(practiceApi, "catalog").mockResolvedValue({
-      ...catalog,
-      lessons: [...catalog.lessons, { ...lesson, number: 24, track: "JAVASCRIPT", title: "Introduction to JavaScript", challenges: [{ ...lesson.challenges[1]!, code: "js-first-output", title: "Say hello" }] }],
-    });
-    await render(<PracticeCatalogPage />);
-    await click("JavaScript 0/1");
-    expect(host.textContent).toContain("Lesson 24 · Introduction to JavaScript");
-    expect(host.textContent).not.toContain("Lesson 1 ·");
-    expect(host.textContent).not.toContain("Lesson 13");
-    await click("All 1/3");
-    expect(host.textContent).toContain("Lesson 13");
+  it("keeps the asked lesson through the sign-in", async () => {
+    useSessionStore.setState({ status: "anonymous", user: null });
+    const SignIn = () => <p>{useLocation().search}</p>;
+    await render(
+      <Routes>
+        <Route path="/practice/:area" element={<PracticeAreaRoute />} />
+        <Route path="/signin" element={<SignIn />} />
+      </Routes>,
+      "/practice/react?lesson=42",
+    );
+    expect(decodeURIComponent(host.textContent!)).toBe("?next=/practice/react?lesson=42");
+  });
+
+  it("marks Practice in the top navigation inside a building", async () => {
+    useSessionStore.setState({ status: "authenticated", user: { id: "u", email: "a@example.com", role: "STUDENT", createdAt: "2026-12-20T10:00:00Z", profile: null } });
+    await render(<TopNav />, "/practice/html");
+    const link = [...host.querySelectorAll("nav a")].find((a) => a.textContent === "Practice")!;
+    expect(link.className).toContain("bg-white/5");
+  });
+
+  it("continues the technology opened last from the top navigation, HTML at first", async () => {
+    useSessionStore.setState({ status: "authenticated", user: { id: "u", email: "a@example.com", role: "STUDENT", createdAt: "2026-12-20T10:00:00Z", profile: null } });
+    useLastArea.setState({ track: "HTML" });
+    await enter("/practice/html");
+    expect(useLastArea.getState().track).toBe("HTML");
+    await act(async () => app.unmount());
+    app = createRoot(host);
+    await enter("/practice/react");
+    await act(async () => app.unmount());
+    app = createRoot(host);
+    await render(<TopNav />, "/skills");
+    expect([...host.querySelectorAll("nav a")].find((a) => a.textContent === "Practice")!.getAttribute("href")).toBe("/practice/react");
   });
 });
 
@@ -215,11 +389,12 @@ describe("practice workspace", () => {
     vi.spyOn(practiceApi, "challenge").mockResolvedValue(challenge);
     const submit = vi.spyOn(practiceApi, "submit").mockResolvedValueOnce(outcome({})).mockResolvedValueOnce(outcome({ xpAwarded: 0, firstCompletion: false, alreadyCompleted: true }));
     await render(challengeRoute, "/practice/frontend/html-first-document");
-    await click("Submit solution");
+    await click("Check");
     expect(submit).toHaveBeenCalledWith("html-first-document", { html: "<p>start</p>", css: "" });
     expect(host.textContent).toContain("You earned 10 XP!");
     expect(host.querySelectorAll('[aria-labelledby="requirements-heading"] [aria-label="Passed"]')).toHaveLength(2);
-    await click("Submit solution");
+    await closeDialog();
+    await click("Check");
     expect(host.textContent).toContain("You already earned the XP");
   });
 
@@ -238,7 +413,7 @@ describe("practice workspace", () => {
       }),
     );
     await render(challengeRoute, "/practice/frontend/html-first-document");
-    await click("Submit solution");
+    await click("Check");
     expect(host.textContent).toContain("1 of 2 requirements passed");
     expect(host.querySelector('[aria-labelledby="history-heading"]')!.textContent).toMatch(/Latest submissions.*1 \/ 2/);
     expect(host.textContent).toContain("Add <!DOCTYPE html> first.");
@@ -262,7 +437,7 @@ describe("practice workspace", () => {
     await render(challengeRoute, "/practice/frontend/html-first-document");
     await type("#html-source", "<!DOCTYPE html><title>x</title>");
     await type("#css-source", "body { margin: 0 }");
-    await click("Submit solution");
+    await click("Check");
     expect(submit).toHaveBeenCalledWith("html-first-document", { html: "<!DOCTYPE html><title>x</title>", css: "body { margin: 0 }" });
   });
 
@@ -287,7 +462,7 @@ describe("practice workspace", () => {
     await settle();
     expect(load).toHaveBeenCalledTimes(2);
     expect((host.querySelector("#html-source") as HTMLTextAreaElement).value).toBe("<p>kept</p>");
-    expect(host.textContent).toContain("Yechimni topshirish");
+    expect(host.textContent).toContain("Tekshirish");
     await act(async () => useLocaleStore.getState().setLocale("en"));
   });
 
@@ -346,7 +521,202 @@ describe("practice workspace", () => {
     expect((host.querySelector("#html-source") as HTMLTextAreaElement).value).toBe(scripted.starterHtml);
     expect((host.querySelector("#js-source") as HTMLTextAreaElement).value).toBe("let mine;");
     await type("#js-source", "let edited;");
-    await click("Submit solution");
+    await click("Check");
     expect(submit).toHaveBeenCalledWith("js-theme-toggle", { html: "", css: "", js: "let edited;" });
+  });
+});
+
+describe("React workspace", () => {
+  const reactChallenge: ChallengeDetail = {
+    ...challenge,
+    code: "react-first-component",
+    starterHtml: '<!DOCTYPE html><html><head><title>React</title></head><body><div id="root"></div></body></html>',
+    starterCss: "body { margin: 0 }",
+    starterJs: "export default function App() { return <h1>Start</h1>; }",
+    environment: "REACT",
+    lesson: { number: 42, title: "React and Vite", track: "REACT" },
+  };
+  const open = async () => {
+    vi.spyOn(practiceApi, "challenge").mockResolvedValue(reactChallenge);
+    await render(challengeRoute, "/practice/frontend/react-first-component");
+  };
+
+  it("edits only App.jsx and previews the compiled app in a frame that only allows scripts", async () => {
+    await open();
+    const fields = ["html", "css", "jsx"].map((file) => host.querySelector(`#${file}-source`) as HTMLTextAreaElement);
+    expect(fields.map((f) => f.readOnly)).toEqual([true, true, false]);
+    await vi.waitFor(() => expect(host.querySelector("iframe")).not.toBeNull(), 5000);
+    expect(host.querySelector("iframe")!.getAttribute("sandbox")).toBe("allow-scripts");
+    expect(host.querySelector("iframe")!.getAttribute("srcdoc")).toContain("jsx_runtime_1.jsx");
+  });
+
+  it("submits only the code of App.jsx", async () => {
+    await open();
+    const submit = vi.spyOn(practiceApi, "submit").mockResolvedValue(outcome({}));
+    await type("#jsx-source", "export default function App() { return <h1>Mine</h1>; }");
+    await click("Check");
+    expect(submit).toHaveBeenCalledWith("react-first-component", { html: "", css: "", js: "export default function App() { return <h1>Mine</h1>; }" });
+  });
+
+  it("shows a syntax error with its line instead of a page", async () => {
+    vi.spyOn(practiceApi, "challenge").mockResolvedValue({ ...reactChallenge, starterJs: "export default function App() {\n  return <h1>;\n}" });
+    await render(challengeRoute, "/practice/frontend/react-first-component");
+    await act(async () => vi.waitFor(() => expect(host.querySelector('[role="log"]')!.textContent).toMatch(/SyntaxError: .*line 2/), 5000));
+    expect(host.querySelector("iframe")).toBeNull();
+  });
+});
+
+describe("checking only on request", () => {
+  const passedBefore = { id: "s", passed: true, passedCount: 2, totalCount: 2, createdAt: "2026-12-01T10:00:00Z", html: "<p>mine</p>", css: "", js: "let mine;", results: outcome({}).results };
+  const page = '<!DOCTYPE html><html><head></head><body><div id="root"></div></body></html>';
+  const modules: Array<[string, string, Partial<ChallengeDetail>]> = [
+    ["HTML", "#html-source", {}],
+    ["CSS", "#css-source", { lesson: { number: 6, title: "CSS", track: "CSS" } }],
+    ["JavaScript page", "#js-source", { environment: "JS_DOM", starterHtml: page }],
+    ["JavaScript console", "#js-source", { environment: "JS_CONSOLE", starterHtml: "" }],
+    ["React", "#jsx-source", { environment: "REACT", starterHtml: page, starterJs: "export default function App() { return null; }" }],
+  ];
+  const marks = () => host.querySelectorAll('[aria-labelledby="requirements-heading"] :is([aria-label="Passed"], [aria-label="Not passed"])').length;
+  const modal = () => host.querySelector("dialog");
+  const shown = () => ({ marks: marks(), feedback: host.querySelector('p[role="status"]') !== null, modal: modal() !== null });
+  const nothing = { marks: 0, feedback: false, modal: false };
+
+  it.each(modules)("%s: neither opening, typing nor running the code checks it", async (_name, field, over) => {
+    vi.spyOn(practiceApi, "challenge").mockResolvedValue({ ...challenge, ...over, state: "COMPLETED", latestSubmission: passedBefore, submissions: [passedBefore] });
+    const submit = vi.spyOn(practiceApi, "submit").mockResolvedValue(outcome({}));
+    await render(challengeRoute, "/practice/frontend/x");
+    expect(shown()).toEqual(nothing);
+    await type(field, "a b");
+    // Longer than the script preview's pause, so every live timer has fired.
+    await settle(1_000);
+    await click(over.environment ? "Run code" : "Run preview");
+    expect(submit).not.toHaveBeenCalled();
+    expect(shown()).toEqual(nothing);
+
+    await click("Check");
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(shown()).toEqual({ marks: 2, feedback: true, modal: true });
+    await closeDialog();
+    expect(shown()).toEqual({ marks: 2, feedback: true, modal: false });
+
+    await type(field, "a b c");
+    expect(shown()).toEqual(nothing);
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the result on reset to the starter", async () => {
+    vi.spyOn(practiceApi, "challenge").mockResolvedValue(challenge);
+    vi.spyOn(practiceApi, "submit").mockResolvedValue(outcome({ passed: false, passedCount: 1 }));
+    vi.stubGlobal("confirm", () => true);
+    await render(challengeRoute, "/practice/frontend/x");
+    await click("Check");
+    expect(shown()).toEqual({ marks: 2, feedback: true, modal: false });
+    await click("Reset to starter");
+    expect(shown()).toEqual(nothing);
+  });
+
+  it("sends one request while a check is running", async () => {
+    vi.spyOn(practiceApi, "challenge").mockResolvedValue(challenge);
+    const submit = vi.spyOn(practiceApi, "submit").mockReturnValue(new Promise(() => {}));
+    await render(challengeRoute, "/practice/frontend/x");
+    await click("Check");
+    await click("Checking…");
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("success dialog", () => {
+  const dialogText = () => host.querySelector("dialog")!.textContent!;
+
+  it("shows the server's numbers, then returns to the check button", async () => {
+    vi.spyOn(practiceApi, "challenge").mockResolvedValue(challenge);
+    vi.spyOn(practiceApi, "submit").mockResolvedValue(outcome({ xpAwarded: 35, totalXp: 1235 }));
+    await render(challengeRoute, "/practice/frontend/x");
+    await click("Check");
+    expect(host.querySelector("dialog")!.open).toBe(true);
+    expect(dialogText()).toContain("Awesome! Every requirement is met!");
+    expect([...host.querySelectorAll("dialog dd")].map((d) => d.textContent)).toEqual(["2 / 2", "+35", "1,235"]);
+    await closeDialog();
+    expect(host.querySelector("dialog")).toBeNull();
+    expect(document.activeElement?.textContent).toContain("Check");
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives no XP on a repeat and says so", async () => {
+    vi.spyOn(practiceApi, "challenge").mockResolvedValue(challenge);
+    vi.spyOn(practiceApi, "submit").mockResolvedValue(outcome({ xpAwarded: 0, firstCompletion: false, alreadyCompleted: true }));
+    await render(challengeRoute, "/practice/frontend/x");
+    await click("Check");
+    expect(dialogText()).toContain("You already have the XP");
+    expect(dialogText()).toContain("+0");
+  });
+
+  it("stays away when the check fails or the server refuses", async () => {
+    vi.spyOn(practiceApi, "challenge").mockResolvedValue(challenge);
+    vi.spyOn(practiceApi, "submit").mockResolvedValueOnce(outcome({ passed: false, passedCount: 1, xpAwarded: 0 })).mockRejectedValueOnce(new ApiRequestError(503, "X", "Try later"));
+    await render(challengeRoute, "/practice/frontend/x");
+    await click("Check");
+    expect(host.querySelector("dialog")).toBeNull();
+    await click("Check");
+    expect(host.querySelector("dialog")).toBeNull();
+    expect(host.textContent).toContain("Try later");
+  });
+
+  const actions = () => [...host.querySelectorAll("dialog a, dialog button:not([aria-label])")].map((el) => el.textContent!.trim());
+  async function pass(lessons: Catalog["lessons"]) {
+    const load = vi.spyOn(practiceApi, "challenge").mockImplementation(async (code) => ({ ...challenge, code, title: `Title of ${code}` }));
+    vi.spyOn(practiceApi, "submit").mockResolvedValue(outcome({}));
+    vi.spyOn(practiceApi, "catalog").mockResolvedValue({ ...catalog, lessons });
+    await render(
+      <Routes>
+        <Route path="/practice/:area" element={<PracticeAreaPage />} />
+        <Route path="/practice/frontend/:code" element={<PracticeChallengePage />} />
+      </Routes>,
+      "/practice/frontend/a",
+    );
+    await type("#html-source", "<p>typed in a</p>");
+    await click("Check");
+    return load;
+  }
+  async function follow(name: string) {
+    const link = [...host.querySelectorAll<HTMLAnchorElement>("dialog a")].find((a) => a.textContent!.trim() === name)!;
+    await act(async () => link.click());
+    await settle();
+  }
+
+  it("opens the next challenge with its own code and no old result", async () => {
+    const load = await pass(lessonsOf(["a:COMPLETED", "b:AVAILABLE"]));
+    expect(actions()).toEqual(["Back to menu", "Next challenge"]);
+    await follow("Next challenge");
+    expect(load).toHaveBeenLastCalledWith("b");
+    expect(host.querySelector("h1")!.textContent).toBe("Title of b");
+    expect(host.querySelector("dialog")).toBeNull();
+    expect((host.querySelector("#html-source") as HTMLTextAreaElement).value).toBe("<p>start</p>");
+    expect(host.querySelector('[aria-labelledby="requirements-heading"] [aria-label="Passed"]')).toBeNull();
+  });
+
+  it("goes back to the building of the challenge", async () => {
+    await pass(lessonsOf(["a:COMPLETED", "b:AVAILABLE"]));
+    await follow("Back to menu");
+    expect(host.querySelector("h1")!.textContent).toBe("HTML building");
+    expect(host.querySelector("dialog")).toBeNull();
+  });
+
+  it("says so instead of a next button when everything is completed", async () => {
+    await pass(lessonsOf(["a:COMPLETED", "b:COMPLETED"].reverse()));
+    expect(actions()).toEqual(["Back to menu", "Back to the city"]);
+    expect(dialogText()).toContain("All challenges completed");
+  });
+
+  it("looks for the next challenge only after the check, and keeps the menu when that fails", async () => {
+    vi.spyOn(practiceApi, "challenge").mockResolvedValue(challenge);
+    vi.spyOn(practiceApi, "submit").mockResolvedValue(outcome({}));
+    const lookup = vi.spyOn(practiceApi, "catalog").mockRejectedValue(new ApiRequestError(0, "NETWORK_ERROR", "offline"));
+    await render(challengeRoute, "/practice/frontend/x");
+    expect(lookup).not.toHaveBeenCalled();
+    await click("Check");
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(actions()).toEqual(["Back to menu"]);
+    expect(dialogText()).not.toContain("All challenges completed");
   });
 });

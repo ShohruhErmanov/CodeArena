@@ -28,14 +28,14 @@ const MAX_ENTRIES = 300;
 const MAX_TEXT = 2000;
 const MAX_STORAGE = 100_000;
 /** How long one uninterrupted piece of learner code may run. */
-const MAX_BUSY_MS = 2000;
+export const MAX_BUSY_MS = 2000;
 
 /**
  * Shared by the page and the worker: console capture, localStorage (unavailable to an
  * opaque origin, so an in-memory copy stands in) and error reporting. Must stay on one line
  * when placed before learner code, so it uses no line comments.
  */
-const RUNTIME = String.raw`
+export const RUNTIME = String.raw`
 const post = (message) => send(Object.assign({ codearena: RUN }, message));
 const show = (v, depth) => {
   if (typeof v === "string") return depth ? JSON.stringify(v) : v;
@@ -82,10 +82,19 @@ const failed = (error, fallback, line) => {
 addEventListener("unhandledrejection", (event) => { event.preventDefault(); failed(event.reason, text([event.reason]), null); });
 `;
 
-/** JSON that is safe inside a <script> element. */
-const json = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+/** The page side of loopGuard.ts: throws once the current piece of work has run too long. */
+export const LOOP_LIMIT = `const later = setTimeout, now = performance.now.bind(performance);
+let started = null;
+Object.defineProperty(window, "${LOOP_GUARD}", { value: () => {
+  if (started === null) { started = now(); later(() => { started = null; }, 0); }
+  if (now() - started > ${MAX_BUSY_MS}) throw Object.assign(new Error("Endless loop"), { codearenaTimeout: true });
+  return true;
+} });`;
 
-const constants = (run: number, storage: Record<string, string>) => `const RUN = ${run}; const STORAGE = ${json(storage)};`;
+/** JSON that is safe inside a <script> element. */
+export const json = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+
+export const constants = (run: number, storage: Record<string, string>) => `const RUN = ${run}; const STORAGE = ${json(storage)};`;
 
 function consoleDocument(js: string, run: number, storage: Record<string, string>): string {
   const prelude = `(() => { const send = (message) => postMessage(message); ${constants(run, storage)} ${RUNTIME} addEventListener("message", (event) => { event.stopImmediatePropagation(); postMessage("alive"); }); })();`;
@@ -120,13 +129,7 @@ const send = (message) => parent.postMessage(message, "*");
 ${constants(run, storage)}
 ${RUNTIME}
 addEventListener("error", (event) => { event.preventDefault(); failed(event.error, event.message, event.lineno); });
-const later = setTimeout, now = performance.now.bind(performance);
-let started = null;
-Object.defineProperty(window, "${LOOP_GUARD}", { value: () => {
-  if (started === null) { started = now(); later(() => { started = null; }, 0); }
-  if (now() - started > ${MAX_BUSY_MS}) throw Object.assign(new Error("Endless loop"), { codearenaTimeout: true });
-  return true;
-} });
+${LOOP_LIMIT}
 })();</script>`;
   // A script element at the end of the body runs when a deferred app.js would: after the
   // page is parsed and before DOMContentLoaded. Its line 1 is the learner's line 1.
@@ -160,6 +163,21 @@ export function readPreviewMessage(data: unknown, run: number): PreviewMessage |
     return { kind: "storage", items: Object.fromEntries(items) };
   }
   return null;
+}
+
+/** What a run has shown so far in its console. */
+export interface Output {
+  entries: readonly ConsoleEntry[];
+  done: boolean;
+}
+
+export const EMPTY_OUTPUT: Output = { entries: [], done: false };
+
+export function reduceOutput(output: Output, message: PreviewMessage): Output {
+  if (message.kind === "entry") return { ...output, entries: appendEntry(output.entries, message.entry) };
+  if (message.kind === "clear") return { ...output, entries: [] };
+  if (message.kind === "done") return { ...output, done: true };
+  return output;
 }
 
 /** Adds an entry, keeping the list bounded whatever the preview sends. */

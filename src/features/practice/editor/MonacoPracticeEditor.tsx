@@ -6,19 +6,22 @@ import { cn } from "@/lib/utils";
 import { SOURCE_MAX } from "../model";
 import { clampFontSize, readPrefs, writePrefs, type EditorPrefs } from "./editorPrefs";
 import { closingTagFor } from "./htmlTools";
+import { jsxClosingTag } from "./jsxTools";
 import { GIVEN_FOLDER, monaco, THEME } from "./monacoSetup";
+import { enterReactMode, highlightJsx } from "./reactMode";
 import { FILE_NAMES, type PracticeEditorProps, type SourceFile } from "./types";
 
 type CodeEditor = monaco.editor.IStandaloneCodeEditor;
 type ProblemCount = { errors: number; warnings: number };
 
-const noProblems = (): Record<SourceFile, ProblemCount> => ({ html: { errors: 0, warnings: 0 }, css: { errors: 0, warnings: 0 }, js: { errors: 0, warnings: 0 } });
-const LANGUAGES: Record<SourceFile, string> = { html: "html", css: "css", js: "javascript" };
-const TAB_LABELS = { html: "practice.editorUi.htmlTab", css: "practice.editorUi.cssTab", js: "practice.editorUi.jsTab" } as const;
+const noProblems = (): Record<SourceFile, ProblemCount> => ({ html: { errors: 0, warnings: 0 }, css: { errors: 0, warnings: 0 }, js: { errors: 0, warnings: 0 }, jsx: { errors: 0, warnings: 0 } });
+const LANGUAGES: Record<SourceFile, string> = { html: "html", css: "css", js: "javascript", jsx: "javascript" };
+const TAB_LABELS = { html: "practice.editorUi.htmlTab", css: "practice.editorUi.cssTab", js: "practice.editorUi.jsTab", jsx: "practice.editorUi.jsxTab" } as const;
 const TAB_BADGES: Record<SourceFile, { text: string; style: string }> = {
   html: { text: "<>", style: "bg-[#e5704b]/20 text-[#ff9a76]" },
   css: { text: "#", style: "bg-primary/20 text-[#7fb6ff]" },
   js: { text: "JS", style: "bg-accent/20 text-[#f7d774]" },
+  jsx: { text: "JSX", style: "bg-[#61dafb]/15 text-[#8be4fc]" },
 };
 const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -76,11 +79,16 @@ export default function MonacoPracticeEditor({ files, onChange, onReset }: Pract
       html: (value: string | undefined) => onChange("html", value ?? ""),
       css: (value: string | undefined) => onChange("css", value ?? ""),
       js: (value: string | undefined) => onChange("js", value ?? ""),
+      jsx: (value: string | undefined) => onChange("jsx", value ?? ""),
     }),
     [onChange],
   );
 
   useEffect(() => writePrefs(prefs), [prefs]);
+
+  // React knowledge (JSX, types) only while a React challenge is open: JavaScript challenges keep theirs.
+  const react = names.includes("jsx");
+  useEffect(() => (react ? enterReactMode() : undefined), [react]);
 
   // Problem counts for the status bar, from Monaco's markers (CSS and JavaScript services + our HTML checks).
   useEffect(() => {
@@ -102,7 +110,11 @@ export default function MonacoPracticeEditor({ files, onChange, onReset }: Pract
 
   const mount = (file: SourceFile): OnMount => (editor) => {
     editors.current[file] = editor;
-    if (file === "html") autoCloseTags(editor);
+    if (file === "html") autoCloseTags(editor, closingTagFor);
+    if (file === "jsx") {
+      autoCloseTags(editor, jsxClosingTag);
+      highlightJsx(editor);
+    }
     editor.onDidDispose(() => {
       if (editors.current[file] === editor) delete editors.current[file];
     });
@@ -210,7 +222,7 @@ export default function MonacoPracticeEditor({ files, onChange, onReset }: Pract
         </div>
       </div>
 
-      {showKeys && <ShortcutList emmet={active !== "js"} onClose={() => setShowKeys(false)} />}
+      {showKeys && <ShortcutList emmet={active === "html" || active === "css"} onClose={() => setShowKeys(false)} />}
 
       {files.map(({ file, value, readOnly }) => (
         <div key={file} id={`editor-panel-${file}`} role="tabpanel" aria-labelledby={`editor-tab-${file}`} hidden={active !== file} className="h-[min(60vh,34rem)] min-h-72">
@@ -261,7 +273,7 @@ export default function MonacoPracticeEditor({ files, onChange, onReset }: Pract
 }
 
 /** Closes an opening tag as soon as its ">" is typed, like VS Code's auto-close tag. */
-function autoCloseTags(editor: CodeEditor) {
+function autoCloseTags(editor: CodeEditor, closingFor: typeof closingTagFor) {
   editor.onDidChangeModelContent((event) => {
     if (event.isUndoing || event.isRedoing || event.isFlush || event.changes.length !== 1) return;
     const change = event.changes[0];
@@ -270,7 +282,7 @@ function autoCloseTags(editor: CodeEditor) {
     const line = change.range.startLineNumber;
     const column = change.range.startColumn + 1;
     const text = model.getLineContent(line);
-    const closing = closingTagFor(text.slice(0, column - 1), text.slice(column - 1));
+    const closing = closingFor(text.slice(0, column - 1), text.slice(column - 1));
     if (!closing) return;
     // Edit after Monaco has finished applying the keystroke, and only if nothing else was
     // typed meanwhile (fast input or another cursor would make the position stale).

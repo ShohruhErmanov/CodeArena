@@ -1,7 +1,10 @@
 import { createBrowserRouter, Navigate } from "react-router";
+import { CITY_PATH } from "@/features/practice/area/areas";
 import { WorldPage } from "@/pages/WorldPage";
 import { AppShell } from "./AppShell";
 import {
+  AdminLoginRoute,
+  AdminRoute,
   AuthoringRoute,
   AttemptRoute,
   DeveloperRoute,
@@ -9,7 +12,7 @@ import {
   MentorReviewsRoute,
   PortfolioProjectRoute,
   PortfolioRoute,
-  PracticeCatalogRoute,
+  PracticeAreaRoute,
   PracticeChallengeRoute,
   ProjectDetailRoute,
   ProjectFormRoute,
@@ -41,11 +44,15 @@ export const router = createBrowserRouter([
       { path: "/projects/:id/edit", element: <ProjectFormRoute /> },
       { path: "/projects/:id/submit", element: <ProjectSubmitRoute /> },
       { path: "/projects/:id/history", element: <ProjectHistoryRoute /> },
-      { path: "/practice", element: <Navigate to="/practice/frontend" replace /> },
-      { path: "/practice/frontend", element: <PracticeCatalogRoute /> },
+      // Without a technology there is nothing to practise: learners choose one in the city.
+      { path: "/practice", element: <Navigate to={CITY_PATH} replace /> },
+      { path: "/practice/frontend", element: <Navigate to={CITY_PATH} replace /> },
+      { path: "/practice/:area", element: <PracticeAreaRoute /> },
       { path: "/practice/frontend/:code", element: <PracticeChallengeRoute /> },
       { path: "/portfolio/:name", element: <PortfolioRoute /> },
       { path: "/portfolio/:name/projects/:projectId", element: <PortfolioProjectRoute /> },
+      { path: "/admin", element: <AdminRoute /> },
+      { path: "/admin/login", element: <AdminLoginRoute /> },
       { path: "/admin/assessments", element: <AuthoringRoute /> },
       { path: "/admin/assessments/new", element: <AuthoringRoute /> },
       { path: "/admin/assessments/:id/edit", element: <AuthoringRoute /> },

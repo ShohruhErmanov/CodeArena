@@ -1,14 +1,14 @@
 import { api } from "@/lib/api/client";
 
 /**
- * Frontend practice API (HTML, CSS and JavaScript). The server validates every solution and owns XP: the client
+ * Frontend practice API (HTML, CSS, JavaScript and React). The server validates every solution and owns XP: the client
  * sends only the learner's code, and never sees the hidden validation rules.
  */
 export type Difficulty = "BEGINNER" | "EASY" | "INTERMEDIATE" | "ADVANCED";
 export type ChallengeState = "LOCKED" | "AVAILABLE" | "COMPLETED";
-export type PracticeTrack = "HTML" | "CSS" | "GIT" | "JAVASCRIPT";
-/** How a solution runs: a static page, JavaScript with a console, or JavaScript on a given page. */
-export type ChallengeEnvironment = "HTML_CSS" | "JS_CONSOLE" | "JS_DOM";
+export type PracticeTrack = "HTML" | "CSS" | "GIT" | "JAVASCRIPT" | "REACT";
+/** How a solution runs: a static page, JavaScript with a console, JavaScript on a given page, or a React app. */
+export type ChallengeEnvironment = "HTML_CSS" | "JS_CONSOLE" | "JS_DOM" | "REACT";
 export type LessonStatus = "ACTIVE" | "PLACEHOLDER" | "UNSUPPORTED";
 
 export interface CatalogChallenge {

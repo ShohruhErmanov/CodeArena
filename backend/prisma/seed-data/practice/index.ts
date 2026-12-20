@@ -8,6 +8,10 @@ import { JS_BASICS_CHALLENGES } from "./js-basics-challenges.js";
 import { JS_DATA_CHALLENGES } from "./js-data-challenges.js";
 import { JS_DOM_CHALLENGES } from "./js-dom-challenges.js";
 import { PRACTICE_LESSONS } from "./lessons.js";
+import { REACT_BASICS_CHALLENGES } from "./react-basics-challenges.js";
+import { REACT_DASHBOARD_CHALLENGES } from "./react-dashboard-challenges.js";
+import { REACT_STATE_CHALLENGES } from "./react-state-challenges.js";
+import { REACT_TASK_CHALLENGES } from "./react-task-challenges.js";
 import type { SeedChallenge } from "./types.js";
 
 export { PRACTICE_LESSONS } from "./lessons.js";
@@ -23,6 +27,10 @@ export const PRACTICE_CHALLENGES: SeedChallenge[] = [
   ...JS_DATA_CHALLENGES,
   ...JS_DOM_CHALLENGES,
   ...JS_ADVANCED_CHALLENGES,
+  ...REACT_BASICS_CHALLENGES,
+  ...REACT_STATE_CHALLENGES,
+  ...REACT_TASK_CHALLENGES,
+  ...REACT_DASHBOARD_CHALLENGES,
 ];
 
 const LIMITS = { title: 120, description: 500, learningObjective: 500, instructions: 6000, starter: 20_000 };
@@ -59,8 +67,9 @@ export function validatePracticeContent(lessons = PRACTICE_LESSONS, challenges =
       const checks = parseChecks(c.checks);
       assertSelectorsValid(checks);
       // The track, the grading and the starter code must agree: the client builds its editors from them.
-      const scripted = lesson.track === "JAVASCRIPT";
-      if (isJavaScript(checks) !== scripted || (c.starterJs !== undefined) !== scripted) throw new Error("JavaScript checks and starterJs belong to JAVASCRIPT lessons only");
+      const scripted = lesson.track === "JAVASCRIPT" || lesson.track === "REACT";
+      if (isJavaScript(checks) !== scripted || (c.starterJs !== undefined) !== scripted) throw new Error("JavaScript checks and starterJs belong to JAVASCRIPT and REACT lessons only");
+      if (lesson.track === "REACT" && !c.starterHtml.includes('id="root"')) throw new Error("a React challenge needs a page with #root");
     } catch (error) {
       throw new Error(`${where}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }

@@ -106,13 +106,13 @@ describe("a learner in the JavaScript lessons", () => {
     expect(stateOf(catalog, "js-order-total")).toBe("LOCKED");
   });
 
-  it("goes from lesson to lesson through JavaScript alone, and opens nothing in HTML and CSS", async () => {
+  it("goes from lesson to lesson through JavaScript alone, and opens nothing in HTML, CSS and React", async () => {
     await unlock(client, "js-login-check");
     const catalog = await catalogOf(client);
     expect(stateOf(catalog, "js-login-check")).toBe("AVAILABLE");
     expect(stateOf(catalog, "js-sum-range")).toBe("LOCKED");
-    const markup = catalog.lessons.filter((l) => l.track !== "JAVASCRIPT").flatMap((l) => l.challenges);
-    expect(markup.filter((c) => c.state !== "LOCKED").map((c) => c.code)).toEqual(["html-first-document"]);
+    const others = catalog.lessons.filter((l) => l.track !== "JAVASCRIPT").flatMap((l) => l.challenges);
+    expect(others.filter((c) => c.state !== "LOCKED").map((c) => c.code)).toEqual(["html-first-document", "react-first-component"]);
   });
 
   it("returns the latest code and stores only the JavaScript", async () => {

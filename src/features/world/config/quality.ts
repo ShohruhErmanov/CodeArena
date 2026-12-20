@@ -21,6 +21,8 @@ export interface QualityProfile {
   avatarDetail: AvatarDetail;
   /** While walking, districts farther than this are not loaded, metres. The tour shows the whole city and ignores it. */
   streamReach: number;
+  /** Birds in the sky while walking (instanced, one draw call either way). */
+  birdCount: number;
 }
 
 export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
@@ -35,6 +37,7 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     cityBlockCount: 36,
     avatarDetail: "lite",
     streamReach: 110,
+    birdCount: 8,
   },
   medium: {
     tier: "medium",
@@ -47,6 +50,7 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     cityBlockCount: 64,
     avatarDetail: "full",
     streamReach: 115,
+    birdCount: 14,
   },
   high: {
     tier: "high",
@@ -59,6 +63,7 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     cityBlockCount: 96,
     avatarDetail: "full",
     streamReach: Infinity,
+    birdCount: 20,
   },
 };
 

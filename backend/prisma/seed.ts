@@ -177,7 +177,7 @@ async function seedPractice(prisma: PrismaClient): Promise<void> {
     async (tx) => {
       const lessonIds = new Map<number, number>();
       for (const lesson of PRACTICE_LESSONS) {
-        const data = { track: lesson.track, title: lesson.title, summary: lesson.summary, status: lesson.status, note: lesson.note ?? null };
+        const data = { track: lesson.track, title: lesson.title, summary: lesson.summary, status: lesson.status, note: lesson.note ?? null, materialUrl: lesson.materialUrl ?? null };
         const saved = await tx.practiceLesson.upsert({ where: { number: lesson.number }, update: data, create: { number: lesson.number, ...data }, select: { id: true } });
         lessonIds.set(lesson.number, saved.id);
       }

@@ -1,0 +1,7 @@
+/* Colors of the practice theme (monacoSetup.ts) for JSX, which Monaco's grammar leaves plain. */
+.codearena-jsx-tag {
+  color: #5fa8ff !important;
+}
+.codearena-jsx-attribute {
+  color: #9cdcfe !important;
+}

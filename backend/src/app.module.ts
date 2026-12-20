@@ -9,6 +9,7 @@ import { SessionService } from "./common/auth/session.service.js";
 import { ApiExceptionFilter } from "./common/http/api-exception.filter.js";
 import { EnvelopeInterceptor } from "./common/http/envelope.interceptor.js";
 import { APP_CONFIG, loadConfig, type AppConfig } from "./config/env.js";
+import { AdminModule } from "./modules/admin/admin.module.js";
 import { AuditModule } from "./modules/audit/audit.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { CareerModule } from "./modules/career/career.module.js";
@@ -43,6 +44,7 @@ class ConfigModule {}
     SkillsModule,
     ProjectsModule,
     PracticeModule,
+    AdminModule,
   ],
   controllers: [HealthController],
   providers: [

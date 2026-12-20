@@ -5,6 +5,8 @@ import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { QualitySetting } from "@/features/world/config/quality";
 import { isRendererUnavailable, useWorldStore } from "@/features/world/store/worldStore";
+import { areaPath } from "@/features/practice/area/areas";
+import { useLastArea } from "@/features/practice/area/lastArea";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { isReviewer } from "@/features/skills/api";
 import { useT } from "@/i18n";
@@ -110,6 +112,8 @@ function PageLinks({ onWorld }: { onWorld: boolean }) {
   const t = useT();
   const role = useSessionStore((s) => s.user?.role);
   const signedIn = useSessionStore((s) => s.status === "authenticated");
+  const lastArea = useLastArea((s) => s.track);
+  const inPractice = useLocation().pathname.startsWith("/practice/");
   const link = ({ isActive }: { isActive: boolean }) =>
     cn("rounded-md px-2.5 py-1.5 text-sm", isActive ? "bg-white/5 text-foreground" : "text-muted hover:text-foreground");
   return (
@@ -128,10 +132,11 @@ function PageLinks({ onWorld }: { onWorld: boolean }) {
         </NavLink>
       )}
       {signedIn && (
-        <NavLink to="/practice/frontend" className={link}>
+        <Link to={areaPath(lastArea)} className={link({ isActive: inPractice })}>
           {t("common.nav.practice")}
-        </NavLink>
+        </Link>
       )}
+      {canAuthor(role) && <NavLink to="/admin" end className={link}>{t("common.nav.admin")}</NavLink>}
       {canAuthor(role) && <NavLink to="/admin/assessments" className={link}>{t("common.nav.author")}</NavLink>}
       {isReviewer(role) && (
         <NavLink to="/mentor/reviews" className={link}>

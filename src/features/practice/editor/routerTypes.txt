@@ -1,0 +1,31 @@
+declare module "react-router" {
+  import type { ComponentType, ReactElement, ReactNode, AnchorHTMLAttributes } from "react";
+  type To = string | { pathname?: string; search?: string; hash?: string };
+  interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> { to: To; replace?: boolean; state?: any }
+  interface NavLinkState { isActive: boolean; isPending: boolean }
+  interface Location { pathname: string; search: string; hash: string; state: any; key: string }
+  /** Connects the app to the address of the browser. */
+  export function BrowserRouter(props: { basename?: string; children?: ReactNode }): ReactElement;
+  export function HashRouter(props: { basename?: string; children?: ReactNode }): ReactElement;
+  export function MemoryRouter(props: { initialEntries?: To[]; initialIndex?: number; children?: ReactNode }): ReactElement;
+  /** Shows the first Route that fits the address. */
+  export function Routes(props: { children?: ReactNode }): ReactElement | null;
+  export function Route(props: { path?: string; index?: boolean; element?: ReactNode; Component?: ComponentType; children?: ReactNode }): ReactElement | null;
+  /** The place in a layout where the page of the nested route is shown. */
+  export function Outlet(props: { context?: unknown }): ReactElement | null;
+  export function Link(props: LinkProps): ReactElement;
+  /** A Link that gets the class "active" on its own address. */
+  export function NavLink(props: Omit<LinkProps, "className" | "children"> & { end?: boolean; className?: string | ((state: NavLinkState) => string | undefined); children?: ReactNode | ((state: NavLinkState) => ReactNode) }): ReactElement;
+  export function Navigate(props: { to: To; replace?: boolean; state?: any }): null;
+  /** The parameters of the address, always strings: path="/news/:id" gives { id }. */
+  export function useParams(): Record<string, string | undefined>;
+  export function useNavigate(): { (to: To, options?: { replace?: boolean; state?: any }): void; (delta: number): void };
+  export function useLocation(): Location;
+  export function useSearchParams(initial?: string | Record<string, string>): [URLSearchParams, (next: string | Record<string, string> | URLSearchParams, options?: { replace?: boolean }) => void];
+  export function useOutletContext<T = any>(): T;
+  export function useMatch(pattern: string): { params: Record<string, string | undefined>; pathname: string } | null;
+}
+declare module "react-router-dom" {
+  export * from "react-router";
+}
+declare module "*.css";
