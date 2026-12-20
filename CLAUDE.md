@@ -24,8 +24,9 @@ the old output first), then update its budget in `src/three/loaders/assetRegistr
 `asset:tower`, `asset:avatar`, `asset:tech` only write to `.cache/assets/`.
 Blender MCP is registered in Claude Code (local scope) and passed its probe on 2026-12-15 (`docs/3d/BLENDER_MCP_SETUP.md`).
 Keep its asset download and generator integrations off: every asset is original and made by this repo's scripts.
-One approved exception (2026-12-20): the city's birds (`src/features/world/birds/`) use "Flying Stork" by Google Data Arts
-Team (CC BY 3.0, `asset:bird`); its credit in the info panel must stay. Details: `assets-src/third-party/README.md`.
+Two approved exceptions (2026-12-20): the city's birds (`src/features/world/birds/`) use "Flying Stork" by Google Data Arts
+Team (CC BY 3.0, `asset:bird`), and its pedestrians (`src/features/world/people/`) ten characters by Quaternius (CC0, one
+CC BY 3.0, `asset:people`). The credits in the info panel must stay. Details: `assets-src/third-party/README.md`.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`

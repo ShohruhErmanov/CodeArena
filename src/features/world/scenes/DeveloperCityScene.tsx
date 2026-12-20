@@ -21,6 +21,7 @@ import { CameraRig } from "../systems/CameraRig";
 import { DistrictStreaming } from "../systems/DistrictStreaming";
 import { SceneReadySignal } from "../systems/SceneReadySignal";
 import { Birds } from "../birds/Birds";
+import { People } from "../people/People";
 import { CityBuildings, CityStreets, StreetFurniture } from "../components/CityKit";
 import { DeveloperTower } from "../components/DeveloperTower";
 import { Ground } from "../components/Ground";
@@ -97,6 +98,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
           <ThirdPersonCamera runtime={runtime} world={world} targetRef={playerRef} reducedMotion={reducedMotion} />
           <FollowLight targetRef={playerRef} />
           {!reducedMotion && <Birds count={profile.birdCount} />}
+          {!reducedMotion && <People profile={profile} runtime={runtime} world={world} playerRef={playerRef} />}
           {automatic && <AdaptiveQuality />}
           {profile.shadows && (
             <ShadowFollow

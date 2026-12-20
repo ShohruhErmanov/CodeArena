@@ -1,0 +1,90 @@
+import { useFrame } from "@react-three/fiber";
+import { Suspense, useCallback, useLayoutEffect, useRef, type RefObject } from "react";
+import { Vector3, type Camera, type Group } from "three";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import type { CharacterRuntime } from "@/features/character/runtime";
+import type { CollisionWorld } from "@/features/character/physics/collision";
+import { assetUrl, describeAssetError, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
+import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
+import { SeeThrough } from "@/three/materials/seeThrough";
+import type { QualityProfile } from "../config/quality";
+import { visualGroundHeight } from "../config/worldLayout";
+import { useWorldStore } from "../store/worldStore";
+import { createCrowd, stepCrowd, type Crowd, type Viewer } from "./crowd";
+import { PeopleBatch } from "./peopleBatch";
+
+const SEED = 20261221;
+
+interface PeopleProps {
+  profile: QualityProfile;
+  runtime: CharacterRuntime;
+  world: CollisionWorld;
+  /** The avatar's scene node: nobody may hide it from the camera. */
+  playerRef: RefObject<Group | null>;
+}
+
+/** The city is peopled around the player, and changes out of sight of the camera. */
+function viewerOf(runtime: CharacterRuntime, camera: Camera | null, look: Vector3): Viewer {
+  const { x, z, vx, vz } = runtime.character;
+  if (camera) camera.getWorldDirection(look);
+  else look.set(-Math.sin(runtime.cameraYaw), 0, -Math.cos(runtime.cameraYaw));
+  const length = Math.hypot(look.x, look.z) || 1;
+  return { x, z, vx, vz, lookX: look.x / length, lookZ: look.z / length };
+}
+
+function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
+  const { scene, animations } = useManagedGLTF(assetUrl(MODEL_ASSETS.cityPeople));
+  const setAssetState = useWorldStore((s) => s.setAssetState);
+  const groupRef = useRef<Group>(null);
+  const streetsRef = useRef<{ crowd: Crowd; batch: PeopleBatch; seeThrough: SeeThrough; look: Vector3 } | null>(null);
+  const { peopleCount, peopleDetailReach, shadows } = profile;
+
+  useLayoutEffect(() => {
+    const look = new Vector3();
+    const crowd = createCrowd(peopleCount, SEED, viewerOf(runtime, null, look));
+    const seeThrough = new SeeThrough();
+    const batch = new PeopleBatch(scene, animations, crowd.people, {
+      castShadow: shadows,
+      detailReach: peopleDetailReach,
+      contactOpacity: shadows ? 0.35 : 0.6,
+      groundAt: (x, z) => visualGroundHeight(world, x, z),
+      prepareMaterial: seeThrough.apply,
+    });
+    groupRef.current?.add(batch.mesh, batch.contact);
+    streetsRef.current = { crowd, batch, seeThrough, look };
+    setAssetState("cityPeople", { status: "loaded" });
+    return () => {
+      streetsRef.current = null;
+      batch.dispose();
+    };
+  }, [scene, animations, peopleCount, peopleDetailReach, shadows, runtime, world, setAssetState]);
+
+  useFrame(({ camera }, delta) => {
+    const streets = streetsRef.current;
+    if (!streets) return;
+    stepCrowd(streets.crowd, viewerOf(runtime, camera, streets.look), delta);
+    streets.batch.update(streets.crowd.people, camera.position, delta);
+    streets.seeThrough.update(camera, playerRef.current?.position ?? null);
+  });
+
+  return <group ref={groupRef} name="people" />;
+}
+
+/**
+ * Pedestrians. Mount them only while frames run continuously: on demand they would freeze in mid-step. They never block
+ * the player, they make way. Without their file the streets are simply empty.
+ */
+export function People(props: PeopleProps) {
+  const setAssetState = useWorldStore((s) => s.setAssetState);
+  const onError = useCallback(
+    (error: Error) => setAssetState("cityPeople", { status: "error", message: describeAssetError(error) }),
+    [setAssetState],
+  );
+  return (
+    <ErrorBoundary fallback={null} onError={onError}>
+      <Suspense fallback={null}>
+        <WalkingPeople {...props} />
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
