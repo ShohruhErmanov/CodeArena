@@ -1,4 +1,4 @@
-export type AssetId = LandmarkAssetId | "landmarksFar" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | SettingAssetId;
+export type AssetId = LandmarkAssetId | "landmarksFar" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | SettingAssetId;
 /** The eight buildings that can be entered. */
 export type LandmarkAssetId =
   | "developerTower"
@@ -101,6 +101,14 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     path: "assets/3d/environment/street-props.glb",
     maxBytes: 300_000,
     maxTriangles: 9_000,
+  },
+  // One bird, drawn several times in one call. Third-party model: assets-src/third-party/README.md.
+  cityBird: {
+    id: "cityBird",
+    label: "City bird",
+    path: "assets/3d/environment/city-bird.glb",
+    maxBytes: 60_000,
+    maxTriangles: 600,
   },
   settingPlaza: setting("settingPlaza", "Central Plaza setting", "central-plaza"),
   settingTech: setting("settingTech", "Tech District setting", "tech"),
