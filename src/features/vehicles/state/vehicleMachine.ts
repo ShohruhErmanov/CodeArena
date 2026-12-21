@@ -146,8 +146,8 @@ export interface Timeline {
   duration: number;
 }
 
-/** Hips bone position above the avatar root when standing (measured on developer-avatar-v3). */
-export const HIPS_ABOVE_ROOT = 0.925;
+/** Hips bone position above the avatar root when standing (measured on the player character's rig). */
+export const HIPS_ABOVE_ROOT = 1.019;
 
 /** Root positions that matter, derived from the car's measured seat and door. */
 export function anchors(spec: VehicleSpec) {

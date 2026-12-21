@@ -6,7 +6,7 @@ import { useWorldStore } from "@/features/world/store/worldStore";
 import { DEFAULT_APPEARANCE } from "../customization/appearance";
 import { DEFAULT_DETAILS, GLASSES, HAIR_COLORS, HAIR_STYLES, TOPS } from "../customization/wardrobe";
 import { useAvatarStore } from "../stores/avatarStore";
-import { AvatarCustomizer } from "./AvatarCustomizer";
+import { AvatarCustomizer, AvatarWardrobe } from "./AvatarCustomizer";
 
 // jsdom has no WebGL; the preview is checked in the browser.
 vi.mock("./AvatarPreview", () => ({ AvatarPreview: ({ view }: { view: string }) => <p>preview {view}</p> }));
@@ -18,12 +18,25 @@ const button = (name: string) =>
 const press = (name: string) => act(() => button(name).click());
 const pressed = (name: string) => button(name).getAttribute("aria-pressed");
 
-describe("AvatarCustomizer", () => {
-  beforeEach(() => {
+describe("AvatarCustomizer with the player character", () => {
+  it("shows the preview and no wardrobe, since the textured character has no options", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     host = document.createElement("div");
     root = createRoot(host);
     act(() => root.render(<AvatarCustomizer />));
+    expect(host.textContent).toContain("preview body");
+    expect(host.textContent).toContain("no outfit or colour options");
+    expect(host.querySelectorAll("[aria-pressed]")).toHaveLength(0);
+    act(() => root.unmount());
+  });
+});
+
+describe("AvatarWardrobe (v3 avatar)", () => {
+  beforeEach(() => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    host = document.createElement("div");
+    root = createRoot(host);
+    act(() => root.render(<AvatarWardrobe />));
   });
   afterEach(() => {
     act(() => root.unmount());

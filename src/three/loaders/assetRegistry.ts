@@ -1,4 +1,4 @@
-export type AssetId = LandmarkAssetId | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | SettingAssetId;
+export type AssetId = LandmarkAssetId | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
 /** The eight buildings that can be entered. */
 export type LandmarkAssetId =
   | "developerTower"
@@ -56,6 +56,22 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     maxBytes: 600_000,
     // Sculpted hero character, drawn once per world: face, hands and cloth folds need the extra density.
     maxTriangles: 24_000,
+  },
+  // The player character since 2026-12-21: "3D person" by leandroluca404 (CC BY 4.0, external-assets.json
+  // "3d-person-798ed3"), rebuilt by scripts/blender/person_avatar.py with authored, foot-planted clips.
+  playerAvatar: {
+    id: "playerAvatar",
+    label: "Player character",
+    path: "assets/3d/external/characters/3d-person-798ed3.glb",
+    maxBytes: 760_000,
+    maxTriangles: 13_000,
+  },
+  playerAvatarLite: {
+    id: "playerAvatarLite",
+    label: "Player character, light",
+    path: "assets/3d/external/characters/3d-person-798ed3-lite.glb",
+    maxBytes: 700_000,
+    maxTriangles: 9_000,
   },
   // The same avatar for the Low tier.
   developerAvatarLite: {

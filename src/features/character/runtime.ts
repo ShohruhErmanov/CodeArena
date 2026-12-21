@@ -26,8 +26,8 @@ export interface CharacterRuntime {
 /** Spawn on the plaza, south of the tower and outside its door prompt, facing it (-Z). */
 export const SPAWN = { x: 0, z: 23, yaw: Math.PI } as const;
 
-/** Height of the avatar's head above its feet, for the camera fade. */
-export const HEAD_HEIGHT = 1.6;
+/** Height of the avatar's head above its feet, for the camera fade (the player character's measured head centre). */
+export const HEAD_HEIGHT = 1.7;
 
 /** Mutators for the runtime (kept here so components never assign to props). */
 export function recordClip(runtime: CharacterRuntime, clip: AvatarClip): void {

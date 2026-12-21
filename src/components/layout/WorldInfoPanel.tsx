@@ -77,18 +77,31 @@ function ControlsHelp({ exploring, touch }: { exploring: boolean; touch: boolean
   );
 }
 
-/** Required by the licences of the bird and of one of the pedestrians (assets-src/third-party/README.md). */
-function ModelCredit({ text, source }: { text: string; source: string }) {
+/**
+ * Required by the licences of the bird, of one of the pedestrians (assets-src/third-party/README.md) and of the player
+ * character (external-assets.json "3d-person-798ed3").
+ */
+function ModelCredit({
+  text,
+  source,
+  site = "poly.pizza",
+  licence = { name: "CC BY 3.0", url: "https://creativecommons.org/licenses/by/3.0/" },
+}: {
+  text: string;
+  source: string;
+  site?: string;
+  licence?: { name: string; url: string };
+}) {
   const link = "underline underline-offset-2 hover:text-foreground";
   return (
     <p className="mt-4 text-xs leading-relaxed text-muted">
       {text}{" "}
-      <a className={link} href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
-        CC BY 3.0
+      <a className={link} href={licence.url} target="_blank" rel="noreferrer">
+        {licence.name}
       </a>
       {", "}
       <a className={link} href={source} target="_blank" rel="noreferrer">
-        poly.pizza
+        {site}
       </a>
     </p>
   );
@@ -238,6 +251,12 @@ export function WorldInfoPanel() {
           <>
             <ModelCredit text={t("world.birdsCredit")} source="https://poly.pizza/m/iO3aMS7KK8" />
             <ModelCredit text={t("world.peopleCredit")} source="https://poly.pizza/m/sOUciDsoVV" />
+            <ModelCredit
+              text={t("world.playerCredit")}
+              source="https://sketchfab.com/3d-models/3d-person-798ed33384a640779139afad49e02294"
+              site="sketchfab.com"
+              licence={{ name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" }}
+            />
           </>
         )}
         <Link to="/credits" className="mt-4 inline-block text-xs text-muted underline-offset-2 hover:text-foreground hover:underline">

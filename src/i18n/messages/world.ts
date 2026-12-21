@@ -38,6 +38,7 @@ const en = {
   triangles: "Triangles",
   birdsCredit: "Birds: “Flying Stork” by Google Data Arts Team, modified. Licence:",
   peopleCredit: "People: characters by Quaternius, modified. CC0 1.0; “Suit”:",
+  playerCredit: "Your developer: “3D person” by leandroluca404, modified (new animations). Licence:",
   starting: "Starting",
   reconnecting: "Reconnecting",
   view: "View",
@@ -75,6 +76,7 @@ const en = {
   prompt: { tapHand: "Tap the hand button", enter: "Enter" },
   panel: {
     yourDeveloper: "Your developer",
+    fixedCharacter: "Your developer is a ready-made, fully textured character, so it has no outfit or colour options. Drag the preview to turn it.",
     appearanceHint: "Changes apply instantly. Signed in, they are saved to your profile; otherwise on this device.",
     outfit: "Outfit",
     skinTone: "Skin tone",
@@ -205,6 +207,7 @@ const uz: Translation<typeof en> = {
   triangles: "Uchburchaklar",
   birdsCredit: "Qushlar: “Flying Stork”, muallifi Google Data Arts Team, oʻzgartirilgan. Litsenziya:",
   peopleCredit: "Odamlar: muallifi Quaternius, oʻzgartirilgan. CC0 1.0; “Suit” modeli:",
+  playerCredit: "Sizning dasturchingiz: “3D person”, muallifi leandroluca404, oʻzgartirilgan (yangi animatsiyalar). Litsenziya:",
   starting: "Ishga tushmoqda",
   reconnecting: "Qayta ulanmoqda",
   view: "Koʻrinish",
@@ -242,6 +245,7 @@ const uz: Translation<typeof en> = {
   prompt: { tapHand: "Qoʻl tugmasini bosing", enter: "Kirish" },
   panel: {
     yourDeveloper: "Sizning dasturchingiz",
+    fixedCharacter: "Dasturchingiz tayyor, toʻliq teksturalangan personaj, shuning uchun kiyim yoki rang tanlovlari yoʻq. Aylantirish uchun koʻrinishni suring.",
     appearanceHint: "Oʻzgarishlar darhol qoʻllanadi. Tizimga kirgan boʻlsangiz, profilingizda saqlanadi, aks holda shu qurilmada.",
     outfit: "Kiyim",
     skinTone: "Teri rangi",
@@ -372,6 +376,7 @@ const ru: Translation<typeof en> = {
   triangles: "Треугольники",
   birdsCredit: "Птицы: «Flying Stork», автор Google Data Arts Team, изменено. Лицензия:",
   peopleCredit: "Люди: персонажи Quaternius, изменены. CC0 1.0; модель «Suit»:",
+  playerCredit: "Ваш разработчик: «3D person», автор leandroluca404, изменён (новые анимации). Лицензия:",
   starting: "Запуск",
   reconnecting: "Переподключение",
   view: "Вид",
@@ -409,6 +414,7 @@ const ru: Translation<typeof en> = {
   prompt: { tapHand: "Нажмите кнопку с рукой", enter: "Войти" },
   panel: {
     yourDeveloper: "Ваш разработчик",
+    fixedCharacter: "Ваш разработчик — готовый персонаж с полными текстурами, поэтому выбора одежды и цветов нет. Потяните превью, чтобы повернуть его.",
     appearanceHint: "Изменения применяются сразу. Если вы вошли в аккаунт, они сохраняются в профиле, иначе — на этом устройстве.",
     outfit: "Одежда",
     skinTone: "Тон кожи",

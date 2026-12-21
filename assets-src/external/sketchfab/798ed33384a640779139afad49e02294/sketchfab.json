@@ -1,0 +1,23 @@
+{
+  "uid": "798ed33384a640779139afad49e02294",
+  "name": "3D person",
+  "viewerUrl": "https://sketchfab.com/3d-models/3d-person-798ed33384a640779139afad49e02294",
+  "user": {
+    "username": "leandroluca404",
+    "displayName": "leandroluca404",
+    "profileUrl": "https://sketchfab.com/leandroluca404"
+  },
+  "license": {
+    "slug": "by",
+    "label": "CC Attribution",
+    "url": "http://creativecommons.org/licenses/by/4.0/"
+  },
+  "faceCount": 12822,
+  "vertexCount": 6592,
+  "tags": [],
+  "categories": [
+    "Characters & Creatures"
+  ],
+  "retrievedAt": "2026-12-21T16:40:36.214Z",
+  "providedBy": "The project owner downloaded the author's source archive (3d-person.zip (source/648fb6620b3048a825fb0331.glb, a Ready Player Me avatar; textures are embedded)) from Sketchfab; CodeArena kept the original unchanged."
+}

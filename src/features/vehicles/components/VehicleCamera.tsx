@@ -117,7 +117,8 @@ export function VehicleCamera({ world, reducedMotion }: { world: CollisionWorld;
     if (mode === "cockpit") {
       // Eye a little above and ahead of the hips; look ahead along the car, turned by drag.
       // The driver's eyes: above the reclined hips, a little behind them (see SEAT_RECLINE in driverPose).
-      toWorld(body, [spec.hip[0], spec.hip[1] + 0.58, spec.hip[2] - 0.05], desired);
+      // The player character's eyes sit 0.70 m above its hips, about 0.66 m reclined in the seat.
+      toWorld(body, [spec.hip[0], spec.hip[1] + 0.66, spec.hip[2] - 0.05], desired);
       const yaw = view.yaw + o.look;
       dir.set(Math.sin(yaw), -0.16, Math.cos(yaw));
       desiredLook.copy(desired).add(dir);

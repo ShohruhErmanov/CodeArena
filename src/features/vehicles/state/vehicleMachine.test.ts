@@ -10,6 +10,7 @@ import {
   createDriverMachine,
   createDriverPose,
   doorEase,
+  HIPS_ABOVE_ROOT,
   enterTimeline,
   exitTimeline,
   EXIT_SPEED,
@@ -86,9 +87,10 @@ describe("choreography", () => {
     expect(pose.root).toEqual([...seated]);
     expect([pose.sit, pose.hands, pose.legLeft, pose.legRight, pose.yaw, pose.door]).toEqual([1, 1, 1, 1, 0, 0]);
     // Seated hips sit on the cushion the Blender probe found.
-    expect(seated[1] + 0.925).toBeCloseTo(malibu.hip[1], 5);
-    // The head (0.873 m above the hips upright, reclined ~15°) stays under the measured inner roof (1.43 m).
-    expect(malibu.hip[1] + 0.873 * Math.cos(0.3)).toBeLessThan(1.4);
+    expect(seated[1] + HIPS_ABOVE_ROOT).toBeCloseTo(malibu.hip[1], 5);
+    // The head (0.838 m above the hips upright on the player character, reclined ~17°) stays under the measured
+    // inner roof (1.425 m).
+    expect(malibu.hip[1] + 0.838 * Math.cos(0.3)).toBeLessThan(1.4);
   });
 
   it("starts moving the door only with a hand on it, and has it open whenever the body passes through", () => {

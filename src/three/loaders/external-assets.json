@@ -263,6 +263,209 @@
       "sha256": "df7ad1577250a0d837e30fd2e5b453224a73ca79d33b328c19e0f579b8bae746"
     },
     {
+      "id": "3d-person-798ed3",
+      "name": "3D person",
+      "category": "characters",
+      "path": "assets/3d/external/characters/3d-person-798ed3.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "798ed33384a640779139afad49e02294",
+        "url": "https://sketchfab.com/3d-models/3d-person-798ed33384a640779139afad49e02294",
+        "title": "3D person",
+        "author": {
+          "username": "leandroluca404",
+          "displayName": "leandroluca404",
+          "profileUrl": "https://sketchfab.com/leandroluca404"
+        },
+        "license": {
+          "slug": "by",
+          "label": "CC Attribution",
+          "url": "http://creativecommons.org/licenses/by/4.0/",
+          "requirements": "Author must be credited. Commercial use is allowed."
+        },
+        "retrievedAt": "2026-12-21T16:40:36.214Z"
+      },
+      "attribution": "\"3D person\" by leandroluca404 (https://sketchfab.com/leandroluca404) on Sketchfab (https://sketchfab.com/3d-models/3d-person-798ed33384a640779139afad49e02294), licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Optimised for real-time use by CodeArena.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/798ed33384a640779139afad49e02294/source.glb",
+        "bytes": 996080,
+        "format": "glb",
+        "triangles": 12822,
+        "textures": {
+          "count": null,
+          "maxResolution": null
+        }
+      },
+      "optimized": {
+        "bytes": 719496,
+        "triangles": 12822,
+        "materials": 9,
+        "primitives": 10,
+        "textures": [
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 1.9,
+          "depth": 0.48,
+          "height": 1.857
+        },
+        "decimated": null
+      },
+      "status": "integrated",
+      "usedIn": [
+        "PlayerCharacter",
+        "AvatarPreview"
+      ],
+      "lite": {
+        "path": "assets/3d/external/characters/3d-person-798ed3-lite.glb",
+        "bytes": 676216,
+        "triangles": 8712,
+        "ratio": 0.5,
+        "textures": [
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          }
+        ]
+      }
+    },
+    {
       "id": "midnight-black-chevrolet-gentra-in-a-sho-c2ada6",
       "name": "Midnight Black Chevrolet Gentra in a Showroom",
       "category": "vehicles",

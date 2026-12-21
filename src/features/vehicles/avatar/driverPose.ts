@@ -1,13 +1,11 @@
 import { Quaternion, Vector3, type Bone, type Object3D } from "three";
 
 /**
- * Procedural driver posture applied on top of the avatar's clips (developer-avatar-v3 has Idle, Walk, Run, Jump
- * and Land only). Torso, neck and head are turned about their own axes; arms and legs are placed with an analytic
- * two-bone IK (shoulder–elbow–wrist, hip–knee–ankle) toward world-space targets the vehicle system computes.
- *
- * Bone frames, measured on the rig: thighs, shins, upper and lower arms point down their +Y with +X toward the
- * body's right, so a positive turn about local X swings a limb forward; spine, chest, neck and head point up +Y
- * with +X to the body's left, so a positive turn about local X bends forward.
+ * Procedural driver posture applied on top of the avatar's clips (the characters have Idle, Walk, Run, Jump and
+ * Land only). Torso, neck and head are turned about the body's own axes (left, up, forward), so the result does not
+ * depend on how a rig rolls its bones; arms and legs are placed with an analytic two-bone IK (shoulder–elbow–wrist,
+ * hip–knee–ankle) toward world-space targets the vehicle system computes. Works with the v3 rig and with the
+ * Ready Player Me / Mixamo-style rig of the current player character.
  */
 export interface LimbGoal {
   target: Vector3;
@@ -38,6 +36,8 @@ export function createPoseFrame(): DriverPoseFrame {
 }
 
 export interface DriverBones {
+  /** The avatar's root: its +X is the body's left, +Y up, +Z forward. */
+  root: Object3D;
   spine: Bone;
   chest: Bone;
   neck: Bone;
@@ -56,30 +56,35 @@ export interface DriverBones {
   handR: Bone;
 }
 
-/** Finds the rig's bones (three.js strips the dots from names: "upper_arm.L" becomes "upper_armL"). */
+type BoneKey = Exclude<keyof DriverBones, "root">;
+
+/**
+ * Bone names per rig, first match wins: the v3 rig (three.js strips dots: "upper_arm.L" becomes "upper_armL") and the
+ * Ready Player Me / Mixamo naming of the player character.
+ */
+const BONE_NAMES: Record<BoneKey, readonly string[]> = {
+  spine: ["spine", "Spine"],
+  chest: ["chest", "Spine2"],
+  neck: ["neck", "Neck"],
+  head: ["head", "Head"],
+  thighL: ["thighL", "LeftUpLeg"],
+  shinL: ["shinL", "LeftLeg"],
+  footL: ["footL", "LeftFoot"],
+  thighR: ["thighR", "RightUpLeg"],
+  shinR: ["shinR", "RightLeg"],
+  footR: ["footR", "RightFoot"],
+  upperArmL: ["upper_armL", "LeftArm"],
+  lowerArmL: ["lower_armL", "LeftForeArm"],
+  handL: ["handL", "LeftHand"],
+  upperArmR: ["upper_armR", "RightArm"],
+  lowerArmR: ["lower_armR", "RightForeArm"],
+  handR: ["handR", "RightHand"],
+};
+
 export function findDriverBones(root: Object3D): DriverBones | null {
-  const get = (name: string) => root.getObjectByName(name) as Bone | undefined;
-  const names = {
-    spine: "spine",
-    chest: "chest",
-    neck: "neck",
-    head: "head",
-    thighL: "thighL",
-    shinL: "shinL",
-    footL: "footL",
-    thighR: "thighR",
-    shinR: "shinR",
-    footR: "footR",
-    upperArmL: "upper_armL",
-    lowerArmL: "lower_armL",
-    handL: "handL",
-    upperArmR: "upper_armR",
-    lowerArmR: "lower_armR",
-    handR: "handR",
-  } as const;
-  const found = {} as Record<keyof DriverBones, Bone>;
-  for (const [key, name] of Object.entries(names) as Array<[keyof DriverBones, string]>) {
-    const bone = get(name);
+  const found = { root } as DriverBones;
+  for (const [key, names] of Object.entries(BONE_NAMES) as Array<[BoneKey, readonly string[]]>) {
+    const bone = names.map((n) => root.getObjectByName(n)).find((o): o is Bone => !!o && (o as Bone).isBone);
     if (!bone) return null;
     found[key] = bone;
   }
@@ -108,9 +113,27 @@ const t = new Vector3();
 const from = new Vector3();
 const to = new Vector3();
 
-function turnLocal(bone: Bone, axis: Vector3, angle: number): void {
+const bodyQ = new Quaternion();
+const worldAxis = new Vector3();
+
+/**
+ * Turns a bone by `angle` about one of the body's axes (in the avatar root's frame: +X left, +Y up, +Z forward), in
+ * world space, so the meaning does not depend on the rig's bone rolls. A positive turn about X bends forward, about
+ * Y turns to the left, about Z leans to the right.
+ */
+function turnBody(bones: DriverBones, bone: Bone, axis: Vector3, angle: number): void {
   if (angle === 0) return;
-  bone.quaternion.multiply(q.setFromAxisAngle(axis, angle));
+  bones.root.getWorldQuaternion(bodyQ);
+  worldAxis.copy(axis).applyQuaternion(bodyQ);
+  bone.updateWorldMatrix(true, false);
+  bone.getWorldQuaternion(qa);
+  qa.premultiply(q.setFromAxisAngle(worldAxis, angle));
+  if (bone.parent) {
+    bone.parent.getWorldQuaternion(qb);
+    qa.premultiply(qb.invert());
+  }
+  bone.quaternion.copy(qa);
+  bone.updateWorldMatrix(false, true);
 }
 
 /** Turns a bone (in world space) so that `dirFrom` becomes `dirTo`, by `weight`. */
@@ -161,13 +184,13 @@ export function solveTwoBone(upper: Bone, lower: Bone, end: Bone, goal: LimbGoal
 export function applyDriverPose(bones: DriverBones, frame: DriverPoseFrame): void {
   // Torso: reclined against the seat back (keeps the head under the roof), a forward bend to duck under the
   // roof line, plus the drive's lean and roll.
-  turnLocal(bones.spine, X, -SEAT_RECLINE * frame.sit + 0.32 * frame.duck + frame.lean);
-  turnLocal(bones.spine, Z, frame.roll);
-  turnLocal(bones.chest, X, 0.18 * frame.duck);
+  turnBody(bones, bones.spine, X, -SEAT_RECLINE * frame.sit + 0.32 * frame.duck + frame.lean);
+  turnBody(bones, bones.spine, Z, frame.roll);
+  turnBody(bones, bones.chest, X, 0.18 * frame.duck);
   // Keep the eyes level while reclined or ducking; look where the car is going.
-  turnLocal(bones.neck, X, -0.28 * frame.duck + 0.2 * frame.sit);
-  turnLocal(bones.head, Y, frame.headYaw);
-  turnLocal(bones.head, X, frame.headPitch);
+  turnBody(bones, bones.neck, X, -0.28 * frame.duck + 0.2 * frame.sit);
+  turnBody(bones, bones.head, Y, frame.headYaw);
+  turnBody(bones, bones.head, X, frame.headPitch);
 
   solveTwoBone(bones.thighL, bones.shinL, bones.footL, frame.legLeft);
   solveTwoBone(bones.thighR, bones.shinR, bones.footR, frame.legRight);

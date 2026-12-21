@@ -28,20 +28,25 @@ export interface ControllerConfig {
   landingDuration: number;
 }
 
+/**
+ * Human-scale movement (2026-12-21): a brisk walk (1.6 m/s) and a run (4.2 m/s) as people move, the body speeding up
+ * and stopping over a few tenths of a second, Earth's gravity and a 0.55 m standing jump (0.67 s in the air, the
+ * length of the Jump clip). The clips were authored for 1.3 and 3.5 m/s and are played in proportion to the speed.
+ */
 export const DEFAULT_CONTROLLER_CONFIG: ControllerConfig = {
-  walkSpeed: 3.0,
-  runSpeed: 6.4,
-  acceleration: 24,
-  deceleration: 30,
-  airControl: 0.35,
-  gravity: 26,
-  jumpSpeed: 8.4,
+  walkSpeed: 1.6,
+  runSpeed: 4.2,
+  acceleration: 9,
+  deceleration: 12,
+  airControl: 0.2,
+  gravity: 9.81,
+  jumpSpeed: 3.3,
   coyoteTime: 0.12,
   jumpBuffer: 0.14,
   jumpCooldown: 0.25,
   radius: 0.35,
   stepHeight: 0.4,
-  turnRate: 14,
+  turnRate: 10,
   maxFallSpeed: 40,
   landingAirTime: 0.35,
   landingDuration: 0.38,

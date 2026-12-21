@@ -36,6 +36,8 @@ by Google Data Arts Team (CC BY 3.0, `asset:bird`), and its pedestrians (`src/fe
 Quaternius (CC0, one CC BY 3.0, `asset:people`). Their credits in the info panel must stay. Details: `assets-src/third-party/README.md`.
 Two drivable cars stand on the Company district street (`docs/3d/VEHICLES.md`, code in `src/features/vehicles/`). The 2019 Chevrolet Malibu Premier is CC BY-NC-SA,
 kept by the owner's recorded `licenseException` (non-commercial use only); do not copy that exception to other models.
+Since 2026-12-21 the player wears "3D person" (Sketchfab, CC BY 4.0, `scripts/blender/person_avatar.py`, see
+`docs/3d/AVATAR_SYSTEM.md`); the v3 avatar files and wardrobe are kept but not worn.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`
