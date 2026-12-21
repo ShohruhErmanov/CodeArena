@@ -160,10 +160,14 @@ Presses made while getting in or out are dropped, so mashing E cannot throw the 
 
 ### Entry and exit
 
-The avatar walks to the spot beside the driver's door (Walk clip), turns to the car, reaches for the handle (right-arm
-IK), the door swings open on its hinge, the avatar steps back, turns toward the front, puts the inboard (right) leg in,
-lowers onto the seat while ducking under the roof line, brings the left leg in, takes the wheel and the door closes.
-Getting out reverses it. The avatar has no sitting or car clips, so the posture is procedural on top of Idle: legs and
+The door moves only with a hand on it (its angle is a channel of the choreography and the hand's IK target rides on
+the moving door). Getting in: the avatar walks to a spot behind the door's rear edge, steps up to the closed door,
+pulls the outer handle with the left hand, lets go and steps back before the door swings past, turns into the
+opening, puts the inboard (right) leg in, sits down ducking under the roof line, brings the left leg in, leans out,
+takes the door's inner pull grip as the door comes back, pulls it shut and takes the wheel. Getting out: the left
+hand pushes the door open from the grip, legs out, stand up through the opening, walk round the end of the open door
+to its outer side, put the right hand on the window frame and walk the door shut along its arc, letting go for the
+last stretch. Measured in the browser, the hand stays within 1–5 cm of the handle or frame it holds (mean 1–3 mm). The avatar has no sitting or car clips, so the posture is procedural on top of Idle: legs and
 arms by IK toward pedals, wheel rim (hands follow the wheel up to ±63°) and handle; spine, chest, neck and head by turns.
 
 ### Controls
@@ -179,7 +183,18 @@ arms by IK toward pedals, wheel rim (hands follow the wheel up to ±63°) and ha
 | Touch | steer buttons, accelerate, brake/reverse, handbrake, and camera / reset / get-out buttons |
 
 Tuning: Gentra 4.2 m/s² pull, grip 7 m/s²; Malibu 4.8 m/s², grip 6.8 m/s²; both settle near 80 km/h with drag.
-Full-lock turning circle about 5 m (radius). Body roll and pitch stay within 3–4°.
+Full-lock turning circle about 5 m (radius). Body roll and pitch stay within 3–4°. Turning goes through the car's yaw
+inertia (response 6.5/s Gentra, 5.5/s Malibu) with an understeer gradient (0.0016 / 0.0019 s²/m²), and the hands turn
+the wheel more slowly at speed, so turns build up and unwind instead of snapping.
+
+Drawing: the physics steps at a fixed 60 Hz; the car, the driver's body and the cameras use the pose interpolated
+between the last two steps. Without it a car at speed moved in uneven jumps (measured: per-frame speed varied by
+110% at 130 fps; interpolated, 22%). The cockpit camera rides rigidly on the body once a mode switch has eased in
+(a damped eye fell behind the seat at speed), with a smooth road shake instead of per-frame noise.
+
+Seat: hips on the measured cushion, 17° recline, moved toward the wheel; the head top sits at about 1.39 m against
+the Malibu's measured inner roof of 1.425 m (it used to stick out through the glass roof), and both hands still hold
+the rim (mean 2 cm from the 9 and 3 o'clock points).
 
 ## Verification
 
@@ -204,6 +219,7 @@ Draw calls and triangles with both parked cars in view (cars shown minus hidden,
 - No sitting or car-entry clips exist on the avatar: the motion is procedural IK and keyframes, convincing at play
   distance but not motion-captured. The feet do not press pedals and there is no hand-over-hand steering.
 - In the cockpit the avatar fades out (the existing camera fade), so the driver's own hands are not seen there.
+- The avatar's arms are short for its size: to reach the open door from the seat it leans out noticeably.
 - The Gentra has no cabin: no cockpit camera, a virtual steering wheel, and its cut door edge is ragged.
 - Splitting the cars into parts raised draw calls (above); merging the Malibu's wheel materials would cut about 8.
 - Cars may drive on lawns and pavements; they stop at buildings, props, other cars and the raised plaza.

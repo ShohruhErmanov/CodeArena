@@ -7,19 +7,29 @@ import { visualGroundHeight } from "@/features/world/config/worldLayout";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import { createPoseFrame, type DriverPoseFrame } from "../avatar/driverPose";
 import { IDLE_INPUT, stepVehicle, worldFor, type VehicleInput } from "../physics/vehiclePhysics";
-import { carBodyMatrix, carRootMatrix, colliderPrefix, driver, getVehicle, getVehicleRuntimes, syncColliders, toWorld, type VehicleRuntime } from "../runtime";
+import {
+  carBodyMatrix,
+  carRootMatrix,
+  colliderPrefix,
+  driver,
+  getVehicle,
+  getVehicleRuntimes,
+  interpolateView,
+  snapshot,
+  syncColliders,
+  toWorld,
+  type VehicleRuntime,
+} from "../runtime";
 import {
   advance,
   anchors,
   beginEnter,
   beginExit,
-  commandDoor,
-  doorCommandsBetween,
   enterTimeline,
   exitTimeline,
+  followDoor,
   nextCameraMode,
   sampleTimeline,
-  stepDoor,
   type Timeline,
 } from "../state/vehicleMachine";
 import { useVehicleStore } from "../store";
@@ -104,8 +114,6 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
   const c = runtime.character;
   const cars = getVehicleRuntimes();
   const store = useVehicleStore.getState();
-
-  for (const car of cars) stepDoor(car.door, dt, car.spec.door.openTime, car.spec.door.closeTime);
 
   // ── On foot: prompt and entry request ──────────────────────────────────────────────────────
   if (m.phase === "onFoot") {
@@ -211,6 +219,7 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
     const ground = (x: number, z: number) => visualGroundHeight(collisionWorld, x, z) + 0.02;
     loop.accumulator += dt;
     while (loop.accumulator >= STEP) {
+      snapshot(state, car.prev);
       const result = stepVehicle(state, m.phase === "seated" ? loop.input : IDLE_INPUT, spec, STEP, carWorld, ground);
       if (!result.collided) {
         loop.safeTimer += STEP;
@@ -225,6 +234,8 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
       }
       loop.accumulator -= STEP;
     }
+    // Draw between the last two steps: smooth motion at any frame rate, without running the physics faster.
+    interpolateView(car, loop.accumulator / STEP);
     syncColliders(car);
     loop.hudTimer -= dt;
     if (loop.hudTimer <= 0) {
@@ -239,6 +250,8 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
     loop.accumulator = 0;
     // Parked while getting in or out: let the body settle.
     stepVehicle(state, IDLE_INPUT, spec, dt, worldFor(collisionWorld, colliderPrefix(car.id)), (x, z) => visualGroundHeight(collisionWorld, x, z) + 0.02);
+    snapshot(state, car.prev);
+    snapshot(state, car.view);
     syncColliders(car);
   }
 
@@ -246,10 +259,9 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
   const pose = driver.pose;
   const tl = loop.timeline;
   if ((m.phase === "entering" || m.phase === "exiting") && tl) {
-    const before = m.time;
     const phase = advance(m, dt, tl.duration);
-    for (const open of doorCommandsBetween(tl, before, phase === m.phase ? m.time : tl.duration)) commandDoor(car.door, open);
     sampleTimeline(tl, phase === "seated" || phase === "onFoot" ? tl.duration : m.time, pose);
+    followDoor(car.door, pose.door);
     if (phase === "seated") {
       store.set({ phase: "seated", camera: "thirdPerson" });
     } else if (phase === "onFoot") {
@@ -262,10 +274,11 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
   } else if (m.phase === "seated") {
     loop.timeline ??= enterTimeline(spec);
     sampleTimeline(loop.timeline, Infinity, pose);
+    followDoor(car.door, pose.door);
   }
 
-  // Place the body: car body matrix × the choreography's root and heading.
-  carBodyMatrix(state, bodyMatrix);
+  // Place the body: car body matrix (as drawn) × the choreography's root and heading.
+  carBodyMatrix(car.view, bodyMatrix);
   local.makeRotationY(pose.yaw).setPosition(pose.root[0], pose.root[1], pose.root[2]);
   world.multiplyMatrices(bodyMatrix, local);
   if (node) {
@@ -279,7 +292,7 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
   c.vz = 0;
   c.vy = 0;
   c.grounded = true;
-  c.yaw = state.yaw + pose.yaw;
+  c.yaw = car.view.yaw + pose.yaw;
 
   writePoseFrame(loop.frame, car, pose, bodyMatrix, loop.input);
   recordVehiclePose(runtime, loop.frame);
@@ -315,6 +328,8 @@ function finishExit(car: VehicleRuntime, runtime: CharacterRuntime, collisionWor
   c.yaw = car.state.yaw;
   runtime.cameraYaw = car.state.yaw + Math.PI;
   car.state.speed = 0;
+  snapshot(car.state, car.prev);
+  snapshot(car.state, car.view);
   syncColliders(car);
 }
 
@@ -326,7 +341,10 @@ function resetCar(car: VehicleRuntime): void {
   s.yaw = car.lastSafe.yaw;
   s.speed = 0;
   s.steer = 0;
+  s.yawRate = 0;
   s.pitch = s.pitchRate = s.roll = s.rollRate = 0;
+  snapshot(s, car.prev);
+  snapshot(s, car.view);
   syncColliders(car);
 }
 
@@ -342,7 +360,8 @@ function writePoseFrame(f: DriverPoseFrame, car: VehicleRuntime, pose: typeof dr
   f.duck = pose.duck;
   const driving = pose.hands > 0.99;
   f.lean = driving ? Math.max(-0.12, Math.min(0.12, -state.longAccel * 0.012)) : 0;
-  f.roll = driving ? Math.max(-0.1, Math.min(0.1, state.latAccel * 0.012)) : 0;
+  // Lean out toward the door (the body's left, negative roll) to reach it from the seat.
+  f.roll = (driving ? Math.max(-0.1, Math.min(0.1, state.latAccel * 0.012)) : 0) - pose.lean * 0.42;
   f.headYaw = driving ? Math.max(-0.45, Math.min(0.45, state.steer * 0.7 + input.steer * 0.08)) : 0;
   f.headPitch = driving ? Math.max(-0.08, Math.min(0.08, state.longAccel * 0.006)) : 0;
 
@@ -371,9 +390,26 @@ function writePoseFrame(f: DriverPoseFrame, car: VehicleRuntime, pose: typeof dr
   };
   grip(f.armLeft, 1);
   grip(f.armRight, -1);
-  if (pose.reach > f.armRight.weight) {
-    toWorld(body, spec.handle, f.armRight.target);
-    f.armRight.pole.set(0, -1, 0);
-    f.armRight.weight = pose.reach;
-  }
+
+  // Hands on the door: the target rides on the door as it swings, so the door moves with the hand.
+  const doorHand = (g: DriverPoseFrame["armLeft"], point: readonly number[], weight: number, pole: readonly [number, number, number]) => {
+    if (weight <= g.weight) return;
+    doorPointWorld(spec, point, car.door.amount, body, g.target);
+    g.pole.set(pole[0], pole[1], pole[2]).transformDirection(body);
+    g.weight = weight;
+  };
+  doorHand(f.armLeft, spec.door.outerHandle, pose.outerLeft, [0.4, -1, -0.4]);
+  doorHand(f.armLeft, spec.door.innerGrip, pose.innerLeft, [0.6, -1, -0.2]);
+  doorHand(f.armRight, spec.door.pushPoint, pose.pushRight, [-0.5, -0.6, -0.4]);
+}
+
+const doorPoint = new Vector3();
+
+/** A point on the driver's door (door frame, hinge-relative) in the world, with the door open by `amount`. */
+function doorPointWorld(spec: VehicleRuntime["spec"], point: readonly number[], amount: number, body: Matrix4, out: Vector3): Vector3 {
+  doorPoint.set(point[0]!, point[1]!, point[2]!).applyAxisAngle(up, spec.door.openAngle * amount);
+  doorPoint.x += spec.door.pivot[0];
+  doorPoint.y += spec.door.pivot[1];
+  doorPoint.z += spec.door.pivot[2];
+  return out.copy(doorPoint).applyMatrix4(body);
 }

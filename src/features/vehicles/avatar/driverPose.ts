@@ -86,6 +86,9 @@ export function findDriverBones(root: Object3D): DriverBones | null {
   return found;
 }
 
+/** Seat-back recline of the spine, radians (about 17°). */
+export const SEAT_RECLINE = 0.3;
+
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
 const Z = new Vector3(0, 0, 1);
@@ -156,12 +159,13 @@ export function solveTwoBone(upper: Bone, lower: Bone, end: Bone, goal: LimbGoal
  * so getting out can fade back to the clips.
  */
 export function applyDriverPose(bones: DriverBones, frame: DriverPoseFrame): void {
-  // Torso: a slight recline when seated, a forward bend to duck under the roof, plus the drive's lean and roll.
-  turnLocal(bones.spine, X, -0.1 * frame.sit + 0.32 * frame.duck + frame.lean);
+  // Torso: reclined against the seat back (keeps the head under the roof), a forward bend to duck under the
+  // roof line, plus the drive's lean and roll.
+  turnLocal(bones.spine, X, -SEAT_RECLINE * frame.sit + 0.32 * frame.duck + frame.lean);
   turnLocal(bones.spine, Z, frame.roll);
   turnLocal(bones.chest, X, 0.18 * frame.duck);
-  // Keep the eyes level while ducking; look where the car is going.
-  turnLocal(bones.neck, X, -0.28 * frame.duck + 0.06 * frame.sit);
+  // Keep the eyes level while reclined or ducking; look where the car is going.
+  turnLocal(bones.neck, X, -0.28 * frame.duck + 0.2 * frame.sit);
   turnLocal(bones.head, Y, frame.headYaw);
   turnLocal(bones.head, X, frame.headPitch);
 

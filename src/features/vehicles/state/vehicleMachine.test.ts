@@ -9,7 +9,6 @@ import {
   createDoor,
   createDriverMachine,
   createDriverPose,
-  doorCommandsBetween,
   doorEase,
   enterTimeline,
   exitTimeline,
@@ -63,7 +62,7 @@ describe("door", () => {
     commandDoor(door, true);
     expect(door.phase).toBe("opening");
     stepDoor(door, 0.4, 0.8, 0.7);
-    expect(doorEase(door)).toBeGreaterThan(door.amount); // a push that slows down
+    expect(doorEase(door)).toBeCloseTo(0.5, 5);
     stepDoor(door, 1, 0.8, 0.7);
     expect(door.phase).toBe("open");
     commandDoor(door, false);
@@ -85,22 +84,59 @@ describe("choreography", () => {
     expect(pose.sit).toBe(0);
     sampleTimeline(tl, tl.duration, pose);
     expect(pose.root).toEqual([...seated]);
-    expect([pose.sit, pose.hands, pose.legLeft, pose.legRight, pose.yaw]).toEqual([1, 1, 1, 1, 0]);
+    expect([pose.sit, pose.hands, pose.legLeft, pose.legRight, pose.yaw, pose.door]).toEqual([1, 1, 1, 1, 0, 0]);
     // Seated hips sit on the cushion the Blender probe found.
     expect(seated[1] + 0.925).toBeCloseTo(malibu.hip[1], 5);
+    // The head (0.873 m above the hips upright, reclined ~15°) stays under the measured inner roof (1.43 m).
+    expect(malibu.hip[1] + 0.873 * Math.cos(0.3)).toBeLessThan(1.4);
   });
 
-  it("opens the door before stepping in and closes it after; exits the other way round", () => {
-    const tl = enterTimeline(malibu);
-    expect(doorCommandsBetween(tl, 0, 0.5)).toEqual([true]);
-    expect(doorCommandsBetween(tl, 0.5, 2.9)).toEqual([]);
-    expect(doorCommandsBetween(tl, 2.9, tl.duration)).toEqual([false]);
-    const out = exitTimeline(malibu);
-    expect(doorCommandsBetween(out, 0, 0.1)).toEqual([true]);
+  it("starts moving the door only with a hand on it, and has it open whenever the body passes through", () => {
+    for (const tl of [enterTimeline(malibu), exitTimeline(malibu)]) {
+      const pose = createDriverPose();
+      let previous = 0;
+      let wasMoving = false;
+      for (let t = 0; t <= tl.duration; t += 1 / 60) {
+        sampleTimeline(tl, t, pose);
+        const moving = Math.abs(pose.door - previous) > 1e-4;
+        const hand = Math.max(pose.outerLeft, pose.pushRight, pose.innerLeft);
+        // A still door is set in motion by a hand; once let go it may swing on by itself.
+        if (moving && !wasMoving) expect(hand, `t=${t.toFixed(2)}`).toBeGreaterThan(0.5);
+        if (pose.sit > 0.05 && pose.sit < 0.95) expect(pose.door).toBeGreaterThan(0.99);
+        previous = pose.door;
+        wasMoving = moving;
+      }
+      sampleTimeline(tl, tl.duration, pose);
+      expect(pose.door).toBe(0);
+    }
     const pose = createDriverPose();
+    const out = exitTimeline(malibu);
     sampleTimeline(out, out.duration, pose);
     expect(pose.sit).toBe(0);
     expect(pose.root).toEqual([...anchors(malibu).outside]);
+  });
+
+  it("never lets the door swing through the person standing beside it", () => {
+    for (const spec of VEHICLES) {
+      const length = Math.hypot(spec.door.outerHandle[0], spec.door.outerHandle[2] - 0.22);
+      for (const tl of [enterTimeline(spec), exitTimeline(spec)]) {
+        const pose = createDriverPose();
+        for (let t = 0; t <= tl.duration; t += 1 / 60) {
+          sampleTimeline(tl, t, pose);
+          if (pose.sit > 0.02) continue; // inside the opening or seated: the door is open or the body is in the car
+          const dx = pose.root[0] - spec.door.pivot[0];
+          const dz = pose.root[2] - spec.door.pivot[2];
+          const personAngle = Math.atan2(dx, -dz); // 0 along the closed door, growing as it opens
+          const doorAngle = -spec.door.openAngle * pose.door;
+          // The door's slab lies at doorAngle; a body (radius 0.22) closer to the hinge than the door is long and
+          // within a few degrees of that slab would be cut by it.
+          const across = Math.hypot(dx, dz) * Math.sin(Math.abs(personAngle - doorAngle));
+          const along = Math.hypot(dx, dz) * Math.cos(personAngle - doorAngle);
+          const inside = along > 0 && along < length + 0.05 && across < 0.22;
+          expect(inside, `${spec.code} t=${t.toFixed(2)}`).toBe(false);
+        }
+      }
+    }
   });
 
   it("moves smoothly: no jump between consecutive frames", () => {

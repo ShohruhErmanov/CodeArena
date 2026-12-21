@@ -30,6 +30,10 @@ export interface VehicleTuning {
   /** Steering speed toward the input and back to centre, rad/s. */
   steerRate: number;
   steerReturn: number;
+  /** Understeer gradient (s²/m²): the turn asked by the wheels shrinks by 1 / (1 + K·v²) at speed. */
+  understeer: number;
+  /** How fast the heading follows the steering (1/s): the car's yaw inertia. */
+  yawResponse: number;
   /** Steering-wheel turns per radian of front-wheel angle. */
   steeringRatio: number;
   /** Body response: pitch per m/s² of acceleration, roll per m/s² of lateral acceleration (radians; 3–4° at the grip limit). */
@@ -53,11 +57,13 @@ export interface VehicleSpec {
   /** Where the driver's hips sit, and the pedals the feet rest on (car frame). */
   hip: Vec3;
   pedals: { left: Vec3; right: Vec3 };
-  /** Where the driver stands outside to get in and out, beside the opened door (car frame, ground level). */
+  /** Where the driver stands outside to get in and out: behind the door's rear edge, clear of its swing (car frame). */
   doorside: Vec3;
-  /** The outer door handle the driver reaches for. */
-  handle: Vec3;
-  door: { node: string; pivot: Vec3; openAngle: number; openTime: number; closeTime: number };
+  /**
+   * Driver's door: hinge pivot, opening angle (radians about +Y, negative swings out), and the two places a hand
+   * holds it, in the door's own frame relative to the hinge with the door closed.
+   */
+  door: { node: string; pivot: Vec3; openAngle: number; openTime: number; closeTime: number; outerHandle: Vec3; innerGrip: Vec3; pushPoint: Vec3 };
   steering: { node: string | null; pivot: Vec3; axis: Vec3; radius: number };
   wheels: Record<"fl" | "fr" | "rl" | "rr", { node: string; pivot: Vec3 }>;
   tuning: VehicleTuning;
@@ -108,6 +114,8 @@ function fromRig(
   const hip: Vec3 = [x, seat + extra.hipAboveSeat, steering.pivot[2] - extra.hipForward];
   const doorPivot = vec(door.pivot, [0.9, 0.7, 0.9]);
   const doorRear = door.min ? door.min[2]! : doorPivot[2] - 1.2;
+  const doorOuter = door.max ? door.max[0]! : doorPivot[0] + 0.2;
+  const doorInner = door.min ? door.min[0]! : doorPivot[0] - 0.25;
   return {
     assetId,
     code,
@@ -119,9 +127,19 @@ function fromRig(
     wheelRadius: fl.radius ?? 0.33,
     hip,
     pedals: { left: [x + 0.11, floor + 0.07, hip[2] + 0.74], right: [x - 0.11, floor + 0.07, hip[2] + 0.74] },
-    doorside: [doorPivot[0] + 0.42, 0, (hip[2] + doorRear) / 2],
-    handle: [doorPivot[0] + 0.16, 0.95, doorRear + 0.2],
-    door: { node: door.node, pivot: doorPivot, openAngle: -1.08, openTime: 0.8, closeTime: 0.7 },
+    doorside: [doorPivot[0] + 0.45, 0, doorRear - 0.25],
+    door: {
+      node: door.node,
+      pivot: doorPivot,
+      openAngle: -0.95,
+      openTime: 0.8,
+      closeTime: 0.5,
+      // Outer handle near the rear edge at belt height; inner pull grip in the armrest, mid-door.
+      outerHandle: [doorOuter - doorPivot[0] - 0.02, 0.95 - doorPivot[1], doorRear - doorPivot[2] + 0.22],
+      innerGrip: [Math.max(doorInner - doorPivot[0] + 0.12, -0.2), 0.8 - doorPivot[1], (doorRear - doorPivot[2]) * 0.48],
+      // Where a hand pushes the door shut from outside: the window frame's rear upper corner, at shoulder height.
+      pushPoint: [doorOuter - doorPivot[0] - 0.04, 1.2 - doorPivot[1], doorRear - doorPivot[2] + 0.12],
+    },
     steering: { node: steer?.node ?? null, ...steering },
     wheels: {
       fl: { node: fl.node, pivot: vec(fl.pivot, [0.77, 0.33, 1.4]) },
@@ -147,6 +165,8 @@ const GENTRA_TUNING: VehicleTuning = {
   grip: 7,
   steerRate: 2.4,
   steerReturn: 3.2,
+  understeer: 0.0016,
+  yawResponse: 6.5,
   steeringRatio: 14,
   pitchPerG: 0.008,
   rollPerG: 0.009,
@@ -166,6 +186,8 @@ const MALIBU_TUNING: VehicleTuning = {
   grip: 6.8,
   steerRate: 2.2,
   steerReturn: 3,
+  understeer: 0.0019,
+  yawResponse: 5.5,
   steeringRatio: 15,
   pitchPerG: 0.007,
   rollPerG: 0.008,
@@ -175,17 +197,19 @@ export const VEHICLES: readonly VehicleSpec[] = [
   fromRig("midnight-black-chevrolet-gentra-in-a-sho-c2ada6", "gentra", "Gentra", {
     // One closed AI-made shell: no seat or steering wheel to measure, so typical sedan values stand in.
     cockpit: false,
-    hipForward: 0.55,
-    hipAboveSeat: 0.08,
-    seatHeight: 0.52,
+    hipForward: 0.42,
+    hipAboveSeat: 0,
+    seatHeight: 0.5,
     floorHeight: 0.3,
     steering: { pivot: [0.37, 0.88, 0.5], axis: [0, 0.33, -0.944], radius: 0.18 },
     tuning: GENTRA_TUNING,
   }),
   fromRig("2019-chevrolet-malibu-premier-507a77", "malibu", "Malibu", {
     cockpit: true,
-    hipForward: 0.55,
-    hipAboveSeat: 0.08,
+    // Measured: cushion 0.533 m, inner roof 1.43 m above the seat; the avatar's head top is 0.873 m above its hips,
+    // so the hips sit on the cushion and the back reclines (driverPose) to keep the head 6 cm under the roof.
+    hipForward: 0.42,
+    hipAboveSeat: 0,
     tuning: MALIBU_TUNING,
   }),
 ].filter((v): v is VehicleSpec => v !== null);

@@ -92,7 +92,12 @@ describe("vehicle loop", () => {
     expect(Math.abs(car.state.speed)).toBeLessThan(0.6);
     expect(Math.hypot(car.state.x - start.x, car.state.z - start.z)).toBeGreaterThan(2);
     tap("KeyE");
-    frames(4);
+    let doorOpened = false;
+    frames(6, () => {
+      doorOpened ||= car.door.amount > 0.95;
+    });
+    expect(doorOpened).toBe(true);
+    expect(car.door.amount).toBe(0);
     expect(driver.machine.phase).toBe("onFoot");
     expect(runtime.vehiclePose).toBeNull();
     // Out on the driver's side, next to the car, not inside it.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { boxCollider, type CollisionWorld } from "@/features/character/physics/collision";
 import { VEHICLES } from "../config/vehicles";
 import { createVehicleState, footprint, REVERSE_DELAY, steerLimit, stepVehicle, worldFor, type VehicleInput } from "./vehiclePhysics";
+import { getVehicle, interpolateView, snapshot } from "../runtime";
 
 const spec = VEHICLES.find((v) => v.code === "malibu")!;
 const STEP = 1 / 60;
@@ -68,6 +69,39 @@ describe("vehicle physics", () => {
     expect(s.steer).toBe(0);
   });
 
+  it("builds a turn up through the car's yaw inertia instead of snapping into it", () => {
+    const s = drive({ throttle: 1 }, 3);
+    const v = s.speed;
+    const input = { throttle: 0, steer: 0.1 / steerLimit(spec.tuning, v, spec.wheelbase), handbrake: false };
+    s.steer = 0.1; // wheels already turned: only the body's response is measured
+    const wanted = ((v / spec.wheelbase) * Math.tan(0.1)) / (1 + spec.tuning.understeer * v * v);
+    stepVehicle(s, input, spec, STEP, open);
+    expect(s.yawRate).toBeGreaterThan(0);
+    expect(s.yawRate).toBeLessThan(wanted * 0.2);
+    for (let i = 0; i < 36; i += 1) {
+      s.speed = v;
+      stepVehicle(s, input, spec, STEP, open);
+    }
+    expect(s.yawRate).toBeGreaterThan(wanted * 0.85);
+    expect(s.yawRate).toBeLessThanOrEqual(wanted * 1.001);
+  });
+
+  it("understeers at speed: the same wheel angle turns the car less", () => {
+    const yawRateAt = (speed: number) => {
+      const s = createVehicleState(0, 0, 0);
+      s.speed = speed;
+      s.steer = 0.05;
+      for (let i = 0; i < 120; i += 1) {
+        s.speed = speed;
+        s.steer = 0.05;
+        stepVehicle(s, { throttle: 0, steer: 0.05 / steerLimit(spec.tuning, speed, spec.wheelbase), handbrake: false }, spec, STEP, open);
+      }
+      return s.yawRate / ((speed / spec.wheelbase) * Math.tan(0.05));
+    };
+    expect(yawRateAt(4)).toBeGreaterThan(0.95);
+    expect(yawRateAt(20)).toBeLessThan(0.65);
+  });
+
   it("has a sensible turning circle at full lock", () => {
     const radius = spec.wheelbase / Math.tan(spec.tuning.maxSteer);
     expect(radius).toBeGreaterThan(4);
@@ -127,6 +161,18 @@ describe("vehicle physics", () => {
       expect(b.x).toBeCloseTo(a.x, 9);
       expect(b.z).toBeCloseTo(a.z, 9);
     }
+  });
+
+  it("draws between fixed steps, so a fast car glides instead of stepping", () => {
+    const car = getVehicle("malibu")!;
+    car.state.x = 10;
+    car.state.yaw = Math.PI - 0.01;
+    snapshot(car.state, car.prev);
+    car.state.x = 10.5;
+    car.state.yaw = -Math.PI + 0.01; // across the ±π seam
+    interpolateView(car, 0.5);
+    expect(car.view.x).toBeCloseTo(10.25, 9);
+    expect(Math.abs(Math.abs(car.view.yaw) - Math.PI)).toBeLessThan(1e-9);
   });
 
   it("describes the footprint as circles inside the car's length", () => {

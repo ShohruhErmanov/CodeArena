@@ -7,7 +7,6 @@ import { EXTERNAL_ASSETS_BY_ID, externalAssetUrl } from "@/three/loaders/externa
 import type { QualityProfile } from "@/features/world/config/quality";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import type { Vec3 } from "../config/vehicles";
-import { steeringWheelAngle } from "../physics/vehiclePhysics";
 import { getVehicleRuntimes, SWAY_PIVOT, type VehicleRuntime } from "../runtime";
 import { doorEase } from "../state/vehicleMachine";
 import { useVehicleStore } from "../store";
@@ -77,7 +76,7 @@ const turn = new Quaternion();
 
 /** Puts the model where the car is: root, body sway, wheel steer and spin, door and steering wheel. */
 function poseModel(parts: Rigged, runtime: VehicleRuntime): void {
-  const { state, spec, door } = runtime;
+  const { view: state, spec, door } = runtime;
   parts.root.position.set(state.x, state.y, state.z);
   parts.root.rotation.set(0, state.yaw, 0);
   parts.body.rotation.set(state.pitch, 0, state.roll);
@@ -88,7 +87,7 @@ function poseModel(parts: Rigged, runtime: VehicleRuntime): void {
   parts.door?.rotation.set(0, spec.door.openAngle * doorEase(door), 0);
   if (parts.steering) {
     axis.set(spec.steering.axis[0], spec.steering.axis[1], spec.steering.axis[2]).normalize();
-    parts.steering.quaternion.copy(turn.setFromAxisAngle(axis, steeringWheelAngle(state, spec.tuning)));
+    parts.steering.quaternion.copy(turn.setFromAxisAngle(axis, state.steer * spec.tuning.steeringRatio));
   }
 }
 

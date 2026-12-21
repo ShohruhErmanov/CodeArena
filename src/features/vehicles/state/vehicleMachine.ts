@@ -100,15 +100,18 @@ export function stepDoor(door: DoorState, dt: number, openTime: number, closeTim
   }
 }
 
-/** Door angle with ease-out on opening (a push that slows) and ease-in on closing (a swing that lands). */
+/** Door opening share; the choreography already eases it. */
 export function doorEase(door: DoorState): number {
-  const a = door.amount;
-  return door.phase === "closing" ? a * a * (3 - 2 * a) : 1 - (1 - a) * (1 - a);
+  return door.amount;
 }
 
 // ── Choreography ───────────────────────────────────────────────────────────────────────────────────
 
-/** Everything the body does at one moment of getting in or out (car frame). */
+/**
+ * Everything the body and the door do at one moment of getting in or out (car frame). The door is part of the
+ * choreography: it moves because a hand moves it (the hand follows the handle on the moving door), and it only
+ * swings the last stretch on its own when the hand lets go, as a real door does.
+ */
 export interface DriverPose {
   /** Avatar root (between the feet) and its heading in the car (0 faces the car's front). */
   root: [number, number, number];
@@ -118,30 +121,29 @@ export interface DriverPose {
   /** 0 foot outside on the ground … 1 foot on its pedal. */
   legLeft: number;
   legRight: number;
-  /** Right hand to the door handle, both hands to the steering wheel. */
-  reach: number;
+  /** Both hands on the steering wheel. */
   hands: number;
-  /** Ducking under the roof line: head and chest bend. */
+  /** Door: 0 closed … 1 open. */
+  door: number;
+  /** Hands on the door: left pulls the outer handle, right pushes the window frame shut, left on the inner grip. */
+  outerLeft: number;
+  pushRight: number;
+  innerLeft: number;
+  /** Ducking under the roof line, and leaning out toward the door to reach it. */
   duck: number;
+  lean: number;
 }
 
-interface Key {
+type Channels = Omit<DriverPose, "root">;
+
+interface Key extends Channels {
   t: number;
   root: Vec3;
-  yaw: number;
-  sit: number;
-  legLeft: number;
-  legRight: number;
-  reach: number;
-  hands: number;
-  duck: number;
 }
 
 export interface Timeline {
   keys: readonly Key[];
   duration: number;
-  /** When to command the door: [seconds, open]. */
-  door: ReadonlyArray<readonly [number, boolean]>;
 }
 
 /** Hips bone position above the avatar root when standing (measured on developer-avatar-v3). */
@@ -150,45 +152,105 @@ export const HIPS_ABOVE_ROOT = 0.925;
 /** Root positions that matter, derived from the car's measured seat and door. */
 export function anchors(spec: VehicleSpec) {
   const seated: Vec3 = [spec.hip[0] - 0.01, spec.hip[1] - HIPS_ABOVE_ROOT, spec.hip[2] + 0.014];
+  // Behind the door's rear edge, outside its swing: the door never passes through the person.
   const outside: Vec3 = spec.doorside;
-  const sill: Vec3 = [spec.door.pivot[0] + 0.12, 0, spec.hip[2] - 0.08];
-  const half: Vec3 = [(seated[0] + sill[0]) / 2 + 0.08, (seated[1] + sill[1]) / 2 + 0.1, spec.hip[2] - 0.02];
-  return { seated, outside, sill, half };
+  // A step closer to the opening, still outside the swing, to reach the handle of the open door when closing it.
+  const reach: Vec3 = [outside[0] + 0.2, 0, outside[2] + 0.12];
+  // Close to the closed door's handle to pull it; stepped back from before the door swings past.
+  const pull: Vec3 = [spec.door.pivot[0] + 0.38, 0, spec.doorside[2] + 0.16];
+  // In the opening, between the open door and the body.
+  const sill: Vec3 = [spec.door.pivot[0] + 0.12, 0, spec.hip[2] - 0.12];
+  const half: Vec3 = [(seated[0] + sill[0]) / 2 + 0.08, (seated[1] + sill[1]) / 2 + 0.1, spec.hip[2] - 0.04];
+  return { seated, outside, reach, pull, sill, half };
 }
 
 const FACE_CAR = -Math.PI / 2; // facing the car's side (toward -X of the car)
+const ZERO: Channels = { yaw: 0, sit: 0, legLeft: 0, legRight: 0, hands: 0, door: 0, outerLeft: 0, pushRight: 0, innerLeft: 0, duck: 0, lean: 0 };
+const key = (t: number, root: Vec3, c: Partial<Channels>): Key => ({ ...ZERO, ...c, t, root });
 
+/**
+ * Getting in: left hand pulls the door open by its outer handle, lets go and steps back before it swings past;
+ * step into the opening, right
+ * leg in, sit down ducking under the roof, left leg in; reach out to the door's pull grip as the door comes back,
+ * pull it shut; hands to the wheel.
+ */
 export function enterTimeline(spec: VehicleSpec): Timeline {
-  const { seated, outside, sill, half } = anchors(spec);
-  const back: Vec3 = [outside[0] + 0.14, 0, outside[2]];
+  const { seated, outside, pull, sill, half } = anchors(spec);
+  const stand = { yaw: FACE_CAR };
+  const seat = { sit: 1, legLeft: 1, legRight: 1 };
   const keys: Key[] = [
-    { t: 0, root: outside, yaw: FACE_CAR, sit: 0, legLeft: 0, legRight: 0, reach: 0, hands: 0, duck: 0 },
-    { t: 0.4, root: outside, yaw: FACE_CAR, sit: 0, legLeft: 0, legRight: 0, reach: 1, hands: 0, duck: 0 },
-    { t: 1.1, root: back, yaw: FACE_CAR + 0.25, sit: 0, legLeft: 0, legRight: 0, reach: 0.3, hands: 0, duck: 0 },
-    { t: 1.55, root: sill, yaw: -0.45, sit: 0.05, legLeft: 0, legRight: 0.15, reach: 0, hands: 0, duck: 0.3 },
-    { t: 2.15, root: half, yaw: -0.25, sit: 0.55, legLeft: 0, legRight: 1, reach: 0, hands: 0, duck: 1 },
-    { t: 2.75, root: seated, yaw: -0.05, sit: 1, legLeft: 0.55, legRight: 1, reach: 0, hands: 0.2, duck: 0.5 },
-    { t: 3.15, root: seated, yaw: 0, sit: 1, legLeft: 1, legRight: 1, reach: 0, hands: 1, duck: 0 },
-    { t: 3.5, root: seated, yaw: 0, sit: 1, legLeft: 1, legRight: 1, reach: 0, hands: 1, duck: 0 },
+    key(0, outside, { ...stand }),
+    key(0.4, pull, { ...stand, outerLeft: 1 }),
+    key(0.8, pull, { ...stand, outerLeft: 1, door: 0.2 }),
+    key(0.95, outside, { ...stand, door: 0.3 }),
+    key(1.3, outside, { ...stand, door: 0.85 }),
+    key(1.5, outside, { yaw: FACE_CAR + 0.6, door: 1 }),
+    key(2.0, sill, { yaw: -0.45, sit: 0.05, legRight: 0.15, duck: 0.3, door: 1 }),
+    key(2.6, half, { yaw: -0.25, sit: 0.55, legRight: 1, duck: 1, door: 1 }),
+    key(3.2, seated, { yaw: -0.05, sit: 1, legLeft: 0.55, legRight: 1, duck: 0.5, door: 1 }),
+    key(3.55, seated, { ...seat, door: 1 }),
+    // Lean out and reach for the open door first; it moves only once the hand is on it.
+    key(3.9, seated, { ...seat, door: 1, innerLeft: 0.75, lean: 1 }),
+    key(4.25, seated, { ...seat, door: 0.55, innerLeft: 1, lean: 0.8 }),
+    key(4.65, seated, { ...seat, door: 0.2, innerLeft: 1, lean: 0.35 }),
+    key(4.77, seated, { ...seat, door: 0 }),
+    key(5.2, seated, { ...seat, hands: 1 }),
   ];
-  return { keys, duration: 3.5, door: [[0.3, true], [3.0, false]] };
+  return { keys, duration: 5.2 };
 }
 
+/**
+ * Getting out: left hand pushes the door open from inside and lets it swing; left leg out, stand up through the
+ * opening, walk round the end of the open door to its outer side, put the right hand on the window frame and walk
+ * the door shut along its arc, letting it go for the last stretch.
+ */
 export function exitTimeline(spec: VehicleSpec): Timeline {
   const { seated, outside, sill, half } = anchors(spec);
+  const seat = { sit: 1, legLeft: 1, legRight: 1 };
+  const open = -spec.door.openAngle; // radians
+  const pivot = spec.door.pivot;
+  // Round the door's end with room to spare, then along an arc just outside the moving door.
+  const ARC = Math.hypot(spec.door.pushPoint[0], spec.door.pushPoint[2]) + 0.3;
+  const arc = (angle: number): Vec3 => [pivot[0] + ARC * Math.sin(angle), 0, pivot[2] - ARC * Math.cos(angle)];
+  const facing = (root: Vec3, doorAmount: number) => {
+    // Face the push point on the door at this opening.
+    const a = open * doorAmount;
+    const p = spec.door.pushPoint;
+    const px = pivot[0] + p[0] * Math.cos(a) + p[2] * Math.sin(a);
+    const pz = pivot[2] - p[0] * Math.sin(a) + p[2] * Math.cos(a);
+    return Math.atan2(px - root[0], pz - root[2]);
+  };
+  const behind = arc(open * 0.55); // past the door's end, inside its arc no longer
   const keys: Key[] = [
-    { t: 0, root: seated, yaw: 0, sit: 1, legLeft: 1, legRight: 1, reach: 0, hands: 1, duck: 0 },
-    { t: 0.5, root: seated, yaw: -0.2, sit: 1, legLeft: 0.6, legRight: 1, reach: 0, hands: 0, duck: 0.3 },
-    { t: 1.0, root: seated, yaw: -0.35, sit: 1, legLeft: 0, legRight: 1, reach: 0, hands: 0, duck: 0.6 },
-    { t: 1.6, root: half, yaw: -0.4, sit: 0.5, legLeft: 0, legRight: 0.6, reach: 0, hands: 0, duck: 1 },
-    { t: 2.15, root: sill, yaw: -0.5, sit: 0, legLeft: 0, legRight: 0, reach: 0, hands: 0, duck: 0.2 },
-    { t: 2.6, root: outside, yaw: 0, sit: 0, legLeft: 0, legRight: 0, reach: 0, hands: 0, duck: 0 },
+    key(0, seated, { ...seat, hands: 1 }),
+    key(0.35, seated, { ...seat, innerLeft: 1, lean: 0.3 }),
+    key(0.85, seated, { ...seat, innerLeft: 1, lean: 0.6, door: 0.55 }),
+    key(1.05, seated, { ...seat, lean: 0.2, door: 0.9 }),
+    key(1.3, seated, { yaw: -0.2, sit: 1, legLeft: 0.6, legRight: 1, duck: 0.3, door: 1 }),
+    key(1.8, seated, { yaw: -0.35, sit: 1, legRight: 1, duck: 0.6, door: 1 }),
+    key(2.4, half, { yaw: -0.4, sit: 0.5, legRight: 0.6, duck: 1, door: 1 }),
+    key(2.95, sill, { yaw: -0.5, duck: 0.2, door: 1 }),
+    key(3.45, behind, { yaw: 0.6, door: 1 }),
   ];
-  return { keys, duration: 2.6, door: [[0, true], [2.35, false]] };
+  // Round the end of the door to its outer side, reach the frame, then walk it shut.
+  const start = arc(open + 0.12);
+  keys.push(key(3.95, start, { yaw: facing(start, 1), door: 1, pushRight: 0.6 }));
+  keys.push(key(4.2, start, { yaw: facing(start, 1), door: 1, pushRight: 1 }));
+  let t = 4.2;
+  for (const amount of [0.8, 0.6, 0.4, 0.25]) {
+    t += 0.2;
+    const root = arc(open * amount + 0.12);
+    keys.push(key(t, root, { yaw: facing(root, amount), door: amount, pushRight: 1 }));
+  }
+  const last = keys.at(-1)!;
+  keys.push(key(t + 0.12, last.root, { yaw: last.yaw, door: 0 }));
+  keys.push(key(t + 0.6, outside, { yaw: 0 }));
+  return { keys, duration: t + 0.6 };
 }
 
 const smooth = (u: number) => u * u * (3 - 2 * u);
 const mix = (a: number, b: number, u: number) => a + (b - a) * u;
+const CHANNELS = Object.keys(ZERO) as Array<keyof Channels>;
 
 /** The pose at time t (clamped to the timeline), eased between keys. Writes into `out` (no allocation per frame). */
 export function sampleTimeline(timeline: Timeline, t: number, out: DriverPose): DriverPose {
@@ -203,21 +265,19 @@ export function sampleTimeline(timeline: Timeline, t: number, out: DriverPose): 
   out.root[0] = mix(a.root[0], b.root[0], u);
   out.root[1] = mix(a.root[1], b.root[1], u);
   out.root[2] = mix(a.root[2], b.root[2], u);
-  out.yaw = mix(a.yaw, b.yaw, u);
-  out.sit = mix(a.sit, b.sit, u);
-  out.legLeft = mix(a.legLeft, b.legLeft, u);
-  out.legRight = mix(a.legRight, b.legRight, u);
-  out.reach = mix(a.reach, b.reach, u);
-  out.hands = mix(a.hands, b.hands, u);
-  out.duck = mix(a.duck, b.duck, u);
+  for (const c of CHANNELS) out[c] = mix(a[c], b[c], u);
   return out;
 }
 
 export function createDriverPose(): DriverPose {
-  return { root: [0, 0, 0], yaw: 0, sit: 0, legLeft: 0, legRight: 0, reach: 0, hands: 0, duck: 0 };
+  return { root: [0, 0, 0], ...ZERO };
 }
 
-/** Door commands that fall in (from, to]: the frame loop calls this with the previous and current time. */
-export function doorCommandsBetween(timeline: Timeline, from: number, to: number): boolean[] {
-  return timeline.door.filter(([t]) => (from < t || (from === 0 && t === 0)) && t <= to).map(([, open]) => open);
+/** Drives the door from the choreography and keeps its phase truthful for anything that reads it. */
+export function followDoor(door: DoorState, amount: number): void {
+  const next = Math.max(0, Math.min(1, amount));
+  if (next > door.amount + 1e-6) door.phase = next >= 1 ? "open" : "opening";
+  else if (next < door.amount - 1e-6) door.phase = next <= 0 ? "closed" : "closing";
+  else door.phase = next <= 0 ? "closed" : next >= 1 ? "open" : door.phase;
+  door.amount = next;
 }

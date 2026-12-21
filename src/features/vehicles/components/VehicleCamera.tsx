@@ -37,9 +37,12 @@ function setLens(camera: Camera, lens: { near: number; fov: number }): void {
 export function VehicleCamera({ world, reducedMotion }: { world: CollisionWorld; reducedMotion: boolean }) {
   const camera = useThree((s) => s.camera);
   const element = useThree((s) => s.gl.domElement);
-  const orbit = useRef({ yaw: 0, pitch: 0.28, distance: 7, dragging: false, look: 0, cinematic: 0 });
+  const orbit = useRef({ yaw: 0, pitch: 0.28, distance: 7, dragging: false, look: 0, cinematic: 0, road: 0 });
   const lookAt = useRef(new Vector3());
   const started = useRef(false);
+  /** Seconds since the camera mode last changed: eases into a new mode, then the cockpit rides rigidly. */
+  const sinceSwitch = useRef(0);
+  const lastMode = useRef<string | null>(null);
   const cityLens = useRef<{ near: number; fov: number } | null>(null);
 
   useEffect(() => {
@@ -100,29 +103,36 @@ export function VehicleCamera({ world, reducedMotion }: { world: CollisionWorld;
     if (!car) return;
     const dt = Math.min(delta, 0.1);
     const mode = useVehicleStore.getState().camera;
-    const { state, spec } = car;
+    const { state, spec, view } = car;
     const o = orbit.current;
-    carBodyMatrix(state, body);
+    carBodyMatrix(view, body);
+    if (lastMode.current !== mode) {
+      lastMode.current = mode;
+      sinceSwitch.current = 0;
+    }
+    sinceSwitch.current += dt;
     if (cityLens.current) setLens(camera, mode === "cockpit" ? COCKPIT_LENS : cityLens.current);
 
     let rate: number;
     if (mode === "cockpit") {
       // Eye a little above and ahead of the hips; look ahead along the car, turned by drag.
-      toWorld(body, [spec.hip[0], spec.hip[1] + 0.6, spec.hip[2] + 0.02], desired);
-      const yaw = state.yaw + o.look;
+      // The driver's eyes: above the reclined hips, a little behind them (see SEAT_RECLINE in driverPose).
+      toWorld(body, [spec.hip[0], spec.hip[1] + 0.58, spec.hip[2] - 0.05], desired);
+      const yaw = view.yaw + o.look;
       dir.set(Math.sin(yaw), -0.16, Math.cos(yaw));
       desiredLook.copy(desired).add(dir);
       if (!o.dragging) o.look *= 1 - dampFactor(1.5, dt);
-      // Subtle road shake with speed, a jolt on impact (none with reduced motion).
+      // Subtle road shake with speed (smooth, not per-frame noise), a jolt on impact; none with reduced motion.
       if (!reducedMotion) {
-        const shake = Math.min(1, Math.abs(state.speed) / 30) * 0.004 + (state.sinceImpact < 0.3 ? state.impact * 0.03 : 0);
-        desired.y += (Math.random() - 0.5) * shake;
+        o.road += dt * (4 + Math.abs(state.speed) * 0.6);
+        const amount = Math.min(1, Math.abs(state.speed) / 30) * 0.003 + (state.sinceImpact < 0.3 ? state.impact * 0.02 * (1 - state.sinceImpact / 0.3) : 0);
+        desired.y += amount * (Math.sin(o.road * 2.1) * 0.6 + Math.sin(o.road * 3.7) * 0.4);
       }
       rate = 25;
     } else if (mode === "cinematic") {
       // A slow orbit low around the car, kept outside walls.
       o.cinematic += dt * (reducedMotion ? 0 : 0.18);
-      const angle = state.yaw + Math.PI * 0.75 + o.cinematic;
+      const angle = view.yaw + Math.PI * 0.75 + o.cinematic;
       toWorld(body, [0, 0.9, 0], desiredLook);
       dir.set(Math.sin(angle), 0.18, Math.cos(angle)).normalize();
       const hit = raycastColliders(world, [desiredLook.x, desiredLook.y, desiredLook.z], [dir.x, dir.y, dir.z], 8);
@@ -131,7 +141,7 @@ export function VehicleCamera({ world, reducedMotion }: { world: CollisionWorld;
     } else {
       // Chase: behind the car unless the player is orbiting; drifts back behind once moving.
       if (!o.dragging && Math.abs(state.speed) > 1.5) o.yaw *= 1 - dampFactor(1.2, dt);
-      const result = computeFollowCamera([state.x, state.y, state.z], state.yaw + Math.PI + o.yaw, o.pitch, o.distance, world, CHASE);
+      const result = computeFollowCamera([view.x, view.y, view.z], view.yaw + Math.PI + o.yaw, o.pitch, o.distance, world, CHASE);
       desired.set(...result.position);
       desiredLook.set(...result.target);
       rate = result.obstructed ? 20 : 6;
@@ -143,9 +153,14 @@ export function VehicleCamera({ world, reducedMotion }: { world: CollisionWorld;
       camera.getWorldDirection(dir);
       lookAt.current.copy(camera.position).addScaledVector(dir, camera.position.distanceTo(desiredLook));
     }
-    camera.position.lerp(desired, reducedMotion ? 1 : dampFactor(rate, dt));
+    // The cockpit camera is part of the car once the switch has eased in: following it with a lag would leave the
+    // eye behind the seat at speed. The outside cameras keep their damping.
+    const rigid = mode === "cockpit" && sinceSwitch.current > 0.35;
+    if (rigid || reducedMotion) camera.position.copy(desired);
+    else camera.position.lerp(desired, dampFactor(rate, dt));
     look.copy(desiredLook);
-    lookAt.current.lerp(look, reducedMotion ? 1 : dampFactor(mode === "cockpit" ? 30 : 10, dt));
+    if (rigid || reducedMotion) lookAt.current.copy(look);
+    else lookAt.current.lerp(look, dampFactor(mode === "cockpit" ? 30 : 10, dt));
     camera.lookAt(lookAt.current);
   });
 

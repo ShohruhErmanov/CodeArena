@@ -9,10 +9,25 @@ import { createDoor, createDriverMachine, createDriverPose, type DoorState, type
  * Per-frame vehicle values, kept at module level (like the character runtime) so a quality change that
  * replaces the canvas neither respawns the cars nor throws the driver out. React never holds these.
  */
+/** What is drawn: the simulated pose, interpolated between the last two fixed steps (no stutter at any frame rate). */
+export interface VehicleView {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  roll: number;
+  spin: number;
+  steer: number;
+}
+
 export interface VehicleRuntime {
   id: string;
   spec: VehicleSpec;
   state: VehicleState;
+  /** Pose before the last fixed step, and the interpolated pose to draw. */
+  prev: VehicleView;
+  view: VehicleView;
   door: DoorState;
   /** Where it was parked at load, and the last pose that touched nothing (for R: reset). */
   parked: { x: number; z: number; yaw: number; y: number };
@@ -46,10 +61,13 @@ export function getVehicleRuntimes(): VehicleRuntime[] {
     const yaw = placement.yaw ?? 0;
     const y = placement.y ?? 0;
     const { radius, offsets } = footprint(spec);
+    const state = createVehicleState(placement.x, placement.z, yaw, y);
     const runtime: VehicleRuntime = {
       id: spec.code,
       spec,
-      state: createVehicleState(placement.x, placement.z, yaw, y),
+      state,
+      prev: snapshot(state, blankView()),
+      view: snapshot(state, blankView()),
       door: createDoor(),
       parked: { x: placement.x, z: placement.z, yaw, y },
       lastSafe: { x: placement.x, z: placement.z, yaw },
@@ -67,6 +85,45 @@ export function getVehicleRuntimes(): VehicleRuntime[] {
     runtimes.push(runtime);
   }
   return runtimes;
+}
+
+function blankView(): VehicleView {
+  return { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, spin: 0, steer: 0 };
+}
+
+export function snapshot(state: VehicleView, out: VehicleView): VehicleView {
+  out.x = state.x;
+  out.y = state.y;
+  out.z = state.z;
+  out.yaw = state.yaw;
+  out.pitch = state.pitch;
+  out.roll = state.roll;
+  out.spin = state.spin;
+  out.steer = state.steer;
+  return out;
+}
+
+function lerpAngle(a: number, b: number, u: number): number {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * u;
+}
+
+/** view = prev + (state − prev) · alpha, alpha being how far the clock is into the next fixed step. */
+export function interpolateView(v: VehicleRuntime, alpha: number): void {
+  const a = Math.max(0, Math.min(1, alpha));
+  const p = v.prev;
+  const s = v.state;
+  const o = v.view;
+  o.x = p.x + (s.x - p.x) * a;
+  o.y = p.y + (s.y - p.y) * a;
+  o.z = p.z + (s.z - p.z) * a;
+  o.yaw = lerpAngle(p.yaw, s.yaw, a);
+  o.pitch = p.pitch + (s.pitch - p.pitch) * a;
+  o.roll = p.roll + (s.roll - p.roll) * a;
+  o.spin = lerpAngle(p.spin, s.spin, a);
+  o.steer = p.steer + (s.steer - p.steer) * a;
 }
 
 export function getVehicle(id: string | null): VehicleRuntime | undefined {
@@ -103,13 +160,13 @@ const pivot = new Matrix4();
 const unpivot = new Matrix4();
 
 /** Car root: ground position and heading. */
-export function carRootMatrix(state: VehicleState, out: Matrix4): Matrix4 {
+export function carRootMatrix(state: VehicleView, out: Matrix4): Matrix4 {
   quat.setFromEuler(euler.set(0, state.yaw, 0));
   return out.compose(pos.set(state.x, state.y, state.z), quat, one);
 }
 
 /** Car body: the root with pitch and roll about the sway pivot (what the seat, door and steering wheel ride on). */
-export function carBodyMatrix(state: VehicleState, out: Matrix4): Matrix4 {
+export function carBodyMatrix(state: VehicleView, out: Matrix4): Matrix4 {
   carRootMatrix(state, out);
   pivot.makeTranslation(SWAY_PIVOT[0], SWAY_PIVOT[1], SWAY_PIVOT[2]);
   unpivot.makeTranslation(-SWAY_PIVOT[0], -SWAY_PIVOT[1], -SWAY_PIVOT[2]);

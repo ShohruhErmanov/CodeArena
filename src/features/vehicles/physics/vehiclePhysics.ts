@@ -3,8 +3,9 @@ import type { VehicleSpec, VehicleTuning } from "../config/vehicles";
 
 /**
  * Arcade-simulation car model, pure TypeScript (no three.js), stepped at a fixed rate:
- * - kinematic bicycle steering (yaw rate = v / wheelbase · tan δ), the steering range shrinking with speed,
- *   rate-limited steering that returns to centre,
+ * - bicycle-model steering: the yaw rate the wheels ask for (v / wheelbase · tan δ, reduced by understeer at speed)
+ *   is reached through the car's yaw inertia, so turns build up and unwind instead of snapping; the steering
+ *   range shrinks to what the tyres hold, and the wheel turns more slowly at speed and returns to centre,
  * - longitudinal: engine pull fading toward top speed, progressive service brake, reverse only from a standstill,
  *   rolling resistance and air drag, a handbrake that also lets the rear step out a little,
  * - body: pitch and roll from the accelerations through a damped spring (suspension feel),
@@ -22,6 +23,8 @@ export interface VehicleState {
   speed: number;
   /** Front wheel angle, radians (positive turns left, toward +X of the car). */
   steer: number;
+  /** Heading change rate, rad/s (follows the steering through the yaw response). */
+  yawRate: number;
   /** Wheel roll angle, radians (for drawing). */
   spin: number;
   /** Body sway: pitch (nose down positive), roll (lean right positive), with their rates. */
@@ -52,7 +55,7 @@ export interface VehicleInput {
 export const IDLE_INPUT: VehicleInput = Object.freeze({ throttle: 0, steer: 0, handbrake: false });
 
 export function createVehicleState(x: number, z: number, yaw: number, y = 0): VehicleState {
-  return { x, z, yaw, y, speed: 0, steer: 0, spin: 0, pitch: 0, pitchRate: 0, roll: 0, rollRate: 0, longAccel: 0, latAccel: 0, sinceImpact: Infinity, impact: 0, brakeHold: 0 };
+  return { x, z, yaw, y, speed: 0, steer: 0, yawRate: 0, spin: 0, pitch: 0, pitchRate: 0, roll: 0, rollRate: 0, longAccel: 0, latAccel: 0, sinceImpact: Infinity, impact: 0, brakeHold: 0 };
 }
 
 /**
@@ -123,7 +126,8 @@ export function stepVehicle(
   // Steering: toward the input within the speed-dependent range; back to centre when released.
   const limit = steerLimit(t, state.speed, spec.wheelbase);
   const target = Math.max(-1, Math.min(1, input.steer)) * limit;
-  const rate = input.steer === 0 ? t.steerReturn : t.steerRate;
+  // Hands turn the wheel more slowly at speed; self-centring stays brisk.
+  const rate = input.steer === 0 ? t.steerReturn : t.steerRate / (1 + Math.abs(state.speed) / 15);
   state.steer = approach(state.steer, target, rate * dt);
   state.steer = Math.max(-limit, Math.min(limit, state.steer));
 
@@ -144,9 +148,13 @@ export function stepVehicle(
   state.speed = next;
   a = (state.speed - previousSpeed) / dt;
 
-  // Heading: bicycle model; the handbrake lets the rear slide a little (a touch more yaw at speed).
-  const slide = input.handbrake && Math.abs(state.speed) > 6 ? 1.25 : 1;
-  const yawRate = (state.speed / spec.wheelbase) * Math.tan(state.steer) * slide;
+  // Heading: bicycle model with understeer, reached through the yaw response (the car's rotational inertia);
+  // the handbrake lets the rear step out a little at speed.
+  const slide = input.handbrake && Math.abs(state.speed) > 6 ? 1.3 : 1;
+  const wanted = ((state.speed / spec.wheelbase) * Math.tan(state.steer) * slide) / (1 + t.understeer * state.speed * state.speed);
+  state.yawRate += (wanted - state.yawRate) * (1 - Math.exp(-dt * t.yawResponse));
+  if (state.speed === 0) state.yawRate = 0;
+  const yawRate = state.yawRate;
   state.yaw += yawRate * dt;
 
   // Move, then resolve the footprint against the world.
