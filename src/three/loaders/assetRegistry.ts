@@ -1,4 +1,4 @@
-export type AssetId = LandmarkAssetId | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | SettingAssetId;
+export type AssetId = LandmarkAssetId | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | SettingAssetId;
 /** The eight buildings that can be entered. */
 export type LandmarkAssetId =
   | "developerTower"
@@ -118,6 +118,14 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     path: "assets/3d/environment/city-bird.glb",
     maxBytes: 60_000,
     maxTriangles: 600,
+  },
+  // Ten characters, each near by and from afar, on two rigs. Third-party models: assets-src/third-party/README.md.
+  cityPeople: {
+    id: "cityPeople",
+    label: "City people",
+    path: "assets/3d/characters/city-people.glb",
+    maxBytes: 450_000,
+    maxTriangles: 32_000,
   },
   settingPlaza: setting("settingPlaza", "Central Plaza setting", "central-plaza"),
   settingTech: setting("settingTech", "Tech District setting", "tech"),

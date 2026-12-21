@@ -23,6 +23,10 @@ export interface QualityProfile {
   streamReach: number;
   /** Birds in the sky while walking (instanced, one draw call either way). */
   birdCount: number;
+  /** Pedestrians around the player while walking (batched, one draw call either way). */
+  peopleCount: number;
+  /** Up to this distance from the camera they are drawn in detail, metres. */
+  peopleDetailReach: number;
 }
 
 export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
@@ -38,6 +42,8 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     avatarDetail: "lite",
     streamReach: 110,
     birdCount: 8,
+    peopleCount: 22,
+    peopleDetailReach: 12,
   },
   medium: {
     tier: "medium",
@@ -51,6 +57,8 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     avatarDetail: "full",
     streamReach: 115,
     birdCount: 14,
+    peopleCount: 32,
+    peopleDetailReach: 22,
   },
   high: {
     tier: "high",
@@ -64,6 +72,8 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     avatarDetail: "full",
     streamReach: Infinity,
     birdCount: 20,
+    peopleCount: 44,
+    peopleDetailReach: 32,
   },
 };
 

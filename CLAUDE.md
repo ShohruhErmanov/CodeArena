@@ -31,8 +31,9 @@ store or paid), every download approved by the user per batch, originals kept, s
 For Desktop use `docs/3d/CHATGPT_DESKTOP_MCP.md`. Set CODEARENA_ROOT explicitly. Every approved UID and category
 requires a single-use local terminal grant before download. Keep live Blender read-only and inspect the staged preview
 before publishing the GLB. Follow `docs/3d/GITHUB_ASSET_WORKFLOW.md` before any Git delivery.
-One earlier exception outside that pipeline (2026-12-20): the city's birds (`src/features/world/birds/`) use "Flying Stork"
-by Google Data Arts Team (CC BY 3.0, `asset:bird`); its credit in the info panel must stay. Details: `assets-src/third-party/README.md`.
+Two earlier exceptions outside that pipeline (2026-12-20): the city's birds (`src/features/world/birds/`) use "Flying Stork"
+by Google Data Arts Team (CC BY 3.0, `asset:bird`), and its pedestrians (`src/features/world/people/`) ten characters by
+Quaternius (CC0, one CC BY 3.0, `asset:people`). Their credits in the info panel must stay. Details: `assets-src/third-party/README.md`.
 Two drivable cars stand on the Company district street (`docs/3d/VEHICLES.md`, code in `src/features/vehicles/`). The 2019 Chevrolet Malibu Premier is CC BY-NC-SA,
 kept by the owner's recorded `licenseException` (non-commercial use only); do not copy that exception to other models.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.

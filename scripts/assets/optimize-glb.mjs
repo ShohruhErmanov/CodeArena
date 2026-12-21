@@ -2,7 +2,7 @@
 /**
  * Optimises a staged Blender GLB for the app and reports what changed.
  *
- *   node scripts/assets/optimize-glb.mjs <staged.glb> <out.glb> [--no-meshopt] [--position-bits=14] [--drop-uv]
+ *   node scripts/assets/optimize-glb.mjs <staged.glb> <out.glb> [--no-meshopt] [--position-bits=14] [--drop-uv] [--float-positions]
  *
  * dedup + prune + weld, then EXT_meshopt_compression (the app bundles its decoder; Draco and
  * KTX2 are not used, see docs/3d/ASSET_OPTIMIZATION_GUIDELINES.md). Node names, material names,
@@ -12,13 +12,13 @@ import { existsSync, mkdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { NodeIO } from "@gltf-transform/core";
 import { EXTMeshoptCompression, KHRMaterialsEmissiveStrength, KHRMeshQuantization } from "@gltf-transform/extensions";
-import { dedup, meshopt, prune, weld } from "@gltf-transform/functions";
+import { dedup, meshopt, prune, quantize, reorder, weld } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import { isProtectedAsset } from "./protected-assets.mjs";
 
 const [input, output] = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
 if (!input || !output) {
-  console.error("usage: node scripts/assets/optimize-glb.mjs <staged.glb> <out.glb> [--no-meshopt] [--position-bits=14] [--drop-uv]");
+  console.error("usage: node scripts/assets/optimize-glb.mjs <staged.glb> <out.glb> [--no-meshopt] [--position-bits=14] [--drop-uv] [--float-positions]");
   process.exit(2);
 }
 if (isProtectedAsset(output) || existsSync(output)) {
@@ -54,7 +54,14 @@ if (process.argv.includes("--drop-uv")) {
   }
 }
 await document.transform(dedup(), prune({ keepAttributes: true, keepLeaves: true }), weld());
-if (!process.argv.includes("--no-meshopt")) {
+if (process.argv.includes("--float-positions")) {
+  // Skinned meshes that share one skeleton: quantised positions would give each mesh a bind pose of its own.
+  await document.transform(
+    reorder({ encoder: MeshoptEncoder, level: "medium" }),
+    quantize({ pattern: /^(NORMAL|COLOR|JOINTS|WEIGHTS)(_\d+)?$/, quantizeNormal: 8, quantizeColor: 16, quantizeWeight: 8 }),
+  );
+  document.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+} else if (!process.argv.includes("--no-meshopt")) {
   // 14-bit positions stay below 5 mm error across an 80 m district; the 300 m street network needs --position-bits=16.
   const bits = Number(process.argv.find((arg) => arg.startsWith("--position-bits="))?.split("=")[1] ?? 14);
   await document.transform(meshopt({ encoder: MeshoptEncoder, level: "medium", quantizePosition: bits, quantizeTexcoord: 16 }));
