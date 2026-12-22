@@ -15,6 +15,8 @@ import { absorbStep, decayStep } from "../visual/stepSmoothing";
 import type { CharacterRuntime } from "../runtime";
 import { driver, requestVehicleEntry } from "@/features/vehicles/runtime";
 import { useVehicleStore } from "@/features/vehicles/store";
+import { carriedHeight, controllerConfig, inPassage, isInside, playerWorld, requestEntry, stationsFor } from "@/features/company-interiors/systems/interiorState";
+import { activateStation, leaveAtOnce } from "@/features/company-interiors/systems/interiorLoop";
 
 /** Simulation rate. Fixed steps make movement identical at 30, 60 or 144 Hz. */
 export const SIMULATION_STEP = 1 / 60;
@@ -65,8 +67,9 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
 
   useFrame((_, delta) => {
     const c = runtime.character;
-    // In or around a car the vehicle system owns the body; resume from wherever it leaves the player.
-    if (driver.machine.phase !== "onFoot") {
+    // In or around a car the vehicle system owns the body, in a company's entrance the interior system does; resume from
+    // wherever they leave the player.
+    if (driver.machine.phase !== "onFoot" || inPassage()) {
       accumulator.current = 0;
       previous.current = { x: c.x, y: drawnHeight(c), z: c.z, yaw: c.yaw };
       step.current.offset = 0;
@@ -74,6 +77,7 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     }
     const travel = useDistrictStore.getState().consumeTravel();
     if (travel) {
+      leaveAtOnce(runtime);
       const { entryPoint, entryYaw } = DISTRICTS[travel].navigation;
       teleportCharacter(world, entryPoint[0], entryPoint[1], entryYaw);
       previous.current = { x: c.x, y: drawnHeight(c), z: c.z, yaw: c.yaw };
@@ -82,6 +86,8 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     }
     const input = consumeMovement();
     jumpLatch.current ||= input.jumpPressed;
+    const surroundings = playerWorld(world);
+    const config = controllerConfig();
 
     accumulator.current += Math.min(delta, MAX_FRAME);
     while (accumulator.current >= SIMULATION_STEP) {
@@ -90,7 +96,7 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
       previous.current.z = c.z;
       previous.current.yaw = c.yaw;
       const wasGrounded = c.grounded;
-      stepCharacter(c, { x: input.x, y: input.y, sprint: input.sprint, jumpPressed: jumpLatch.current }, runtime.cameraYaw, SIMULATION_STEP, world);
+      stepCharacter(c, { x: input.x, y: input.y, sprint: input.sprint, jumpPressed: jumpLatch.current }, runtime.cameraYaw, SIMULATION_STEP, surroundings, config);
       jumpLatch.current = false;
       if (wasGrounded && c.grounded) {
         const height = drawnHeight(c);
@@ -102,9 +108,11 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
 
     const alpha = accumulator.current / SIMULATION_STEP;
     const node = nodeRef.current;
+    const carried = carriedHeight(c); // by the lift
+    if (carried !== null) step.current.offset = 0;
     if (node) {
       const p = previous.current;
-      const y = p.y + (drawnHeight(c) - p.y) * alpha + decayStep(step.current, Math.min(delta, MAX_FRAME));
+      const y = carried ?? p.y + (drawnHeight(c) - p.y) * alpha + decayStep(step.current, Math.min(delta, MAX_FRAME));
       node.position.set(p.x + (c.x - p.x) * alpha, y, p.z + (c.z - p.z) * alpha);
       node.rotation.y = lerpAngle(p.yaw, c.yaw, alpha);
     }
@@ -112,13 +120,20 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     // Low-frequency publications: the stores ignore unchanged values.
     useDistrictStore.getState().setCurrent(districtAt(c.x, c.z));
     const interaction = useInteractionStore.getState();
-    const nearby = findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId);
+    const inside = isInside();
+    const nearby = inside
+      ? findNearestInteractable(stationsFor(c), c.x, c.z, interaction.nearbyId, 0.2)
+      : findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId);
     interaction.setNearby(nearby?.id ?? null);
     if (input.interactPressed && interaction.openId === null) {
+      if (inside) {
+        if (nearby) activateStation(nearby.id, runtime);
+        return;
+      }
       // A car's driver's door takes E before a building entrance.
       const car = useVehicleStore.getState().nearby;
       if (car) requestVehicleEntry(car.id);
-      else if (nearby) interaction.open(nearby.id);
+      else if (nearby && !requestEntry(nearby.id)) interaction.open(nearby.id);
     }
   });
 

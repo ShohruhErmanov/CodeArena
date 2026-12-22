@@ -38,6 +38,8 @@ Two drivable cars stand on the Company district street (`docs/3d/VEHICLES.md`, c
 kept by the owner's recorded `licenseException` (non-commercial use only); do not copy that exception to other models.
 Since 2026-12-21 the player wears "3D person" (Sketchfab, CC BY 4.0, `scripts/blender/person_avatar.py`, see
 `docs/3d/AVATAR_SYSTEM.md`); the v3 avatar files and wardrobe are kept but not worn.
+Company Headquarters can be entered (2026-12-22, `src/features/company-interiors/`, `docs/3d/COMPANY_INTERIOR_IMPLEMENTATION.md`, `_ASSETS.md`): one
+layout JSON per building feeds both Blender and the app. There is no company backend: never invent company, job or staff records there.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`

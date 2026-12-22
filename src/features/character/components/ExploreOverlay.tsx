@@ -7,6 +7,8 @@ import { useIsTouchDevice } from "../input/useIsTouchDevice";
 import { useKeyboardInput } from "../input/useKeyboardInput";
 import { VehicleOverlay } from "@/features/vehicles/components/VehicleOverlay";
 import { useVehicleStore } from "@/features/vehicles/store";
+import { InteriorOverlay } from "@/features/company-interiors/components/InteriorOverlay";
+import { useInteriorStore } from "@/features/company-interiors/store";
 
 /**
  * DOM layer for explore mode: keyboard wiring, the proximity prompt, the
@@ -18,13 +20,15 @@ export function ExploreOverlay() {
   const onEscape = useCallback(() => close(), [close]);
   useKeyboardInput({ onEscape });
   const onFoot = useVehicleStore((s) => s.phase === "onFoot");
+  const atEntrance = useInteriorStore((s) => s.phase === "entering" || s.phase === "leaving");
   const atCar = useVehicleStore((s) => s.nearby !== null);
 
   return (
     <>
-      {onFoot && !atCar && <InteractionPrompt touch={touch} />}
-      {touch && onFoot && <TouchControls />}
+      {onFoot && !atCar && !atEntrance && <InteractionPrompt touch={touch} />}
+      {touch && onFoot && !atEntrance && <TouchControls />}
       <VehicleOverlay touch={touch} />
+      <InteriorOverlay touch={touch} />
       <LocationPanel />
     </>
   );

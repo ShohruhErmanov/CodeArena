@@ -18,6 +18,8 @@ export interface Person {
   vx: number;
   vz: number;
   heading: number;
+  /** Sits at a desk instead of standing (staff inside buildings). */
+  seated?: boolean;
   /** Walking speed when nothing is in the way, m/s. */
   cruise: number;
   /** Speed really covered, smoothed. */

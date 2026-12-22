@@ -4,7 +4,7 @@ import { Box3, Frustum, Matrix4, MeshStandardMaterial, Vector3, type Camera, typ
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { assetUrl, describeAssetError, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
-import { mergeModel } from "@/three/materials/mergedSurface";
+import { mergeModel, type MergeOptions } from "@/three/materials/mergedSurface";
 import { palette } from "@/three/materials/palette";
 import { Skyline } from "@/three/materials/skyline";
 import { useMaterialLibrary } from "@/three/materials/useMaterialLibrary";
@@ -13,6 +13,7 @@ import { PlaceholderTower } from "../components/PlaceholderTower";
 import { BUILDINGS, type Building } from "../config/buildings";
 import { showsDetail, skylineNode } from "../config/landmarks";
 import type { QualityProfile } from "../config/quality";
+import { isFurnished, markDetailed } from "@/features/company-interiors/systems/presence";
 import { useDistrictStore } from "../store/districtStore";
 import { useWorldStore } from "../store/worldStore";
 
@@ -26,6 +27,8 @@ interface DistantView {
 /** Shared by the parts below and read once per frame; never React state. */
 class LandmarkViews {
   readonly detailed = new Map<string, readonly Mesh[]>();
+  /** For buildings with rooms: what shows behind the glass until the rooms are loaded. */
+  readonly closed = new Map<string, readonly Mesh[]>();
   distant: DistantView | null = null;
   private readonly shown = new Set<string>();
 
@@ -49,6 +52,8 @@ class LandmarkViews {
       if (show) this.shown.add(id);
       else this.shown.delete(id);
       meshes?.forEach((mesh) => (mesh.visible = show));
+      markDetailed(id, show);
+      this.closed.get(id)?.forEach((mesh) => (mesh.visible = show && !isFurnished(id)));
       const outside = tier === "low" && !this.frustum.intersectsBox(this.bounds.get(id)!);
       this.distant?.setHidden(id, show || outside);
     }
@@ -131,16 +136,25 @@ function DetailedModel({ building, profile, views, onLoaded }: PartProps & { bui
   const invalidate = useThree((s) => s.invalidate);
   const groupRef = useRef<Group>(null);
   useLayoutEffect(() => {
-    const { detailed } = views.current;
-    const model = mergeModel(scene, library, { castShadow: castsDetail(profile), casts: (material) => CASTING.test(material), plainFoliage: true });
-    for (const mesh of model.meshes) mesh.visible = false; // LandmarkViews decides
-    groupRef.current?.add(...model.meshes);
+    const { detailed, closed } = views.current;
+    const options: MergeOptions = { castShadow: castsDetail(profile), casts: (material) => CASTING.test(material), plainFoliage: true };
+    const standIn = scene.getObjectByName(`${building.id}-closed`);
+    const model = mergeModel(standIn ? scene.getObjectByName(building.id)! : scene, library, options);
+    const behind = standIn && mergeModel(standIn, library, { ...options, castShadow: false });
+    for (const mesh of [...model.meshes, ...(behind?.meshes ?? [])]) {
+      mesh.visible = false; // LandmarkViews decides
+      groupRef.current?.add(mesh);
+    }
     detailed.set(building.id, model.meshes);
+    if (behind) closed.set(building.id, behind.meshes);
     invalidate();
     onLoaded();
     return () => {
       detailed.delete(building.id);
+      closed.delete(building.id);
+      markDetailed(building.id, false);
       model.dispose();
+      behind?.dispose();
     };
   }, [scene, library, profile, views, building, invalidate, onLoaded]);
   return <group ref={groupRef} name={building.id} position={[building.center[0], 0, building.center[1]]} />;

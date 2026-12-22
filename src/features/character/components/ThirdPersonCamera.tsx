@@ -1,11 +1,12 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, type RefObject } from "react";
 import { Vector3, type Group } from "three";
-import { clampPitch, computeFollowCamera, dampFactor, DEFAULT_FOLLOW_CAMERA } from "../camera/followCamera";
+import { cameraRules, playerWorld } from "@/features/company-interiors/systems/interiorState";
+import { clampPitch, computeFollowCamera, dampFactor } from "../camera/followCamera";
 import { useCameraStore } from "../camera/cameraStore";
 import { capturePointer, releasePointer } from "@/lib/pointer";
 import { groundHeightAt, type CollisionWorld } from "../physics/collision";
-import { orbitCamera, recordCameraCanvas, recordCameraDistance, type CharacterRuntime } from "../runtime";
+import { orbitCamera, recordCameraCanvas, recordCameraDistance, setCameraNear, type CharacterRuntime } from "../runtime";
 
 interface ThirdPersonCameraProps {
   runtime: CharacterRuntime;
@@ -102,16 +103,19 @@ export function ThirdPersonCamera({ runtime, world, targetRef, reducedMotion }: 
     feet.current[1] = node.position.y;
     feet.current[2] = node.position.z;
 
-    const result = computeFollowCamera(feet.current, runtime.cameraYaw, runtime.cameraPitch, useCameraStore.getState().followDistance, world);
+    const { config, pullIn, near } = cameraRules();
+    const surroundings = playerWorld(world);
+    setCameraNear(camera, near);
+    const result = computeFollowCamera(feet.current, runtime.cameraYaw, runtime.cameraPitch, useCameraStore.getState().followDistance, surroundings, config);
     recordCameraDistance(runtime, result.distance);
     desired.current.set(...result.position);
     if (!lookAt.current && recordCameraCanvas(runtime, element)) camera.position.copy(desired.current);
 
     // Pull in fast when obstructed (never show the inside of a wall); otherwise ease.
-    const followRate = reducedMotion ? 30 : result.obstructed ? 28 : 10;
+    const followRate = reducedMotion ? 30 : result.obstructed ? pullIn : Math.min(pullIn, 10);
     camera.position.lerp(desired.current, dampFactor(followRate, dt));
     // The eased position can lag below the clamped target while descending: re-clamp to the terrain.
-    const floor = groundHeightAt(world, camera.position.x, camera.position.z) + DEFAULT_FOLLOW_CAMERA.clearance;
+    const floor = groundHeightAt(surroundings, camera.position.x, camera.position.z, result.target[1]) + config.clearance;
     if (camera.position.y < floor) camera.position.setY(floor);
 
     if (!lookAt.current) {

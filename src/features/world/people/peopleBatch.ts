@@ -16,6 +16,8 @@ export interface PeopleBatchOptions {
   contactOpacity: number;
   /** Height of what is drawn under a point. */
   groundAt: (x: number, z: number) => number;
+  /** Prepares the seated pose too, for people at desks. */
+  seated?: boolean;
   /** Adjusts the material before it is first drawn. */
   prepareMaterial?: (material: MeshStandardMaterial) => void;
 }
@@ -72,7 +74,7 @@ export class PeopleBatch {
   private readonly scale = new Vector3();
 
   constructor(scene: Object3D, animations: readonly AnimationClip[], people: readonly Person[], private readonly options: PeopleBatchOptions) {
-    this.poses = bakePoses(scene, animations);
+    this.poses = bakePoses(scene, animations, options.seated);
     this.values = new Float32Array(people.length * STATE_TEXELS * 4);
     this.state = new DataTexture(this.values, STATE_TEXELS, people.length, RGBAFormat, FloatType);
     this.state.minFilter = this.state.magFilter = NearestFilter;
@@ -150,7 +152,8 @@ export class PeopleBatch {
 
   private writePose(index: number, p: Person): void {
     const clips = this.poses.clips[p.look.rig];
-    const standing = poseRow(clips.Idle, (p.idle / clips.Idle.duration) % 1);
+    const rest = (p.seated && clips.Sit) || clips.Idle;
+    const standing = poseRow(rest, (p.idle / rest.duration) % 1);
     const gesturing = p.gesture !== null && p.gestureWeight > 0;
     const at = index * STATE_TEXELS * 4;
     this.values[at] = standing;

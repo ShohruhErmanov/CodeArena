@@ -8,6 +8,7 @@ import { useInteractionStore } from "../interactions/interactionStore";
 import { LessonPanel } from "@/features/frontend-city/components/LessonPanel";
 import { useSelectionStore } from "@/features/frontend-city/selectionStore";
 import { LOCATIONS_BY_ID, type InteractiveLocation } from "../registry/locations";
+import { InteriorRetry } from "@/features/company-interiors/components/InteriorRetry";
 import { useT } from "@/i18n";
 import { districtName, placeFeatures, placeText } from "@/i18n/world";
 
@@ -136,6 +137,7 @@ export function LocationPanel() {
                 <X />
               </Button>
             </div>
+            <InteriorRetry id={location.id} onRetry={close} />
             <PanelBody location={location} />
             <div className="mt-6 flex justify-end">
               <Button variant="secondary" onClick={close}>

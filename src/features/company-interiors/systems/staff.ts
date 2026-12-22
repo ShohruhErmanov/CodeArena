@@ -1,0 +1,81 @@
+import { GESTURE_SECONDS, MODELS, type Look } from "@/features/world/people/look";
+import type { Person } from "@/features/world/people/person";
+import type { InteriorSession } from "./interiorState";
+
+/** Colours per person, so that nobody changes clothes between visits. */
+const LOOKS: Record<string, Omit<Look, "model" | "rig">> = {
+  receptionist: { scale: 0.95, skin: "#d39f75", hair: "#33221a", top: "#2a3346", bottom: "#1d222c" },
+  "developer-1": { scale: 1, skin: "#bd8458", hair: "#1c1512", top: "#4f7a68", bottom: "#2f3b4f" },
+  "developer-2": { scale: 0.96, skin: "#e6b892", hair: "#7b2f1f", top: "#d1a04a", bottom: "#1f242d" },
+  "developer-3": { scale: 1.02, skin: "#6f4529", hair: "#1c1512", top: "#7f93ad", bottom: "#42577a" },
+  "developer-4": { scale: 0.94, skin: "#d39f75", hair: "#1c1512", top: "#8f6f8c", bottom: "#2f3b4f" },
+  "team-lead": { scale: 0.97, skin: "#96623d", hair: "#33221a", top: "#3e5560", bottom: "#1f242d" },
+  "project-manager": { scale: 0.96, skin: "#e6b892", hair: "#b98f55", top: "#4a4238", bottom: "#3b3c40" },
+  ceo: { scale: 1.02, skin: "#d39f75", hair: "#6d6a68", top: "#1d222c", bottom: "#1f242d" },
+};
+
+/** Virtual staff: roles with a place to stand or sit, never people with a name or a record. */
+export function createStaff(session: InteriorSession): Person[] {
+  const { layout, origin } = session.plan;
+  return layout.staff.map((spec, id): Person => {
+    const model = MODELS.find((m) => m.model === spec.model);
+    if (!model) throw new Error(`${spec.id}: unknown model ${spec.model}`);
+    const x = spec.at[0] + origin[0];
+    const z = spec.at[1] + origin[1];
+    const heading = (spec.rot * Math.PI) / 180;
+    const colours = LOOKS[spec.id] ?? LOOKS["developer-1"]!;
+    return {
+      id, look: { model: model.model, rig: model.rig, ...colours }, x, z, heading, seated: spec.pose === "sit",
+      vx: 0, vz: 0, cruise: 0, pace: 0, gait: 0, moving: 0, idle: id * 1.7, gesture: null, gestureTime: 0, gestureWeight: 0, opacity: 1, activity: "stop",
+      left: 0, goal: null, exit: null, leader: null, followers: [], side: 0, partner: null, standX: x, standZ: z, faceX: 0, faceZ: 0, reserved: 0,
+      aimX: x, aimZ: z, aimArrives: true, aimAge: 0, lane: 0, markX: x, markZ: z, markAge: 0, stuck: 0,
+    };
+  });
+}
+
+/** Within this distance somebody standing turns to the visitor and greets. */
+const NOTICE = 2.6;
+
+/** Who is standing looks up when the visitor comes near and talks when addressed. Who is typing goes on typing. */
+export function stepStaff(
+  people: readonly Person[],
+  session: InteriorSession,
+  visitor: { x: number; y: number; z: number } | null,
+  addressed: string | null,
+  floors: readonly string[],
+  dt: number,
+): void {
+  const { layout } = session.plan;
+  people.forEach((p, i) => {
+    const spec = layout.staff[i]!;
+    const y = layout.floors.find((f) => f.id === spec.floor)!.y;
+    p.opacity = floors.includes(spec.floor) ? 1 : 0;
+    p.idle += dt;
+    if (p.seated) return;
+    const dx = (visitor?.x ?? 0) - p.x;
+    const dz = (visitor?.z ?? 0) - p.z;
+    const near = visitor !== null && Math.abs(visitor.y - y) < 0.6 && Math.hypot(dx, dz) < NOTICE;
+    const wanted = near ? Math.atan2(dx, dz) : (spec.rot * Math.PI) / 180;
+    const turn = ((((wanted - p.heading) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    p.heading += turn * (1 - Math.exp(-dt * 4));
+    // A wave when somebody comes, talking while the panel is open.
+    if (near && !p.aimArrives) {
+      p.gesture = "Wave";
+      p.gestureTime = 0;
+    }
+    p.aimArrives = near;
+    if (addressed === spec.id && p.gesture !== "Talk") {
+      p.gesture = "Talk";
+      p.gestureTime = 0;
+    }
+    if (p.gesture) {
+      const length = GESTURE_SECONDS[p.look.rig][p.gesture];
+      p.gestureTime += dt;
+      const goesOn = p.gesture === "Talk" && addressed === spec.id;
+      if (goesOn && p.gestureTime > length) p.gestureTime -= length;
+      const ending = !goesOn && p.gestureTime > length - 0.3;
+      p.gestureWeight = Math.max(0, Math.min(1, p.gestureWeight + (ending ? -dt : dt) / 0.3));
+      if (ending && p.gestureWeight === 0) p.gesture = null;
+    }
+  });
+}

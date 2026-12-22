@@ -16,6 +16,10 @@ export interface BoxCollider {
   height: number;
   /** Street furniture: blocks the player but not the camera, which would jump at every lamp post. */
   seeThrough?: boolean;
+  /** Underside, for things on an upper storey. Default: stands on the ground. */
+  minY?: number;
+  /** The other way round: blocks the camera but not the player (ceilings). */
+  passable?: boolean;
 }
 
 export interface CylinderCollider {
@@ -26,6 +30,8 @@ export interface CylinderCollider {
   radius: number;
   height: number;
   seeThrough?: boolean;
+  minY?: number;
+  passable?: boolean;
 }
 
 export type Collider = BoxCollider | CylinderCollider;
@@ -38,6 +44,17 @@ export interface WalkableDisc {
   height: number;
 }
 
+/** A raised floor, or a ramp (stairs) when `slope` is given. Storeys lie above each other: only what is within reach of the feet counts. */
+export interface WalkableRect {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  height: number;
+  /** Height at minZ and at maxZ; `height` is then the upper limit. */
+  slope?: { atMinZ: number; atMaxZ: number };
+}
+
 export interface WorldBounds {
   minX: number;
   maxX: number;
@@ -48,6 +65,8 @@ export interface WorldBounds {
 export interface CollisionWorld {
   colliders: readonly Collider[];
   walkables: readonly WalkableDisc[];
+  /** Floors and stairs inside buildings. */
+  surfaces?: readonly WalkableRect[];
   bounds: WorldBounds;
 }
 
@@ -63,13 +82,27 @@ export function boxCollider(id: string, center: readonly [number, number], size:
   };
 }
 
-/** Highest walkable surface under (x, z); the ground plane is 0. */
-export function groundHeightAt(world: CollisionWorld, x: number, z: number): number {
+/** Space a standing character needs above the feet, metres. */
+const HEADROOM = 1.8;
+
+function surfaceHeight(surface: WalkableRect, z: number): number {
+  if (!surface.slope) return surface.height;
+  const { atMinZ, atMaxZ } = surface.slope;
+  return Math.min(surface.height, atMinZ + ((z - surface.minZ) / (surface.maxZ - surface.minZ)) * (atMaxZ - atMinZ));
+}
+
+/** Highest walkable surface under (x, z); the ground plane is 0. Floors above `reach` belong to another storey. */
+export function groundHeightAt(world: CollisionWorld, x: number, z: number, reach = Infinity): number {
   let height = 0;
   for (const disc of world.walkables) {
     const dx = x - disc.x;
     const dz = z - disc.z;
     if (dx * dx + dz * dz <= disc.radius * disc.radius && disc.height > height) height = disc.height;
+  }
+  for (const s of world.surfaces ?? []) {
+    if (x < s.minX || x > s.maxX || z < s.minZ || z > s.maxZ) continue;
+    const top = surfaceHeight(s, z);
+    if (top > height && top <= reach) height = top;
   }
   return height;
 }
@@ -95,7 +128,8 @@ export function resolveCircle(
   for (let iteration = 0; iteration < 4; iteration += 1) {
     let moved = false;
     for (const c of world.colliders) {
-      if (c.height <= feetY + stepHeight) continue; // low enough to step onto/over
+      if (c.passable || c.height <= feetY + stepHeight) continue; // low enough to step onto/over
+      if (c.minY !== undefined && c.minY >= feetY + HEADROOM) continue; // on a storey above
       if (c.kind === "box") {
         const nearestX = Math.max(c.minX, Math.min(px, c.maxX));
         const nearestZ = Math.max(c.minZ, Math.min(pz, c.maxZ));
@@ -149,7 +183,7 @@ export function resolveCircle(
 
 /**
  * Ray (origin + dir * t, t in [0, maxT]) against the colliders' solid volumes
- * (ground to height). Returns the nearest hit distance, or maxT when clear.
+ * (underside, or ground, to height). Returns the nearest hit distance, or maxT when clear.
  * Used to pull the follow camera in front of buildings.
  */
 export function raycastColliders(
@@ -163,7 +197,7 @@ export function raycastColliders(
     if (c.seeThrough) continue;
     const t =
       c.kind === "box"
-        ? rayBox(origin, dir, [c.minX, 0, c.minZ], [c.maxX, c.height, c.maxZ])
+        ? rayBox(origin, dir, [c.minX, c.minY ?? 0, c.minZ], [c.maxX, c.height, c.maxZ])
         : rayCylinder(origin, dir, c);
     if (t !== null && t >= 0 && t < nearest) nearest = t;
   }
@@ -204,12 +238,13 @@ function rayCylinder(o: readonly [number, number, number], d: readonly [number, 
   const a = d[0] * d[0] + d[2] * d[2];
   const b = 2 * (ox * d[0] + oz * d[2]);
   const k = ox * ox + oz * oz - c.radius * c.radius;
-  if (k <= 0 && o[1] >= 0 && o[1] <= c.height) return 0; // starts inside
+  const bottom = c.minY ?? 0;
+  if (k <= 0 && o[1] >= bottom && o[1] <= c.height) return 0; // starts inside
   if (a < 1e-12) return null;
   const disc = b * b - 4 * a * k;
   if (disc < 0) return null;
   const t = (-b - Math.sqrt(disc)) / (2 * a);
   if (t < 0) return null;
   const y = o[1] + d[1] * t;
-  return y >= 0 && y <= c.height ? t : null;
+  return y >= bottom && y <= c.height ? t : null;
 }

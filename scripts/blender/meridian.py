@@ -213,8 +213,12 @@ def company(k):
     for s in SIDES:
         for z in (9.1,18.2,27.8):
             if s>0:
-                k.box("Garden belt",(58,-56,z),(16.56,16.56,.29),DARK)
-                k.box("Brass trim",(58,-56,z+.3),(16.46,16.46,.09),GOLD)
+                # Round the building, not through it: people walk about on the floor behind the first belt.
+                for size,y,h,mat,part in ((16.56,z,.29,DARK,"Garden belt"),(16.46,z+.3,.09,GOLD,"Brass trim")):
+                    depth = size/2-7.62
+                    for t in SIDES:
+                        k.box(part,(58,-56+t*(size-depth)/2,y),(size,depth,h),mat)
+                        k.box(part,(58+t*(size-depth)/2,-56,y),(depth,size-2*depth,h),mat)
             for j in range(6):
                 k.box("Sky hedge",(58+s*(2+j*.95),-56+s*7.9,z+.42),
                       (.93,.58,.51+.22*(j%2)), "CA_Leaves" if j%3 else "CA_LeafTip",taper=(.9,.81))

@@ -1,4 +1,4 @@
-export type AssetId = LandmarkAssetId | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
+export type AssetId = LandmarkAssetId | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "officeKit" | InteriorAssetId | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
 /** The eight buildings that can be entered. */
 export type LandmarkAssetId =
   | "developerTower"
@@ -9,6 +9,8 @@ export type LandmarkAssetId =
   | "codingArena"
   | "companyHq"
   | "developerMarketplace";
+/** Rooms of one company building each; furniture and moving parts are shared in officeKit. */
+export type InteriorAssetId = "companyHqInterior";
 export type SettingAssetId = "settingPlaza" | "settingTech" | "settingLearning" | "settingCompetition" | "settingCompany" | "settingMarketplace";
 
 export interface ModelAsset {
@@ -39,14 +41,15 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
   openSourceLab: landmark("openSourceLab", "Open Source Lab", "open-source-lab"),
   learningAcademy: landmark("learningAcademy", "Learning Academy", "learning-academy"),
   codingArena: landmark("codingArena", "Coding Arena", "coding-arena"),
-  companyHq: landmark("companyHq", "Company Headquarters", "company-hq"),
+  // With real rooms behind the glass (scripts/blender/company_hq_shell.py).
+  companyHq: landmark("companyHq", "Company Headquarters", "company-hq-open", 300_000, 12_000),
   developerMarketplace: landmark("developerMarketplace", "Developer Marketplace", "developer-marketplace"),
   // All eight in simple form, drawn together in one call.
   landmarksFar: {
     id: "landmarksFar",
     label: "Buildings from afar",
     path: "assets/3d/buildings/landmarks-far.glb",
-    maxBytes: 350_000,
+    maxBytes: 400_000,
     maxTriangles: 10_000,
   },
   developerAvatar: {
@@ -142,6 +145,21 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     path: "assets/3d/characters/city-people.glb",
     maxBytes: 450_000,
     maxTriangles: 32_000,
+  },
+  // Loaded only near a building with rooms (src/features/company-interiors).
+  officeKit: {
+    id: "officeKit",
+    label: "Office furniture",
+    path: "assets/3d/interiors/office-kit.glb",
+    maxBytes: 1_250_000,
+    maxTriangles: 40_000,
+  },
+  companyHqInterior: {
+    id: "companyHqInterior",
+    label: "Company Headquarters rooms",
+    path: "assets/3d/interiors/company-hq.glb",
+    maxBytes: 400_000,
+    maxTriangles: 16_000,
   },
   settingPlaza: setting("settingPlaza", "Central Plaza setting", "central-plaza"),
   settingTech: setting("settingTech", "Tech District setting", "tech"),

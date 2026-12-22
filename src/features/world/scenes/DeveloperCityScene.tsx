@@ -35,6 +35,7 @@ import { Vehicles } from "@/features/vehicles/components/Vehicles";
 import { VehicleSystem } from "@/features/vehicles/components/VehicleSystem";
 import { VehicleCamera } from "@/features/vehicles/components/VehicleCamera";
 import { useVehicleStore } from "@/features/vehicles/store";
+import { CompanyInteriors, InteriorSystem } from "@/features/company-interiors/components/InteriorScene";
 
 interface DeveloperCitySceneProps {
   profile: QualityProfile;
@@ -102,6 +103,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
       />
       <ExternalPlacements profile={profile} />
       <Vehicles profile={profile} />
+      <CompanyInteriors profile={profile} runtime={runtime} reducedMotion={reducedMotion} />
       <DistrictLabels />
 
       <PlayerCharacter
@@ -116,6 +118,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
       {exploring ? (
         <>
           <VehicleSystem runtime={runtime} world={world} nodeRef={playerRef} />
+          <InteriorSystem runtime={runtime} nodeRef={playerRef} />
           <CharacterSystem runtime={runtime} world={world} nodeRef={playerRef} />
           <ContactShadow world={world} targetRef={playerRef} opacity={contactOpacity} />
           {seated ? (
