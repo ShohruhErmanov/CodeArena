@@ -8,13 +8,13 @@ import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { mergeModel } from "@/three/materials/mergedSurface";
 import { useMaterialLibrary } from "@/three/materials/useMaterialLibrary";
 import { useDisposables } from "@/three/utils/useDisposables";
-import { DISTRICT_ORDER, DISTRICTS, type DistrictId } from "../config/districts";
-import { footprintsOf, settingItems } from "../config/districtSettings";
+import { DISTRICT_ORDER, DISTRICTS } from "../config/districts";
+import { footprintsOf, hasSetting, settingItems, type SettingDistrictId } from "../config/districtSettings";
 import type { QualityProfile } from "../config/quality";
 import { useDistrictStore } from "../store/districtStore";
 import { useWorldStore } from "../store/worldStore";
 
-const ASSETS: Record<DistrictId, AssetId> = {
+const ASSETS: Record<SettingDistrictId, AssetId> = {
   "central-plaza": "settingPlaza",
   tech: "settingTech",
   learning: "settingLearning",
@@ -50,7 +50,7 @@ function openAtlas(event: ThreeEvent<MouseEvent>) {
 }
 
 interface SettingProps {
-  id: DistrictId;
+  id: SettingDistrictId;
   profile: QualityProfile;
 }
 
@@ -121,5 +121,5 @@ function DistrictSetting({ id, profile }: SettingProps) {
 
 /** Ground, signs and furniture of each district: one GLB per district, streamed with it and released again. */
 export function DistrictSettings({ profile }: { profile: QualityProfile }) {
-  return DISTRICT_ORDER.map((id) => <DistrictSetting key={id} id={id} profile={profile} />);
+  return DISTRICT_ORDER.filter(hasSetting).map((id) => <DistrictSetting key={id} id={id} profile={profile} />);
 }

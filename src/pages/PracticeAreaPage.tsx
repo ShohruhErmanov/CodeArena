@@ -6,6 +6,7 @@ import type { Catalog } from "@/features/practice/api";
 import { areaLessons, areaOfSlug, areaProgress, challengePath, CITY_PATH, currentChallenge, missingPrerequisites, type AreaTrack } from "@/features/practice/area/areas";
 import { CatalogStatus } from "@/features/practice/area/CatalogStatus";
 import { Emblem } from "@/features/practice/area/Emblem";
+import { Materials } from "@/features/practice/backend/Materials";
 import { useLastArea } from "@/features/practice/area/lastArea";
 import { ProgressBar } from "@/features/practice/area/ProgressBar";
 import { Stage } from "@/features/practice/area/Stage";
@@ -14,7 +15,7 @@ import { useCatalog } from "@/features/practice/area/useCatalog";
 import { useI18n } from "@/i18n";
 import "@/features/practice/area/area.css";
 
-/** /practice/html, /css, /javascript, /react: one technology building and nothing of the others. */
+/** /practice/html, /css, /javascript, /react, /backend: one technology building and nothing of the others. */
 export default function PracticeAreaPage() {
   const track = areaOfSlug(useParams().area);
   const { catalog, error } = useCatalog();
@@ -73,7 +74,7 @@ function Area({ track, catalog }: { track: AreaTrack; catalog: Catalog }) {
                 <Stat label={t("practice.area.xp")} value={`${number(progress.xpEarned)} / ${number(progress.xpTotal)}`} />
               </dl>
               {current && (
-                <Link to={challengePath(current.challenge.code)} className="area-continue">
+                <Link to={challengePath(current.challenge.code, track)} className="area-continue">
                   <span className="min-w-0">
                     <span className="block text-sm">{t(progress.completed === 0 ? "practice.area.begin" : "practice.area.continue")}</span>
                     <span className="block truncate font-display text-lg font-semibold">{current.challenge.title}</span>
@@ -112,6 +113,8 @@ function Area({ track, catalog }: { track: AreaTrack; catalog: Catalog }) {
             </div>
           </div>
         )}
+
+        {track === "BACKEND" && <Materials />}
       </div>
     </main>
   );

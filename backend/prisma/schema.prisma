@@ -769,6 +769,8 @@ enum PracticeTrack {
   GIT
   JAVASCRIPT
   REACT
+  /// Node.js backend practice (lessons 62–73).
+  BACKEND
 }
 
 enum PracticeLessonStatus {
@@ -778,6 +780,32 @@ enum PracticeLessonStatus {
   PLACEHOLDER
   /// The platform cannot validate this kind of practice yet (for example Git commands).
   UNSUPPORTED
+}
+
+enum PracticeMaterialKind {
+  /// What the course covers, month by month.
+  OVERVIEW
+  /// Recommendations for the teacher running the course.
+  TEACHER_GUIDE
+  /// What a student should be able to do at the end.
+  STUDENT_CHECKLIST
+}
+
+/// Course-level study material of a practice track (not a lesson, not a challenge).
+model PracticeMaterial {
+  id        Int                  @id @default(autoincrement())
+  /// Stable id, e.g. "backend-overview".
+  code      String               @unique @db.VarChar(80)
+  track     PracticeTrack
+  kind      PracticeMaterialKind
+  sortOrder Int                  @default(0) @map("sort_order")
+  /// { en, uz, ru } of { title, intro?, sections: [{ heading, items[] }] }.
+  content   Json
+  createdAt DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([track, kind])
+  @@map("practice_materials")
 }
 
 enum ChallengeDifficulty {
@@ -802,6 +830,8 @@ model PracticeLesson {
   note       String?              @db.VarChar(500)
   /// The presentation the lesson was written from. Internal reference, not sent to clients.
   materialUrl String?             @map("material_url") @db.VarChar(300)
+  /// Lesson material per locale: { en, uz, ru } of { objectives, sections, examples, summary }. Null when the lesson has none.
+  content    Json?
   createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -833,6 +863,8 @@ model PracticeChallenge {
   xpReward          Int                 @map("xp_reward")
   estimatedMinutes  Int                 @map("estimated_minutes")
   isActive          Boolean             @default(true) @map("is_active")
+  /// uz and ru text of the challenge ({ uz, ru } of title, description, objective, instructions and check texts). Null: English only.
+  translations      Json?
   createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -872,6 +904,8 @@ model PracticeSubmission {
   totalCount  Int      @map("total_count")
   /// [{ id, label, passed, message? }]
   results     Json
+  /// Quiz challenges only: { questionId: answer }.
+  answers     Json?
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   user       User                @relation(fields: [userId], references: [id], onDelete: Restrict)

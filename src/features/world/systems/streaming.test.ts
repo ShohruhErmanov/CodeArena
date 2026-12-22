@@ -30,9 +30,9 @@ describe("stream reach while walking", () => {
     }
   });
 
-  it("leaves the far districts out at the start on Low and Medium, and loads all six on High", () => {
+  it("leaves the far districts out at the start on Low and Medium, and loads all seven on High", () => {
     const [x, z] = DISTRICTS["central-plaza"].navigation.entryPoint;
-    const near = ["central-plaza", "competition", "company", "marketplace"];
+    const near = ["central-plaza", "competition", "company", "marketplace", "backend"];
     expect(loadedAt(x, z, QUALITY_PROFILES.low.streamReach)).toEqual(near);
     expect(loadedAt(x, z, QUALITY_PROFILES.medium.streamReach)).toEqual(near);
     expect(loadedAt(x, z, QUALITY_PROFILES.high.streamReach)).toEqual([...DISTRICT_ORDER]);

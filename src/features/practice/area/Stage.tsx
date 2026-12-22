@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import type { Catalog, CatalogChallenge, CatalogLesson, Difficulty } from "../api";
+import { LessonStudy } from "../backend/LessonStudy";
 import { challengePath, missingPrerequisites } from "./areas";
 
 const DIFFICULTY_STEPS: Record<Difficulty, number> = { BEGINNER: 1, EASY: 2, INTERMEDIATE: 3, ADVANCED: 4 };
@@ -19,6 +20,7 @@ export function Stage({ catalog, lesson }: { catalog: Catalog; lesson: CatalogLe
         </h2>
         {lesson.summary && <p className="max-w-[62ch] text-foreground/80">{lesson.summary}</p>}
       </header>
+      {lesson.hasContent && <LessonStudy lesson={lesson.number} />}
       <ol className="grid gap-3">
         {lesson.challenges.map((challenge) => (
           <li key={challenge.code}>
@@ -53,6 +55,7 @@ function Quest({ catalog, challenge }: { catalog: Catalog; challenge: CatalogCha
             </span>
             {t(`practice.difficulty.${challenge.difficulty}`)}
           </span>
+          {challenge.kind && <span className="rounded-full border border-line px-2 py-0.5 text-xs">{t(`practice.kinds.${challenge.kind}`)}</span>}
           <span className="inline-flex items-center gap-1.5">
             <Clock aria-hidden="true" className="size-3.5" />
             {t("practice.aboutMinutes", { count: challenge.estimatedMinutes })}
@@ -71,7 +74,7 @@ function Quest({ catalog, challenge }: { catalog: Catalog; challenge: CatalogCha
     );
   }
   return (
-    <Link to={challengePath(challenge.code)} aria-label={label} data-state={state} className="area-quest">
+    <Link to={challengePath(challenge.code, catalog.lessons.find((l) => l.challenges.includes(challenge))?.track ?? null)} aria-label={label} data-state={state} className="area-quest">
       {body}
     </Link>
   );

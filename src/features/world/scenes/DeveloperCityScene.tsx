@@ -20,6 +20,7 @@ import { AdaptiveQuality } from "../systems/AdaptiveQuality";
 import { CameraRig } from "../systems/CameraRig";
 import { DistrictStreaming } from "../systems/DistrictStreaming";
 import { SceneReadySignal } from "../systems/SceneReadySignal";
+import { BackendDistrict } from "../backend/BackendDistrict";
 import { Birds } from "../birds/Birds";
 import { People } from "../people/People";
 import { CityBuildings, CityStreets, StreetFurniture } from "../components/CityKit";
@@ -93,6 +94,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
       <StreetFurniture profile={profile} followRef={exploring ? playerRef : null} />
       <DistrictSettings profile={profile} />
       <Landmarks profile={profile} />
+      <BackendDistrict profile={profile} />
       <DeveloperTower />
       <FrontendCity
         profile={profile}

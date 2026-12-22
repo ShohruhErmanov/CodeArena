@@ -56,3 +56,42 @@ person, four clips kept (Walk, Idle, Wave, and Interact as Talk). Shipped as `pu
 npm run asset:people
 npm run asset:optimize -- .cache/assets/city-people.glb public/assets/3d/characters/city-people.glb --float-positions
 ```
+
+## backend/ (the Backend District)
+
+Seventeen low-poly models by [Kenney](https://kenney.nl) (buildings, satellite dish) and [Quaternius](https://quaternius.com)
+(street furniture, roof equipment), downloaded from Poly Pizza on 2026-12-21. Every page states
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): public domain, commercial use allowed, no credit required. The
+file's copyright string and the info panel still name both authors.
+
+| File | Title and source | Author | Triangles | SHA-256 |
+|---|---|---|---|---|
+| `skyscraper-glass.glb` | [Skyscraper](https://poly.pizza/m/JTsKOSB23Y) | Kenney | 732 | `9e4587c640afbb45b3def91b3a9fd40c7b705391c9668e304f245886d1cb1cdd` |
+| `skyscraper-ribbed.glb` | [Skyscraper](https://poly.pizza/m/XST1j6kYsL) | Kenney | 456 | `43bbf6529e19c16ecfdf7ea563c63a1a46311997c6da5508a40d0977f927750c` |
+| `skyscraper-corner.glb` | [Skyscraper](https://poly.pizza/m/BwEXdOoUSO) | Kenney | 986 | `bc14d7ede562bd87c9d0a3c5a85c8a20eb54e8b63b084ae4a9f0b55c96e42efe` |
+| `skyscraper-wide.glb` | [Skyscraper](https://poly.pizza/m/jIRx0AhYOR) | Kenney | 572 | `6137b8892acea9711f305d8c7f2adafb0eec5d51ec489fd8c3cb754fac28b080` |
+| `tower-stacked.glb` | [Low Building](https://poly.pizza/m/dYEbYdPfJr) | Kenney | 268 | `163fc505646c0ff577147387314a2e43eba7c7833fbca62411fe6006cdd46de1` |
+| `office-large.glb` | [Large Building](https://poly.pizza/m/sxXonOmtct) | Kenney | 1,388 | `ae5dec9ad99229c23943af2d5db4390dbdda63edf7e7135a6eabcfa4c1d845c6` |
+| `tower-slim.glb` | [Low Building](https://poly.pizza/m/BscTSjaMQ0) | Kenney | 140 | `5cec85fa77f938391223bffa3039ba12147116ee8105ae56fa0371ff53790502` |
+| `streetlight-double.glb` | [Streetlight](https://poly.pizza/m/Wp6Eh4r9VX) | Quaternius | 646 | `1b709d37b5c01617c1186ce7622277a3d18e2018c4820dc0e3a3e463d4cc5b25` |
+| `tree.glb` | [Tree](https://poly.pizza/m/9nvGuZlbpE) | Quaternius | 1,810 | `67b06cf4a7f08ea8124e6971854c58a47ca25284d28aee60b4b4fd86a1d83c9b` |
+| `bush.glb` | [Bush](https://poly.pizza/m/ooG6CkLyE8) | Quaternius | 360 | `917de9eee116cd439637abeca201ac0a823cb534c4618e15dcbca34d3a916782` |
+| `bench.glb` | [Bench](https://poly.pizza/m/jLxjFxFRpw) | Quaternius | 376 | `9e923fef29388cca35f8eb473e95bc5ef32fea733682e9e54b6b944e3c055204` |
+| `satellite-dish.glb` | [Satellite Dish](https://poly.pizza/m/IDRrztoAMB) | Kenney | 390 | `2554b1b1ccfd0537ecba4304e3b3a173305d0046f77111bb8e4612608fe1ee2a` |
+| `roof-radar.glb` | [Roof Radar](https://poly.pizza/m/V7XQDxF8JC) | Quaternius | 972 | `3de2bc7a0848794e233ad646198d1367b6364fea816c2a59caa29fc51e956057` |
+| `roof-antenna.glb` | [Roof Antenna](https://poly.pizza/m/Fbdg52kqJ6) | Quaternius | 492 | `26a099187aae0bcef5f189065ef7a57da559c53723a049a98053f24f75855cb0` |
+| `air-conditioner.glb` | [Air Conditioner](https://poly.pizza/m/amFuyE3IF6) | Quaternius | 946 | `2f5f6b5f4c1a048ab10c7c023c3a1202b3ef00907931de9e16fdb7ade6b7aba8` |
+| `metal-fence.glb` | [Metal Fence](https://poly.pizza/m/qWKhREFj7H) | Quaternius | 218 | `9b14012a4d2bd7e0702f4823e33907a672e417d2288e82b2dfdb5671039117ba` |
+| `solar-panels.glb` | [Solar Panel Structure](https://poly.pizza/m/snXloZEimW) | Quaternius | 1,432 | `659197242b8345404558377a4a4555f1092adb7d0e952cdfeb1c8aa82ab854e1` |
+
+Changes (`scripts/assets/build-backend-district.mjs`): each model flattened into world space, recentred on its base, its
+materials sorted into three shared surfaces (walls with colours baked into vertex colours, glass, lit trim), the Kenney
+buildings recoloured to the city's dark slate, flat normals. Shipped as one file,
+`public/assets/3d/districts/backend-district.glb`, one node per model; the district places and merges the copies at run time
+(`src/features/world/config/backendDistrict.ts`, `src/features/world/backend/`). The build uses `sharp`, which is already
+installed with `@gltf-transform/functions`.
+
+```bash
+npm run asset:backend
+npm run asset:optimize -- .cache/assets/backend-district.glb public/assets/3d/districts/backend-district.glb
+```

@@ -76,7 +76,7 @@ describe("a learner in the React lessons", () => {
     expect(await count("practice_completions", userId)).toBe(1);
 
     const open = (await catalogOf(client)).lessons.flatMap((l) => l.challenges).filter((c) => c.state === "AVAILABLE");
-    expect(open.map((c) => c.code)).toEqual(["html-first-document", "js-first-output", SECOND]);
+    expect(open.map((c) => c.code)).toEqual(["html-first-document", "js-first-output", SECOND, "node-hello-print"]);
   }, 30_000);
 
   it("keeps the history and stores only App.jsx", async () => {

@@ -2,7 +2,7 @@ import { PRACTICE_RU } from "../../../prisma/seed-data/practice/i18n/ru.js";
 import type { ChallengeText, CheckText, LessonText, PracticeTranslation } from "../../../prisma/seed-data/practice/i18n/types.js";
 import { PRACTICE_UZ } from "../../../prisma/seed-data/practice/i18n/uz.js";
 import type { Locale } from "../../common/i18n/locale.js";
-import type { Check } from "./domain/checks.js";
+import type { Check, PublicQuestion } from "./domain/checks.js";
 
 /**
  * Presentation-only localization of practice content. The database and the validator
@@ -80,6 +80,7 @@ const SHOWN: Record<Translated, Record<string, string>> = {
   uz: {
     "Line 1": "1-qator",
     "Line 2": "2-qator",
+    "Line 3": "3-qator",
     "The output": "Natija",
     "The heading": "Sarlavha",
     "The list": "Roʻyxat",
@@ -93,6 +94,7 @@ const SHOWN: Record<Translated, Record<string, string>> = {
   ru: {
     "Line 1": "Строка 1",
     "Line 2": "Строка 2",
+    "Line 3": "Строка 3",
     "The output": "Вывод",
     "The heading": "Заголовок",
     "The list": "Список",
@@ -106,6 +108,7 @@ const SHOWN: Record<Translated, Record<string, string>> = {
 };
 
 const DETAIL_RULES: readonly Rule[] = [
+  { re: /^No answer given\.$/g, uz: () => "Javob berilmagan.", ru: () => "Ответ не дан." },
   { re: /Line (\d+): /g, uz: (n) => `${n}-qator: `, ru: (n) => `Строка ${n}: ` },
   { re: /A comment <!-- is never closed with -->/g, uz: () => "<!-- izohi --> bilan yopilmagan", ru: () => "Комментарий <!-- не закрыт с помощью -->" },
   { re: /The tag <(\/?[\w-]+) is missing its closing >/g, uz: (t) => `<${t} tegida yopuvchi > yetishmayapti`, ru: (t) => `У тега <${t} нет закрывающей >` },
@@ -291,4 +294,33 @@ export function outcomesText<T>(locale: Locale, code: string, checks: readonly C
     if (message !== undefined) message = message === englishHint && text ? text.hint : localizeDetail(locale, message);
     return { ...result, label: text?.label ?? result.label, ...(message === undefined ? {} : { message }) };
   }) as T;
+}
+
+/** Quiz questions with the prompt and options in the caller's language (option order never changes). */
+export function questionsText(locale: Locale, code: string, questions: PublicQuestion[]): PublicQuestion[] {
+  if (locale === "en") return questions;
+  return questions.map((question) => {
+    const text = checkText(locale, code, question.id);
+    if (!text) return question;
+    const prompt = text.label;
+    if (question.kind === "choice") {
+      const options = text.options?.length === question.options.length ? [...text.options] : question.options;
+      return { ...question, prompt, options };
+    }
+    return { ...question, prompt };
+  });
+}
+
+/**
+ * Picks one language from content stored as { en, uz, ru } (lesson study text, materials):
+ * the caller's, else English; null when the stored value has neither.
+ */
+export function localizedContent(stored: unknown, locale: Locale): Record<string, unknown> | null {
+  if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return null;
+  const byLocale = stored as Record<string, unknown>;
+  for (const key of [locale, "en"]) {
+    const value = byLocale[key];
+    if (typeof value === "object" && value !== null && !Array.isArray(value)) return value as Record<string, unknown>;
+  }
+  return null;
 }

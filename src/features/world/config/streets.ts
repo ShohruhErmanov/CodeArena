@@ -1,4 +1,5 @@
 import layout from "./city-streets.layout.json";
+import { BACKEND_PAVING_HEIGHT, onBackendPaving } from "./backendDistrict";
 import { DISTRICT_PAVING_HEIGHT, onDistrictPaving } from "./districtSettings";
 
 /**
@@ -74,7 +75,7 @@ function streetSurfaceAt(x: number, z: number): Surface | null {
 
 /** Road or any paving under (x, z) around and beyond the plaza deck; null on grass and on the bare Tech plate. */
 export function surfaceAt(x: number, z: number): Surface | null {
-  return streetSurfaceAt(x, z) ?? (onDistrictPaving(x, z) ? "walk" : null);
+  return streetSurfaceAt(x, z) ?? (onDistrictPaving(x, z) || onBackendPaving(x, z) ? "walk" : null);
 }
 
 /** Drawn height of the paving at (x, z), metres. The plaza deck itself is a collision surface, not listed here. */
@@ -82,5 +83,6 @@ export function pavingHeightAt(x: number, z: number): number {
   const surface = streetSurfaceAt(x, z);
   if (surface) return STREET_HEIGHTS[surface];
   if (onDistrictPaving(x, z)) return DISTRICT_PAVING_HEIGHT;
+  if (onBackendPaving(x, z)) return BACKEND_PAVING_HEIGHT;
   return inside(TECH_PLATE, x, z) ? TECH_PLATE.plate : 0;
 }

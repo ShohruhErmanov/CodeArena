@@ -1,4 +1,4 @@
-export type AssetId = LandmarkAssetId | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "officeKit" | InteriorAssetId | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
+export type AssetId = LandmarkAssetId | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "officeKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
 /** The eight buildings that can be entered. */
 export type LandmarkAssetId =
   | "developerTower"
@@ -160,6 +160,15 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     path: "assets/3d/interiors/company-hq.glb",
     maxBytes: 400_000,
     maxTriangles: 16_000,
+  },
+  // Buildings, furniture and equipment of the Backend District, each piece once; placed with instancing.
+  // Third-party CC0 models: assets-src/third-party/README.md.
+  backendDistrict: {
+    id: "backendDistrict",
+    label: "Backend District",
+    path: "assets/3d/districts/backend-district.glb",
+    maxBytes: 300_000,
+    maxTriangles: 14_000,
   },
   settingPlaza: setting("settingPlaza", "Central Plaza setting", "central-plaza"),
   settingTech: setting("settingTech", "Tech District setting", "tech"),

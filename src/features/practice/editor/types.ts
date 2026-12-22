@@ -1,7 +1,7 @@
-export type SourceFile = "html" | "css" | "js" | "jsx";
+export type SourceFile = "html" | "css" | "js" | "jsx" | "node";
 
-/** The file names the learner sees; the HTML links style.css and app.js. React challenges use App.jsx. */
-export const FILE_NAMES: Record<SourceFile, string> = { html: "index.html", css: "style.css", js: "app.js", jsx: "App.jsx" };
+/** The file names the learner sees; the HTML links style.css and app.js. React challenges use App.jsx, Node.js ones index.js. */
+export const FILE_NAMES: Record<SourceFile, string> = { html: "index.html", css: "style.css", js: "app.js", jsx: "App.jsx", node: "index.js" };
 
 export interface EditorFile {
   file: SourceFile;

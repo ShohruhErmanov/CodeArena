@@ -100,7 +100,7 @@ export function SuccessDialog({ challenge, outcome, onClose }: { challenge: Chal
             </Button>
           )}
           {next.kind === "ready" && (
-            <Link to={challengePath(next.code)} className={buttonVariants({ className: "h-11 sm:flex-1" })}>
+            <Link to={challengePath(next.code, challenge.lesson.track)} className={buttonVariants({ className: "h-11 sm:flex-1" })}>
               {t("practice.success.next")} <ArrowRight aria-hidden="true" />
             </Link>
           )}

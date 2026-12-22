@@ -3,7 +3,7 @@ import { resolveCircle } from "@/features/character/physics/collision";
 import { LOCATIONS } from "@/features/locations/registry/locations";
 import { BUILDINGS } from "./buildings";
 import { DISTRICT_ORDER, DISTRICTS, isInsideBounds } from "./districts";
-import { boundsOf, DISTRICT_COURTS, DISTRICT_PROPS, onDistrictPaving, SETTING_FOOTPRINTS, SETTING_IDS, settingItems } from "./districtSettings";
+import { boundsOf, DISTRICT_COURTS, DISTRICT_PROPS, hasSetting, onDistrictPaving, SETTING_FOOTPRINTS, SETTING_IDS, settingItems } from "./districtSettings";
 import { pavingHeightAt, surfaceAt } from "./streets";
 import { buildCollisionWorld, CITY_PROPS, cityBlocksFor } from "./worldLayout";
 
@@ -12,8 +12,9 @@ const world = buildCollisionWorld(96);
 const blocked = (x: number, z: number) => resolveCircle(world, x, z, PLAYER_RADIUS, 0, 0.4).collided;
 
 describe("district settings", () => {
-  it("gives all six districts their own items", () => {
-    expect([...SETTING_IDS].sort()).toEqual([...DISTRICT_ORDER].sort());
+  it("gives all six Blender-made districts their own items; the Backend District draws its own", () => {
+    expect([...SETTING_IDS].sort()).toEqual(DISTRICT_ORDER.filter(hasSetting).sort());
+    expect(hasSetting("backend")).toBe(false);
     const kinds = SETTING_IDS.map((id) => new Set(settingItems(id).map((i) => i.type)));
     for (const own of kinds) {
       expect(own.size).toBeGreaterThanOrEqual(4);
@@ -101,5 +102,5 @@ describe("district settings", () => {
       }
       expect([...open], `${id}: unreachable doors`).toEqual([]);
     }
-  });
+  }, 20_000); // about 4 s alone, more while the whole suite runs
 });

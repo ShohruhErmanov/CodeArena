@@ -1,5 +1,6 @@
 import type { LandmarkAssetId } from "../../../three/loaders/assetRegistry";
 import type { DistrictId } from "./districts";
+import { NODEJS_TOWER } from "./backendDistrict";
 import techLayout from "./tech-district.layout.json";
 
 export interface Building {
@@ -12,9 +13,17 @@ export interface Building {
   height: number;
   /** Round buildings collide as cylinders (radius = size[0] / 2). */
   round?: boolean;
-  /** Its detailed model; the simple one is in landmarks-far.glb (both from scripts/blender/landmark_buildings.py). */
-  assetId: LandmarkAssetId;
+  /**
+   * Its detailed model; the simple one is in landmarks-far.glb (both from scripts/blender/landmark_buildings.py).
+   * "backendDistrict": a third-party model drawn by the Backend District itself, near and far (src/features/world/backend/).
+   */
+  assetId: LandmarkAssetId | "backendDistrict";
 }
+
+/** A building with a Blender-made model of its own and a simple version in the shared skyline. */
+export type LandmarkBuilding = Building & { assetId: LandmarkAssetId };
+
+export const isLandmark = (building: Building): building is LandmarkBuilding => building.assetId !== "backendDistrict";
 
 function pair(value: readonly number[], field: string, id: string): readonly [number, number] {
   const [a, b] = value;
@@ -94,7 +103,19 @@ export const BUILDINGS: readonly Building[] = [
     height: 8,
     assetId: "developerMarketplace",
   },
+  {
+    id: "nodejs-building",
+    name: "Node.js Building",
+    districtId: "backend",
+    center: NODEJS_TOWER.center,
+    size: NODEJS_TOWER.size,
+    height: NODEJS_TOWER.height,
+    assetId: "backendDistrict",
+  },
 ];
+
+/** The buildings drawn by Landmarks: detailed near by, in the shared skyline from afar. */
+export const LANDMARK_BUILDINGS: readonly LandmarkBuilding[] = BUILDINGS.filter(isLandmark);
 
 export const BUILDINGS_BY_ID: ReadonlyMap<string, Building> = new Map(BUILDINGS.map((b) => [b.id, b]));
 

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { SOURCE_MAX } from "../model";
 import { FILE_NAMES, type EditorFile, type PracticeEditorProps, type SourceFile } from "./types";
 
-const LANGUAGE: Record<SourceFile, string> = { html: "HTML", css: "CSS", js: "JavaScript", jsx: "React" };
+const LANGUAGE: Record<SourceFile, string> = { html: "HTML", css: "CSS", js: "JavaScript", jsx: "React", node: "Node.js" };
 
 /**
  * Plain textareas: the fallback when the Monaco chunk cannot load (offline, blocked

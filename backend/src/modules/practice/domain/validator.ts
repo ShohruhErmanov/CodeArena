@@ -250,7 +250,9 @@ function evaluate(ctx: Context, spec: CheckSpec): Verdict {
     case "run":
     case "source":
     case "runs":
-      // JavaScript is graded in the sandbox (javascript/js-grader.ts), never by this static validator.
+    case "choice":
+    case "answer":
+      // JavaScript is graded in the sandbox (javascript/js-grader.ts) and quizzes by domain/quiz.ts, never by this static validator.
       return fail();
   }
 }

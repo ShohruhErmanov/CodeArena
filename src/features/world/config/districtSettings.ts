@@ -61,9 +61,14 @@ interface RawPiece {
   arc?: readonly (readonly number[])[];
 }
 
-const DISTRICTS = layout.districts as Record<DistrictId, RawDistrict>;
+/** Districts with a Blender-made setting. The Backend District draws its own (src/features/world/backend/). */
+export type SettingDistrictId = Exclude<DistrictId, "backend">;
+
+const DISTRICTS = layout.districts as Record<SettingDistrictId, RawDistrict>;
 const PIECES = layout.pieces as Record<string, RawPiece>;
-export const SETTING_IDS = Object.keys(DISTRICTS) as DistrictId[];
+export const SETTING_IDS = Object.keys(DISTRICTS) as SettingDistrictId[];
+
+export const hasSetting = (id: DistrictId): id is SettingDistrictId => id in DISTRICTS;
 
 const GROUNDS = SETTING_IDS.map((id): DistrictGround => {
   const d = DISTRICTS[id];
@@ -101,7 +106,7 @@ export function onDistrictPaving(x: number, z: number): boolean {
   );
 }
 
-export function settingItems(id: DistrictId): SettingItem[] {
+export function settingItems(id: SettingDistrictId): SettingItem[] {
   return DISTRICTS[id].items.map((item) => {
     const [x, z] = numbers(item.at, 2, `${id} ${item.type}`) as [number, number];
     if (!PIECES[item.type]) throw new Error(`district-settings.layout.json: unknown piece ${item.type}`);

@@ -106,14 +106,13 @@ function Planned({ companyId }: { companyId: string }) {
   );
 }
 
-const TECHNOLOGY = { HTML: "HTML", CSS: "CSS", JAVASCRIPT: "JavaScript", REACT: "React" } as const;
-
 function PracticeLinks() {
+  const t = useT();
   return (
     <div className="mt-4 flex flex-wrap gap-2">
       {AREA_TRACKS.map((track) => (
         <Link key={track} className={linkStyle} to={areaPath(track)}>
-          {TECHNOLOGY[track]}
+          {t(`practice.tracks.${track}`)}
         </Link>
       ))}
     </div>

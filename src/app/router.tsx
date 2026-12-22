@@ -50,6 +50,7 @@ export const router = createBrowserRouter([
       { path: "/practice/frontend", element: <Navigate to={CITY_PATH} replace /> },
       { path: "/practice/:area", element: <PracticeAreaRoute /> },
       { path: "/practice/frontend/:code", element: <PracticeChallengeRoute /> },
+      { path: "/practice/backend/:code", element: <PracticeChallengeRoute /> },
       { path: "/credits", element: <CreditsRoute /> },
       { path: "/portfolio/:name", element: <PortfolioRoute /> },
       { path: "/portfolio/:name/projects/:projectId", element: <PortfolioProjectRoute /> },

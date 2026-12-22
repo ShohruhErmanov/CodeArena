@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { FrontendMapLayer, FrontendMapSection } from "@/features/frontend-city/components/FrontendMap";
 import { LOCATION_ORDER, type LocationId } from "../config/locations";
 import { useWorldStore, type RendererStatus } from "../store/worldStore";
+import { BACKEND_BUILDINGS, footprintOf } from "../config/backendDistrict";
 import { DISTRICT_COURTS } from "../config/districtSettings";
 import { STREET_ROADS } from "../config/streets";
 import { cityBlocksFor } from "../config/worldLayout";
@@ -83,10 +84,15 @@ export function CityMap2D() {
               strokeWidth={0.5}
             />
           ))}
+          {/* The Backend District's towers are not registered buildings: drawn like city blocks, under the labels. */}
+          {BACKEND_BUILDINGS.slice(1).map((b) => {
+            const [w, d] = footprintOf(b);
+            return <rect key={`${b.x},${b.z}`} x={b.x - w / 2} y={b.z - d / 2} width={w} height={d} rx={0.8} fill="#161c29" stroke="var(--success)" strokeOpacity={0.45} strokeWidth={0.5} />;
+          })}
           {DISTRICT_ORDER.map((id) => {
             const d = DISTRICTS[id];
             if (d.bounds.kind !== "rect") return null;
-            const color = d.accent === "violet" ? "var(--accent)" : "var(--primary)";
+            const color = d.accent === "violet" ? "var(--accent)" : d.accent === "green" ? "var(--success)" : "var(--primary)";
             return (
               <g key={id}>
                 <rect
@@ -100,7 +106,7 @@ export function CityMap2D() {
                   strokeWidth={0.6}
                   strokeDasharray={d.status === "placeholder" ? "3 3" : undefined}
                 />
-                <text x={d.position[0]} y={d.bounds.minZ + 9} textAnchor="middle" fontSize={7} fill="var(--foreground)" opacity={0.85}>
+                <text x={d.position[0]} y={d.bounds.minZ + 9} textAnchor="middle" fontSize={7} fill="var(--foreground)" opacity={0.85} stroke="#0b1020" strokeWidth={2} paintOrder="stroke">
                   {districtShort(t, id)}
                 </text>
               </g>

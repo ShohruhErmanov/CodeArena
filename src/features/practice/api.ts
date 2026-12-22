@@ -1,14 +1,19 @@
 import { api } from "@/lib/api/client";
 
 /**
- * Frontend practice API (HTML, CSS, JavaScript and React). The server validates every solution and owns XP: the client
- * sends only the learner's code, and never sees the hidden validation rules.
+ * Practice API (HTML, CSS, JavaScript, React and Backend/Node.js). The server validates every solution and owns XP: the
+ * client sends only the learner's code or quiz answers, and never sees the hidden validation rules or right answers.
  */
 export type Difficulty = "BEGINNER" | "EASY" | "INTERMEDIATE" | "ADVANCED";
 export type ChallengeState = "LOCKED" | "AVAILABLE" | "COMPLETED";
-export type PracticeTrack = "HTML" | "CSS" | "GIT" | "JAVASCRIPT" | "REACT";
-/** How a solution runs: a static page, JavaScript with a console, JavaScript on a given page, or a React app. */
-export type ChallengeEnvironment = "HTML_CSS" | "JS_CONSOLE" | "JS_DOM" | "REACT";
+export type PracticeTrack = "HTML" | "CSS" | "GIT" | "JAVASCRIPT" | "REACT" | "BACKEND";
+/**
+ * How a solution runs: a static page, JavaScript with a console, JavaScript on a given page, a React app,
+ * a Node.js program (run only on the server) or a quiz form.
+ */
+export type ChallengeEnvironment = "HTML_CSS" | "JS_CONSOLE" | "JS_DOM" | "REACT" | "NODE" | "QUIZ";
+/** What a backend challenge asks for; null for the frontend tracks. */
+export type ChallengeKind = "QUIZ" | "CODE" | "DEBUG" | "PROJECT" | "TERMINAL";
 export type LessonStatus = "ACTIVE" | "PLACEHOLDER" | "UNSUPPORTED";
 
 export interface CatalogChallenge {
@@ -16,6 +21,8 @@ export interface CatalogChallenge {
   title: string;
   description: string;
   difficulty: Difficulty;
+  /** Backend challenges only (older servers omit it). */
+  kind?: ChallengeKind | null;
   xpReward: number;
   estimatedMinutes: number;
   state: ChallengeState;
@@ -30,6 +37,8 @@ export interface CatalogLesson {
   summary: string | null;
   status: LessonStatus;
   note: string | null;
+  /** The lesson has study text (theory, examples, summary): see practiceApi.lessonContent. */
+  hasContent?: boolean;
   challenges: CatalogChallenge[];
 }
 
@@ -59,6 +68,13 @@ export interface Completion {
   xpAwarded: number;
 }
 
+/** A quiz question. The options' order is fixed; a choice is answered with the option's index. */
+export type QuizQuestion =
+  | { id: string; kind: "choice"; prompt: string; options: string[]; code?: string }
+  | { id: string; kind: "text"; prompt: string; code?: string; placeholder?: string };
+
+export type QuizAnswers = Record<string, string>;
+
 export interface ChallengeDetail {
   code: string;
   title: string;
@@ -70,13 +86,16 @@ export interface ChallengeDetail {
   starterCss: string;
   starterJs: string;
   environment: ChallengeEnvironment;
+  kind?: ChallengeKind | null;
+  /** Quizzes only; empty or missing otherwise. */
+  questions?: QuizQuestion[];
   xpReward: number;
   estimatedMinutes: number;
   lesson: { number: number; title: string | null; track: PracticeTrack | null };
   requirements: Array<{ id: string; label: string }>;
   state: ChallengeState;
   completion: Completion | null;
-  latestSubmission: (SubmissionSummary & { html: string; css: string; js: string; results: CheckResult[] }) | null;
+  latestSubmission: (SubmissionSummary & { html: string; css: string; js: string; answers?: QuizAnswers | null; results: CheckResult[] }) | null;
   submissions: SubmissionSummary[];
   prerequisites: Array<{ code: string; title: string }>;
 }
@@ -95,9 +114,37 @@ export interface SubmissionOutcome {
   totalXp: number | null;
 }
 
+/** A lesson's study text in the caller's language. */
+export interface LessonContent {
+  number: number;
+  track: PracticeTrack | null;
+  title: string | null;
+  summary: string | null;
+  content: {
+    objectives: string[];
+    sections: Array<{ heading: string; body: string; code?: string }>;
+    examples: Array<{ title: string; body: string; code: string; output?: string }>;
+    recap: string[];
+  };
+}
+
+export type MaterialKind = "OVERVIEW" | "TEACHER_GUIDE" | "STUDENT_CHECKLIST";
+
+/** Course-level study material of a track (not a challenge). */
+export interface StudyMaterial {
+  code: string;
+  kind: MaterialKind;
+  title: string;
+  intro: string;
+  sections: Array<{ heading: string; items: string[] }>;
+}
+
+export type Solution = { html: string; css: string; js?: string; answers?: QuizAnswers };
+
 export const practiceApi = {
   catalog: () => api.get<Catalog>("/practice/lessons"),
   challenge: (code: string) => api.get<ChallengeDetail>(`/practice/challenges/${encodeURIComponent(code)}`),
-  submit: (code: string, solution: { html: string; css: string; js?: string }) =>
-    api.post<SubmissionOutcome>(`/practice/challenges/${encodeURIComponent(code)}/submissions`, solution),
+  submit: (code: string, solution: Solution) => api.post<SubmissionOutcome>(`/practice/challenges/${encodeURIComponent(code)}/submissions`, solution),
+  lessonContent: (lesson: number) => api.get<LessonContent>(`/practice/lessons/${lesson}/content`),
+  materials: (track: "backend") => api.get<StudyMaterial[]>(`/practice/materials/${track}`),
 };

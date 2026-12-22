@@ -1,4 +1,6 @@
-export type DistrictId = "central-plaza" | "tech" | "learning" | "competition" | "company" | "marketplace";
+import { BACKEND_BOUNDS } from "./backendDistrict";
+
+export type DistrictId = "central-plaza" | "tech" | "learning" | "competition" | "company" | "marketplace" | "backend";
 
 export type DistrictStatus = "active" | "placeholder";
 
@@ -25,12 +27,12 @@ export interface District {
     streamRadius: number;
   };
   buildingIds: readonly string[];
-  accent: "blue" | "violet";
+  accent: "blue" | "violet" | "green";
 }
 
 /**
  * The Developer City. Quadrants radiate from the Central Plaza along the four
- * avenues; the Marketplace is the southern boulevard. Rect bounds never
+ * avenues; the Marketplace is the southern boulevard, the Backend District the northern one. Rect bounds never
  * overlap, and the plaza circle sits inside the gap between them.
  */
 export const DISTRICTS: Record<DistrictId, District> = {
@@ -104,9 +106,20 @@ export const DISTRICTS: Record<DistrictId, District> = {
     buildingIds: ["developer-marketplace"],
     accent: "violet",
   },
+  backend: {
+    id: "backend",
+    name: "Backend District",
+    description: "Servers, APIs and databases along the northern boulevard. The Node.js Building opens the Backend practice.",
+    status: "active",
+    position: [0, -84],
+    bounds: { kind: "rect", ...BACKEND_BOUNDS },
+    navigation: { entryPoint: [0, -40], entryYaw: Math.PI, streamRadius: 150 },
+    buildingIds: ["nodejs-building"],
+    accent: "green",
+  },
 };
 
-export const DISTRICT_ORDER: readonly DistrictId[] = ["central-plaza", "tech", "learning", "competition", "company", "marketplace"];
+export const DISTRICT_ORDER: readonly DistrictId[] = ["central-plaza", "tech", "learning", "competition", "company", "marketplace", "backend"];
 
 export function isInsideBounds(bounds: DistrictBounds, x: number, z: number): boolean {
   if (bounds.kind === "circle") return (x - bounds.x) ** 2 + (z - bounds.z) ** 2 <= bounds.radius ** 2;

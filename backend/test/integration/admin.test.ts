@@ -52,8 +52,11 @@ describe("admin overview", () => {
       ["CSS", 14, 37],
       ["JAVASCRIPT", 18, 49],
       ["REACT", 20, 49],
+      ["BACKEND", 12, 39],
     ]);
-    const [row] = await sql<{ s: number; c: number }>("select (select count(*)::int from practice_submissions) s, (select count(*)::int from practice_completions) c");
+    // The overview counts the activity of active challenges; a retired one (lesson 62's old quiz) keeps its rows but drops out.
+    const active = "join practice_challenges c on c.id = x.challenge_id and c.is_active";
+    const [row] = await sql<{ s: number; c: number }>(`select (select count(*)::int from practice_submissions x ${active}) s, (select count(*)::int from practice_completions x ${active}) c`);
     expect(practice.reduce((n, t) => n + t.submissions, 0)).toBe(row!.s);
     expect(practice.reduce((n, t) => n + t.completions, 0)).toBe(row!.c);
     expect(JSON.stringify(response.body)).not.toMatch(/email|password/i);

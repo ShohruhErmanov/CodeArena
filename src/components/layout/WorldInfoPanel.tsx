@@ -257,6 +257,8 @@ export function WorldInfoPanel() {
               site="sketchfab.com"
               licence={{ name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" }}
             />
+            {/* CC0 asks for no credit; named anyway, like the other third-party models. */}
+            <p className="mt-4 text-xs leading-relaxed text-muted">{t("world.backendCredit")}</p>
           </>
         )}
         <Link to="/credits" className="mt-4 inline-block text-xs text-muted underline-offset-2 hover:text-foreground hover:underline">

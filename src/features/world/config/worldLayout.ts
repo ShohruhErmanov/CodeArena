@@ -3,6 +3,7 @@ import { FRONTEND_EXCLUSIONS, frontendColliders } from "@/features/frontend-city
 import { externalColliders } from "./externalPlacements";
 import { vehicleColliders } from "@/features/vehicles/runtime";
 import { generateCityBlocks, type CityBlock, type ExclusionRect } from "../components/cityLayout";
+import { BACKEND_BOUNDS, BACKEND_SOLIDS } from "./backendDistrict";
 import { BUILDINGS } from "./buildings";
 import { DISTRICT_ORDER, DISTRICTS } from "./districts";
 import { boundsOf, DISTRICT_COURTS, SETTING_FOOTPRINTS } from "./districtSettings";
@@ -39,7 +40,8 @@ export const PLACEHOLDER_EXCLUSIONS: readonly ExclusionRect[] = (() => {
   if (tech.kind === "rect") zones.push({ minX: tech.minX - MARGIN, maxX: tech.maxX, minZ: tech.minZ, maxZ: tech.maxZ + MARGIN });
   if (market.kind === "rect") zones.push({ minX: market.minX, maxX: market.maxX, minZ: market.minZ, maxZ: market.maxZ });
   for (const building of BUILDINGS) {
-    if (building.id === "developer-tower") continue;
+    // The Backend District's own building is cleared with the whole district below, after the skyline is laid out.
+    if (building.id === "developer-tower" || building.districtId === "backend") continue;
     zones.push(rectAround(building.center, building.size, MARGIN + 4));
   }
   return zones;
@@ -50,8 +52,8 @@ export function cityBlocksFor(count: number): CityBlock[] {
   // Filtered afterwards, so the rest of the skyline stays exactly as it was.
   return generateCityBlocks(count, undefined, PLACEHOLDER_EXCLUSIONS).filter(
     (b) =>
-      // The district courts and the FRONTEND learning city with the walk up to its gate.
-      ![...DISTRICT_COURTS, ...FRONTEND_EXCLUSIONS].some(
+      // The district courts, the Backend District and the FRONTEND learning city with the walk up to its gate.
+      ![...DISTRICT_COURTS, BACKEND_BOUNDS, ...FRONTEND_EXCLUSIONS].some(
         (r) => b.x + b.width / 2 > r.minX - 1 && b.x - b.width / 2 < r.maxX + 1 && b.z + b.depth / 2 > r.minZ - 1 && b.z - b.depth / 2 < r.maxZ + 1,
       ),
   );
@@ -65,6 +67,7 @@ export const CITY_PROPS: readonly PropPlacement[] = streetProps({
     ...BUILDINGS.map((b) => rectAround(b.center, b.size, 0)),
     ...cityBlocksFor(Infinity).map((b) => rectAround([b.x, b.z], [b.width, b.depth], 0)),
     ...SETTING_FOOTPRINTS.map(boundsOf),
+    ...BACKEND_SOLIDS,
   ],
   clear: [
     // A lamp here would stand in front of the Arena's scoreboard for everyone who arrives.
@@ -85,7 +88,7 @@ export const CITY_PROPS: readonly PropPlacement[] = streetProps({
   // Loose planting would grow through the FRONTEND city's lanes. Filtered afterwards, so nothing else moves.
 }).filter((p) => !((p.piece === "Grass" || p.piece === "Bush") && insideAny(FRONTEND_EXCLUSIONS, p.x, p.z)));
 
-/** Static collision world: buildings, city blocks, street furniture, the plaza deck and the world edge. */
+/** Static collision world: buildings, city blocks, street furniture, the Backend District, the plaza deck and the world edge. */
 export function buildCollisionWorld(blockCount: number): CollisionWorld {
   const colliders: Collider[] = BUILDINGS.map((b) =>
     b.round
@@ -96,6 +99,9 @@ export function buildCollisionWorld(blockCount: number): CollisionWorld {
     colliders.push(boxCollider(`block-${index}`, [block.x, block.z], [block.width, block.depth], block.height));
   });
   colliders.push(...streetColliders(CITY_PROPS));
+  for (const solid of BACKEND_SOLIDS) {
+    colliders.push(boxCollider(solid.id, [(solid.minX + solid.maxX) / 2, (solid.minZ + solid.maxZ) / 2], [solid.maxX - solid.minX, solid.maxZ - solid.minZ], solid.height));
+  }
   colliders.push(...frontendColliders());
   colliders.push(...externalColliders());
   // Drivable cars: the same collider objects every build, moved in place as the cars move.

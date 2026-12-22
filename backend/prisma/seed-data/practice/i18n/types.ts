@@ -7,6 +7,8 @@
 export interface CheckText {
   label: string;
   hint: string;
+  /** The answer options of a choice question, in the same order as the English ones. */
+  options?: string[];
 }
 
 export interface ChallengeText {

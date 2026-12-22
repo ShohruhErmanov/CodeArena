@@ -1,4 +1,5 @@
 import { LESSON_PLOTS } from "@/features/frontend-city/config/layout";
+import { BACKEND_ROOFS } from "../config/backendDistrict";
 import { BUILDINGS } from "../config/buildings";
 import { cityBlocksFor } from "../config/worldLayout";
 
@@ -31,6 +32,7 @@ function roofs(): Roof[] {
     ...cityBlocksFor(Infinity).map((b) => ({ x: b.x, z: b.z, halfWidth: b.width / 2, halfDepth: b.depth / 2, height: b.height })),
     // The FRONTEND lesson buildings (up to about 18 m in the JavaScript lane). Their fronts face the lanes (±x).
     ...LESSON_PLOTS.map((p) => ({ x: p.x, z: p.z, halfWidth: p.depth / 2, halfDepth: p.width / 2, height: p.height })),
+    ...BACKEND_ROOFS.map((r) => ({ x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2, halfWidth: (r.maxX - r.minX) / 2, halfDepth: (r.maxZ - r.minZ) / 2, height: r.height })),
   ];
 }
 
