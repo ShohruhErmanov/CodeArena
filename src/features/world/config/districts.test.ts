@@ -78,15 +78,11 @@ describe("buildings and world layout", () => {
 
   it("builds colliders for every building and block, with the plaza deck walkable", () => {
     const world = buildCollisionWorld(64);
-<<<<<<< HEAD
-    const named = world.colliders.filter((c) => !c.id.startsWith("block-") && !c.id.startsWith("prop-") && !c.id.startsWith("backend-"));
-=======
     // FRONTEND colliders are checked in src/features/frontend-city/config/layout.test.ts, drivable cars in
     // src/features/vehicles/config/vehicles.test.ts.
     const named = world.colliders.filter(
-      (c) => !c.id.startsWith("block-") && !c.id.startsWith("prop-") && !c.id.startsWith("frontend-") && !c.id.startsWith("external-") && !c.id.startsWith("vehicle-"),
+      (c) => !c.id.startsWith("block-") && !c.id.startsWith("prop-") && !c.id.startsWith("frontend-") && !c.id.startsWith("backend-") && !c.id.startsWith("external-") && !c.id.startsWith("vehicle-"),
     );
->>>>>>> origin/main
     expect(named.map((c) => c.id)).toEqual(BUILDINGS.map((b) => b.id));
     expect(world.colliders.filter((c) => c.id.startsWith("block-"))).toHaveLength(cityBlocksFor(64).length);
     expect(world.walkables[0]?.height).toBeCloseTo(0.3);

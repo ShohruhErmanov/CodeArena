@@ -23,15 +23,6 @@ the old output first), then update its budget in `src/three/loaders/assetRegistr
 `developer-avatar` and `tech-district` GLB and `.blend` files are protected (`scripts/assets/protected-assets.mjs`):
 `asset:tower`, `asset:avatar`, `asset:tech` only write to `.cache/assets/`.
 Blender MCP is registered in Claude Code (local scope) and passed its probe on 2026-12-15 (`docs/3d/BLENDER_MCP_SETUP.md`).
-<<<<<<< HEAD
-Keep its asset download and generator integrations off: every asset is original and made by this repo's scripts.
-Two approved exceptions (2026-12-20): the city's birds (`src/features/world/birds/`) use "Flying Stork" by Google Data Arts
-Team (CC BY 3.0, `asset:bird`), and its pedestrians (`src/features/world/people/`) ten characters by Quaternius (CC0, one
-CC BY 3.0, `asset:people`). The credits in the info panel must stay. Details: `assets-src/third-party/README.md`.
-The Backend District (2026-12-21, `src/features/world/backend/`, layout in `config/backendDistrict.ts`) uses 17 CC0 models by
-Kenney and Quaternius (`asset:backend`, one `backend-district.glb`, merged per surface at run time). Its Node.js Building is a
-`practice` location that links to `/practice/backend`; the 3D layer only navigates, it grants and records nothing.
-=======
 Keep its asset download and generator integrations off. CodeArena's own models are made by this repo's scripts; since
 2026-12-19 third-party models may be added only through the Sketchfab pipeline (`sketchfab-mcp/`, MCP server
 `codearena-sketchfab`, guide `docs/3d/SKETCHFAB_PIPELINE.md`): licence gate first (CC0 and CC BY by default; never NC, ND,
@@ -43,11 +34,13 @@ before publishing the GLB. Follow `docs/3d/GITHUB_ASSET_WORKFLOW.md` before any 
 Two earlier exceptions outside that pipeline (2026-12-20): the city's birds (`src/features/world/birds/`) use "Flying Stork"
 by Google Data Arts Team (CC BY 3.0, `asset:bird`), and its pedestrians (`src/features/world/people/`) ten characters by
 Quaternius (CC0, one CC BY 3.0, `asset:people`). Their credits in the info panel must stay. Details: `assets-src/third-party/README.md`.
+The Backend District (2026-12-21, `src/features/world/backend/`, layout in `config/backendDistrict.ts`) uses 17 CC0 models by
+Kenney and Quaternius (`asset:backend`, one `backend-district.glb`, merged per surface at run time). Its Node.js Building is a
+`practice` location that links to `/practice/backend`; the 3D layer only navigates, it grants and records nothing.
 Two drivable cars stand on the Company district street (`docs/3d/VEHICLES.md`, code in `src/features/vehicles/`). The 2019 Chevrolet Malibu Premier is CC BY-NC-SA,
 kept by the owner's recorded `licenseException` (non-commercial use only); do not copy that exception to other models.
 Since 2026-12-21 the player wears "3D person" (Sketchfab, CC BY 4.0, `scripts/blender/person_avatar.py`, see
 `docs/3d/AVATAR_SYSTEM.md`); the v3 avatar files and wardrobe are kept but not worn.
->>>>>>> origin/main
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`

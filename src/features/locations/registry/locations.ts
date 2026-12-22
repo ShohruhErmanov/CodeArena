@@ -1,25 +1,17 @@
 import type { DistrictId } from "@/features/world/config/districts";
 import { getBuilding } from "@/features/world/config/buildings";
-<<<<<<< HEAD
-import type { AreaTrack } from "@/features/practice/area/areas";
-=======
 import { LESSON_PLOTS } from "@/features/frontend-city/config/layout";
->>>>>>> origin/main
+import type { AreaTrack } from "@/features/practice/area/areas";
 
 /**
  * What opens when the player interacts:
  * - "developer-tower": the career hub with working avatar customisation.
  * - "district-info": an active district building with real information.
  * - "preview": a placeholder landmark that states what will open and when.
-<<<<<<< HEAD
  * - "practice": a technology building; its button opens that technology's practice area.
- */
-export type LocationPanelKind = "developer-tower" | "district-info" | "preview" | "practice";
-=======
  * - "practice-lesson": a FRONTEND lesson building; its content comes from the Practice catalogue.
  */
-export type LocationPanelKind = "developer-tower" | "district-info" | "preview" | "practice-lesson";
->>>>>>> origin/main
+export type LocationPanelKind = "developer-tower" | "district-info" | "preview" | "practice" | "practice-lesson";
 
 export interface InteractiveLocation {
   id: string;
@@ -39,13 +31,10 @@ export interface InteractiveLocation {
   features: readonly string[];
   /** For "preview" panels: the phase that turns this location on. */
   plannedPhase?: number;
-<<<<<<< HEAD
   /** For "practice" panels: the technology taught here. Never compare names: they are translated. */
   practiceTrack?: AreaTrack;
-=======
   /** For "practice-lesson": the Practice lesson number (its stable id). */
   lessonNumber?: number;
->>>>>>> origin/main
 }
 
 /** Point `offset` metres in front of a building's +Z (south) face, on its centre line. */

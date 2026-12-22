@@ -52,12 +52,8 @@ export function cityBlocksFor(count: number): CityBlock[] {
   // Filtered afterwards, so the rest of the skyline stays exactly as it was.
   return generateCityBlocks(count, undefined, PLACEHOLDER_EXCLUSIONS).filter(
     (b) =>
-<<<<<<< HEAD
-      ![...DISTRICT_COURTS, BACKEND_BOUNDS].some(
-=======
-      // The district courts and the FRONTEND learning city with the walk up to its gate.
-      ![...DISTRICT_COURTS, ...FRONTEND_EXCLUSIONS].some(
->>>>>>> origin/main
+      // The district courts, the Backend District and the FRONTEND learning city with the walk up to its gate.
+      ![...DISTRICT_COURTS, BACKEND_BOUNDS, ...FRONTEND_EXCLUSIONS].some(
         (r) => b.x + b.width / 2 > r.minX - 1 && b.x - b.width / 2 < r.maxX + 1 && b.z + b.depth / 2 > r.minZ - 1 && b.z - b.depth / 2 < r.maxZ + 1,
       ),
   );
@@ -103,16 +99,13 @@ export function buildCollisionWorld(blockCount: number): CollisionWorld {
     colliders.push(boxCollider(`block-${index}`, [block.x, block.z], [block.width, block.depth], block.height));
   });
   colliders.push(...streetColliders(CITY_PROPS));
-<<<<<<< HEAD
   for (const solid of BACKEND_SOLIDS) {
     colliders.push(boxCollider(solid.id, [(solid.minX + solid.maxX) / 2, (solid.minZ + solid.maxZ) / 2], [solid.maxX - solid.minX, solid.maxZ - solid.minZ], solid.height));
   }
-=======
   colliders.push(...frontendColliders());
   colliders.push(...externalColliders());
   // Drivable cars: the same collider objects every build, moved in place as the cars move.
   colliders.push(...vehicleColliders());
->>>>>>> origin/main
   return {
     colliders,
     walkables: [{ x: 0, z: 0, radius: PLAZA_RADIUS, height: PLAZA_DECK_HEIGHT }],

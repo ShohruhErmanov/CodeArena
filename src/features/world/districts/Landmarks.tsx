@@ -29,15 +29,11 @@ class LandmarkViews {
   distant: DistantView | null = null;
   private readonly shown = new Set<string>();
 
-<<<<<<< HEAD
-  update(camera: { x: number; y: number; z: number }, tier: QualityProfile["tier"]): void {
-    for (const building of LANDMARK_BUILDINGS) {
-=======
   // The far landmarks share one draw range. On portrait screens most slices are off-screen.
   // Cull them individually on Low only, where there is no shadow pass to preserve.
   private readonly frustum = new Frustum();
   private readonly projection = new Matrix4();
-  private readonly bounds = new Map(BUILDINGS.map(({ id, center: [x, z], size: [w, d], height }) => [
+  private readonly bounds = new Map(LANDMARK_BUILDINGS.map(({ id, center: [x, z], size: [w, d], height }) => [
     id, new Box3(new Vector3(x - w / 2, 0, z - d / 2), new Vector3(x + w / 2, height, z + d / 2)).expandByScalar(1),
   ]));
 
@@ -46,8 +42,7 @@ class LandmarkViews {
       camera.updateWorldMatrix(true, false);
       this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     }
-    for (const building of BUILDINGS) {
->>>>>>> origin/main
+    for (const building of LANDMARK_BUILDINGS) {
       const { id } = building;
       const meshes = this.detailed.get(id);
       const show = meshes !== undefined && (!this.distant?.presentable || showsDetail(building, camera.position, tier, this.shown.has(id)));

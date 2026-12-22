@@ -38,11 +38,8 @@ const en = {
   triangles: "Triangles",
   birdsCredit: "Birds: “Flying Stork” by Google Data Arts Team, modified. Licence:",
   peopleCredit: "People: characters by Quaternius, modified. CC0 1.0; “Suit”:",
-<<<<<<< HEAD
   backendCredit: "Backend District: buildings and props by Kenney and Quaternius, modified. CC0 1.0.",
-=======
   playerCredit: "Your developer: “3D person” by leandroluca404, modified (new animations). Licence:",
->>>>>>> origin/main
   starting: "Starting",
   reconnecting: "Reconnecting",
   view: "View",
@@ -220,11 +217,8 @@ const uz: Translation<typeof en> = {
   triangles: "Uchburchaklar",
   birdsCredit: "Qushlar: “Flying Stork”, muallifi Google Data Arts Team, oʻzgartirilgan. Litsenziya:",
   peopleCredit: "Odamlar: muallifi Quaternius, oʻzgartirilgan. CC0 1.0; “Suit” modeli:",
-<<<<<<< HEAD
   backendCredit: "Backend mahallasi: binolar va jihozlar Kenney va Quaternius ijodi, oʻzgartirilgan. CC0 1.0.",
-=======
   playerCredit: "Sizning dasturchingiz: “3D person”, muallifi leandroluca404, oʻzgartirilgan (yangi animatsiyalar). Litsenziya:",
->>>>>>> origin/main
   starting: "Ishga tushmoqda",
   reconnecting: "Qayta ulanmoqda",
   view: "Koʻrinish",
@@ -402,11 +396,8 @@ const ru: Translation<typeof en> = {
   triangles: "Треугольники",
   birdsCredit: "Птицы: «Flying Stork», автор Google Data Arts Team, изменено. Лицензия:",
   peopleCredit: "Люди: персонажи Quaternius, изменены. CC0 1.0; модель «Suit»:",
-<<<<<<< HEAD
   backendCredit: "Район Backend: здания и предметы Kenney и Quaternius, изменены. CC0 1.0.",
-=======
   playerCredit: "Ваш разработчик: «3D person», автор leandroluca404, изменён (новые анимации). Лицензия:",
->>>>>>> origin/main
   starting: "Запуск",
   reconnecting: "Переподключение",
   view: "Вид",

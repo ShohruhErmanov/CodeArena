@@ -251,17 +251,14 @@ export function WorldInfoPanel() {
           <>
             <ModelCredit text={t("world.birdsCredit")} source="https://poly.pizza/m/iO3aMS7KK8" />
             <ModelCredit text={t("world.peopleCredit")} source="https://poly.pizza/m/sOUciDsoVV" />
-<<<<<<< HEAD
-            {/* CC0 asks for no credit; named anyway, like the other third-party models. */}
-            <p className="mt-4 text-xs leading-relaxed text-muted">{t("world.backendCredit")}</p>
-=======
             <ModelCredit
               text={t("world.playerCredit")}
               source="https://sketchfab.com/3d-models/3d-person-798ed33384a640779139afad49e02294"
               site="sketchfab.com"
               licence={{ name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" }}
             />
->>>>>>> origin/main
+            {/* CC0 asks for no credit; named anyway, like the other third-party models. */}
+            <p className="mt-4 text-xs leading-relaxed text-muted">{t("world.backendCredit")}</p>
           </>
         )}
         <Link to="/credits" className="mt-4 inline-block text-xs text-muted underline-offset-2 hover:text-foreground hover:underline">
