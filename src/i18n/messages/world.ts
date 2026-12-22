@@ -38,6 +38,7 @@ const en = {
   triangles: "Triangles",
   birdsCredit: "Birds: “Flying Stork” by Google Data Arts Team, modified. Licence:",
   peopleCredit: "People: characters by Quaternius, modified. CC0 1.0; “Suit”:",
+  backendCredit: "Backend District: buildings and props by Kenney and Quaternius, modified. CC0 1.0.",
   starting: "Starting",
   reconnecting: "Reconnecting",
   view: "View",
@@ -62,8 +63,8 @@ const en = {
     unsupported: "This device or browser does not support WebGL 2, so the city is shown as a map.",
     error: "The 3D renderer stopped ({error}). The city is shown as a map instead.",
     unknownError: "unknown error",
-    intro: "Top-down map of the Developer City: six districts around the Central Plaza. Dashed districts are still in development.",
-    label: "Top-down map of the Developer City: the Developer Tower on the Central Plaza, the Tech District to the north-east, and four districts in development.",
+    intro: "Top-down map of the Developer City: seven districts around the Central Plaza. Dashed districts are still in development.",
+    label: "Top-down map of the Developer City: the Developer Tower on the Central Plaza, the Tech District to the north-east, the Backend District to the north, and four districts in development.",
   },
   touch: {
     joystick: "Movement joystick",
@@ -86,6 +87,8 @@ const en = {
     opensInPhase: "{district} opens in Phase {phase}. The building is a placeholder until then.",
     laterPhase: "Projects and labs in this building connect to the learning system in a later phase.",
     backToCity: "Back to the city",
+    practiceIntro: "Lessons, challenges, XP and your progress open on the practice page. Come back to the city any time.",
+    openPractice: "Enter and practise",
   },
   outfits: { midnight: "Midnight", terminal: "Terminal", violet: "Violet", graphite: "Graphite" },
   stops: {
@@ -118,6 +121,7 @@ const en = {
     competition: { name: "Competition District", short: "Competition", description: "Coding competitions, team battles and boss fights. Opens with the competition system." },
     company: { name: "Company District", short: "Company", description: "Virtual IT companies, jobs and teams. Opens with the career system." },
     marketplace: { name: "Marketplace District", short: "Marketplace", description: "Project marketplace and developer shop along the southern boulevard. Opens with the economy." },
+    backend: { name: "Backend District", short: "Backend", description: "Servers, APIs and databases along the northern boulevard. The Node.js Building opens the Backend practice." },
   },
   places: {
     "developer-tower": {
@@ -168,6 +172,12 @@ const en = {
       description: "Trade projects, buy workspace upgrades and manage your CA Coins and Gems.",
       features: { f1: "Project marketplace", f2: "Developer shop", f3: "Wallet: CA Coins and CA Gems" },
     },
+    "nodejs-building": {
+      name: "Node.js Building",
+      summary: "Backend practice: 12 Node.js lessons.",
+      description: "The first building of the Backend District. Learn Node.js from the runtime to a web server and a CLI file manager, with challenges checked on the server.",
+      features: { f1: "12 lessons: modules, fs, events, streams, HTTP", f2: "39 challenges: quizzes, code, debugging, projects", f3: "XP, progress and unlocking as in every practice area" },
+    },
   },
 } as const;
 
@@ -205,6 +215,7 @@ const uz: Translation<typeof en> = {
   triangles: "Uchburchaklar",
   birdsCredit: "Qushlar: “Flying Stork”, muallifi Google Data Arts Team, oʻzgartirilgan. Litsenziya:",
   peopleCredit: "Odamlar: muallifi Quaternius, oʻzgartirilgan. CC0 1.0; “Suit” modeli:",
+  backendCredit: "Backend mahallasi: binolar va jihozlar Kenney va Quaternius ijodi, oʻzgartirilgan. CC0 1.0.",
   starting: "Ishga tushmoqda",
   reconnecting: "Qayta ulanmoqda",
   view: "Koʻrinish",
@@ -229,8 +240,8 @@ const uz: Translation<typeof en> = {
     unsupported: "Bu qurilma yoki brauzer WebGL 2 ni qoʻllab-quvvatlamaydi, shuning uchun shahar xarita koʻrinishida koʻrsatiladi.",
     error: "3D renderer toʻxtadi ({error}). Shahar oʻrniga xarita koʻrsatiladi.",
     unknownError: "nomaʼlum xato",
-    intro: "Developer City xaritasi (yuqoridan koʻrinish): Markaziy maydon atrofidagi oltita tuman. Shtrixli tumanlar hali ishlab chiqilmoqda.",
-    label: "Developer City xaritasi (yuqoridan koʻrinish): Markaziy maydondagi Developer Tower, shimoli-sharqdagi Texnologiyalar tumani va ishlab chiqilayotgan toʻrtta tuman.",
+    intro: "Developer City xaritasi (yuqoridan koʻrinish): Markaziy maydon atrofidagi yettita tuman. Shtrixli tumanlar hali ishlab chiqilmoqda.",
+    label: "Developer City xaritasi (yuqoridan koʻrinish): Markaziy maydondagi Developer Tower, shimoli-sharqdagi Texnologiyalar tumani, shimoldagi Backend tumani va ishlab chiqilayotgan toʻrtta tuman.",
   },
   touch: {
     joystick: "Harakat joystigi",
@@ -253,6 +264,8 @@ const uz: Translation<typeof en> = {
     opensInPhase: "{district} {phase}-bosqichda ochiladi. Ungacha bino vaqtinchalik model sifatida turadi.",
     laterPhase: "Bu binodagi loyihalar va laboratoriyalar keyingi bosqichda oʻquv tizimiga ulanadi.",
     backToCity: "Shaharga qaytish",
+    practiceIntro: "Darslar, topshiriqlar, XP va progressingiz amaliyot sahifasida ochiladi. Shaharga istalgan payt qaytishingiz mumkin.",
+    openPractice: "Kirish va mashq qilish",
   },
   outfits: { midnight: "Yarim tun", terminal: "Terminal", violet: "Binafsha", graphite: "Grafit" },
   stops: {
@@ -285,6 +298,7 @@ const uz: Translation<typeof en> = {
     competition: { name: "Musobaqalar tumani", short: "Musobaqalar", description: "Kodlash musobaqalari, jamoaviy janglar va boss janglari. Musobaqalar tizimi bilan birga ochiladi." },
     company: { name: "Kompaniyalar tumani", short: "Kompaniyalar", description: "Virtual IT kompaniyalar, vakansiyalar va jamoalar. Karyera tizimi bilan birga ochiladi." },
     marketplace: { name: "Marketplace tumani", short: "Marketplace", description: "Janubiy bulvar boʻylab loyihalar marketplace’i va dasturchilar doʻkoni. Iqtisodiyot tizimi bilan birga ochiladi." },
+    backend: { name: "Backend tumani", short: "Backend", description: "Shimoliy bulvar boʻylab serverlar, API va maʼlumotlar bazalari. Node.js binosi Backend amaliyotini ochadi." },
   },
   places: {
     "developer-tower": {
@@ -335,6 +349,12 @@ const uz: Translation<typeof en> = {
       description: "Loyihalar savdosi, ish joyini yaxshilash xaridlari va CA Coins hamda Gems boshqaruvi.",
       features: { f1: "Loyihalar marketplace’i", f2: "Dasturchilar doʻkoni", f3: "Hamyon: CA Coins va CA Gems" },
     },
+    "nodejs-building": {
+      name: "Node.js binosi",
+      summary: "Backend amaliyoti: 12 ta Node.js darsi.",
+      description: "Backend tumanining birinchi binosi. Node.js’ni runtime’dan veb-server va CLI fayl menejerigacha oʻrganing; topshiriqlar serverda tekshiriladi.",
+      features: { f1: "12 dars: modullar, fs, events, streams, HTTP", f2: "39 topshiriq: testlar, kod, xatolarni tuzatish, loyihalar", f3: "XP, progress va ochilish tartibi boshqa amaliyotlardagidek" },
+    },
   },
 };
 
@@ -372,6 +392,7 @@ const ru: Translation<typeof en> = {
   triangles: "Треугольники",
   birdsCredit: "Птицы: «Flying Stork», автор Google Data Arts Team, изменено. Лицензия:",
   peopleCredit: "Люди: персонажи Quaternius, изменены. CC0 1.0; модель «Suit»:",
+  backendCredit: "Район Backend: здания и предметы Kenney и Quaternius, изменены. CC0 1.0.",
   starting: "Запуск",
   reconnecting: "Переподключение",
   view: "Вид",
@@ -396,8 +417,8 @@ const ru: Translation<typeof en> = {
     unsupported: "Это устройство или браузер не поддерживает WebGL 2, поэтому город показан в виде карты.",
     error: "3D-рендерер остановился ({error}). Вместо него показана карта города.",
     unknownError: "неизвестная ошибка",
-    intro: "Карта Developer City сверху: шесть районов вокруг Центральной площади. Районы с пунктирной границей ещё в разработке.",
-    label: "Карта Developer City сверху: Developer Tower на Центральной площади, Технологический район на северо-востоке и четыре района в разработке.",
+    intro: "Карта Developer City сверху: семь районов вокруг Центральной площади. Районы с пунктирной границей ещё в разработке.",
+    label: "Карта Developer City сверху: Developer Tower на Центральной площади, Технологический район на северо-востоке, район Backend на севере и четыре района в разработке.",
   },
   touch: {
     joystick: "Джойстик движения",
@@ -420,6 +441,8 @@ const ru: Translation<typeof en> = {
     opensInPhase: "{district} откроется на этапе {phase}. До тех пор здание — заглушка.",
     laterPhase: "Проекты и лаборатории этого здания подключатся к системе обучения на следующем этапе.",
     backToCity: "Вернуться в город",
+    practiceIntro: "Уроки, задания, XP и ваш прогресс открываются на странице практики. В город можно вернуться в любой момент.",
+    openPractice: "Войти и практиковаться",
   },
   outfits: { midnight: "Полночь", terminal: "Терминал", violet: "Фиалка", graphite: "Графит" },
   stops: {
@@ -452,6 +475,7 @@ const ru: Translation<typeof en> = {
     competition: { name: "Район соревнований", short: "Соревнования", description: "Соревнования по программированию, командные битвы и битвы с боссами. Откроется вместе с системой соревнований." },
     company: { name: "Деловой район", short: "Компании", description: "Виртуальные IT-компании, вакансии и команды. Откроется вместе с карьерной системой." },
     marketplace: { name: "Торговый район", short: "Маркетплейс", description: "Маркетплейс проектов и магазин разработчика вдоль южного бульвара. Откроется вместе с экономикой." },
+    backend: { name: "Район Backend", short: "Backend", description: "Серверы, API и базы данных вдоль северного бульвара. Здание Node.js открывает практику Backend." },
   },
   places: {
     "developer-tower": {
@@ -501,6 +525,12 @@ const ru: Translation<typeof en> = {
       summary: "Проекты, магазин и CA Coins.",
       description: "Продавайте проекты, покупайте улучшения рабочего места и управляйте своими CA Coins и Gems.",
       features: { f1: "Маркетплейс проектов", f2: "Магазин разработчика", f3: "Кошелёк: CA Coins и CA Gems" },
+    },
+    "nodejs-building": {
+      name: "Здание Node.js",
+      summary: "Практика Backend: 12 уроков Node.js.",
+      description: "Первое здание района Backend. Изучите Node.js от среды выполнения до веб-сервера и CLI-файлового менеджера; задания проверяются на сервере.",
+      features: { f1: "12 уроков: модули, fs, events, streams, HTTP", f2: "39 заданий: тесты, код, отладка, проекты", f3: "XP, прогресс и открытие уроков как в других практиках" },
     },
   },
 };

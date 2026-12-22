@@ -137,6 +137,11 @@ export const API_MESSAGES: Readonly<Record<string, Pair>> = {
   "Challenge not found": { uz: "Topshiriq topilmadi", ru: "Задание не найдено" },
   "This challenge takes HTML and CSS only": { uz: "Bu topshiriq faqat HTML va CSS qabul qiladi", ru: "Это задание принимает только HTML и CSS" },
   "Complete the prerequisite challenges first": { uz: "Avval oldingi topshiriqlarni bajaring", ru: "Сначала выполните предыдущие задания" },
+  "This challenge takes answers only": { uz: "Bu topshiriq faqat javoblarni qabul qiladi", ru: "Это задание принимает только ответы" },
+  "This challenge takes code only": { uz: "Bu topshiriq faqat kod qabul qiladi", ru: "Это задание принимает только код" },
+  "The quiz answers are not valid": { uz: "Test javoblari yaroqsiz", ru: "Ответы на тест недействительны" },
+  "Lesson not found": { uz: "Dars topilmadi", ru: "Урок не найден" },
+  "Complete the previous lesson first": { uz: "Avval oldingi darsni tugating", ru: "Сначала завершите предыдущий урок" },
   "This reward was already recorded": { uz: "Bu mukofot allaqachon qayd etilgan", ru: "Эта награда уже начислена" },
   // Validation messages written in the DTOs
   "Choose at least one technology": { uz: "Kamida bitta texnologiyani tanlang", ru: "Выберите хотя бы одну технологию" },

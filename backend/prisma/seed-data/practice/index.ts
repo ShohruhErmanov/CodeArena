@@ -1,5 +1,6 @@
-import { isJavaScript, parseChecks } from "../../../src/modules/practice/domain/checks.js";
+import { isJavaScript, isQuiz, parseChecks } from "../../../src/modules/practice/domain/checks.js";
 import { assertSelectorsValid } from "../../../src/modules/practice/domain/validator.js";
+import { BACKEND_CHALLENGES, BACKEND_LESSONS } from "./backend/index.js";
 import { CSS_ADVANCED_CHALLENGES } from "./css-advanced-challenges.js";
 import { CSS_CHALLENGES } from "./css-challenges.js";
 import { HTML_CHALLENGES } from "./html-challenges.js";
@@ -7,16 +8,19 @@ import { JS_ADVANCED_CHALLENGES } from "./js-advanced-challenges.js";
 import { JS_BASICS_CHALLENGES } from "./js-basics-challenges.js";
 import { JS_DATA_CHALLENGES } from "./js-data-challenges.js";
 import { JS_DOM_CHALLENGES } from "./js-dom-challenges.js";
-import { PRACTICE_LESSONS } from "./lessons.js";
+import { PRACTICE_LESSONS as FRONTEND_LESSONS } from "./lessons.js";
 import { REACT_BASICS_CHALLENGES } from "./react-basics-challenges.js";
 import { REACT_DASHBOARD_CHALLENGES } from "./react-dashboard-challenges.js";
 import { REACT_STATE_CHALLENGES } from "./react-state-challenges.js";
 import { REACT_TASK_CHALLENGES } from "./react-task-challenges.js";
-import type { SeedChallenge } from "./types.js";
+import type { SeedChallenge, SeedLesson } from "./types.js";
 
-export { PRACTICE_LESSONS } from "./lessons.js";
+export { BACKEND_MATERIALS, materialContent } from "./backend/index.js";
 export { XP_BY_DIFFICULTY } from "./types.js";
 export type { SeedChallenge, SeedLesson } from "./types.js";
+
+/** Every lesson: the frontend curriculum (1–61), then the backend track (62–73). */
+export const PRACTICE_LESSONS: SeedLesson[] = [...FRONTEND_LESSONS, ...BACKEND_LESSONS];
 
 /** Every challenge in curriculum order. Order within a lesson is the display order. */
 export const PRACTICE_CHALLENGES: SeedChallenge[] = [
@@ -31,6 +35,7 @@ export const PRACTICE_CHALLENGES: SeedChallenge[] = [
   ...REACT_STATE_CHALLENGES,
   ...REACT_TASK_CHALLENGES,
   ...REACT_DASHBOARD_CHALLENGES,
+  ...BACKEND_CHALLENGES,
 ];
 
 const LIMITS = { title: 120, description: 500, learningObjective: 500, instructions: 6000, starter: 20_000 };
@@ -67,8 +72,12 @@ export function validatePracticeContent(lessons = PRACTICE_LESSONS, challenges =
       const checks = parseChecks(c.checks);
       assertSelectorsValid(checks);
       // The track, the grading and the starter code must agree: the client builds its editors from them.
-      const scripted = lesson.track === "JAVASCRIPT" || lesson.track === "REACT";
-      if (isJavaScript(checks) !== scripted || (c.starterJs !== undefined) !== scripted) throw new Error("JavaScript checks and starterJs belong to JAVASCRIPT and REACT lessons only");
+      // Backend challenges are either Node.js code (with starterJs) or quizzes (without).
+      const quiz = isQuiz(checks);
+      if (quiz && lesson.track !== "BACKEND") throw new Error("quiz checks belong to BACKEND lessons only");
+      const scripted = lesson.track === "JAVASCRIPT" || lesson.track === "REACT" || (lesson.track === "BACKEND" && !quiz);
+      if (isJavaScript(checks) !== scripted || (c.starterJs !== undefined) !== scripted) throw new Error("JavaScript checks and starterJs belong to JAVASCRIPT, REACT and BACKEND code lessons only");
+      if (lesson.track === "BACKEND" && (c.starterHtml !== "" || c.starterCss !== "" || c.translations === undefined)) throw new Error("a backend challenge has no page or stylesheet and needs its translations");
       if (lesson.track === "REACT" && !c.starterHtml.includes('id="root"')) throw new Error("a React challenge needs a page with #root");
     } catch (error) {
       throw new Error(`${where}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });

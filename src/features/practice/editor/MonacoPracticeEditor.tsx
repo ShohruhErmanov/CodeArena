@@ -14,14 +14,15 @@ import { FILE_NAMES, type PracticeEditorProps, type SourceFile } from "./types";
 type CodeEditor = monaco.editor.IStandaloneCodeEditor;
 type ProblemCount = { errors: number; warnings: number };
 
-const noProblems = (): Record<SourceFile, ProblemCount> => ({ html: { errors: 0, warnings: 0 }, css: { errors: 0, warnings: 0 }, js: { errors: 0, warnings: 0 }, jsx: { errors: 0, warnings: 0 } });
-const LANGUAGES: Record<SourceFile, string> = { html: "html", css: "css", js: "javascript", jsx: "javascript" };
-const TAB_LABELS = { html: "practice.editorUi.htmlTab", css: "practice.editorUi.cssTab", js: "practice.editorUi.jsTab", jsx: "practice.editorUi.jsxTab" } as const;
+const noProblems = (): Record<SourceFile, ProblemCount> => ({ html: { errors: 0, warnings: 0 }, css: { errors: 0, warnings: 0 }, js: { errors: 0, warnings: 0 }, jsx: { errors: 0, warnings: 0 }, node: { errors: 0, warnings: 0 } });
+const LANGUAGES: Record<SourceFile, string> = { html: "html", css: "css", js: "javascript", jsx: "javascript", node: "javascript" };
+const TAB_LABELS = { html: "practice.editorUi.htmlTab", css: "practice.editorUi.cssTab", js: "practice.editorUi.jsTab", jsx: "practice.editorUi.jsxTab", node: "practice.editorUi.nodeTab" } as const;
 const TAB_BADGES: Record<SourceFile, { text: string; style: string }> = {
   html: { text: "<>", style: "bg-[#e5704b]/20 text-[#ff9a76]" },
   css: { text: "#", style: "bg-primary/20 text-[#7fb6ff]" },
   js: { text: "JS", style: "bg-accent/20 text-[#f7d774]" },
   jsx: { text: "JSX", style: "bg-[#61dafb]/15 text-[#8be4fc]" },
+  node: { text: "JS", style: "bg-[#7fe07f]/15 text-[#9be89b]" },
 };
 const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -80,6 +81,7 @@ export default function MonacoPracticeEditor({ files, onChange, onReset }: Pract
       css: (value: string | undefined) => onChange("css", value ?? ""),
       js: (value: string | undefined) => onChange("js", value ?? ""),
       jsx: (value: string | undefined) => onChange("jsx", value ?? ""),
+      node: (value: string | undefined) => onChange("node", value ?? ""),
     }),
     [onChange],
   );

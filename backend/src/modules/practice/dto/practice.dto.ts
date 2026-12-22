@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsOptional, IsString, Matches, MaxLength } from "class-validator";
+import { IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min } from "class-validator";
+import { Type } from "class-transformer";
 
 /** Maximum size of each editor's content, in characters (also a CHECK in the database). */
 export const PRACTICE_SOURCE_MAX = 20_000;
@@ -35,4 +36,28 @@ export class SubmitSolutionDto {
   @MaxLength(PRACTICE_SOURCE_MAX)
   @Matches(NO_NUL, { message: "js must not contain NUL characters" })
   js?: string;
+
+  /** Quiz challenges only: question id → answer (an option index for a choice, text otherwise). Checked by the service. */
+  @ApiPropertyOptional({ type: "object", additionalProperties: { type: "string" }, example: { what: "1", "run-file": "node app.js" } })
+  @IsOptional()
+  @IsObject()
+  answers?: Record<string, unknown>;
+}
+
+export class LessonNumberParam {
+  @ApiProperty({ example: 62 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10_000)
+  number: number;
+}
+
+/** Tracks that have course-level study materials. */
+export const MATERIAL_TRACKS = ["backend"] as const;
+
+export class MaterialTrackParam {
+  @ApiProperty({ enum: MATERIAL_TRACKS })
+  @IsIn(MATERIAL_TRACKS)
+  track: (typeof MATERIAL_TRACKS)[number];
 }

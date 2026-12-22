@@ -237,6 +237,8 @@ export function WorldInfoPanel() {
           <>
             <ModelCredit text={t("world.birdsCredit")} source="https://poly.pizza/m/iO3aMS7KK8" />
             <ModelCredit text={t("world.peopleCredit")} source="https://poly.pizza/m/sOUciDsoVV" />
+            {/* CC0 asks for no credit; named anyway, like the other third-party models. */}
+            <p className="mt-4 text-xs leading-relaxed text-muted">{t("world.backendCredit")}</p>
           </>
         )}
       </div>

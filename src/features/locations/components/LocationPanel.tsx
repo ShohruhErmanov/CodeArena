@@ -6,6 +6,7 @@ import { AvatarCustomizer } from "@/features/avatar/components/AvatarCustomizer"
 import { cn } from "@/lib/utils";
 import { useInteractionStore } from "../interactions/interactionStore";
 import { LOCATIONS_BY_ID, type InteractiveLocation } from "../registry/locations";
+import { PracticePanel } from "./PracticePanel";
 import { useT } from "@/i18n";
 import { districtName, placeFeatures, placeText } from "@/i18n/world";
 
@@ -38,6 +39,8 @@ function PanelBody({ location }: { location: InteractiveLocation }) {
           </section>
         </>
       )}
+
+      {location.panel === "practice" && location.practiceTrack && <PracticePanel track={location.practiceTrack} />}
 
       {location.panel !== "developer-tower" && (
         <section aria-labelledby="features-heading" className="mt-5">

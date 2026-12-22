@@ -17,6 +17,9 @@
 [data-track="REACT"] {
   --track: #5fdcff;
 }
+[data-track="BACKEND"] {
+  --track: #7fe07f;
+}
 
 .area {
   background: linear-gradient(to top, #111b33, var(--background) 70%) fixed;
@@ -183,13 +186,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Up to four windows keep their full width; a floor with more (lesson 62 has seven) narrows them to stay in its column. */
 .area-windows {
   display: flex;
   gap: 3px;
+  min-width: 0;
 }
 .area-windows i {
-  flex: none;
-  width: 0.8rem;
+  flex: 1 1 0;
+  min-width: 2px;
+  max-width: 0.8rem;
   height: 1.2rem;
   border-radius: 1px;
   background: #080d19;

@@ -28,6 +28,7 @@
     "asset:district-settings": "node scripts/assets/build-district-settings.mjs",
     "asset:bird": "node scripts/assets/build-bird.mjs",
     "asset:people": "node scripts/assets/build-people.mjs",
+    "asset:backend": "node scripts/assets/build-backend-district.mjs",
     "asset:landmarks": "node scripts/assets/build-landmarks.mjs",
     "asset:optimize": "node scripts/assets/optimize-glb.mjs",
     "db:up": "docker compose up -d postgres",

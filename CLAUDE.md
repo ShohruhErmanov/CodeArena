@@ -27,6 +27,9 @@ Keep its asset download and generator integrations off: every asset is original 
 Two approved exceptions (2026-12-20): the city's birds (`src/features/world/birds/`) use "Flying Stork" by Google Data Arts
 Team (CC BY 3.0, `asset:bird`), and its pedestrians (`src/features/world/people/`) ten characters by Quaternius (CC0, one
 CC BY 3.0, `asset:people`). The credits in the info panel must stay. Details: `assets-src/third-party/README.md`.
+The Backend District (2026-12-21, `src/features/world/backend/`, layout in `config/backendDistrict.ts`) uses 17 CC0 models by
+Kenney and Quaternius (`asset:backend`, one `backend-district.glb`, merged per surface at run time). Its Node.js Building is a
+`practice` location that links to `/practice/backend`; the 3D layer only navigates, it grants and records nothing.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`
@@ -57,6 +60,10 @@ iframe (never add `allow-same-origin`). Reference solutions: `practice-js-soluti
 React practice (lessons 42–61, same module and page, see `docs/phase-3/PRACTICE_REACT.md`) compiles and runs `App.jsx` (stored in
 `js`) only in the `CodeRunner` (`practice/react/`); the preview (`src/features/practice/react/`) repeats the harness's import and
 fetch rules, so change both. Reference solutions: `practice-react-solutions.ts`.
+Backend practice (lessons 62–73, track BACKEND, page `/practice/backend`, see `docs/phase-3/PRACTICE_BACKEND.md`): quizzes are graded
+in the API (`domain/quiz.ts`, answers never reach the client); `index.js` runs only in the `CodeRunner` (`practice/node/`). Study
+materials live in `practice_materials`. Seed only this track with `npm --prefix backend run db:seed:backend-practice`.
+Reference solutions and quiz answers: `practice-node-solutions.ts`.
 Practice areas (`src/features/practice/area/`, see `docs/phase-3/PRACTICE_AREAS.md`): `/practice/html|css|javascript|react` each show
 one technology only (`?lesson=<number>` opens a lesson); learners choose it in the city, so `/practice/frontend` leads to `/`. Build links
 with `areaPath`. Connecting a 3D building: `docs/react-3d-integration-guide.md`.

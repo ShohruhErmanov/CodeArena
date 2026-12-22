@@ -4,7 +4,7 @@ import { Box3, DoubleSide, Mesh, Raycaster, Vector3, type Intersection, type Mat
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { beforeAll, describe, expect, it } from "vitest";
-import { BUILDINGS } from "../../src/features/world/config/buildings";
+import { LANDMARK_BUILDINGS } from "../../src/features/world/config/buildings";
 import { skylineNode } from "../../src/features/world/config/landmarks";
 import { MODEL_ASSETS, type AssetId } from "../../src/three/loaders/assetRegistry";
 import { isLibraryMaterial, MaterialLibrary } from "../../src/three/materials/materialLibrary";
@@ -73,7 +73,7 @@ beforeAll(async () => {
   far = await load("landmarksFar");
 });
 
-describe.each(BUILDINGS)("$name model", (building) => {
+describe.each(LANDMARK_BUILDINGS)("$name model", (building) => {
   let scene: Object3D;
   let distant: Object3D;
   beforeAll(async () => {
@@ -169,7 +169,7 @@ describe.each(BUILDINGS)("$name model", (building) => {
 describe("skyline mesh", () => {
   const build = (hiddenCast: boolean) =>
     new Skyline(
-      BUILDINGS.map((b) => ({ id: b.id, node: far.getObjectByName(skylineNode(b))!, position: b.center })),
+      LANDMARK_BUILDINGS.map((b) => ({ id: b.id, node: far.getObjectByName(skylineNode(b))!, position: b.center })),
       new MaterialLibrary(null),
       { castShadow: true, hiddenCast },
     );
@@ -191,7 +191,7 @@ describe("skyline mesh", () => {
   it("leaves out exactly the building that is shown in detail, and brings it back", () => {
     const skyline = build(false);
     const all = skyline.triangles;
-    const [tower, , , , academy] = BUILDINGS;
+    const [tower, , , , academy] = LANDMARK_BUILDINGS;
     skyline.setHidden(academy!.id, true);
     expect(skyline.triangles).toBeLessThan(all);
     expect(covers(skyline, academy!.center)).toBe(false);

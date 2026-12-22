@@ -100,7 +100,19 @@ export type CheckSpec =
   /** JavaScript: the code (without comments and strings) matches every `uses` and no `avoids` (case-sensitive regular expressions). */
   | { type: "source"; uses?: string[]; avoids?: string[] }
   /** JavaScript: the code loads without a syntax or runtime error. */
-  | { type: "runs" };
+  | { type: "runs" }
+  /**
+   * Quiz: a multiple-choice question. The label is the question; `options` are public,
+   * `answer` (the index of the right option) never leaves the server. `code` is an optional
+   * snippet shown with the question (for example "what does this print?").
+   */
+  | { type: "choice"; options: string[]; answer: number; code?: string }
+  /**
+   * Quiz: a short typed answer (a predicted output line, a terminal command). It passes when
+   * the trimmed answer, with runs of spaces collapsed, matches one `accept` pattern as a whole
+   * (case-insensitive). The patterns never leave the server.
+   */
+  | { type: "answer"; accept: string[]; code?: string; placeholder?: string };
 
 export type CheckType = CheckSpec["type"];
 
@@ -142,13 +154,32 @@ export const JS_STANDARD_CHECKS: readonly Check[] = [
 ];
 
 const JS_CHECK_TYPES: ReadonlySet<CheckType> = new Set<CheckType>(["run", "source", "runs"]);
+const QUIZ_CHECK_TYPES: ReadonlySet<CheckType> = new Set<CheckType>(["choice", "answer"]);
 
-/** A challenge is graded either as JavaScript or as HTML/CSS; parseChecks rejects a mixture. */
+/** A challenge is graded either as JavaScript, as a quiz or as HTML/CSS; parseChecks rejects a mixture. */
 export const isJavaScript = (own: readonly Check[]): boolean => own.some((check) => JS_CHECK_TYPES.has(check.type));
 
-/** The challenge's own checks followed by the standard ones. */
+/** A quiz: questions answered in a form, graded in the API without running anything. */
+export const isQuiz = (own: readonly Check[]): boolean => own.length > 0 && own.every((check) => QUIZ_CHECK_TYPES.has(check.type));
+
+/** The challenge's own checks followed by the standard ones (a quiz has none). */
 export function effectiveChecks(own: readonly Check[]): Check[] {
+  if (isQuiz(own)) return [...own];
   return [...own, ...(isJavaScript(own) ? JS_STANDARD_CHECKS : STANDARD_CHECKS)];
+}
+
+/** A quiz question as the client sees it: never the right option or the accepted answers. */
+export type PublicQuestion =
+  | { id: string; kind: "choice"; prompt: string; options: string[]; code?: string }
+  | { id: string; kind: "text"; prompt: string; code?: string; placeholder?: string };
+
+export function publicQuestions(own: readonly Check[]): PublicQuestion[] {
+  return own.flatMap((check): PublicQuestion[] => {
+    const code = check.type === "choice" || check.type === "answer" ? (check.code === undefined ? {} : { code: check.code }) : {};
+    if (check.type === "choice") return [{ id: check.id, kind: "choice", prompt: check.label, options: [...check.options], ...code }];
+    if (check.type === "answer") return [{ id: check.id, kind: "text", prompt: check.label, ...code, ...(check.placeholder === undefined ? {} : { placeholder: check.placeholder }) }];
+    return [];
+  });
 }
 
 /** What the client may see: the requirement checklist, without the rules behind it. */
@@ -182,6 +213,8 @@ const CHECK_TYPES: ReadonlySet<string> = new Set<CheckType>([
   "anyOf",
   "run",
   "source",
+  "choice",
+  "answer",
 ]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -305,6 +338,21 @@ function assertSpec(spec: unknown, where: string): void {
         if (item.show !== undefined) assertString(item.show, `${at}.show`);
       });
       return;
+    case "choice":
+      if (!Array.isArray(spec.options) || spec.options.length < 2 || spec.options.length > 6) throw new CheckDefinitionError(`${where}.options needs 2–6 options`);
+      spec.options.forEach((option: unknown, index) => assertString(option, `${where}.options[${index}]`));
+      if (new Set(spec.options).size !== spec.options.length) throw new CheckDefinitionError(`${where}.options must be distinct`);
+      if (typeof spec.answer !== "number" || !Number.isInteger(spec.answer) || spec.answer < 0 || spec.answer >= spec.options.length) {
+        throw new CheckDefinitionError(`${where}.answer must be the index of an option`);
+      }
+      if (spec.code !== undefined) assertString(spec.code, `${where}.code`);
+      return;
+    case "answer":
+      if (!Array.isArray(spec.accept) || spec.accept.length === 0) throw new CheckDefinitionError(`${where}.accept must be a non-empty list`);
+      spec.accept.forEach((pattern: unknown, index) => assertRegex(pattern, `${where}.accept[${index}]`));
+      if (spec.code !== undefined) assertString(spec.code, `${where}.code`);
+      if (spec.placeholder !== undefined) assertString(spec.placeholder, `${where}.placeholder`);
+      return;
     case "source": {
       const patterns = [spec.uses ?? [], spec.avoids ?? []];
       if (!patterns.every(Array.isArray) || patterns.flat().length === 0) throw new CheckDefinitionError(`${where} needs uses or avoids patterns`);
@@ -332,6 +380,8 @@ export function parseChecks(raw: unknown): Check[] {
     assertSpec(check, where);
   });
   const checks = raw as Check[];
+  const quiz = checks.filter((check) => QUIZ_CHECK_TYPES.has(check.type));
+  if (quiz.length > 0 && quiz.length < checks.length) throw new CheckDefinitionError("quiz questions cannot be mixed with other checks");
   const scripted = checks.filter((check) => JS_CHECK_TYPES.has(check.type));
   if (scripted.length > 0 && scripted.length < checks.length) throw new CheckDefinitionError("JavaScript checks cannot be mixed with HTML/CSS checks");
   if (scripted.length > 0 && !scripted.some((check) => check.type === "run")) throw new CheckDefinitionError("a JavaScript challenge needs at least one run check");

@@ -1,16 +1,19 @@
 import type { Check, CheckSpec, Count, JsonValue, MediaRule, RunCase, ValueRule } from "../../../src/modules/practice/domain/checks.js";
+import type { ChallengeTranslations, LocalizedLessonContent } from "./backend/index.js";
 
 export type Difficulty = "BEGINNER" | "EASY" | "INTERMEDIATE" | "ADVANCED";
 
 export interface SeedLesson {
   number: number;
-  track: "HTML" | "CSS" | "GIT" | "JAVASCRIPT" | "REACT" | null;
+  track: "HTML" | "CSS" | "GIT" | "JAVASCRIPT" | "REACT" | "BACKEND" | null;
   title: string | null;
   summary: string;
   status: "ACTIVE" | "PLACEHOLDER" | "UNSUPPORTED";
   note?: string;
   /** The presentation the lesson was written from (internal reference). */
   materialUrl?: string;
+  /** Study text of the lesson in every language (backend track). */
+  content?: LocalizedLessonContent;
 }
 
 /**
@@ -36,6 +39,8 @@ export interface SeedChallenge {
   estimatedMinutes: number;
   /** Challenge codes that must be completed first. Must be defined earlier in the list. */
   prerequisites: string[];
+  /** Kind and uz/ru text stored with the challenge (backend track). */
+  translations?: ChallengeTranslations;
 }
 
 /** XP per difficulty: granted once per developer and challenge. */

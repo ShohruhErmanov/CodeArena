@@ -10,7 +10,7 @@ import { Skyline } from "@/three/materials/skyline";
 import { useMaterialLibrary } from "@/three/materials/useMaterialLibrary";
 import { useDisposables } from "@/three/utils/useDisposables";
 import { PlaceholderTower } from "../components/PlaceholderTower";
-import { BUILDINGS, type Building } from "../config/buildings";
+import { LANDMARK_BUILDINGS, type LandmarkBuilding } from "../config/buildings";
 import { showsDetail, skylineNode } from "../config/landmarks";
 import type { QualityProfile } from "../config/quality";
 import { useDistrictStore } from "../store/districtStore";
@@ -30,7 +30,7 @@ class LandmarkViews {
   private readonly shown = new Set<string>();
 
   update(camera: { x: number; y: number; z: number }, tier: QualityProfile["tier"]): void {
-    for (const building of BUILDINGS) {
+    for (const building of LANDMARK_BUILDINGS) {
       const { id } = building;
       const meshes = this.detailed.get(id);
       const show = meshes !== undefined && (!this.distant?.presentable || showsDetail(building, camera, tier, this.shown.has(id)));
@@ -62,7 +62,7 @@ function SkylineModel({ profile, views }: PartProps) {
   const groupRef = useRef<Group>(null);
   useLayoutEffect(() => {
     const shared = views.current;
-    const parts = BUILDINGS.map((b) => {
+    const parts = LANDMARK_BUILDINGS.map((b) => {
       const node = scene.getObjectByName(skylineNode(b));
       if (!node) throw new Error(`${b.id}: missing from the skyline model`);
       return { id: b.id, node, position: b.center };
@@ -97,7 +97,7 @@ function SkylineFallback({ views }: Pick<PartProps, "views">) {
   }, [views]);
   return (
     <group ref={groupRef} name="landmarks-fallback">
-      {BUILDINGS.map((b) =>
+      {LANDMARK_BUILDINGS.map((b) =>
         b.id === "developer-tower" ? (
           <group key={b.id} name={`${b.id}-fallback`}>
             <PlaceholderTower />
@@ -112,7 +112,7 @@ function SkylineFallback({ views }: Pick<PartProps, "views">) {
   );
 }
 
-function DetailedModel({ building, profile, views, onLoaded }: PartProps & { building: Building; onLoaded: () => void }) {
+function DetailedModel({ building, profile, views, onLoaded }: PartProps & { building: LandmarkBuilding; onLoaded: () => void }) {
   const { scene } = useManagedGLTF(assetUrl(MODEL_ASSETS[building.assetId]));
   const library = useMaterialLibrary(profile.surfaceDetail);
   const invalidate = useThree((s) => s.invalidate);
@@ -134,7 +134,7 @@ function DetailedModel({ building, profile, views, onLoaded }: PartProps & { bui
 }
 
 /** One building, streamed with its district. If its file fails, the skyline version stays in place and the panel says so. */
-function Landmark({ building, profile, views }: PartProps & { building: Building }) {
+function Landmark({ building, profile, views }: PartProps & { building: LandmarkBuilding }) {
   const loaded = useDistrictStore((s) => s.loaded.has(building.districtId));
   const setAssetState = useWorldStore((s) => s.setAssetState);
   const { assetId } = building;
@@ -153,7 +153,7 @@ function Landmark({ building, profile, views }: PartProps & { building: Building
   );
 }
 
-/** The eight buildings with a door: detailed near the camera, one shared low-cost model beyond. */
+/** The eight Blender-made buildings with a door: detailed near the camera, one shared low-cost model beyond. */
 export function Landmarks({ profile }: { profile: QualityProfile }) {
   const setAssetState = useWorldStore((s) => s.setAssetState);
   const viewsRef = useRef<LandmarkViews>(new LandmarkViews());
@@ -170,7 +170,7 @@ export function Landmarks({ profile }: { profile: QualityProfile }) {
           <SkylineModel profile={profile} views={viewsRef} />
         </Suspense>
       </ErrorBoundary>
-      {BUILDINGS.map((b) => (
+      {LANDMARK_BUILDINGS.map((b) => (
         <Landmark key={b.id} building={b} profile={profile} views={viewsRef} />
       ))}
     </group>

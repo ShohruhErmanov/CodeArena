@@ -1,13 +1,15 @@
 import type { DistrictId } from "@/features/world/config/districts";
 import { getBuilding } from "@/features/world/config/buildings";
+import type { AreaTrack } from "@/features/practice/area/areas";
 
 /**
  * What opens when the player interacts:
  * - "developer-tower": the career hub with working avatar customisation.
  * - "district-info": an active district building with real information.
  * - "preview": a placeholder landmark that states what will open and when.
+ * - "practice": a technology building; its button opens that technology's practice area.
  */
-export type LocationPanelKind = "developer-tower" | "district-info" | "preview";
+export type LocationPanelKind = "developer-tower" | "district-info" | "preview" | "practice";
 
 export interface InteractiveLocation {
   id: string;
@@ -27,6 +29,8 @@ export interface InteractiveLocation {
   features: readonly string[];
   /** For "preview" panels: the phase that turns this location on. */
   plannedPhase?: number;
+  /** For "practice" panels: the technology taught here. Never compare names: they are translated. */
+  practiceTrack?: AreaTrack;
 }
 
 /** Point `offset` metres in front of a building's +Z (south) face, on its centre line. */
@@ -137,6 +141,20 @@ export const LOCATIONS: readonly InteractiveLocation[] = [
     panel: "preview",
     plannedPhase: 6,
     features: ["Project marketplace", "Developer shop", "Wallet: CA Coins and CA Gems"],
+  },
+  {
+    id: "nodejs-building",
+    name: "Node.js Building",
+    summary: "Backend practice: 12 Node.js lessons.",
+    description:
+      "The first building of the Backend District. Learn Node.js from the runtime to a web server and a CLI file manager, with challenges checked on the server.",
+    districtId: "backend",
+    buildingId: "nodejs-building",
+    point: frontOf("nodejs-building"),
+    radius: 6,
+    panel: "practice",
+    practiceTrack: "BACKEND",
+    features: ["12 lessons: modules, fs, events, streams, HTTP", "39 challenges: quizzes, code, debugging, projects", "XP, progress and unlocking as in every practice area"],
   },
 ];
 

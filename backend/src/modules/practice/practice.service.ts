@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
-import type { PracticeTrack, Prisma } from "../../generated/prisma/client.js";
+import { Prisma, type PracticeTrack } from "../../generated/prisma/client.js";
 import type { RequestUser } from "../../common/auth/request-user.js";
 import { ApiError } from "../../common/http/api-error.js";
 import type { Locale } from "../../common/i18n/locale.js";
@@ -7,13 +7,15 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
 import { CodeRunner } from "../assessments/runner/code-runner.js";
 import { XpLedgerService } from "../xp/xp-ledger.service.js";
-import { effectiveChecks, isJavaScript, parseChecks, publicRequirements, type Check } from "./domain/checks.js";
+import { effectiveChecks, isJavaScript, isQuiz, parseChecks, publicQuestions, publicRequirements, type Check } from "./domain/checks.js";
 import { canBypassLocks, challengeState, practiceRewardKey, type ChallengeState } from "./domain/progress.js";
+import { gradeQuiz, parseAnswers, QuizAnswersError } from "./domain/quiz.js";
 import { evaluateSolution, type CheckOutcome } from "./domain/validator.js";
 import type { SubmitSolutionDto } from "./dto/practice.dto.js";
 import { gradeJavaScript, jsProgram, readReport } from "./javascript/js-grader.js";
+import { nodeProgram } from "./node/node-grader.js";
 import { gradeReact, reactProgram } from "./react/react-grader.js";
-import { challengeText, lessonText, outcomesText, requirementsText } from "./practice-i18n.js";
+import { challengeText, lessonText, localizedContent, outcomesText, questionsText, requirementsText } from "./practice-i18n.js";
 
 /** Public challenge fields. `checks` is never selected for a response. */
 const SUMMARY_SELECT = {
@@ -30,10 +32,21 @@ const SUMMARY_SELECT = {
 
 const RECENT_SUBMISSIONS = 10;
 
-/** What the workspace must offer: HTML/CSS editors, a console, a page driven by JavaScript, or a React page. */
-function environmentOf(track: PracticeTrack | null, checks: readonly Check[], starterHtml: string): "HTML_CSS" | "JS_CONSOLE" | "JS_DOM" | "REACT" {
+/** The kind a backend challenge is labelled with (stored in practice_challenges.translations). */
+function kindOf(translations: Prisma.JsonValue | null): string | null {
+  if (typeof translations !== "object" || translations === null || Array.isArray(translations)) return null;
+  const kind = translations["kind"];
+  return typeof kind === "string" ? kind : null;
+}
+
+type Environment = "HTML_CSS" | "JS_CONSOLE" | "JS_DOM" | "REACT" | "NODE" | "QUIZ";
+
+/** What the workspace must offer: HTML/CSS editors, a console, a page driven by JavaScript, a React page, a Node.js program or a quiz form. */
+function environmentOf(track: PracticeTrack | null, checks: readonly Check[], starterHtml: string): Environment {
+  if (isQuiz(checks)) return "QUIZ";
   if (!isJavaScript(checks)) return "HTML_CSS";
   if (track === "REACT") return "REACT";
+  if (track === "BACKEND") return "NODE";
   return starterHtml === "" ? "JS_CONSOLE" : "JS_DOM";
 }
 
@@ -57,7 +70,7 @@ export class PracticeService {
 
   /** Lessons in curriculum order with every challenge's state for the caller, and overall progress. */
   async catalog(user: RequestUser, locale: Locale = "en") {
-    const [lessons, completions] = await Promise.all([
+    const [lessons, completions, kinds, withContent] = await Promise.all([
       this.prisma.practiceLesson.findMany({
         orderBy: { number: "asc" },
         select: {
@@ -71,7 +84,12 @@ export class PracticeService {
         },
       }),
       this.prisma.practiceCompletion.findMany({ where: { userId: user.id }, select: { challengeId: true, xpAwarded: true, completedAt: true } }),
+      // Only the kind is read from the translations JSON, not the whole uz/ru text.
+      this.prisma.$queryRaw<Array<{ code: string; kind: string | null }>>`SELECT code, translations->>'kind' AS kind FROM practice_challenges WHERE translations IS NOT NULL AND is_active`,
+      this.prisma.practiceLesson.findMany({ where: { content: { not: Prisma.DbNull } }, select: { number: true } }),
     ]);
+    const kindByCode = new Map(kinds.map((k) => [k.code, k.kind]));
+    const hasContent = new Set(withContent.map((l) => l.number));
     const completedAt = new Map(completions.map((c) => [c.challengeId, c.completedAt]));
     const completed = new Set(completedAt.keys());
     const titles = new Map(lessons.flatMap((l) => l.challenges.map((c) => [c.id, { code: c.code, title: challengeText(locale, c.code, { title: c.title }).title }] as const)));
@@ -84,6 +102,7 @@ export class PracticeService {
       track: lesson.track,
       ...lessonText(locale, lesson),
       status: lesson.status,
+      hasContent: hasContent.has(lesson.number),
       challenges: lesson.challenges.map((c) => {
         const prerequisiteIds = c.prerequisites.map((p) => p.requiredChallengeId);
         const state = challengeState(c.id, prerequisiteIds, completed);
@@ -94,6 +113,7 @@ export class PracticeService {
           code: c.code,
           ...challengeText(locale, c.code, { title: c.title, description: c.description }),
           difficulty: c.difficulty,
+          kind: kindByCode.get(c.code) ?? null,
           xpReward: c.xpReward,
           estimatedMinutes: c.estimatedMinutes,
           state,
@@ -129,7 +149,7 @@ export class PracticeService {
         where: { userId: user.id, challengeId: challenge.id },
         orderBy: { createdAt: "desc" },
         take: RECENT_SUBMISSIONS,
-        select: { id: true, html: true, css: true, js: true, passed: true, passedCount: true, totalCount: true, results: true, createdAt: true },
+        select: { id: true, html: true, css: true, js: true, answers: true, passed: true, passedCount: true, totalCount: true, results: true, createdAt: true },
       }),
     ]);
     const [latest] = submissions;
@@ -147,6 +167,9 @@ export class PracticeService {
       starterCss: challenge.starterCss,
       starterJs: challenge.starterJs,
       environment: environmentOf(challenge.lesson.track, checks, challenge.starterHtml),
+      kind: kindOf(challenge.translations),
+      // Quizzes only: the questions and options, never the right answers.
+      questions: questionsText(locale, challenge.code, publicQuestions(checks)),
       xpReward: challenge.xpReward,
       estimatedMinutes: challenge.estimatedMinutes,
       lesson: {
@@ -177,10 +200,18 @@ export class PracticeService {
     await this.assertOpen(user, challenge);
 
     const checks = parseChecks(challenge.checks);
+    const quiz = isQuiz(checks);
     const scripted = isJavaScript(checks);
     const js = dto.js ?? "";
-    if (!scripted && js.length > 0) throw new ApiError(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "This challenge takes HTML and CSS only");
-    const results = scripted ? await this.gradeScript(user, checks, challenge, js) : evaluateSolution(checks, { html: dto.html, css: dto.css });
+    if (quiz && (js.length > 0 || dto.html.length > 0 || dto.css.length > 0)) throw new ApiError(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "This challenge takes answers only");
+    if (!quiz && dto.answers !== undefined) throw new ApiError(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "This challenge takes code only");
+    if (!scripted && !quiz && js.length > 0) throw new ApiError(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "This challenge takes HTML and CSS only");
+    const answers = quiz ? this.readAnswers(dto.answers, checks) : null;
+    const results = answers
+      ? gradeQuiz(checks, answers)
+      : scripted
+        ? await this.gradeScript(user, checks, challenge, js)
+        : evaluateSolution(checks, { html: dto.html, css: dto.css });
     const passedCount = results.filter((r) => r.passed).length;
     const passed = passedCount === results.length;
 
@@ -189,9 +220,10 @@ export class PracticeService {
         data: {
           userId: user.id,
           challengeId: challenge.id,
-          html: scripted ? "" : dto.html,
-          css: scripted ? "" : dto.css,
+          html: scripted || quiz ? "" : dto.html,
+          css: scripted || quiz ? "" : dto.css,
           js,
+          ...(answers ? { answers } : {}),
           passed,
           passedCount,
           totalCount: results.length,
@@ -263,7 +295,11 @@ export class PracticeService {
     if (!this.runner.available) throw unavailable();
     const { starterHtml } = challenge;
     const react = challenge.lesson.track === "REACT";
-    const program = react ? reactProgram(checks, { code, html: starterHtml }, user.id) : jsProgram(checks, { code, html: starterHtml === "" ? null : starterHtml }, user.id);
+    const program = react
+      ? reactProgram(checks, { code, html: starterHtml }, user.id)
+      : challenge.lesson.track === "BACKEND"
+        ? nodeProgram(checks, code, user.id)
+        : jsProgram(checks, { code, html: starterHtml === "" ? null : starterHtml }, user.id);
     const outcome = await this.runner.runProgram(program);
     if (outcome.kind === "busy") {
       throw new ApiError(
@@ -276,6 +312,55 @@ export class PracticeService {
     const report = readReport(outcome);
     if (!report) throw unavailable();
     return react ? gradeReact(checks, code, report) : gradeJavaScript(checks, code, report);
+  }
+
+  private readAnswers(raw: unknown, checks: readonly Check[]): Record<string, string> {
+    try {
+      return parseAnswers(raw ?? {}, checks);
+    } catch (error) {
+      if (error instanceof QuizAnswersError) throw new ApiError(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "The quiz answers are not valid", { reason: error.message });
+      throw error;
+    }
+  }
+
+  /**
+   * A lesson's study text in the caller's language. Opens once the lesson's first challenge
+   * is unlocked (content authors always), like the challenges themselves.
+   */
+  async lessonContent(user: RequestUser, number: number, locale: Locale = "en") {
+    const lesson = await this.prisma.practiceLesson.findFirst({
+      where: { number, status: "ACTIVE", content: { not: Prisma.DbNull } },
+      select: {
+        number: true,
+        track: true,
+        title: true,
+        summary: true,
+        note: true,
+        content: true,
+        challenges: { where: { isActive: true }, orderBy: { sortOrder: "asc" }, take: 1, select: { id: true, prerequisites: { select: { requiredChallengeId: true } } } },
+      },
+    });
+    const content = lesson ? localizedContent(lesson.content, locale) : null;
+    if (!lesson || content === null) throw new ApiError(HttpStatus.NOT_FOUND, "NOT_FOUND", "Lesson not found");
+    const [first] = lesson.challenges;
+    if (first && !canBypassLocks(user.role)) {
+      const required = first.prerequisites.map((p) => p.requiredChallengeId);
+      const done = await this.prisma.practiceCompletion.findMany({ where: { userId: user.id, challengeId: { in: required } }, select: { challengeId: true } });
+      if (challengeState(first.id, required, new Set(done.map((d) => d.challengeId))) === "LOCKED") {
+        throw new ApiError(HttpStatus.FORBIDDEN, "LESSON_LOCKED", "Complete the previous lesson first");
+      }
+    }
+    const { title, summary } = lessonText(locale, lesson);
+    return { number: lesson.number, track: lesson.track, title, summary, content };
+  }
+
+  /** Course-level study materials of a track (overview, teacher guide, checklist), in the caller's language. */
+  async materials(track: PracticeTrack, locale: Locale = "en") {
+    const rows = await this.prisma.practiceMaterial.findMany({ where: { track }, orderBy: { sortOrder: "asc" }, select: { code: true, kind: true, content: true } });
+    return rows.flatMap((row) => {
+      const content = localizedContent(row.content, locale);
+      return content === null ? [] : [{ code: row.code, kind: row.kind, ...content }];
+    });
   }
 
   private async loadChallenge(code: string) {
@@ -293,6 +378,7 @@ export class PracticeService {
         starterCss: true,
         starterJs: true,
         checks: true,
+        translations: true,
         xpReward: true,
         estimatedMinutes: true,
         lesson: { select: { number: true, title: true, track: true } },

@@ -5,8 +5,8 @@ import { buildCollisionWorld, cityBlocksFor, PLACEHOLDER_EXCLUSIONS } from "./wo
 import { LOCATIONS } from "@/features/locations/registry/locations";
 
 describe("district registry", () => {
-  it("defines the six districts with complete metadata", () => {
-    expect(DISTRICT_ORDER).toHaveLength(6);
+  it("defines the seven districts with complete metadata", () => {
+    expect(DISTRICT_ORDER).toHaveLength(7);
     for (const id of DISTRICT_ORDER) {
       const d = DISTRICTS[id];
       expect(d.id).toBe(id);
@@ -51,7 +51,8 @@ describe("district registry", () => {
     expect(districtAt(60, -60)).toBe("tech");
     expect(districtAt(-60, 60)).toBe("competition");
     expect(districtAt(0, 100)).toBe("marketplace");
-    expect(districtAt(0, -60)).toBeNull(); // north avenue
+    expect(districtAt(0, -60)).toBe("backend"); // the northern boulevard
+    expect(districtAt(0, -33)).toBeNull(); // between the ring and the Backend District
   });
 });
 
@@ -77,7 +78,7 @@ describe("buildings and world layout", () => {
 
   it("builds colliders for every building and block, with the plaza deck walkable", () => {
     const world = buildCollisionWorld(64);
-    const named = world.colliders.filter((c) => !c.id.startsWith("block-") && !c.id.startsWith("prop-"));
+    const named = world.colliders.filter((c) => !c.id.startsWith("block-") && !c.id.startsWith("prop-") && !c.id.startsWith("backend-"));
     expect(named.map((c) => c.id)).toEqual(BUILDINGS.map((b) => b.id));
     expect(world.colliders.filter((c) => c.id.startsWith("block-"))).toHaveLength(cityBlocksFor(64).length);
     expect(world.walkables[0]?.height).toBeCloseTo(0.3);

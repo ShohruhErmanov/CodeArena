@@ -1,3 +1,4 @@
+import { BACKEND_ROOFS } from "../config/backendDistrict";
 import { BUILDINGS } from "../config/buildings";
 import { cityBlocksFor } from "../config/worldLayout";
 
@@ -28,6 +29,7 @@ function roofs(): Roof[] {
   return [
     ...BUILDINGS.filter((b) => b.id !== "developer-tower").map((b) => ({ x: b.center[0], z: b.center[1], halfWidth: b.size[0] / 2, halfDepth: b.size[1] / 2, height: b.height })),
     ...cityBlocksFor(Infinity).map((b) => ({ x: b.x, z: b.z, halfWidth: b.width / 2, halfDepth: b.depth / 2, height: b.height })),
+    ...BACKEND_ROOFS.map((r) => ({ x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2, halfWidth: (r.maxX - r.minX) / 2, halfDepth: (r.maxZ - r.minZ) / 2, height: r.height })),
   ];
 }
 

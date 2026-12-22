@@ -1,11 +1,12 @@
-import { ArrowLeft, CheckCircle2, Circle, Lock, Play, Send, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Circle, Lock, Play, Send, Server, XCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { practiceApi, type ChallengeDetail, type CheckResult, type SubmissionOutcome, type SubmissionSummary } from "@/features/practice/api";
+import { practiceApi, type ChallengeDetail, type CheckResult, type QuizAnswers, type SubmissionOutcome, type SubmissionSummary } from "@/features/practice/api";
 import { areaPath, CITY_PATH, isAreaTrack } from "@/features/practice/area/areas";
 import { Emblem } from "@/features/practice/area/Emblem";
+import { QuizForm } from "@/features/practice/backend/QuizForm";
 import { useLastArea } from "@/features/practice/area/lastArea";
 import { PracticeEditor } from "@/features/practice/editor/PracticeEditor";
 import type { EditorFile, SourceFile } from "@/features/practice/editor/types";
@@ -34,7 +35,7 @@ const PREVIEW_WIDTHS = [
   { label: "phone", width: 375 },
 ] as const;
 
-/** /practice/frontend/:code: the coding workspace for one challenge. */
+/** /practice/frontend/:code and /practice/backend/:code: the workspace for one challenge. */
 export default function PracticeChallengePage() {
   const { code = "" } = useParams();
   // A new code remounts the loader, so each challenge starts from its own loading state.
@@ -95,6 +96,7 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
   const [html, setHtml] = useState((challenge.environment === "HTML_CSS" ? challenge.latestSubmission?.html : null) ?? challenge.starterHtml);
   const [css, setCss] = useState((challenge.environment === "HTML_CSS" ? challenge.latestSubmission?.css : null) ?? challenge.starterCss);
   const [js, setJs] = useState(challenge.latestSubmission?.js ?? challenge.starterJs);
+  const [answers, setAnswers] = useState<QuizAnswers>(() => ({ ...(challenge.latestSubmission?.answers ?? {}) }));
   // What the preview shows: the code at the last pause or click, not at every keystroke.
   const [run, setRun] = useState(() => ({ id: 1, html, css, js }));
   const [previewWidth, setPreviewWidth] = useState<number | null>(null);
@@ -114,17 +116,22 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
   useEffect(() => {
     if (isAreaTrack(track)) useLastArea.setState({ track });
   }, [track]);
-  const scripted = environment !== "HTML_CSS";
+  const quiz = environment === "QUIZ";
+  // Node.js code runs only on the server: there is nothing to preview in the browser.
+  const serverOnly = environment === "NODE" || quiz;
+  const scripted = environment !== "HTML_CSS" && !quiz;
   const problem = sourceProblem(html, css, js);
+  const questions = challenge.questions ?? [];
 
   const runPreview = useCallback(() => setRun((last) => ({ id: last.id + 1, html, css, js })), [html, css, js]);
 
   // Live preview: rebuilt shortly after the learner stops typing.
   useEffect(() => {
+    if (serverOnly) return;
     if (run.html === html && run.css === css && run.js === js) return;
     const timer = setTimeout(runPreview, scripted ? SCRIPT_DEBOUNCE_MS : PREVIEW_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [html, css, js, run, runPreview, scripted]);
+  }, [html, css, js, run, runPreview, scripted, serverOnly]);
 
   const clearCheck = useCallback(() => {
     setOutcome(null);
@@ -133,7 +140,7 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
 
   const changeSource = useCallback(
     (file: SourceFile, value: string) => {
-      ({ html: setHtml, css: setCss, js: setJs, jsx: setJs })[file](value);
+      ({ html: setHtml, css: setCss, js: setJs, jsx: setJs, node: setJs })[file](value);
       clearCheck();
     },
     [clearCheck],
@@ -146,8 +153,16 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
     : [
         ...(hasPage ? [{ file: "html" as const, value: html, readOnly: true }] : []),
         ...(hasPage && css !== "" ? [{ file: "css" as const, value: css, readOnly: true }] : []),
-        { file: environment === "REACT" ? "jsx" : "js", value: js },
+        { file: environment === "REACT" ? "jsx" : environment === "NODE" ? "node" : "js", value: js },
       ];
+
+  const changeAnswer = useCallback(
+    (id: string, value: string) => {
+      setAnswers((last) => ({ ...last, [id]: value }));
+      clearCheck();
+    },
+    [clearCheck],
+  );
 
   /** Grading: the only place that sends code to the server, called by the check button alone. */
   async function submit() {
@@ -155,7 +170,7 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
     setSending(true);
     clearCheck();
     try {
-      const next = await practiceApi.submit(challenge.code, scripted ? { html: "", css: "", js } : { html, css });
+      const next = await practiceApi.submit(challenge.code, quiz ? { html: "", css: "", answers } : scripted ? { html: "", css: "", js } : { html, css });
       setOutcome(next);
       const { submissionId: id, submittedAt: createdAt, passed, passedCount, totalCount } = next;
       setHistory((last) => [{ id, createdAt, passed, passedCount, totalCount }, ...last].slice(0, HISTORY_LENGTH));
@@ -163,7 +178,7 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
         setCompleted(true);
         setCelebration(next);
       }
-      runPreview();
+      if (!serverOnly) runPreview();
     } catch (e) {
       setError(describeApiError(e));
     } finally {
@@ -184,6 +199,7 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
     setHtml(starterHtml);
     setCss(starterCss);
     setJs(starterJs);
+    setAnswers({});
     clearCheck();
   }, [starterHtml, starterCss, starterJs, clearCheck]);
 
@@ -213,6 +229,7 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
                   <CheckCircle2 aria-hidden="true" className="size-3.5" /> {t("practice.state.COMPLETED")}
                 </Badge>
               )}
+              {challenge.kind && <Badge tone="info">{t(`practice.kinds.${challenge.kind}`)}</Badge>}
               {challenge.state === "LOCKED" && <Badge tone="warning">{t("practice.lockedPreview")}</Badge>}
             </div>
             <p className="text-sm text-foreground/85">{challenge.description}</p>
@@ -239,24 +256,36 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
             )}
           </section>
 
-          <Requirements requirements={challenge.requirements} results={outcome?.results ?? null} />
+          {!quiz && <Requirements requirements={challenge.requirements} results={outcome?.results ?? null} />}
 
           {history.length > 0 && <History submissions={history} />}
 
           <p className="text-xs text-muted">{t("practice.xpOnce")}</p>
         </aside>
 
-        <section aria-label={t("practice.editor")} className="grid content-start gap-4">
-          <PracticeEditor files={files} onChange={changeSource} onReset={reset} />
+        <section aria-label={t(quiz ? "practice.quiz.title" : "practice.editor")} className="grid content-start gap-4">
+          {quiz ? (
+            <>
+              <QuizForm questions={questions} answers={answers} results={outcome?.results ?? null} onChange={changeAnswer} />
+              <p className="text-xs text-muted">{t("practice.quiz.note")}</p>
+            </>
+          ) : (
+            <PracticeEditor files={files} onChange={changeSource} onReset={reset} />
+          )}
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" onClick={runPreview}>
-              <Play /> {t(scripted ? "practice.runCode" : "practice.runPreview")}
-            </Button>
+            {!serverOnly && (
+              <Button variant="secondary" onClick={runPreview}>
+                <Play /> {t(scripted ? "practice.runCode" : "practice.runPreview")}
+              </Button>
+            )}
             <Button ref={checkButton} onClick={submit} disabled={sending || problem !== null}>
               <Send /> {sending ? t("practice.checking") : t("practice.submit")}
             </Button>
           </div>
+          {quiz && questions.some((q) => !(answers[q.id] ?? "").trim()) && (
+            <p className="text-sm text-muted">{t("practice.quiz.unanswered", { count: questions.filter((q) => !(answers[q.id] ?? "").trim()).length })}</p>
+          )}
           {(error ?? problem) && (
             <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm">
               {error ?? problem}
@@ -265,46 +294,57 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
           {outcome && <Feedback outcome={outcome} />}
           {celebration && <SuccessDialog challenge={challenge} outcome={celebration} onClose={closeCelebration} />}
 
-          <div className="grid gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-medium">{t(environment === "JS_CONSOLE" ? "practice.result" : "practice.preview")}</h2>
-              {environment !== "JS_CONSOLE" && (
-                <div role="group" aria-label={t("practice.previewWidth")} className="flex gap-1">
-                  {PREVIEW_WIDTHS.map((option) => (
-                    <button
-                      key={option.label}
-                      type="button"
-                      aria-pressed={previewWidth === option.width}
-                      onClick={() => setPreviewWidth(option.width)}
-                      className={cn(
-                        "rounded-md border px-2.5 py-1 text-xs",
-                        previewWidth === option.width ? "border-primary bg-primary/15" : "border-line text-muted hover:text-foreground",
-                      )}
-                    >
-                      {t(`practice.widths.${option.label}`)}
-                    </button>
-                  ))}
+          {environment === "NODE" && (
+            <section aria-labelledby="node-heading" className="grid gap-2 rounded-xl border border-line bg-surface-solid p-4 text-sm">
+              <h2 id="node-heading" className="area-accent flex items-center gap-2 font-medium">
+                <Server aria-hidden="true" className="size-4" /> {t("practice.node.title")}
+              </h2>
+              <p className="text-foreground/85">{t("practice.node.note")}</p>
+            </section>
+          )}
+
+          {!serverOnly && (
+            <div className="grid gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-medium">{t(environment === "JS_CONSOLE" ? "practice.result" : "practice.preview")}</h2>
+                {environment !== "JS_CONSOLE" && (
+                  <div role="group" aria-label={t("practice.previewWidth")} className="flex gap-1">
+                    {PREVIEW_WIDTHS.map((option) => (
+                      <button
+                        key={option.label}
+                        type="button"
+                        aria-pressed={previewWidth === option.width}
+                        onClick={() => setPreviewWidth(option.width)}
+                        className={cn(
+                          "rounded-md border px-2.5 py-1 text-xs",
+                          previewWidth === option.width ? "border-primary bg-primary/15" : "border-line text-muted hover:text-foreground",
+                        )}
+                      >
+                        {t(`practice.widths.${option.label}`)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {environment === "REACT" ? (
+                <ReactPreview run={run} width={previewWidth} />
+              ) : environment === "JS_CONSOLE" || environment === "JS_DOM" ? (
+                <ScriptPreview environment={environment} run={run} width={previewWidth} />
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-line bg-white">
+                  {/* Empty sandbox: no scripts, forms, popups, navigation or same-origin access. */}
+                  <iframe
+                    title={t("practice.previewTitle")}
+                    sandbox=""
+                    srcDoc={buildPreviewDocument(run.html, run.css)}
+                    className="mx-auto block h-[28rem] bg-white"
+                    style={{ width: previewWidth === null ? "100%" : `${previewWidth}px` }}
+                  />
                 </div>
               )}
+              <p className="text-xs text-muted">{t(scripted ? "practice.scriptNote" : "practice.previewNote")}</p>
             </div>
-            {environment === "REACT" ? (
-              <ReactPreview run={run} width={previewWidth} />
-            ) : environment !== "HTML_CSS" ? (
-              <ScriptPreview environment={environment} run={run} width={previewWidth} />
-            ) : (
-              <div className="overflow-x-auto rounded-xl border border-line bg-white">
-                {/* Empty sandbox: no scripts, forms, popups, navigation or same-origin access. */}
-                <iframe
-                  title={t("practice.previewTitle")}
-                  sandbox=""
-                  srcDoc={buildPreviewDocument(run.html, run.css)}
-                  className="mx-auto block h-[28rem] bg-white"
-                  style={{ width: previewWidth === null ? "100%" : `${previewWidth}px` }}
-                />
-              </div>
-            )}
-            <p className="text-xs text-muted">{t(scripted ? "practice.scriptNote" : "practice.previewNote")}</p>
-          </div>
+          )}
         </section>
       </div>
     </main>
