@@ -1,0 +1,133 @@
+{
+  "$comment": "PBR restatement of the FBX's Phong-era materials (2019 Chevrolet Malibu Premier by Ddiaz Design). Base colours are the author's own unless listed. Import gave metallic 0.5 and roughness 0.553 to every material and alpha 0 to the windows. \"atlas\" merges untextured materials into one palette material per group (body, glass) to cut draw calls; their faint bump maps (cuero_Bei, phong17, tela, tapete, speaker, light_SQ, red_sq, orange, yellow1, chrome_light, glass_norm) are dropped.",
+  "carpaint_mat": {
+    "metallic": 0.7,
+    "roughness": 0.28,
+    "atlas": "body"
+  },
+  "chrome_mat": {
+    "base": [
+      0.8,
+      0.8,
+      0.8
+    ],
+    "metallic": 1,
+    "roughness": 0.12,
+    "atlas": "body"
+  },
+  "chrome_light": {
+    "base": [
+      0.85,
+      0.85,
+      0.85
+    ],
+    "metallic": 1,
+    "roughness": 0.08,
+    "atlas": "body"
+  },
+  "rim": {
+    "base": [
+      0.62,
+      0.63,
+      0.65
+    ],
+    "metallic": 1,
+    "roughness": 0.28,
+    "atlas": "body"
+  },
+  "glass": {
+    "base": [
+      0.03,
+      0.04,
+      0.05
+    ],
+    "alpha": 0.4,
+    "roughness": 0.04,
+    "blend": "BLEND",
+    "atlas": "glass"
+  },
+  "glass_norm": {
+    "base": [
+      0.6,
+      0.6,
+      0.6
+    ],
+    "alpha": 0.25,
+    "roughness": 0.04,
+    "blend": "BLEND",
+    "atlas": "glass"
+  },
+  "black_glass1": {
+    "roughness": 0.08,
+    "atlas": "body"
+  },
+  "black_P": {
+    "roughness": 0.55,
+    "atlas": "body"
+  },
+  "plastic_B": {
+    "roughness": 0.6,
+    "atlas": "body"
+  },
+  "chassis1": {
+    "roughness": 0.8,
+    "atlas": "body"
+  },
+  "phong17": {
+    "roughness": 0.6,
+    "atlas": "body"
+  },
+  "cuero_Bei": {
+    "roughness": 0.5,
+    "atlas": "body"
+  },
+  "tela": {
+    "roughness": 0.9,
+    "atlas": "body"
+  },
+  "tapete": {
+    "roughness": 0.95,
+    "atlas": "body"
+  },
+  "speaker": {
+    "roughness": 0.7,
+    "atlas": "body"
+  },
+  "interior": {
+    "roughness": 0.6
+  },
+  "seatb": {
+    "roughness": 0.7
+  },
+  "wood1": {
+    "roughness": 0.4
+  },
+  "tyre": {
+    "roughness": 0.85
+  },
+  "manuf": {
+    "keep_alpha_texture": true,
+    "blend": "CLIP",
+    "roughness": 0.4
+  },
+  "red_sq": {
+    "roughness": 0.15,
+    "atlas": "body"
+  },
+  "red_metal": {
+    "roughness": 0.3,
+    "atlas": "body"
+  },
+  "orange": {
+    "roughness": 0.2,
+    "atlas": "body"
+  },
+  "yellow1": {
+    "roughness": 0.2,
+    "atlas": "body"
+  },
+  "light_SQ": {
+    "roughness": 0.2,
+    "atlas": "body"
+  }
+}

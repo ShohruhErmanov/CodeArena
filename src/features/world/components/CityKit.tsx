@@ -43,13 +43,13 @@ function CityAsset({ id, fallback, children }: CityAssetProps) {
 }
 
 /** Low starts hiding small parts closer to the camera. */
-const reachScale = (profile: QualityProfile) => (profile.tier === "low" ? 0.6 : 1);
+const reachScale = (profile: QualityProfile) => (profile.tier === "low" ? 0.49 : 1);
 
 /** Beyond these distances the camera sees the simple versions: flat walls with windows, trees without loose leaves. */
 const FAR = {
-  low: { building: 45, tree: 35 },
-  medium: { building: 50, tree: 30 },
-  high: { building: 85, tree: 55 },
+  low: { building: 24, tree: 11 },
+  medium: { building: 44, tree: 28 },
+  high: { building: 62, tree: 39 },
 } as const satisfies Record<QualityProfile["tier"], { building: number; tree: number }>;
 
 function buildingDraw(profile: QualityProfile): KitDrawOptions {
@@ -61,14 +61,14 @@ function buildingDraw(profile: QualityProfile): KitDrawOptions {
   };
 }
 
-/** Metres at which each small piece stops being drawn. Trees always are: they carry the skyline. */
+/** Metres at which each small piece stops being drawn. Low also bounds the distant street trees. */
 const FURNITURE_REACH: Partial<Record<PropPiece, number>> = {
   Grass: 45,
-  Bush: 110,
+  Bush: 78,
   Bench: 80,
   Bin: 60,
   Bollard: 60,
-  Planter: 110,
+  Planter: 82,
   Plaza_Lamp: 110,
   Street_Light: 130,
   Traffic_Light: 90,
@@ -80,7 +80,10 @@ function furnitureDraw(profile: QualityProfile, seeThrough: SeeThrough): KitDraw
     prepareMaterial: (group, material) => {
       if (group === "foliage") seeThrough.apply(material);
     },
-    reach: (piece) => (FURNITURE_REACH[piece as PropPiece] ?? Infinity) * reachScale(profile),
+    reach: (piece) => {
+      if (profile.tier === "low" && piece === "Tree_Lite") return 62;
+      return (FURNITURE_REACH[piece as PropPiece] ?? Infinity) * reachScale(profile);
+    },
   };
 }
 

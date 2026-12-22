@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_CONTROLLER_CONFIG } from "@/features/character/controllers/characterController";
 import {
+  CLIP_REFERENCE_SPEED,
   clipTimeScale,
   JUMP_CLIP_DURATION,
   LOCOMOTION_THRESHOLDS as T,
@@ -49,8 +51,8 @@ describe("nextAnimationState", () => {
   });
 
   it("lets a moving landing blend into walking early", () => {
-    expect(nextAnimationState({ state: "Land", elapsed: 0.05 }, ground(3, 0.2))).toBe("Land");
-    expect(nextAnimationState({ state: "Land", elapsed: T.movingLandMin }, ground(3, 0.2))).toBe("Walk");
+    expect(nextAnimationState({ state: "Land", elapsed: 0.05 }, ground(1.5, 0.2))).toBe("Land");
+    expect(nextAnimationState({ state: "Land", elapsed: T.movingLandMin }, ground(1.5, 0.2))).toBe("Walk");
   });
 });
 
@@ -59,7 +61,7 @@ describe("stepAnimationMachine", () => {
     const machine: AnimationMachine = { state: "Idle", elapsed: 0 };
     expect(stepAnimationMachine(machine, ground(0), 0.2)).toBe(false);
     expect(machine.elapsed).toBeCloseTo(0.2);
-    expect(stepAnimationMachine(machine, ground(3), 0.1)).toBe(true);
+    expect(stepAnimationMachine(machine, ground(1.5), 0.1)).toBe(true);
     expect(machine).toEqual({ state: "Walk", elapsed: 0 });
   });
 
@@ -76,12 +78,14 @@ describe("stepAnimationMachine", () => {
 
 describe("clipTimeScale", () => {
   it("scales locomotion playback with speed within limits", () => {
-    expect(clipTimeScale("Walk", 2.8)).toBeCloseTo(1);
+    expect(clipTimeScale("Walk", CLIP_REFERENCE_SPEED.Walk)).toBeCloseTo(1);
+    expect(clipTimeScale("Run", CLIP_REFERENCE_SPEED.Run)).toBeCloseTo(1);
     expect(clipTimeScale("Walk", 100)).toBe(1.35);
     expect(clipTimeScale("Idle", 5)).toBe(1);
   });
 
   it("stretches the jump over the flight time", () => {
-    expect(JUMP_CLIP_DURATION / clipTimeScale("Jump", 0)).toBeCloseTo((2 * 8.4) / 26);
+    const C = DEFAULT_CONTROLLER_CONFIG;
+    expect(JUMP_CLIP_DURATION / clipTimeScale("Jump", 0)).toBeCloseTo((2 * C.jumpSpeed) / C.gravity);
   });
 });

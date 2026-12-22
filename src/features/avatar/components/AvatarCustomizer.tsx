@@ -5,6 +5,7 @@ import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { OUTFIT_ORDER, OUTFITS, SKIN_TONE_ORDER, SKIN_TONES } from "../customization/appearance";
 import { GLASSES, HAIR_COLORS, HAIR_STYLES, TOPS } from "../customization/wardrobe";
+import { PLAYER_LOOK } from "../assets";
 import { useAvatarStore } from "../stores/avatarStore";
 import { AvatarPreview, type PreviewView } from "./AvatarPreview";
 
@@ -56,8 +57,33 @@ function Swatch({ color, label, selected, onClick }: { color: string; label: str
   );
 }
 
-/** Everything the avatar models offer, with a live preview. The avatar in the world changes at the same time. */
+/**
+ * Everything the avatar models offer, with a live preview. The avatar in the world changes at the same time. The current
+ * player character is one textured model, so only the preview is shown (PLAYER_LOOK.customizable).
+ */
 export function AvatarCustomizer() {
+  if (!PLAYER_LOOK.customizable) return <FixedCharacter />;
+  return <AvatarWardrobe />;
+}
+
+function FixedCharacter() {
+  const t = useT();
+  const [view, setView] = useState<PreviewView>("body");
+  return (
+    <section aria-labelledby="avatar-heading" className="mt-5">
+      <h3 id="avatar-heading" className="text-sm font-semibold">
+        {t("world.panel.yourDeveloper")}
+      </h3>
+      <p className="mt-1 max-w-[70ch] text-sm text-muted">{t("world.panel.fixedCharacter")}</p>
+      <div className="mt-3 w-56">
+        <AvatarPreview view={view} onView={setView} />
+      </div>
+    </section>
+  );
+}
+
+/** The v3 avatar's wardrobe and colours; shown when the worn character is customizable. */
+export function AvatarWardrobe() {
   const t = useT();
   const { appearance, details, setOutfit, setSkinTone, setDetails } = useAvatarStore();
   const wardrobe = useWorldStore((s) => s.assets.avatarWardrobe);

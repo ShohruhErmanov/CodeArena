@@ -3,6 +3,10 @@ import { BUILDINGS } from "../config/buildings";
 import { AVENUE, CROSSING_OFFSET, MARKET_SQUARE, RING, STREET, STREET_ROADS, surfaceAt, TECH_PLATE } from "../config/streets";
 import { buildCollisionWorld, TECH_WALKWAY, WORLD_HALF_EXTENT } from "../config/worldLayout";
 
+function withoutVehicles(world: CollisionWorld): CollisionWorld {
+  return { ...world, colliders: world.colliders.filter((c) => !c.id.startsWith("vehicle-")) };
+}
+
 /** Shoulder radius of a pedestrian, metres. */
 export const BODY_RADIUS = 0.28;
 /** Paths keep the middle of a body this far from anything solid. */
@@ -326,5 +330,6 @@ let cached: WalkMap | null = null;
 
 /** The one map of the city; it does not depend on the graphics quality. */
 export function getWalkMap(): WalkMap {
-  return (cached ??= new WalkMap(buildCollisionWorld(Infinity)));
+  // Drivable cars move: they are avoided as moving obstacles (stepCrowd), not baked into the map where they were parked.
+  return (cached ??= new WalkMap(withoutVehicles(buildCollisionWorld(Infinity))));
 }

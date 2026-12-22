@@ -12,7 +12,7 @@ export interface FollowCameraConfig {
 }
 
 export const DEFAULT_FOLLOW_CAMERA: FollowCameraConfig = {
-  pivotHeight: 1.55,
+  pivotHeight: 1.65, // just under the player character's eyes (1.72 m)
   minDistance: 2.5,
   maxDistance: 14,
   minPitch: -0.15,

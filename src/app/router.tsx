@@ -6,6 +6,7 @@ import {
   AdminLoginRoute,
   AdminRoute,
   AuthoringRoute,
+  CreditsRoute,
   AttemptRoute,
   DeveloperRoute,
   MentorProjectReviewsRoute,
@@ -49,7 +50,11 @@ export const router = createBrowserRouter([
       { path: "/practice/frontend", element: <Navigate to={CITY_PATH} replace /> },
       { path: "/practice/:area", element: <PracticeAreaRoute /> },
       { path: "/practice/frontend/:code", element: <PracticeChallengeRoute /> },
+<<<<<<< HEAD
       { path: "/practice/backend/:code", element: <PracticeChallengeRoute /> },
+=======
+      { path: "/credits", element: <CreditsRoute /> },
+>>>>>>> origin/main
       { path: "/portfolio/:name", element: <PortfolioRoute /> },
       { path: "/portfolio/:name/projects/:projectId", element: <PortfolioProjectRoute /> },
       { path: "/admin", element: <AdminRoute /> },

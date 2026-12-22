@@ -1,15 +1,25 @@
 import type { DistrictId } from "@/features/world/config/districts";
 import { getBuilding } from "@/features/world/config/buildings";
+<<<<<<< HEAD
 import type { AreaTrack } from "@/features/practice/area/areas";
+=======
+import { LESSON_PLOTS } from "@/features/frontend-city/config/layout";
+>>>>>>> origin/main
 
 /**
  * What opens when the player interacts:
  * - "developer-tower": the career hub with working avatar customisation.
  * - "district-info": an active district building with real information.
  * - "preview": a placeholder landmark that states what will open and when.
+<<<<<<< HEAD
  * - "practice": a technology building; its button opens that technology's practice area.
  */
 export type LocationPanelKind = "developer-tower" | "district-info" | "preview" | "practice";
+=======
+ * - "practice-lesson": a FRONTEND lesson building; its content comes from the Practice catalogue.
+ */
+export type LocationPanelKind = "developer-tower" | "district-info" | "preview" | "practice-lesson";
+>>>>>>> origin/main
 
 export interface InteractiveLocation {
   id: string;
@@ -29,8 +39,13 @@ export interface InteractiveLocation {
   features: readonly string[];
   /** For "preview" panels: the phase that turns this location on. */
   plannedPhase?: number;
+<<<<<<< HEAD
   /** For "practice" panels: the technology taught here. Never compare names: they are translated. */
   practiceTrack?: AreaTrack;
+=======
+  /** For "practice-lesson": the Practice lesson number (its stable id). */
+  lessonNumber?: number;
+>>>>>>> origin/main
 }
 
 /** Point `offset` metres in front of a building's +Z (south) face, on its centre line. */
@@ -99,8 +114,7 @@ export const LOCATIONS: readonly InteractiveLocation[] = [
     buildingId: "learning-academy",
     point: frontOf("learning-academy"),
     radius: 6,
-    panel: "preview",
-    plannedPhase: 3,
+    panel: "district-info",
     features: ["Learning paths", "Coding labs", "AI coding mentor"],
   },
   {
@@ -158,4 +172,25 @@ export const LOCATIONS: readonly InteractiveLocation[] = [
   },
 ];
 
-export const LOCATIONS_BY_ID: ReadonlyMap<string, InteractiveLocation> = new Map(LOCATIONS.map((l) => [l.id, l]));
+/**
+ * The FRONTEND lesson buildings: one console in front of each. Names and summaries are written by the
+ * panel and prompt from the Practice catalogue, so these English fallbacks are only for logs and tests.
+ */
+export const PRACTICE_LOCATIONS: readonly InteractiveLocation[] = LESSON_PLOTS.map((plot) => ({
+  id: `frontend-lesson-${plot.lesson}`,
+  name: `Lesson ${plot.lesson}`,
+  summary: "",
+  description: "",
+  districtId: "learning",
+  buildingId: `frontend-lesson-${plot.lesson}`,
+  point: plot.point,
+  radius: 2.4,
+  panel: "practice-lesson",
+  features: [],
+  lessonNumber: plot.lesson,
+}));
+
+/** Everything the avatar can interact with. */
+export const INTERACTIVE_LOCATIONS: readonly InteractiveLocation[] = [...LOCATIONS, ...PRACTICE_LOCATIONS];
+
+export const LOCATIONS_BY_ID: ReadonlyMap<string, InteractiveLocation> = new Map(INTERACTIVE_LOCATIONS.map((l) => [l.id, l]));

@@ -1,0 +1,22 @@
+{
+  "$comment": "Drivable parts of the 2019 Chevrolet Malibu Premier, named after the objects of the author's FBX (kept by fbx_to_glb.py). Metres in the normalised frame: X across (driver +X: a left-hand-drive car facing -Y), Y along (front -Y), Z up. Found by listing every object's bounds and the dashboard's loose parts (docs/3d/VEHICLES.md).",
+  "height": 1.477,
+  "yaw": 0,
+  "decimate": { "body": 0.35, "wheel_fl": 0.5, "wheel_fr": 0.5, "wheel_rl": 0.5, "wheel_rr": 0.5, "door": 0.5, "steering": 0.6 },
+  "parts": {
+    "wheel_fl": { "objects": ["Mesh98", "Mesh97", "Mesh96.001", "Mesh95"] },
+    "wheel_fr": { "objects": ["malibu:Mesh23", "malibu:Mesh58", "malibu:Mesh21", "malibu:Mesh92"] },
+    "wheel_rl": { "objects": ["Mesh93", "Mesh94", "Mesh95.001", "Mesh96"] },
+    "wheel_rr": { "objects": ["Mesh23", "Mesh58", "Mesh21", "Mesh92"] },
+    "door": {
+      "objects": ["malibu:Mesh12", "malibu:Mesh42", "malibu:Mesh27", "malibu:Mesh26", "malibu:Mesh37", "malibu:Mesh36",
+                  "malibu:Mesh66", "malibu:Mesh74", "malibu:Mesh71", "malibu:Mesh96", "malibu:Mesh117", "malibu:Mesh49",
+                  "malibu:Mesh61", "malibu:Mesh39"],
+      "hinge": [0.9, -0.93, 0.7]
+    },
+    "steering": {
+      "islands": { "objects": ["malibu:Mesh4", "malibu:Mesh6", "malibu:Mesh7"], "center": [0.38, -0.63, 0.89], "radius": 0.2, "max_size": 0.42, "exclude_behind": -0.66 }
+    }
+  },
+  "probes": { "seat": [0.38, 0.05], "floor": [0.38, -0.45] }
+}

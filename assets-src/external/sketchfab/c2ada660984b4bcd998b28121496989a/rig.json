@@ -1,0 +1,138 @@
+{
+  "$comment": "Drivable parts of the Midnight Black Chevrolet Gentra. The model is one AI-generated mesh split into 1,877 UV charts, so parts are cut by region. Wheel centres come from the ground contacts and the tyre profile; the driver's door outline follows the window line, A- and B-pillars on a metre-grid side render (docs/3d/VEHICLES.md). Metres in the normalised frame: X across (driver +X), Y along (front -Y), Z up. No steering wheel or cabin exists in this model. Cut wheels get dark arch liners; the shell has no wheel wells.",
+  "height": 1.49,
+  "yaw": 90,
+  "decimate": {
+    "body": 0.35,
+    "wheel_fl": 0.3,
+    "wheel_fr": 0.3,
+    "wheel_rl": 0.3,
+    "wheel_rr": 0.3,
+    "door": 0.5
+  },
+  "parts": {
+    "wheel_fl": {
+      "region": {
+        "cylinder_x": {
+          "center": [
+            0.76,
+            -1.32,
+            0.325
+          ],
+          "radius": 0.325,
+          "x": [
+            0.6,
+            1.05
+          ]
+        }
+      }
+    },
+    "wheel_fr": {
+      "region": {
+        "cylinder_x": {
+          "center": [
+            -0.76,
+            -1.31,
+            0.325
+          ],
+          "radius": 0.325,
+          "x": [
+            -1.05,
+            -0.6
+          ]
+        }
+      }
+    },
+    "wheel_rl": {
+      "region": {
+        "cylinder_x": {
+          "center": [
+            0.75,
+            1.33,
+            0.325
+          ],
+          "radius": 0.325,
+          "x": [
+            0.6,
+            1.05
+          ]
+        }
+      }
+    },
+    "wheel_rr": {
+      "region": {
+        "cylinder_x": {
+          "center": [
+            -0.75,
+            1.3,
+            0.325
+          ],
+          "radius": 0.325,
+          "x": [
+            -1.05,
+            -0.6
+          ]
+        }
+      }
+    },
+    "door": {
+      "region": {
+        "prism_x": {
+          "outline_yz": [
+            [
+              -0.9,
+              0.33
+            ],
+            [
+              -0.9,
+              0.98
+            ],
+            [
+              -0.62,
+              1.03
+            ],
+            [
+              -0.3,
+              1.26
+            ],
+            [
+              0,
+              1.36
+            ],
+            [
+              0.27,
+              1.4
+            ],
+            [
+              0.27,
+              0.33
+            ]
+          ],
+          "x": [
+            0.5,
+            1.1
+          ]
+        }
+      },
+      "hinge": [
+        0.86,
+        -0.88,
+        0.7
+      ]
+    }
+  },
+  "probes": {
+    "seat": [
+      0.38,
+      0.05
+    ],
+    "floor": [
+      0.38,
+      -0.45
+    ]
+  },
+  "wheel_liners": {
+    "radius": 0.345,
+    "depth": 0.22
+  }
+}

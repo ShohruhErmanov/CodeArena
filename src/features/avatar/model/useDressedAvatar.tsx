@@ -5,7 +5,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useWorldStore } from "@/features/world/store/worldStore";
 import { describeAssetError } from "@/three/loaders/assetRegistry";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
-import { AVATAR_URLS, type AvatarDetail } from "../assets";
+import { AVATAR_URLS, PLAYER_LOOK, type AvatarDetail } from "../assets";
 import { WardrobeSource } from "../components/WardrobeSource";
 import { resolveAppearanceColors } from "../customization/appearance";
 import { modulesFor, needsWardrobe } from "../customization/wardrobe";
@@ -35,10 +35,12 @@ export function useDressedAvatar(detail: AvatarDetail, castShadow: boolean): Dre
 
   useEffect(() => () => body.dispose(), [body]);
   useLayoutEffect(() => {
-    body.dress(modulesFor(details, wardrobe !== null), wardrobe ? [gltf.scene, wardrobe] : [gltf.scene]);
+    if (!PLAYER_LOOK.customizable) body.dress(PLAYER_LOOK.modules, [gltf.scene]);
+    else body.dress(modulesFor(details, wardrobe !== null), wardrobe ? [gltf.scene, wardrobe] : [gltf.scene]);
     invalidate();
   }, [body, details, wardrobe, gltf.scene, invalidate]);
   useLayoutEffect(() => {
+    if (!PLAYER_LOOK.customizable) return; // a textured character keeps its own colours
     body.recolor(resolveAppearanceColors(appearance, details.hairColor), AVATAR_MATERIAL_NAMES.accent);
     invalidate();
   }, [body, appearance, details.hairColor, invalidate]);
@@ -50,7 +52,7 @@ export function useDressedAvatar(detail: AvatarDetail, castShadow: boolean): Dre
   return {
     body,
     clips: gltf.animations,
-    wardrobe: needsWardrobe(details) && (
+    wardrobe: PLAYER_LOOK.customizable && needsWardrobe(details) && (
       <ErrorBoundary fallback={null} onError={onError}>
         <Suspense fallback={null}>
           <WardrobeSource url={AVATAR_URLS[detail].wardrobe} onScene={setWardrobe} />

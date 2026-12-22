@@ -1,4 +1,4 @@
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Suspense, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { BoxGeometry, type Group, type Mesh } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -23,16 +23,29 @@ const ASSETS: Record<SettingDistrictId, AssetId> = {
   marketplace: "settingMarketplace",
 };
 
-/** Low stops drawing what stands in a district once the camera is this far from it, metres. */
-const LOW_REACH = 95;
+/** Keep the paving visible, drop distant street detail before the district leaves the stream. */
+const DETAIL_REACH = { low: 62, medium: 100, high: 149 };
 /** Beyond this the shadows of benches and signs are a few pixels wide: leave them out of the shadow pass. */
-const SHADOW_REACH = 90;
+const SHADOW_REACH = 63;
 const PAVING = new Set(["CA_Paving", "CA_Grass"]);
 
 function limit(meshes: readonly Mesh[], visible: boolean, castShadow: boolean): void {
   for (const mesh of meshes) {
     mesh.visible = visible;
     mesh.castShadow = castShadow;
+  }
+}
+
+const atlasPosts = settingItems("central-plaza").filter((item) => item.type === "wayfinder");
+
+// Pick the actual screen in the merged model. Ignore orbit drags and distant clicks.
+function openAtlas(event: ThreeEvent<MouseEvent>) {
+  if (event.delta > 4 || event.distance > 14 || !event.object.visible) return;
+  const { x, y, z } = event.point;
+  if (y < 1.13 || y > 2.07) return;
+  if (atlasPosts.some((post) => Math.abs(post.x - x) <= 0.29 && z > post.z + 0.12 && z < post.z + 0.25)) {
+    event.stopPropagation();
+    useWorldStore.getState().setViewMode("2d");
   }
 }
 
@@ -63,13 +76,13 @@ function SettingModel({ id, profile, onLoaded }: SettingProps & { onLoaded: () =
 
   const [x, z] = DISTRICTS[id].position;
   const { shadows } = profile;
-  const reach = profile.tier === "low" ? LOW_REACH : Infinity;
+  const reach = id === "central-plaza" && profile.tier !== "low" ? Infinity : DETAIL_REACH[profile.tier];
   useFrame(({ camera }) => {
     const distance = Math.hypot(camera.position.x - x, camera.position.z - z);
     limit(standing.current, distance < reach, shadows && distance < SHADOW_REACH);
   });
 
-  return <group ref={groupRef} name={`setting-${id}`} />;
+  return <group ref={groupRef} name={`setting-${id}`} onClick={id === "central-plaza" ? openAtlas : undefined} />;
 }
 
 /** Plain blocks where the solid items are, so the player never bumps into something invisible. */

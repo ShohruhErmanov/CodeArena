@@ -1,0 +1,58 @@
+import { create } from "zustand";
+import type { DistrictId } from "@/features/world/config/districts";
+import type { DriverPhase, Refusal, VehicleCameraMode } from "./state/vehicleMachine";
+
+export type Gear = "D" | "R" | "N";
+
+/**
+ * Low-frequency vehicle facts for React (prompt, HUD, camera choice, which districts hold a car).
+ * The frame loop writes here only when a value changes; per-frame values stay in the vehicle runtime.
+ */
+interface VehicleUiState {
+  phase: DriverPhase;
+  /** Car whose driver's door the player stands at (on foot only). */
+  nearby: { id: string; name: string } | null;
+  vehicleId: string | null;
+  vehicleName: string | null;
+  cockpit: boolean;
+  camera: VehicleCameraMode;
+  speedKmh: number;
+  gear: Gear;
+  handbrake: boolean;
+  /** Latest refusal to show ("moving", "blocked"…), with a counter so the same notice can show again. */
+  notice: { reason: Refusal; serial: number } | null;
+  /** District each car stands in (null outside every district), for streaming its model. */
+  districts: Record<string, DistrictId | null>;
+  set: (patch: Partial<Omit<VehicleUiState, "set" | "notify" | "setDistrict">>) => void;
+  notify: (reason: Refusal) => void;
+  setDistrict: (id: string, district: DistrictId | null) => void;
+}
+
+export const useVehicleStore = create<VehicleUiState>()((set, get) => ({
+  phase: "onFoot",
+  nearby: null,
+  vehicleId: null,
+  vehicleName: null,
+  cockpit: false,
+  camera: "thirdPerson",
+  speedKmh: 0,
+  gear: "N",
+  handbrake: false,
+  notice: null,
+  districts: {},
+  set: (patch) => {
+    const state = get();
+    const changed = (Object.keys(patch) as Array<keyof typeof patch>).some((k) => {
+      const next = patch[k];
+      const current = state[k];
+      if (k === "nearby") return (next as VehicleUiState["nearby"])?.id !== (current as VehicleUiState["nearby"])?.id;
+      return next !== current;
+    });
+    if (changed) set(patch);
+  },
+  notify: (reason) => set({ notice: { reason, serial: (get().notice?.serial ?? 0) + 1 } }),
+  setDistrict: (id, district) => {
+    if (get().districts[id] === district && id in get().districts) return;
+    set({ districts: { ...get().districts, [id]: district } });
+  },
+}));

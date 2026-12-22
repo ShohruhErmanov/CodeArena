@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 export type AssetId = LandmarkAssetId | "landmarksFar" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "backendDistrict" | SettingAssetId;
+=======
+export type AssetId = LandmarkAssetId | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
+>>>>>>> origin/main
 /** The eight buildings that can be entered. */
 export type LandmarkAssetId =
   | "developerTower"
@@ -21,19 +25,19 @@ export interface ModelAsset {
   maxTriangles: number;
 }
 
-/** Ground, signs and furniture of one district (scripts/blender/district_settings.py). */
+/** Arcade keeps Meridian's district pivots and Ground/Setting node contract. */
 function setting<Id extends SettingAssetId>(id: Id, label: string, file: string, maxBytes = 260_000, maxTriangles = 12_000): ModelAsset {
-  return { id, label, path: `assets/3d/districts/setting-${file}.glb`, maxBytes, maxTriangles };
+  return { id, label, path: `assets/3d/arcade/arc-setting-${file}.glb`, maxBytes, maxTriangles };
 }
 
-/** One building, seen from near by (scripts/blender/landmark_buildings.py). */
+/** Detailed facades from scripts/blender/arcade.py. Far silhouettes stay shared. */
 function landmark<Id extends LandmarkAssetId>(id: Id, label: string, file: string, maxBytes = 260_000, maxTriangles = 12_000): ModelAsset {
-  return { id, label, path: `assets/3d/buildings/${file}.glb`, maxBytes, maxTriangles };
+  return { id, label, path: `assets/3d/arcade/arc-${file}.glb`, maxBytes, maxTriangles };
 }
 
 /** Single source of truth for 3D assets the app is allowed to load. */
 export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
-  developerTower: landmark("developerTower", "Developer Tower", "developer-tower-v2", 420_000, 16_000),
+  developerTower: landmark("developerTower", "Developer Tower", "developer-tower", 420_000, 16_000),
   innovationHub: landmark("innovationHub", "Innovation Hub", "innovation-hub"),
   cloudDataCenter: landmark("cloudDataCenter", "Cloud Data Center", "cloud-data-center"),
   openSourceLab: landmark("openSourceLab", "Open Source Lab", "open-source-lab"),
@@ -56,6 +60,22 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     maxBytes: 600_000,
     // Sculpted hero character, drawn once per world: face, hands and cloth folds need the extra density.
     maxTriangles: 24_000,
+  },
+  // The player character since 2026-12-21: "3D person" by leandroluca404 (CC BY 4.0, external-assets.json
+  // "3d-person-798ed3"), rebuilt by scripts/blender/person_avatar.py with authored, foot-planted clips.
+  playerAvatar: {
+    id: "playerAvatar",
+    label: "Player character",
+    path: "assets/3d/external/characters/3d-person-798ed3.glb",
+    maxBytes: 760_000,
+    maxTriangles: 13_000,
+  },
+  playerAvatarLite: {
+    id: "playerAvatarLite",
+    label: "Player character, light",
+    path: "assets/3d/external/characters/3d-person-798ed3-lite.glb",
+    maxBytes: 700_000,
+    maxTriangles: 9_000,
   },
   // The same avatar for the Low tier.
   developerAvatarLite: {
@@ -83,7 +103,7 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
   cityStreets: {
     id: "cityStreets",
     label: "Streets and Central Plaza",
-    path: "assets/3d/environment/city-streets.glb",
+    path: "assets/3d/meridian/city-streets.glb",
     maxBytes: 300_000,
     maxTriangles: 15_000,
   },
@@ -91,16 +111,25 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
   buildingKit: {
     id: "buildingKit",
     label: "City buildings kit",
-    path: "assets/3d/environment/building-kit.glb",
+    path: "assets/3d/arcade/arc-building-kit.glb",
     maxBytes: 400_000,
     maxTriangles: 18_000,
   },
   streetProps: {
     id: "streetProps",
     label: "Street furniture kit",
-    path: "assets/3d/environment/street-props.glb",
+    path: "assets/3d/arcade/arc-street-props.glb",
     maxBytes: 300_000,
     maxTriangles: 9_000,
+  },
+  // The FRONTEND learning city (scripts/blender/frontend_city.py): its ground and the kit its buildings are stacked from.
+  // Loaded only when the player comes near it.
+  frontendCity: {
+    id: "frontendCity",
+    label: "FRONTEND city",
+    path: "assets/3d/environment/frontend-city.glb",
+    maxBytes: 320_000,
+    maxTriangles: 10_000,
   },
   // One bird, drawn several times in one call. Third-party model: assets-src/third-party/README.md.
   cityBird: {

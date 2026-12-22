@@ -1,5 +1,6 @@
 import { canAuthor } from "@/features/authoring/model";
-import { Box, Footprints, Map as MapIcon, Orbit, UserRound } from "lucide-react";
+import { useCityLight } from "@/three/lighting/lightingConfig";
+import { Sun, Sunset, Moon, Box, Footprints, Map as MapIcon, Orbit, UserRound } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -23,6 +24,8 @@ function WorldControls() {
   const t = useT();
   const viewMode = useWorldStore((s) => s.viewMode);
   const setViewMode = useWorldStore((s) => s.setViewMode);
+  const { mode, cycle } = useCityLight();
+  const LightIcon = { day: Sun, golden: Sunset, night: Moon }[mode];
   const qualitySetting = useWorldStore((s) => s.qualitySetting);
   const setQualitySetting = useWorldStore((s) => s.setQualitySetting);
   const rendererStatus = useWorldStore((s) => s.rendererStatus);
@@ -32,6 +35,13 @@ function WorldControls() {
 
   return (
     <>
+      {viewMode === "3d" && can3D && (
+        <button type="button" onClick={cycle} title={t(`common.nav.sky.${mode}`)}
+          aria-label={t(`common.nav.sky.${mode}`)}
+          className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-surface-raised text-foreground hover:border-line-strong">
+          <LightIcon aria-hidden="true" className="size-4" />
+        </button>
+      )}
       {viewMode === "3d" && can3D && (
         <label className="hidden items-center gap-2 text-sm text-muted xl:flex">
           {t("common.nav.graphics")}

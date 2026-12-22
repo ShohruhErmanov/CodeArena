@@ -15,11 +15,14 @@ export const CLIP_SETTINGS: Record<AvatarClip, ClipSettings> = {
   Land: { loop: false, fadeIn: 0.06 },
 };
 
-/** Speeds (m/s) the Walk/Run clips were authored for; playback rate scales from these. */
-export const CLIP_REFERENCE_SPEED = { Walk: 2.8, Run: 6.0 } as const;
+/**
+ * Speeds (m/s) the Walk/Run clips were authored for (scripts/blender/person_avatar.py plants the feet at exactly these
+ * speeds); playback rate scales from these, so the feet stay put at any speed in range.
+ */
+export const CLIP_REFERENCE_SPEED = { Walk: 1.3, Run: 3.5 } as const;
 
 /** Authored length of the Jump clip, seconds. */
-export const JUMP_CLIP_DURATION = 0.5;
+export const JUMP_CLIP_DURATION = 0.667;
 /** Time a jump on level ground spends in the air, seconds. */
 export const JUMP_AIR_TIME = (2 * DEFAULT_CONTROLLER_CONFIG.jumpSpeed) / DEFAULT_CONTROLLER_CONFIG.gravity;
 
@@ -42,10 +45,10 @@ export interface AnimationMachine {
 }
 
 export const LOCOMOTION_THRESHOLDS = {
-  walkEnter: 0.35,
-  walkExit: 0.18,
-  runEnter: 4.6,
-  runExit: 3.9,
+  walkEnter: 0.3,
+  walkExit: 0.15,
+  runEnter: 2.6,
+  runExit: 2.2,
   /** Ignore micro-falls (steps, plaza edge) shorter than this before showing the air pose. */
   airDelay: 0.12,
   /** A moving landing may cut the Land clip short after this long. */

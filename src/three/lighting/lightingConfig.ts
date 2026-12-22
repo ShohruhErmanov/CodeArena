@@ -1,4 +1,7 @@
-import { atmosphere } from "./atmosphere";
+import { create } from "zustand";
+import { lightModes, type LightMode } from "./atmosphere";
 
-/** Key-light offset from the point it lights; constant so the sun direction never changes. */
-export const KEY_LIGHT_OFFSET = atmosphere.key.offset;
+export const useCityLight = create<{ mode: LightMode; cycle: () => void }>((set) => ({
+  mode: "day",
+  cycle: () => set(({ mode }) => ({ mode: lightModes[(lightModes.indexOf(mode) + 1) % lightModes.length]! })),
+}));

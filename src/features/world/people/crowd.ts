@@ -611,7 +611,7 @@ function animate(p: Person, fromX: number, fromZ: number, dt: number): void {
 
 const obstacles: Obstacle[] = [];
 
-function step(crowd: Crowd, viewer: Viewer, dt: number): void {
+function step(crowd: Crowd, viewer: Viewer, dt: number, moving: readonly Obstacle[]): void {
   const from = crowd.people.map((p) => ({ x: p.x, z: p.z }));
   for (const p of crowd.people) {
     if (p.activity !== "talk") p.reserved = Math.max(0, p.reserved - dt);
@@ -623,6 +623,7 @@ function step(crowd: Crowd, viewer: Viewer, dt: number): void {
     if (p.activity === "walk") {
       obstacles.length = 0;
       obstacles.push({ x: viewer.x, z: viewer.z, vx: viewer.vx, vz: viewer.vz, radius: CROWD.playerRadius });
+      for (const o of moving) obstacles.push(o);
       for (const other of crowd.people) {
         if (other === p || !isOutside(other)) continue;
         // Friends walk side by side on purpose.
@@ -647,12 +648,15 @@ function step(crowd: Crowd, viewer: Viewer, dt: number): void {
   });
 }
 
-/** Moves everybody on by `delta` seconds, in steps short enough to stay stable after a slow frame. */
-export function stepCrowd(crowd: Crowd, viewer: Viewer, delta: number): void {
+/**
+ * Moves everybody on by `delta` seconds, in steps short enough to stay stable after a slow frame. `moving` are things
+ * that go where the walk map cannot know, such as the drivable cars: people step out of their way.
+ */
+export function stepCrowd(crowd: Crowd, viewer: Viewer, delta: number, moving: readonly Obstacle[] = []): void {
   if (distanceBetween(crowd.seenFrom, viewer) > CROWD.travel) welcome(crowd, viewer);
   crowd.seenFrom.x = viewer.x;
   crowd.seenFrom.z = viewer.z;
   const total = Math.min(delta, MAX_DELTA);
   const steps = Math.ceil(total / STEP);
-  for (let i = 0; i < steps; i += 1) step(crowd, viewer, total / steps);
+  for (let i = 0; i < steps; i += 1) step(crowd, viewer, total / steps, moving);
 }

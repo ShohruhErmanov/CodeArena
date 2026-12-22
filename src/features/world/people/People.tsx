@@ -11,6 +11,8 @@ import type { QualityProfile } from "../config/quality";
 import { visualGroundHeight } from "../config/worldLayout";
 import { useWorldStore } from "../store/worldStore";
 import { createCrowd, stepCrowd, type Crowd, type Viewer } from "./crowd";
+import type { Obstacle } from "./avoidance";
+import { getVehicleRuntimes } from "@/features/vehicles/runtime";
 import { PeopleBatch } from "./peopleBatch";
 
 const SEED = 20261221;
@@ -21,6 +23,19 @@ interface PeopleProps {
   world: CollisionWorld;
   /** The avatar's scene node: nobody may hide it from the camera. */
   playerRef: RefObject<Group | null>;
+}
+
+const cars: Obstacle[] = [];
+
+/** The drivable cars as moving obstacles: their footprint circles with the car's velocity. */
+function carObstacles(): readonly Obstacle[] {
+  cars.length = 0;
+  for (const car of getVehicleRuntimes()) {
+    const vx = Math.sin(car.state.yaw) * car.state.speed;
+    const vz = Math.cos(car.state.yaw) * car.state.speed;
+    for (const c of car.colliders) cars.push({ x: c.x, z: c.z, vx, vz, radius: c.radius });
+  }
+  return cars;
 }
 
 /** The city is peopled around the player, and changes out of sight of the camera. */
@@ -62,7 +77,7 @@ function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
   useFrame(({ camera }, delta) => {
     const streets = streetsRef.current;
     if (!streets) return;
-    stepCrowd(streets.crowd, viewerOf(runtime, camera, streets.look), delta);
+    stepCrowd(streets.crowd, viewerOf(runtime, camera, streets.look), delta, carObstacles());
     streets.batch.update(streets.crowd.people, camera.position, delta);
     streets.seeThrough.update(camera, playerRef.current?.position ?? null);
   });

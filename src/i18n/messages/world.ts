@@ -13,7 +13,7 @@ const en = {
   filesLoaded: "{loaded} of {total} files",
   preparingScene: "Preparing scene",
   canvasLabel: "3D Developer City. Use W A S D or arrow keys to move, Q and E to rotate, plus and minus to zoom.",
-  canvasFallback: "CodeArena Developer City: a city at dusk with the Developer Tower at its centre.",
+  canvasFallback: "CodeArena Developer City: a city with the Developer Tower at its centre.",
   locationsNav: "World locations",
   locationDetails: "Location details",
   cityAvenues: "City avenues",
@@ -38,7 +38,11 @@ const en = {
   triangles: "Triangles",
   birdsCredit: "Birds: “Flying Stork” by Google Data Arts Team, modified. Licence:",
   peopleCredit: "People: characters by Quaternius, modified. CC0 1.0; “Suit”:",
+<<<<<<< HEAD
   backendCredit: "Backend District: buildings and props by Kenney and Quaternius, modified. CC0 1.0.",
+=======
+  playerCredit: "Your developer: “3D person” by leandroluca404, modified (new animations). Licence:",
+>>>>>>> origin/main
   starting: "Starting",
   reconnecting: "Reconnecting",
   view: "View",
@@ -76,6 +80,7 @@ const en = {
   prompt: { tapHand: "Tap the hand button", enter: "Enter" },
   panel: {
     yourDeveloper: "Your developer",
+    fixedCharacter: "Your developer is a ready-made, fully textured character, so it has no outfit or colour options. Drag the preview to turn it.",
     appearanceHint: "Changes apply instantly. Signed in, they are saved to your profile; otherwise on this device.",
     outfit: "Outfit",
     skinTone: "Skin tone",
@@ -117,7 +122,7 @@ const en = {
   districts: {
     "central-plaza": { name: "Central Plaza", short: "Central Plaza", description: "The heart of the city, around the Developer Tower. Every avenue starts here." },
     tech: { name: "Tech District", short: "Tech", description: "Startups, infrastructure and open source. Innovation Hub, Cloud Data Center and Open Source Lab." },
-    learning: { name: "Learning District", short: "Learning", description: "Learning paths, coding labs and mentors. Opens with the learning system." },
+    learning: { name: "Learning District", short: "Learning", description: "Frontend practice: the FRONTEND city with its HTML, CSS and JavaScript neighborhoods, behind the Learning Academy." },
     competition: { name: "Competition District", short: "Competition", description: "Coding competitions, team battles and boss fights. Opens with the competition system." },
     company: { name: "Company District", short: "Company", description: "Virtual IT companies, jobs and teams. Opens with the career system." },
     marketplace: { name: "Marketplace District", short: "Marketplace", description: "Project marketplace and developer shop along the southern boulevard. Opens with the economy." },
@@ -190,7 +195,7 @@ const uz: Translation<typeof en> = {
   filesLoaded: "{total} ta fayldan {loaded} tasi",
   preparingScene: "Sahna tayyorlanmoqda",
   canvasLabel: "3D Developer City. Harakatlanish uchun W A S D yoki strelkalar, burish uchun Q va E, yaqinlashtirish uchun plyus va minus tugmalaridan foydalaning.",
-  canvasFallback: "CodeArena Developer City: markazida Developer Tower joylashgan, shom chogʻidagi shahar.",
+  canvasFallback: "CodeArena Developer City: markazida Developer Tower joylashgan shahar.",
   locationsNav: "Dunyo joylari",
   locationDetails: "Joy haqida maʼlumot",
   cityAvenues: "Shahar xiyobonlari",
@@ -215,7 +220,11 @@ const uz: Translation<typeof en> = {
   triangles: "Uchburchaklar",
   birdsCredit: "Qushlar: “Flying Stork”, muallifi Google Data Arts Team, oʻzgartirilgan. Litsenziya:",
   peopleCredit: "Odamlar: muallifi Quaternius, oʻzgartirilgan. CC0 1.0; “Suit” modeli:",
+<<<<<<< HEAD
   backendCredit: "Backend mahallasi: binolar va jihozlar Kenney va Quaternius ijodi, oʻzgartirilgan. CC0 1.0.",
+=======
+  playerCredit: "Sizning dasturchingiz: “3D person”, muallifi leandroluca404, oʻzgartirilgan (yangi animatsiyalar). Litsenziya:",
+>>>>>>> origin/main
   starting: "Ishga tushmoqda",
   reconnecting: "Qayta ulanmoqda",
   view: "Koʻrinish",
@@ -253,6 +262,7 @@ const uz: Translation<typeof en> = {
   prompt: { tapHand: "Qoʻl tugmasini bosing", enter: "Kirish" },
   panel: {
     yourDeveloper: "Sizning dasturchingiz",
+    fixedCharacter: "Dasturchingiz tayyor, toʻliq teksturalangan personaj, shuning uchun kiyim yoki rang tanlovlari yoʻq. Aylantirish uchun koʻrinishni suring.",
     appearanceHint: "Oʻzgarishlar darhol qoʻllanadi. Tizimga kirgan boʻlsangiz, profilingizda saqlanadi, aks holda shu qurilmada.",
     outfit: "Kiyim",
     skinTone: "Teri rangi",
@@ -294,7 +304,7 @@ const uz: Translation<typeof en> = {
   districts: {
     "central-plaza": { name: "Markaziy maydon", short: "Markaziy maydon", description: "Shaharning yuragi, Developer Tower atrofida. Barcha xiyobonlar shu yerdan boshlanadi." },
     tech: { name: "Texnologiyalar tumani", short: "Texnologiyalar", description: "Startaplar, infratuzilma va open source. Innovation Hub, Cloud Data Center va Open Source Lab." },
-    learning: { name: "Taʼlim tumani", short: "Taʼlim", description: "Oʻquv yoʻnalishlari, kodlash laboratoriyalari va mentorlar. Oʻquv tizimi bilan birga ochiladi." },
+    learning: { name: "Taʼlim tumani", short: "Taʼlim", description: "Frontend amaliyoti: Learning Academy ortidagi HTML, CSS va JavaScript mahallalari bilan FRONTEND shaharchasi." },
     competition: { name: "Musobaqalar tumani", short: "Musobaqalar", description: "Kodlash musobaqalari, jamoaviy janglar va boss janglari. Musobaqalar tizimi bilan birga ochiladi." },
     company: { name: "Kompaniyalar tumani", short: "Kompaniyalar", description: "Virtual IT kompaniyalar, vakansiyalar va jamoalar. Karyera tizimi bilan birga ochiladi." },
     marketplace: { name: "Marketplace tumani", short: "Marketplace", description: "Janubiy bulvar boʻylab loyihalar marketplace’i va dasturchilar doʻkoni. Iqtisodiyot tizimi bilan birga ochiladi." },
@@ -367,7 +377,7 @@ const ru: Translation<typeof en> = {
   filesLoaded: "{loaded} из {total} файлов",
   preparingScene: "Подготовка сцены",
   canvasLabel: "3D Developer City. Для движения используйте W A S D или стрелки, для поворота — Q и E, для масштаба — плюс и минус.",
-  canvasFallback: "CodeArena Developer City: город в сумерках с Developer Tower в центре.",
+  canvasFallback: "CodeArena Developer City: город с Developer Tower в центре.",
   locationsNav: "Локации мира",
   locationDetails: "Сведения о локации",
   cityAvenues: "Городские проспекты",
@@ -392,7 +402,11 @@ const ru: Translation<typeof en> = {
   triangles: "Треугольники",
   birdsCredit: "Птицы: «Flying Stork», автор Google Data Arts Team, изменено. Лицензия:",
   peopleCredit: "Люди: персонажи Quaternius, изменены. CC0 1.0; модель «Suit»:",
+<<<<<<< HEAD
   backendCredit: "Район Backend: здания и предметы Kenney и Quaternius, изменены. CC0 1.0.",
+=======
+  playerCredit: "Ваш разработчик: «3D person», автор leandroluca404, изменён (новые анимации). Лицензия:",
+>>>>>>> origin/main
   starting: "Запуск",
   reconnecting: "Переподключение",
   view: "Вид",
@@ -430,6 +444,7 @@ const ru: Translation<typeof en> = {
   prompt: { tapHand: "Нажмите кнопку с рукой", enter: "Войти" },
   panel: {
     yourDeveloper: "Ваш разработчик",
+    fixedCharacter: "Ваш разработчик — готовый персонаж с полными текстурами, поэтому выбора одежды и цветов нет. Потяните превью, чтобы повернуть его.",
     appearanceHint: "Изменения применяются сразу. Если вы вошли в аккаунт, они сохраняются в профиле, иначе — на этом устройстве.",
     outfit: "Одежда",
     skinTone: "Тон кожи",
@@ -471,7 +486,7 @@ const ru: Translation<typeof en> = {
   districts: {
     "central-plaza": { name: "Центральная площадь", short: "Центральная площадь", description: "Сердце города вокруг Developer Tower. Отсюда начинаются все проспекты." },
     tech: { name: "Технологический район", short: "Технологии", description: "Стартапы, инфраструктура и open source. Innovation Hub, Cloud Data Center и Open Source Lab." },
-    learning: { name: "Учебный район", short: "Обучение", description: "Учебные траектории, лаборатории программирования и менторы. Откроется вместе с системой обучения." },
+    learning: { name: "Учебный район", short: "Обучение", description: "Практика фронтенда: город FRONTEND с кварталами HTML, CSS и JavaScript за Learning Academy." },
     competition: { name: "Район соревнований", short: "Соревнования", description: "Соревнования по программированию, командные битвы и битвы с боссами. Откроется вместе с системой соревнований." },
     company: { name: "Деловой район", short: "Компании", description: "Виртуальные IT-компании, вакансии и команды. Откроется вместе с карьерной системой." },
     marketplace: { name: "Торговый район", short: "Маркетплейс", description: "Маркетплейс проектов и магазин разработчика вдоль южного бульвара. Откроется вместе с экономикой." },

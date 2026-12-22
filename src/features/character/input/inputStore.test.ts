@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  consumeDriving,
+  holdVirtualKey,
   consumeMovement,
   inputStore,
   isTypingTarget,
@@ -83,6 +85,42 @@ describe("input store", () => {
   it("ignores unbound keys", () => {
     pressKey("KeyQ");
     expect(inputStore.getState().keys.size).toBe(0);
+  });
+});
+
+describe("driving input", () => {
+  beforeEach(() => resetInput());
+
+  it("maps W/S to throttle, A/D to steering (left positive) and holds Space as the handbrake", () => {
+    pressKey("KeyW");
+    pressKey("KeyA");
+    pressKey("Space");
+    expect(consumeDriving()).toMatchObject({ throttle: 1, steer: 1, handbrake: true });
+    releaseKey("KeyW");
+    releaseKey("KeyA");
+    pressKey("KeyS");
+    pressKey("KeyD");
+    expect(consumeDriving()).toMatchObject({ throttle: -1, steer: -1, handbrake: true });
+  });
+
+  it("consumes E, C and R once each, and drops a jump queued while driving", () => {
+    pressKey("KeyE");
+    pressKey("KeyC");
+    pressKey("KeyR");
+    expect(consumeDriving()).toMatchObject({ interactPressed: true, cameraPressed: true, resetPressed: true });
+    expect(consumeDriving()).toMatchObject({ interactPressed: false, cameraPressed: false, resetPressed: false });
+    releaseKey("Space");
+    pressKey("Space");
+    consumeDriving();
+    expect(consumeMovement().jumpPressed).toBe(false);
+  });
+
+  it("reads touch pedals through the same key codes, without doubling up", () => {
+    holdVirtualKey("KeyW", true);
+    pressKey("KeyW"); // the keyboard too: still one press
+    expect(consumeDriving().throttle).toBe(1);
+    holdVirtualKey("KeyW", false);
+    expect(consumeDriving().throttle).toBe(0);
   });
 });
 

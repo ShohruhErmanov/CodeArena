@@ -14,9 +14,10 @@ export type PreviewView = "face" | "body" | "back";
 
 /** Camera distance and height in metres, and the turn of the avatar in degrees. */
 const VIEWS: Record<PreviewView, { label: string; distance: number; height: number; turn: number }> = {
-  face: { label: "Face", distance: 1.35, height: 1.64, turn: -20 },
-  body: { label: "Front", distance: 4.3, height: 0.93, turn: -20 },
-  back: { label: "Back", distance: 4.3, height: 0.93, turn: 150 },
+  // Framed for the player character (1.86 m, eyes at about 1.72 m).
+  face: { label: "Face", distance: 1.35, height: 1.72, turn: -20 },
+  body: { label: "Front", distance: 4.6, height: 0.98, turn: -20 },
+  back: { label: "Back", distance: 4.6, height: 0.98, turn: 150 },
 };
 
 function aim(camera: Camera, distance: number, height: number): void {

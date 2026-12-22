@@ -1,14 +1,14 @@
 {
-  "$comment": "Blue-hour atmosphere shared by the app (src/three/lighting/atmosphere.ts) and Blender review renders (scripts/blender/lib/ca_lib.py). `at` is the vertical component of the view direction, -1 straight down to 1 straight up. The key offset is in three.js axes.",
+  "$comment": "Daylight atmosphere shared by the app (src/three/lighting/atmosphere.ts) and Blender review renders (scripts/blender/lib/ca_lib.py). `at` is the vertical component of the view direction, -1 straight down to 1 straight up. The key offset is in three.js axes.",
   "sky": [
-    { "at": -0.4, "color": "#2b3348" },
-    { "at": -0.1, "color": "#b8a3b0" },
-    { "at": 0.03, "color": "#f2c2a0" },
-    { "at": 0.17, "color": "#93abe4" },
-    { "at": 0.75, "color": "#2a4f9c" }
+    { "at": -0.4, "color": "#454f65" },
+    { "at": -0.1, "color": "#829cb6" },
+    { "at": 0.03, "color": "#fff0db" },
+    { "at": 0.17, "color": "#80c9f5" },
+    { "at": 0.75, "color": "#174287" }
   ],
-  "skyStrength": 0.9,
-  "key": { "color": "#ffe2c4", "intensity": 3, "offset": [45, 70, 30] },
-  "fog": { "color": "#b9aaa9", "near": 130, "far": 640 },
-  "exposure": 1.2
+  "skyStrength": 0.95,
+  "key": { "color": "#ffebcb", "intensity": 4.25, "offset": [46, 57, 39] },
+  "fog": { "color": "#c5deef", "near": 105, "far": 442 },
+  "exposure": 1.12
 }

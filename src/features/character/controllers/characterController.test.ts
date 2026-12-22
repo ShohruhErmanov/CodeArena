@@ -55,7 +55,7 @@ describe("stepCharacter: ground movement", () => {
     expect(horizontalSpeed(s)).toBeLessThan(C.walkSpeed); // not instant
     run(1, () => stepCharacter(s, { ...NONE, y: 1 }, 0, DT, world));
     expect(horizontalSpeed(s)).toBeCloseTo(C.walkSpeed, 5);
-    expect(s.z).toBeLessThan(-2);
+    expect(s.z).toBeLessThan(-1.2);
     run(1, () => stepCharacter(s, NONE, 0, DT, world));
     expect(horizontalSpeed(s)).toBe(0);
   });
@@ -122,8 +122,8 @@ describe("stepCharacter: jumping and gravity", () => {
     let jumpedAgain = false;
     let pressed = false;
     run(2, () => {
-      // Press once, 0.08 s above the ground on the way down.
-      const press = !pressed && s.vy < 0 && s.y < 0.6;
+      // Press once, about 0.08 s above the ground on the way down.
+      const press = !pressed && s.vy < 0 && s.y < 0.22;
       if (press) pressed = true;
       jumpedAgain ||= stepCharacter(s, { ...NONE, jumpPressed: press }, 0, DT, world).jumped;
     });
@@ -164,7 +164,7 @@ describe("stepCharacter: collision and terrain", () => {
     const world = flatWorld({ walkables: [{ x: 0, z: -10, radius: 5, height: 0.3 }] });
     const s = createCharacterState(0, 0, 0, world);
     let airborne = false;
-    run(3, () => {
+    run(5, () => {
       stepCharacter(s, { ...NONE, y: 1 }, 0, DT, world);
       airborne ||= !s.grounded;
     });

@@ -9,6 +9,7 @@ import { isRendererUnavailable, useWorldStore } from "@/features/world/store/wor
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { cn } from "@/lib/utils";
 import { detectWebGL2 } from "@/three/utils/webgl";
+import { useFrontendCatalog } from "@/features/frontend-city/useFrontendCatalog";
 import { useT } from "@/i18n";
 
 // three.js, fiber and drei live behind this boundary (≈190 kB gzip): the 2D map never loads them.
@@ -26,6 +27,8 @@ function WorldChunkFallback() {
 
 /** The 3D Developer City (Phases 1–2): world, 2D map fallback and the location panel. */
 export function WorldPage() {
+  // Practice progress for the FRONTEND city, in 3D and on the map. Mounting again (back from a challenge) refreshes it.
+  useFrontendCatalog();
   const t = useT();
   const viewMode = useWorldStore((s) => s.viewMode);
   const rendererStatus = useWorldStore((s) => s.rendererStatus);

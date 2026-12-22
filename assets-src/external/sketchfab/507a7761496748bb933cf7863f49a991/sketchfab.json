@@ -1,0 +1,32 @@
+{
+  "uid": "507a7761496748bb933cf7863f49a991",
+  "name": "2019 Chevrolet Malibu Premier",
+  "viewerUrl": "https://sketchfab.com/3d-models/2019-chevrolet-malibu-premier-507a7761496748bb933cf7863f49a991",
+  "user": {
+    "username": "ddiaz-design",
+    "displayName": "Ddiaz Design",
+    "profileUrl": "https://sketchfab.com/ddiaz-design"
+  },
+  "license": {
+    "slug": "by-nc-sa",
+    "label": "CC Attribution-NonCommercial-ShareAlike",
+    "url": "http://creativecommons.org/licenses/by-nc-sa/4.0/"
+  },
+  "faceCount": 330697,
+  "vertexCount": 181151,
+  "tags": [
+    "chevrolet",
+    "turbo",
+    "RS",
+    "2019",
+    "premier",
+    "malibu",
+    "ltc",
+    "chevrolet-malibu"
+  ],
+  "categories": [
+    "Cars & Vehicles"
+  ],
+  "retrievedAt": "2026-12-20T18:32:05.120Z",
+  "providedBy": "The project owner downloaded the author's source archive (2019-chevrolet-malibu-premier.zip (source/FINAL_MODEL.zip: FINAL_MODEL.fbx and DDS textures), converted to GLB by scripts/blender/fbx_to_glb.py with materials.json) from Sketchfab; CodeArena kept the original unchanged."
+}

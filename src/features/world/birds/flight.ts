@@ -20,7 +20,7 @@ export const FLIGHT = {
     avoid: 45,
   },
   /** Birds make room within `notice`, and look `lookAhead` seconds forward for a pass closer than `clear`. `min` is what the tests hold them to. */
-  spacing: { notice: 25, clear: 12, lookAhead: 6, min: 6 },
+  spacing: { notice: 25, clear: 14, lookAhead: 6, min: 6 },
   turnRate: 0.9,
   /** Enough to follow the slope of the safe height at full speed. */
   climbRate: 4.5,

@@ -1,19 +1,15 @@
-import { readFileSync, statSync } from "node:fs";
+import { statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { Box3, type Mesh, type Object3D, type SkinnedMesh } from "three";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { assetUrl, describeAssetError, MODEL_ASSETS } from "../../src/three/loaders/assetRegistry";
 import { AVATAR_CLIPS, AVATAR_MATERIAL_NAMES } from "../../src/features/avatar/types/avatar";
+import { parseGlb } from "./glb";
 
 const fileOf = (id: keyof typeof MODEL_ASSETS) => path.resolve(import.meta.dirname, "../../public", MODEL_ASSETS[id].path);
 
-function parse(file: string): Promise<GLTF> {
-  const buffer = readFileSync(file);
-  const arrayBuffer = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer;
-  return new Promise((resolve, reject) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(arrayBuffer, "", resolve, reject));
-}
+const parse = parseGlb;
 
 function meshes(root: Object3D): Mesh[] {
   const found: Mesh[] = [];

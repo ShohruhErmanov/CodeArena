@@ -124,6 +124,10 @@ export const ProjectDetailRoute = () => <RequireSession><Lazy><ProjectDetailPage
 export const ProjectSubmitRoute = () => <RequireSession><Lazy><ProjectSubmitPageLazy /></Lazy></RequireSession>;
 export const ProjectHistoryRoute = () => <RequireSession><Lazy><ProjectHistoryPageLazy /></Lazy></RequireSession>;
 
+const CreditsPageLazy = lazy(() => import("@/pages/CreditsPage"));
+/** Third-party 3D credits: public, as the licences ask. */
+export const CreditsRoute = () => <Lazy><CreditsPageLazy /></Lazy>;
+
 /** Public portfolios need no session. */
 export const PortfolioRoute = () => <Lazy><PortfolioPageLazy /></Lazy>;
 export const PortfolioProjectRoute = () => <Lazy><PortfolioProjectPageLazy /></Lazy>;

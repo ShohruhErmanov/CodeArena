@@ -23,6 +23,7 @@ the old output first), then update its budget in `src/three/loaders/assetRegistr
 `developer-avatar` and `tech-district` GLB and `.blend` files are protected (`scripts/assets/protected-assets.mjs`):
 `asset:tower`, `asset:avatar`, `asset:tech` only write to `.cache/assets/`.
 Blender MCP is registered in Claude Code (local scope) and passed its probe on 2026-12-15 (`docs/3d/BLENDER_MCP_SETUP.md`).
+<<<<<<< HEAD
 Keep its asset download and generator integrations off: every asset is original and made by this repo's scripts.
 Two approved exceptions (2026-12-20): the city's birds (`src/features/world/birds/`) use "Flying Stork" by Google Data Arts
 Team (CC BY 3.0, `asset:bird`), and its pedestrians (`src/features/world/people/`) ten characters by Quaternius (CC0, one
@@ -30,6 +31,23 @@ CC BY 3.0, `asset:people`). The credits in the info panel must stay. Details: `a
 The Backend District (2026-12-21, `src/features/world/backend/`, layout in `config/backendDistrict.ts`) uses 17 CC0 models by
 Kenney and Quaternius (`asset:backend`, one `backend-district.glb`, merged per surface at run time). Its Node.js Building is a
 `practice` location that links to `/practice/backend`; the 3D layer only navigates, it grants and records nothing.
+=======
+Keep its asset download and generator integrations off. CodeArena's own models are made by this repo's scripts; since
+2026-12-19 third-party models may be added only through the Sketchfab pipeline (`sketchfab-mcp/`, MCP server
+`codearena-sketchfab`, guide `docs/3d/SKETCHFAB_PIPELINE.md`): licence gate first (CC0 and CC BY by default; never NC, ND,
+store or paid), every download approved by the user per batch, originals kept, source and attribution in
+`src/three/loaders/external-assets.json` and on `/credits`, files only under `public/assets/3d/external/`.
+For Desktop use `docs/3d/CHATGPT_DESKTOP_MCP.md`. Set CODEARENA_ROOT explicitly. Every approved UID and category
+requires a single-use local terminal grant before download. Keep live Blender read-only and inspect the staged preview
+before publishing the GLB. Follow `docs/3d/GITHUB_ASSET_WORKFLOW.md` before any Git delivery.
+Two earlier exceptions outside that pipeline (2026-12-20): the city's birds (`src/features/world/birds/`) use "Flying Stork"
+by Google Data Arts Team (CC BY 3.0, `asset:bird`), and its pedestrians (`src/features/world/people/`) ten characters by
+Quaternius (CC0, one CC BY 3.0, `asset:people`). Their credits in the info panel must stay. Details: `assets-src/third-party/README.md`.
+Two drivable cars stand on the Company district street (`docs/3d/VEHICLES.md`, code in `src/features/vehicles/`). The 2019 Chevrolet Malibu Premier is CC BY-NC-SA,
+kept by the owner's recorded `licenseException` (non-commercial use only); do not copy that exception to other models.
+Since 2026-12-21 the player wears "3D person" (Sketchfab, CC BY 4.0, `scripts/blender/person_avatar.py`, see
+`docs/3d/AVATAR_SYSTEM.md`); the v3 avatar files and wardrobe are kept but not worn.
+>>>>>>> origin/main
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`
@@ -50,12 +68,12 @@ containers on startup. Back up the dev DB (`pg_dump -Fc` into the git-ignored `b
 Projects (`backend/src/modules/projects`): owner routes lock `projects` by id and `owner_id` and answer 404 for others' rows; mentors
 review the frozen submission snapshot, never their own projects; a decision grants nothing (career wiring is Slice 3.2); the
 server never fetches submitted links; `project_reviews`, `project_events` and decided submissions are immutable in the database.
-HTML & CSS practice (`backend/src/modules/practice`, page `/practice/frontend`, see `docs/phase-3/PRACTICE_CHALLENGES.md`): solutions
+HTML & CSS practice (`backend/src/modules/practice`, page `/practice/frontend`; 3D and API docs in the Practice section below): solutions
 are checked statically (jsdom without scripts plus an own CSS parser), never executed; only requirement labels reach the client.
 XP goes only through `XpLedgerService.grantOnce` (append-only `xp_ledger`, one grant per user and challenge). Content lives in
 `backend/prisma/seed-data/practice/`; every challenge needs a reference solution in `backend/test/unit/practice-solutions.ts`.
-JavaScript practice (lessons 24–41, same module and page, see `docs/phase-3/PRACTICE_JAVASCRIPT.md`) runs submitted code only in
-the Docker `CodeRunner` (`practice/javascript/`); expected values stay in the API. The browser preview is an `allow-scripts`
+JavaScript practice (lessons 24–41, same module and page) runs submitted code only in the Docker `CodeRunner`
+(`practice/javascript/`), which production disables (`503 RUNNER_UNAVAILABLE`); expected values stay in the API. The browser preview is an `allow-scripts`
 iframe (never add `allow-same-origin`). Reference solutions: `practice-js-solutions.ts`.
 React practice (lessons 42–61, same module and page, see `docs/phase-3/PRACTICE_REACT.md`) compiles and runs `App.jsx` (stored in
 `js`) only in the `CodeRunner` (`practice/react/`); the preview (`src/features/practice/react/`) repeats the harness's import and
@@ -83,6 +101,40 @@ Per-frame values (position, velocity, camera angles, clip) live in `CharacterRun
 Zustand state. React Hooks v7 forbids assigning to props and hook values: mutate runtime/three.js objects
 through helper functions or setter methods (`recordClip`, `orbitCamera`, `position.setY`). Node 20.20 is installed, so
 Vitest stays on 4.x and TypeScript on 6.0.x (typescript-eslint does not support TS 7 yet).
+
+## Practice System — Official Technical Documentation
+
+Three handoff documents for connecting the Practice system to the 3D city. They were written on 2026-12-18 on branch
+`feature/frontend-practice` and updated on 2026-12-19 for JavaScript practice (lessons 24–41, track `JAVASCRIPT`) and the
+Blender-made `learning-academy`. Release Readiness keeps its 2026-12-18 snapshot and adds a dated update section.
+
+- [3D Mapping Guide](docs/phase-3/PRACTICE_3D_MAPPING_GUIDE.md): the City → FRONTEND hierarchy; the `html` and `css`
+  neighborhoods; lesson → building and challenge → interactive object mapping; stable identifiers; challenge states and how
+  each one looks; how the FRONTEND area relates to the existing `learning` district.
+- [API Integration Guide](docs/phase-3/PRACTICE_API_INTEGRATION_GUIDE.md): the Practice endpoints; session authentication;
+  the CSRF header; localization (`Accept-Language`); the TypeScript contracts; challenge navigation (`/practice/frontend/:code`);
+  submission ownership; completion and once-only XP; error codes.
+- [Release Readiness](docs/phase-3/PRACTICE_RELEASE_READINESS.md): the release status of Practice on 2026-12-18, the Git state at
+  that moment, automated test evidence, known issues and risks, database migration and seed steps, release prerequisites.
+
+The FRONTEND city itself (built 2026-12-19, `src/features/frontend-city/`, asset `asset:frontend-city`) is described in
+[docs/3d/FRONTEND_CITY.md](docs/3d/FRONTEND_CITY.md).
+
+Rules for Practice and its 3D integration:
+1. Read the relevant document above before changing Practice code or its 3D integration, then inspect the current
+   implementation: the documents describe a moment, the code is what runs.
+2. The backend seed files (`backend/prisma/seed-data/practice/`) and the API implementation are the source of truth for the
+   curriculum. Do not invent JavaScript, React or Git practice content.
+3. Identify a lesson by its `number` and a challenge by its `code`, never by a translated display title.
+4. Use the existing `practiceApi` client in `src/features/practice/api.ts`; do not create a second Practice API client.
+5. The 3D city only reads Practice data. It never submits solutions, calculates or awards XP, writes completions or works out
+   unlock states itself. The backend owns challenge validation, submission evaluation, completion records, XP and
+   prerequisite enforcement.
+6. Show the `state` the API returns (`COMPLETED`, `AVAILABLE`, `LOCKED`). Refetch the catalogue when the player returns to
+   the city, or on focus; never update states optimistically.
+7. Keep the existing world, location, character, navigation, camera and interaction behaviour working.
+8. A database schema or API contract change needs explicit approval (and a dev-DB backup before any migration).
+9. Release readiness is a dated snapshot, not proof of the current Git, database or deployment state.
 
 ## Target stack
 

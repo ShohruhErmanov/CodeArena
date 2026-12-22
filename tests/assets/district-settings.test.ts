@@ -93,6 +93,25 @@ describe.each(SETTING_IDS)("%s setting", (id) => {
   });
 });
 
+describe("Meridian pedestrian clearance", () => {
+  it.each([
+    ["settingPlaza", 0, 10.5, 22.5, 1.55],
+    ["settingLearning", -58, -47, -43, 1.3],
+    ["settingTech", 74, -57, -50, 2],
+    ["settingMarketplace", 0, 74, 77.8, 1.6],
+  ] as const)("keeps the approach clear under %s", async (asset, x, start, end, halfWidth) => {
+    const scene = await load(asset);
+    scene.updateMatrixWorld(true);
+    const setting = scene.getObjectByName("Setting")!;
+    for (const height of [0.52, 1.3, 2.15]) {
+      for (let dx = -halfWidth; dx <= halfWidth; dx += 0.25) {
+        const ray = new Raycaster(new Vector3(x + dx, height, start), new Vector3(0, 0, 1), 0, end - start);
+        expect(ray.intersectObject(setting, true)).toHaveLength(0);
+      }
+    }
+  });
+});
+
 describe("building signs in the Tech District", () => {
   it("keep their letters clear of the screen behind them", async () => {
     const scene = await load("settingTech");

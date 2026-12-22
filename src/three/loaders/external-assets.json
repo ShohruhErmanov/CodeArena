@@ -1,0 +1,629 @@
+{
+  "$comment": "Third-party 3D assets with their source and licence. Written by sketchfab-mcp and scripts/assets/process-external.mjs; read by src/three/loaders/externalAssets.ts and the credits page. Never remove an entry's source or attribution while its file is in use.",
+  "assets": [
+    {
+      "id": "2019-chevrolet-malibu-premier-507a77",
+      "name": "2019 Chevrolet Malibu Premier",
+      "category": "vehicles",
+      "path": "assets/3d/external/vehicles/2019-chevrolet-malibu-premier-507a77.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "507a7761496748bb933cf7863f49a991",
+        "url": "https://sketchfab.com/3d-models/2019-chevrolet-malibu-premier-507a7761496748bb933cf7863f49a991",
+        "title": "2019 Chevrolet Malibu Premier",
+        "author": {
+          "username": "ddiaz-design",
+          "displayName": "Ddiaz Design",
+          "profileUrl": "https://sketchfab.com/ddiaz-design"
+        },
+        "license": {
+          "slug": "by-nc-sa",
+          "label": "CC Attribution-NonCommercial-ShareAlike",
+          "url": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+          "requirements": "Author must be credited. No commercial use. Modified versions must have the same license."
+        },
+        "retrievedAt": "2026-12-20T18:32:05.120Z"
+      },
+      "attribution": "\"2019 Chevrolet Malibu Premier\" by Ddiaz Design (https://sketchfab.com/ddiaz-design) on Sketchfab (https://sketchfab.com/3d-models/2019-chevrolet-malibu-premier-507a7761496748bb933cf7863f49a991), licensed under CC Attribution-NonCommercial-ShareAlike (http://creativecommons.org/licenses/by-nc-sa/4.0/). Optimised for real-time use by CodeArena.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/507a7761496748bb933cf7863f49a991/source.glb",
+        "bytes": 17383636,
+        "format": "glb",
+        "triangles": 330697,
+        "textures": {
+          "count": null,
+          "maxResolution": null
+        }
+      },
+      "optimized": {
+        "bytes": 2298440,
+        "triangles": 125006,
+        "materials": 7,
+        "primitives": 20,
+        "textures": [
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 1024,
+            "height": 1024,
+            "format": "image/webp"
+          },
+          {
+            "width": 1024,
+            "height": 231,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 1024,
+            "height": 1024,
+            "format": "image/webp"
+          },
+          {
+            "width": 1024,
+            "height": 1024,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 2.225,
+          "depth": 4.912,
+          "height": 1.477
+        },
+        "decimated": 0.35
+      },
+      "status": "integrated",
+      "usedIn": [
+        "DeveloperCityScene/company"
+      ],
+      "licenseException": {
+        "slug": "by-nc-sa",
+        "reason": "The project owner explicitly asked twice to include this model (chat, 2026-12-20) after being told its original licence is CC BY-NC-SA: non-commercial use only, credit the author, and share derivatives under the same licence. A later re-upload by another account (ffa9c3dc184a4a06881f4e9704aa2268) labels the identical model CC BY; that label is not relied on.",
+        "approvedBy": "project owner (Shohruh), in chat",
+        "approvedAt": "2026-12-20T18:45:00.000Z"
+      },
+      "lite": {
+        "path": "assets/3d/external/vehicles/2019-chevrolet-malibu-premier-507a77-lite.glb",
+        "bytes": 913500,
+        "triangles": 42534,
+        "ratio": 0.34,
+        "textures": [
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 115,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          }
+        ]
+      },
+      "rig": {
+        "parts": {
+          "wheel_fl": {
+            "node": "Wheel_FL",
+            "pivot": [
+              0.7715,
+              0.3464,
+              1.4477
+            ],
+            "triangles": 4344,
+            "radius": 0.3464,
+            "width": 0.2482
+          },
+          "wheel_fr": {
+            "node": "Wheel_FR",
+            "pivot": [
+              -0.7878,
+              0.3464,
+              1.4387
+            ],
+            "triangles": 4343,
+            "radius": 0.3464,
+            "width": 0.2482
+          },
+          "wheel_rl": {
+            "node": "Wheel_RL",
+            "pivot": [
+              0.7864,
+              0.3464,
+              -1.3988
+            ],
+            "triangles": 4344,
+            "radius": 0.3464,
+            "width": 0.2482
+          },
+          "wheel_rr": {
+            "node": "Wheel_RR",
+            "pivot": [
+              -0.7729,
+              0.3464,
+              -1.4079
+            ],
+            "triangles": 4344,
+            "radius": 0.3464,
+            "width": 0.2482
+          },
+          "door": {
+            "node": "Door_Driver",
+            "pivot": [
+              0.9,
+              0.7,
+              0.93
+            ],
+            "triangles": 10208,
+            "min": [
+              0.6184,
+              0.2549,
+              -0.315
+            ],
+            "max": [
+              1.1125,
+              1.3841,
+              0.9601
+            ]
+          },
+          "steering": {
+            "node": "Steering_Wheel",
+            "pivot": [
+              0.3844,
+              0.8767,
+              0.6071
+            ],
+            "triangles": 4147,
+            "axis": [
+              -0.0011,
+              0.329,
+              -0.9443
+            ],
+            "diameter": 0.3808
+          }
+        },
+        "probes": {
+          "seat": {
+            "z": 0.5327,
+            "hit": "Body"
+          },
+          "floor": {
+            "z": 0.3181,
+            "hit": "Body"
+          }
+        }
+      },
+      "sha256": "df7ad1577250a0d837e30fd2e5b453224a73ca79d33b328c19e0f579b8bae746"
+    },
+    {
+      "id": "3d-person-798ed3",
+      "name": "3D person",
+      "category": "characters",
+      "path": "assets/3d/external/characters/3d-person-798ed3.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "798ed33384a640779139afad49e02294",
+        "url": "https://sketchfab.com/3d-models/3d-person-798ed33384a640779139afad49e02294",
+        "title": "3D person",
+        "author": {
+          "username": "leandroluca404",
+          "displayName": "leandroluca404",
+          "profileUrl": "https://sketchfab.com/leandroluca404"
+        },
+        "license": {
+          "slug": "by",
+          "label": "CC Attribution",
+          "url": "http://creativecommons.org/licenses/by/4.0/",
+          "requirements": "Author must be credited. Commercial use is allowed."
+        },
+        "retrievedAt": "2026-12-21T16:40:36.214Z"
+      },
+      "attribution": "\"3D person\" by leandroluca404 (https://sketchfab.com/leandroluca404) on Sketchfab (https://sketchfab.com/3d-models/3d-person-798ed33384a640779139afad49e02294), licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Optimised for real-time use by CodeArena.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/798ed33384a640779139afad49e02294/source.glb",
+        "bytes": 996080,
+        "format": "glb",
+        "triangles": 12822,
+        "textures": {
+          "count": null,
+          "maxResolution": null
+        }
+      },
+      "optimized": {
+        "bytes": 719496,
+        "triangles": 12822,
+        "materials": 9,
+        "primitives": 10,
+        "textures": [
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 1.9,
+          "depth": 0.48,
+          "height": 1.857
+        },
+        "decimated": null
+      },
+      "status": "integrated",
+      "usedIn": [
+        "PlayerCharacter",
+        "AvatarPreview"
+      ],
+      "lite": {
+        "path": "assets/3d/external/characters/3d-person-798ed3-lite.glb",
+        "bytes": 676216,
+        "triangles": 8712,
+        "ratio": 0.5,
+        "textures": [
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          },
+          {
+            "width": null,
+            "height": null,
+            "format": "image/webp"
+          }
+        ]
+      }
+    },
+    {
+      "id": "midnight-black-chevrolet-gentra-in-a-sho-c2ada6",
+      "name": "Midnight Black Chevrolet Gentra in a Showroom",
+      "category": "vehicles",
+      "path": "assets/3d/external/vehicles/midnight-black-chevrolet-gentra-in-a-sho-c2ada6.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "c2ada660984b4bcd998b28121496989a",
+        "url": "https://sketchfab.com/3d-models/midnight-black-chevrolet-gentra-in-a-showroom-c2ada660984b4bcd998b28121496989a",
+        "title": "Midnight Black Chevrolet Gentra in a Showroom",
+        "author": {
+          "username": "Aizen_Uchixa",
+          "displayName": "Aizen_Uchixa",
+          "profileUrl": "https://sketchfab.com/Aizen_Uchixa"
+        },
+        "license": {
+          "slug": "by",
+          "label": "CC Attribution",
+          "url": "http://creativecommons.org/licenses/by/4.0/",
+          "requirements": "Author must be credited. Commercial use is allowed."
+        },
+        "retrievedAt": "2026-12-20T18:22:23.285Z"
+      },
+      "attribution": "\"Midnight Black Chevrolet Gentra in a Showroom\" by Aizen_Uchixa (https://sketchfab.com/Aizen_Uchixa) on Sketchfab (https://sketchfab.com/3d-models/midnight-black-chevrolet-gentra-in-a-showroom-c2ada660984b4bcd998b28121496989a), licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Optimised for real-time use by CodeArena.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/c2ada660984b4bcd998b28121496989a/source.glb",
+        "bytes": 10757728,
+        "format": "glb",
+        "triangles": 289906,
+        "textures": {
+          "count": null,
+          "maxResolution": null
+        }
+      },
+      "optimized": {
+        "bytes": 1924748,
+        "triangles": 98928,
+        "materials": 2,
+        "primitives": 7,
+        "textures": [
+          {
+            "width": 2048,
+            "height": 2048,
+            "format": "image/webp"
+          },
+          {
+            "width": 2048,
+            "height": 2048,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 2,
+          "depth": 4.515,
+          "height": 1.491
+        },
+        "decimated": 0.35
+      },
+      "status": "integrated",
+      "usedIn": [
+        "DeveloperCityScene/company"
+      ],
+      "lite": {
+        "path": "assets/3d/external/vehicles/midnight-black-chevrolet-gentra-in-a-sho-c2ada6-lite.glb",
+        "bytes": 806960,
+        "triangles": 35720,
+        "ratio": 0.34,
+        "textures": [
+          {
+            "width": 1024,
+            "height": 1024,
+            "format": "image/webp"
+          },
+          {
+            "width": 1024,
+            "height": 1024,
+            "format": "image/webp"
+          }
+        ]
+      },
+      "rig": {
+        "parts": {
+          "wheel_fl": {
+            "node": "Wheel_FL",
+            "pivot": [
+              0.7568,
+              0.3181,
+              1.3289
+            ],
+            "triangles": 6726,
+            "radius": 0.3179,
+            "width": 0.2131
+          },
+          "wheel_fr": {
+            "node": "Wheel_FR",
+            "pivot": [
+              -0.7539,
+              0.3179,
+              1.3242
+            ],
+            "triangles": 6434,
+            "radius": 0.3179,
+            "width": 0.2121
+          },
+          "wheel_rl": {
+            "node": "Wheel_RL",
+            "pivot": [
+              0.757,
+              0.3183,
+              -1.3153
+            ],
+            "triangles": 6006,
+            "radius": 0.3179,
+            "width": 0.2132
+          },
+          "wheel_rr": {
+            "node": "Wheel_RR",
+            "pivot": [
+              -0.7539,
+              0.3179,
+              -1.3076
+            ],
+            "triangles": 6222,
+            "radius": 0.3179,
+            "width": 0.2119
+          },
+          "door": {
+            "node": "Door_Driver",
+            "pivot": [
+              0.86,
+              0.7,
+              0.88
+            ],
+            "triangles": 5330,
+            "min": [
+              0.6134,
+              0.3203,
+              -0.2936
+            ],
+            "max": [
+              1.0019,
+              1.396,
+              0.9174
+            ]
+          }
+        },
+        "probes": {
+          "seat": {
+            "z": 0.2706,
+            "hit": "Body"
+          },
+          "floor": {
+            "z": 0.269,
+            "hit": "Body"
+          }
+        }
+      },
+      "sha256": "bbd3cf1d8c6c70441b7c7ad19a4a75e74081d6c54ef4fd6c0386057f8d13c804"
+    }
+  ]
+}

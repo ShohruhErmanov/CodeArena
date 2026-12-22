@@ -1,6 +1,6 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
-import { MeshStandardMaterial, type Group, type Mesh } from "three";
+import { Box3, Frustum, Matrix4, MeshStandardMaterial, Vector3, type Camera, type Group, type Mesh } from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { assetUrl, describeAssetError, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
@@ -29,15 +29,33 @@ class LandmarkViews {
   distant: DistantView | null = null;
   private readonly shown = new Set<string>();
 
+<<<<<<< HEAD
   update(camera: { x: number; y: number; z: number }, tier: QualityProfile["tier"]): void {
     for (const building of LANDMARK_BUILDINGS) {
+=======
+  // The far landmarks share one draw range. On portrait screens most slices are off-screen.
+  // Cull them individually on Low only, where there is no shadow pass to preserve.
+  private readonly frustum = new Frustum();
+  private readonly projection = new Matrix4();
+  private readonly bounds = new Map(BUILDINGS.map(({ id, center: [x, z], size: [w, d], height }) => [
+    id, new Box3(new Vector3(x - w / 2, 0, z - d / 2), new Vector3(x + w / 2, height, z + d / 2)).expandByScalar(1),
+  ]));
+
+  update(camera: Camera, tier: QualityProfile["tier"]): void {
+    if (tier === "low") {
+      camera.updateWorldMatrix(true, false);
+      this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    }
+    for (const building of BUILDINGS) {
+>>>>>>> origin/main
       const { id } = building;
       const meshes = this.detailed.get(id);
-      const show = meshes !== undefined && (!this.distant?.presentable || showsDetail(building, camera, tier, this.shown.has(id)));
+      const show = meshes !== undefined && (!this.distant?.presentable || showsDetail(building, camera.position, tier, this.shown.has(id)));
       if (show) this.shown.add(id);
       else this.shown.delete(id);
       meshes?.forEach((mesh) => (mesh.visible = show));
-      this.distant?.setHidden(id, show);
+      const outside = tier === "low" && !this.frustum.intersectsBox(this.bounds.get(id)!);
+      this.distant?.setHidden(id, show || outside);
     }
   }
 }
@@ -162,7 +180,7 @@ export function Landmarks({ profile }: { profile: QualityProfile }) {
     [setAssetState],
   );
   const fallback = useMemo(() => <SkylineFallback views={viewsRef} />, []);
-  useFrame(({ camera }) => viewsRef.current.update(camera.position, profile.tier));
+  useFrame(({ camera }) => viewsRef.current.update(camera, profile.tier));
   return (
     <group name="landmarks">
       <ErrorBoundary fallback={fallback} onError={onError}>
