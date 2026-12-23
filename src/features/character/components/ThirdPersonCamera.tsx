@@ -106,7 +106,8 @@ export function ThirdPersonCamera({ runtime, world, targetRef, reducedMotion }: 
 
     const { config, pullIn, near } = cameraRules();
     const surroundings = playerWorld(world);
-    setCameraNear(camera, near);
+    // A practice office (the only world with `indoor` passed in here) sets a near plane of its own while it is shown.
+    if (!world.indoor) setCameraNear(camera, near);
     const result = computeFollowCamera(feet.current, runtime.cameraYaw, runtime.cameraPitch, useCameraStore.getState().followDistance, surroundings, config);
     recordCameraDistance(runtime, result.distance);
     desired.current.set(...result.position);

@@ -5,14 +5,14 @@ import {
 import { createContactShadowGeometry } from "../../character/visual/contactShadow";
 import { MODELS, type Look } from "./look";
 import type { Person } from "./person";
-import type { SeatedClip, SeatHeights } from "./seated";
+import type { SeatedAct, SeatHeights } from "./seated";
 import { createPersonMaterials, STATE_TEXELS, type PersonMaterials } from "./personMaterial";
 import { bakePoses, poseRow, type Poses } from "./poses";
 
 /** What is drawn of a person. */
 export interface Figure extends Pick<Person, "look" | "x" | "z" | "heading" | "gait" | "moving" | "idle" | "gesture" | "gestureTime" | "gestureWeight" | "opacity"> {
-  /** On a chair: the clip that is blended over "Sit", and its share. Needs `seats` in the options. */
-  seated?: { clip: SeatedClip; share: number };
+  /** On a chair: `true` needs `seated` in the options, a clip that is blended over "Sit" needs `seats`. */
+  seated?: boolean | SeatedAct;
 }
 
 export interface PeopleBatchOptions {
@@ -82,13 +82,8 @@ export class PeopleBatch {
   private readonly rotation = new Quaternion();
   private readonly scale = new Vector3();
 
-<<<<<<< HEAD
   constructor(scene: Object3D, animations: readonly AnimationClip[], people: readonly Figure[], private readonly options: PeopleBatchOptions) {
-    this.poses = bakePoses(scene, animations, options.seats);
-=======
-  constructor(scene: Object3D, animations: readonly AnimationClip[], people: readonly Person[], private readonly options: PeopleBatchOptions) {
-    this.poses = bakePoses(scene, animations, options.seated);
->>>>>>> 41dbbd60eda71d35e5d3458c84d02d0b00788018
+    this.poses = bakePoses(scene, animations, options.seats ?? options.seated);
     this.values = new Float32Array(people.length * STATE_TEXELS * 4);
     this.state = new DataTexture(this.values, STATE_TEXELS, people.length, RGBAFormat, FloatType);
     this.state.minFilter = this.state.magFilter = NearestFilter;
@@ -166,17 +161,13 @@ export class PeopleBatch {
 
   private writePose(index: number, p: Figure): void {
     const clips = this.poses.clips[p.look.rig];
-<<<<<<< HEAD
-    if (p.seated && clips.Sit) {
+    if (typeof p.seated === "object" && clips.Sit) {
       const act = clips[p.seated.clip] ?? clips.Sit;
       this.writeRows(index, poseRow(clips.Sit, (p.idle / clips.Sit.duration) % 1), poseRow(act, (p.idle / act.duration) % 1), p.seated.share, p.opacity);
       return;
     }
-    const standing = poseRow(clips.Idle, (p.idle / clips.Idle.duration) % 1);
-=======
     const rest = (p.seated && clips.Sit) || clips.Idle;
     const standing = poseRow(rest, (p.idle / rest.duration) % 1);
->>>>>>> 41dbbd60eda71d35e5d3458c84d02d0b00788018
     const gesturing = p.gesture !== null && p.gestureWeight > 0;
     const other = gesturing ? poseRow(clips[p.gesture!], p.gestureTime / clips[p.gesture!].duration) : poseRow(clips.Walk, p.gait);
     this.writeRows(index, standing, other, gesturing ? p.gestureWeight : p.moving, p.opacity);

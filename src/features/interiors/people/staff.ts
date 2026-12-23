@@ -3,7 +3,7 @@ import { avoid, pushApart, type Obstacle } from "@/features/world/people/avoidan
 import { animate, createPerson, CROWD } from "@/features/world/people/crowd";
 import { GESTURE_SECONDS } from "@/features/world/people/look";
 import type { Person } from "@/features/world/people/person";
-import type { Figure } from "@/features/world/people/peopleBatch";
+import type { SeatedAct } from "@/features/world/people/seated";
 import { BODY_RADIUS } from "@/features/world/people/walkMap";
 import { createRandom, randomBetween } from "@/three/utils/random";
 import { INTERIORS } from "../plans";
@@ -13,7 +13,7 @@ import { CREWS, type Stop, type Walking } from "./crew";
 import { RoomMap, type Point } from "./roomMap";
 
 /** Somebody who works in an office. World coordinates; plain numbers, changed in place. */
-export type Colleague = Person & Pick<Figure, "seated"> & {
+export type Colleague = Person & { seated?: SeatedAct } & {
   group: string | null;
   /** What the group talks about: a board, a screen, the table. */
   topic: Point;
@@ -72,7 +72,7 @@ export function createStaff(id: InteriorId, seed: number, light = false): Staff 
       // One size per rig: hands and feet then meet the desks and the floor.
       look: { ...outfit, rig, scale: 1 },
       x: wx, z: wz, standX: wx, standZ: wz, heading, opacity: 1, activity: "stop", left: 0, cruise: randomBetween(random, 0.95, 1.15),
-      group: null, topic: { x: 0, z: 0 }, busy: false, stops: [], next: 0, way: [],
+      seated: undefined, group: null, topic: { x: 0, z: 0 }, busy: false, stops: [], next: 0, way: [],
     };
     people.push(person);
     return person;

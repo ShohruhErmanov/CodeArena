@@ -80,16 +80,12 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
       return;
     }
     const travel = useDistrictStore.getState().consumeTravel();
-<<<<<<< HEAD
     if (travel && useInteriorStore.getState().insideId) {
       // The room must be gone before the player stands in the city: travel on the next frame.
       useInteriorStore.getState().reset();
       useDistrictStore.getState().requestTravel(travel);
     } else if (travel) {
-=======
-    if (travel) {
       leaveAtOnce(runtime);
->>>>>>> 41dbbd60eda71d35e5d3458c84d02d0b00788018
       const { entryPoint, entryYaw } = DISTRICTS[travel].navigation;
       teleportCharacter(world, entryPoint[0], entryPoint[1], entryYaw);
       previous.current = { x: c.x, y: drawnHeight(c), z: c.z, yaw: c.yaw };
@@ -132,16 +128,13 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     // Low-frequency publications: the stores ignore unchanged values.
     useDistrictStore.getState().setCurrent(districtAt(c.x, c.z));
     const interaction = useInteractionStore.getState();
-<<<<<<< HEAD
     const { insideId } = useInteriorStore.getState();
-    const nearby = insideId
-      ? (findComputer(COMPUTERS[insideId], world, c.x, c.z, runtime.cameraYaw, interaction.nearbyId) ??
-        findNearestInteractable(INTERIOR_SPOTS[insideId], c.x, c.z, interaction.nearbyId))
-=======
     const inside = isInside();
     const nearby = inside
       ? findNearestInteractable(stationsFor(c), c.x, c.z, interaction.nearbyId, 0.2)
->>>>>>> 41dbbd60eda71d35e5d3458c84d02d0b00788018
+      : insideId
+      ? (findComputer(COMPUTERS[insideId], world, c.x, c.z, runtime.cameraYaw, interaction.nearbyId) ??
+        findNearestInteractable(INTERIOR_SPOTS[insideId], c.x, c.z, interaction.nearbyId))
       : findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId);
     interaction.setNearby(nearby?.id ?? null);
     if (input.interactPressed && interaction.openId === null) {
@@ -152,11 +145,7 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
       // A car's driver's door takes E before a building entrance.
       const car = useVehicleStore.getState().nearby;
       if (car) requestVehicleEntry(car.id);
-<<<<<<< HEAD
-      else if (nearby) interact(nearby.id);
-=======
-      else if (nearby && !requestEntry(nearby.id)) interaction.open(nearby.id);
->>>>>>> 41dbbd60eda71d35e5d3458c84d02d0b00788018
+      else if (nearby && !requestEntry(nearby.id)) interact(nearby.id);
     }
   });
 

@@ -1,17 +1,9 @@
-<<<<<<< HEAD
-/** Anything with a point the player can stand at. */
-interface Interactable {
-  id: string;
-  point: readonly [number, number];
-  radius: number;
-=======
 /** Anything one can stand at: a building entrance, or an object inside a building. */
 export interface Interactable {
   readonly id: string;
   /** Where to stand, x and z. */
   readonly point: readonly [number, number];
   readonly radius: number;
->>>>>>> 41dbbd60eda71d35e5d3458c84d02d0b00788018
 }
 
 /**

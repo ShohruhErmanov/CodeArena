@@ -36,7 +36,6 @@ import { Vehicles } from "@/features/vehicles/components/Vehicles";
 import { VehicleSystem } from "@/features/vehicles/components/VehicleSystem";
 import { VehicleCamera } from "@/features/vehicles/components/VehicleCamera";
 import { useVehicleStore } from "@/features/vehicles/store";
-<<<<<<< HEAD
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ComputerCamera } from "@/features/interiors/computers/ComputerCamera";
 import { computerById } from "@/features/interiors/computers/computers";
@@ -45,9 +44,7 @@ import { useInteriorStore } from "@/features/interiors/interiorStore";
 import { interiorWorld } from "@/features/interiors/room";
 import { Interior } from "@/features/interiors/scene/Interior";
 import { InteriorDoor } from "@/features/interiors/scene/InteriorDoor";
-=======
 import { CompanyInteriors, InteriorSystem } from "@/features/company-interiors/components/InteriorScene";
->>>>>>> 41dbbd60eda71d35e5d3458c84d02d0b00788018
 
 interface DeveloperCitySceneProps {
   profile: QualityProfile;
@@ -108,7 +105,6 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
           environmentResolution={profile.environmentResolution}
         />
 
-<<<<<<< HEAD
         <Ground detail={profile.surfaceDetail} />
         <CityStreets profile={profile} />
         <CityBuildings profile={profile} />
@@ -126,6 +122,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
         />
         <ExternalPlacements profile={profile} />
         <Vehicles profile={profile} />
+        <CompanyInteriors profile={profile} runtime={runtime} reducedMotion={reducedMotion} />
         <DistrictLabels />
         {exploring && <FollowLight targetRef={playerRef} />}
         {exploring && !reducedMotion && <Birds count={profile.birdCount} />}
@@ -140,27 +137,6 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
           </Suspense>
         </ErrorBoundary>
       )}
-=======
-      <Ground detail={profile.surfaceDetail} />
-      <CityStreets profile={profile} />
-      <CityBuildings profile={profile} />
-      <StreetFurniture profile={profile} followRef={exploring ? playerRef : null} />
-      <DistrictSettings profile={profile} />
-      <Landmarks profile={profile} />
-      <BackendDistrict profile={profile} />
-      <DeveloperTower />
-      <FrontendCity
-        profile={profile}
-        focusRef={exploring ? playerRef : NO_FOCUS}
-        reach={exploring ? profile.streamReach : Infinity}
-        exploring={exploring}
-        reducedMotion={reducedMotion}
-      />
-      <ExternalPlacements profile={profile} />
-      <Vehicles profile={profile} />
-      <CompanyInteriors profile={profile} runtime={runtime} reducedMotion={reducedMotion} />
-      <DistrictLabels />
->>>>>>> 41dbbd60eda71d35e5d3458c84d02d0b00788018
 
       <PlayerCharacter
         runtime={runtime}
@@ -174,14 +150,9 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
       {exploring ? (
         <>
           <VehicleSystem runtime={runtime} world={world} nodeRef={playerRef} />
-<<<<<<< HEAD
+          <InteriorSystem runtime={runtime} nodeRef={playerRef} />
           <CharacterSystem runtime={runtime} world={activeWorld} nodeRef={playerRef} />
           <ContactShadow world={activeWorld} targetRef={playerRef} opacity={contactOpacity} />
-=======
-          <InteriorSystem runtime={runtime} nodeRef={playerRef} />
-          <CharacterSystem runtime={runtime} world={world} nodeRef={playerRef} />
-          <ContactShadow world={world} targetRef={playerRef} opacity={contactOpacity} />
->>>>>>> 41dbbd60eda71d35e5d3458c84d02d0b00788018
           {seated ? (
             <VehicleCamera world={world} reducedMotion={reducedMotion} />
           ) : computer ? (

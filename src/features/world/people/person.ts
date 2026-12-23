@@ -1,5 +1,6 @@
 import type { Look } from "./look";
 import type { Place } from "./place";
+import type { SeatedAct } from "./seated";
 
 /**
  * walk: on the way, alone, or beside the leader of a group. stop: looks at something. talk: with somebody met on the way.
@@ -19,7 +20,7 @@ export interface Person {
   vz: number;
   heading: number;
   /** Sits at a desk instead of standing (staff inside buildings). */
-  seated?: boolean;
+  seated?: boolean | SeatedAct;
   /** Walking speed when nothing is in the way, m/s. */
   cruise: number;
   /** Speed really covered, smoothed. */

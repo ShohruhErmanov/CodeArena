@@ -33,17 +33,11 @@ export function ExploreOverlay() {
 
   return (
     <>
-<<<<<<< HEAD
-      {onFoot && walking && !atCar && <InteractionPrompt touch={touch} />}
-      {touch && onFoot && walking && <TouchControls />}
+      {onFoot && walking && !atCar && !atEntrance && <InteractionPrompt touch={touch} />}
+      {touch && onFoot && walking && !atEntrance && <TouchControls />}
       <VehicleOverlay touch={touch} />
       <InteriorTransition />
-=======
-      {onFoot && !atCar && !atEntrance && <InteractionPrompt touch={touch} />}
-      {touch && onFoot && !atEntrance && <TouchControls />}
-      <VehicleOverlay touch={touch} />
       <InteriorOverlay touch={touch} />
->>>>>>> 41dbbd60eda71d35e5d3458c84d02d0b00788018
       <LocationPanel />
       <ComputerScreen />
     </>
