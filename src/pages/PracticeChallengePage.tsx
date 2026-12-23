@@ -35,7 +35,7 @@ const PREVIEW_WIDTHS = [
   { label: "phone", width: 375 },
 ] as const;
 
-/** /practice/frontend/:code and /practice/backend/:code: the workspace for one challenge. */
+/** /practice/frontend/:code, /practice/backend/:code and /practice/express/:code: the workspace for one challenge. */
 export default function PracticeChallengePage() {
   const { code = "" } = useParams();
   // A new code remounts the loader, so each challenge starts from its own loading state.

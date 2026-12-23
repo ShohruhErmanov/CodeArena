@@ -55,7 +55,7 @@ const usesDoor = (p: Person) => p.activity === "enter" || p.activity === "leave"
 const isStanding = (p: Person) => p.activity === "stop" || p.activity === "talk";
 const isAlone = (p: Person) => p.leader === null && p.followers.length === 0;
 
-function createPerson(id: number, random: () => number): Person {
+export function createPerson(id: number, random: () => number): Person {
   const look = createLook(random);
   return {
     id, look, x: 0, z: 0, vx: 0, vz: 0, heading: 0,
@@ -589,7 +589,7 @@ function turnTo(p: Person, heading: number, dt: number): void {
 }
 
 /** Pose and visibility follow from what the body really did. */
-function animate(p: Person, fromX: number, fromZ: number, dt: number): void {
+export function animate(p: Person, fromX: number, fromZ: number, dt: number): void {
   const covered = Math.hypot(p.x - fromX, p.z - fromZ);
   p.pace += (covered / dt - p.pace) * Math.min(1, dt * 10);
   p.moving += clamp(clamp((p.pace - 0.08) / 0.4, 0, 1) - p.moving, -dt * 5, dt * 5);

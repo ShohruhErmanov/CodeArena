@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import type { ProgramJob } from "../../src/modules/assessments/runner/code-runner.js";
 import type { Check } from "../../src/modules/practice/domain/checks.js";
 import type { CheckOutcome } from "../../src/modules/practice/domain/validator.js";
 import { gradeJavaScript, readReport } from "../../src/modules/practice/javascript/js-grader.js";
@@ -8,8 +9,9 @@ import { nodeProgram } from "../../src/modules/practice/node/node-grader.js";
  * Runs the real Node.js practice harness in a child Node process WITHOUT the container,
  * and grades the result. Only for code written in this repository: the sandbox is the container.
  */
-export async function gradeNodeLocally(checks: readonly Check[], code: string): Promise<CheckOutcome[]> {
-  const program = nodeProgram(checks, code, "test");
+export const gradeNodeLocally = (checks: readonly Check[], code: string): Promise<CheckOutcome[]> => gradeProgramLocally(nodeProgram(checks, code, "test"), checks, code);
+
+export async function gradeProgramLocally(program: ProgramJob, checks: readonly Check[], code: string): Promise<CheckOutcome[]> {
   const child = spawn(process.execPath, ["--input-type=module", "-e", program.harness], { stdio: ["pipe", "pipe", "inherit"], timeout: 15_000, killSignal: "SIGKILL" });
   let stdout = "";
   child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString("utf8")));

@@ -1,9 +1,11 @@
-import { X } from "lucide-react";
+import { DoorOpen, X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AvatarCustomizer } from "@/features/avatar/components/AvatarCustomizer";
 import { cn } from "@/lib/utils";
+import { useInteriorStore } from "@/features/interiors/interiorStore";
+import { hasInterior } from "@/features/interiors/plans";
 import { useInteractionStore } from "../interactions/interactionStore";
 import { LessonPanel } from "@/features/frontend-city/components/LessonPanel";
 import { useSelectionStore } from "@/features/frontend-city/selectionStore";
@@ -80,6 +82,8 @@ export function LocationPanel() {
   const t = useT();
   const openId = useInteractionStore((s) => s.openId);
   const close = useInteractionStore((s) => s.close);
+  const insideId = useInteriorStore((s) => s.insideId);
+  const enter = useInteriorStore((s) => s.enter);
   const titleId = useId();
   const dialog = useRef<HTMLDivElement>(null);
   const location = openId ? LOCATIONS_BY_ID.get(openId) : undefined;
@@ -100,6 +104,7 @@ export function LocationPanel() {
 
   if (!location) return null;
   const practice = location.panel === "practice-lesson" && location.lessonNumber !== undefined;
+  const office = insideId === null && hasInterior(location.id) ? location.id : null;
   const closeLesson = () => {
     useSelectionStore.getState().select(null);
     close();
@@ -140,9 +145,15 @@ export function LocationPanel() {
               </Button>
             </div>
             <PanelBody location={location} />
-            <div className="mt-6 flex justify-end">
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              {office && (
+                <Button variant="secondary" onClick={() => enter(office)}>
+                  <DoorOpen aria-hidden="true" />
+                  {t("world.interior.enterOffice")}
+                </Button>
+              )}
               <Button variant="secondary" onClick={close}>
-                {t("world.panel.backToCity")}
+                {insideId ? t("world.interior.backToOffice") : t("world.panel.backToCity")}
               </Button>
             </div>
           </>

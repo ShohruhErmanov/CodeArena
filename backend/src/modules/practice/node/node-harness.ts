@@ -13,6 +13,8 @@
  * The report has the same shape as the JavaScript harness's, so javascript/js-grader.ts
  * grades it. The clock and the failure description follow javascript/js-harness.ts.
  */
+export const HARNESS_EXTENSION_POINT = "/*EXTENSION*/";
+
 export const NODE_HARNESS_SOURCE = String.raw`
 import vm from "node:vm";
 import { createRequire } from "node:module";
@@ -41,6 +43,9 @@ const MAX_DISK = 5 * 1024 * 1024;
 const START_TIME = Date.UTC(2026, 0, 1, 9, 0, 0);
 const EXIT = Symbol("process.exit");
 const hostImmediate = setImmediate;
+// A harness built on this one (express/express-harness.ts) puts its additions here.
+let extendWorld = null;
+/*EXTENSION*/
 
 const canonical = (v, depth = 0) => {
   if (depth > 12) return '"[too deep]"';
@@ -162,6 +167,7 @@ function createVfs(world) {
     const isFile = files.has(a);
     const time = new Date(mtimes.get(a) ?? START_TIME);
     return {
+      ino: 0,
       size: isFile ? files.get(a).length : 4096,
       mode: isFile ? 33188 : 16877,
       mtime: time, ctime: time, birthtime: time, atime: time,
@@ -446,7 +452,7 @@ function createHttp(world) {
   const noNetwork = (name) => () => { throw world.makeError(name + " is not available in the practice sandbox: there is no network. Test your server with the requests the checker sends."); };
   const request = (method, target, options = {}) =>
     new Promise((resolve, reject) => {
-      const server = servers.filter((s) => s.listening).at(-1);
+      const server = servers.filter((s) => s.listening && (options.port === undefined || s.port === options.port)).at(-1);
       if (!server) return reject(checkError("No server is listening. Create one with http.createServer() and call server.listen(port)."));
       let body = options.body;
       const headers = Object.fromEntries(Object.entries(options.headers ?? {}).map(([k, v]) => [k.toLowerCase(), String(v)]));
@@ -455,6 +461,7 @@ function createHttp(world) {
         headers["content-type"] ??= "application/json";
       }
       if (body !== undefined) headers["content-length"] = String(Buffer.byteLength(body));
+      if (world.exchange) return world.exchange(server, { method: String(method).toUpperCase(), url: target, headers: { host: "localhost:" + server.port, ...headers }, body }, resolve, reject);
       const req = new stream.Readable({ read() {} });
       Object.assign(req, { method: String(method).toUpperCase(), url: target, headers: { host: "localhost:" + server.port, ...headers }, httpVersion: "1.1", socket: { remoteAddress: "127.0.0.1" } });
       req.connection = req.socket;
@@ -616,6 +623,8 @@ async function createWorld(before) {
   provide("structuredClone", (value) => vm.runInContext("JSON.parse", context)(JSON.stringify(value)));
   for (const name of ["URL", "URLSearchParams", "TextEncoder", "TextDecoder", "AbortController", "AbortSignal"]) provide(name, globalThis[name]);
 
+  if (extendWorld) extendWorld({ world, context, vfs, http, proc, builtins, provide });
+
   // What a case's snippet may use, as "t".
   world.t = {
     output: () => world.stdout.split("\n").filter((text, index, all) => index < all.length - 1 || text !== ""),
@@ -644,6 +653,7 @@ async function createWorld(before) {
     request: http.request,
     get: (target) => http.request("GET", target),
     exports: () => module.exports,
+    ...world.helpers,
   };
   world.context = context;
   world.global = global;

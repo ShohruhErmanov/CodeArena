@@ -3,6 +3,10 @@ import { useEffect, useRef, type RefObject } from "react";
 import type { Group } from "three";
 import { findNearestInteractable } from "@/features/locations/interactions/proximity";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
+import { interact } from "@/features/interiors/interact";
+import { useInteriorStore } from "@/features/interiors/interiorStore";
+import { COMPUTERS, findComputer } from "@/features/interiors/computers/computers";
+import { INTERIOR_SPOTS } from "@/features/interiors/spots";
 import { INTERACTIVE_LOCATIONS } from "@/features/locations/registry/locations";
 import { DISTRICTS, districtAt } from "@/features/world/config/districts";
 import { teleportCharacter } from "../runtimeStore";
@@ -73,7 +77,11 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
       return;
     }
     const travel = useDistrictStore.getState().consumeTravel();
-    if (travel) {
+    if (travel && useInteriorStore.getState().insideId) {
+      // The room must be gone before the player stands in the city: travel on the next frame.
+      useInteriorStore.getState().reset();
+      useDistrictStore.getState().requestTravel(travel);
+    } else if (travel) {
       const { entryPoint, entryYaw } = DISTRICTS[travel].navigation;
       teleportCharacter(world, entryPoint[0], entryPoint[1], entryYaw);
       previous.current = { x: c.x, y: drawnHeight(c), z: c.z, yaw: c.yaw };
@@ -112,13 +120,17 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     // Low-frequency publications: the stores ignore unchanged values.
     useDistrictStore.getState().setCurrent(districtAt(c.x, c.z));
     const interaction = useInteractionStore.getState();
-    const nearby = findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId);
+    const { insideId } = useInteriorStore.getState();
+    const nearby = insideId
+      ? (findComputer(COMPUTERS[insideId], world, c.x, c.z, runtime.cameraYaw, interaction.nearbyId) ??
+        findNearestInteractable(INTERIOR_SPOTS[insideId], c.x, c.z, interaction.nearbyId))
+      : findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId);
     interaction.setNearby(nearby?.id ?? null);
     if (input.interactPressed && interaction.openId === null) {
       // A car's driver's door takes E before a building entrance.
       const car = useVehicleStore.getState().nearby;
       if (car) requestVehicleEntry(car.id);
-      else if (nearby) interaction.open(nearby.id);
+      else if (nearby) interact(nearby.id);
     }
   });
 

@@ -20,6 +20,9 @@
 [data-track="BACKEND"] {
   --track: #7fe07f;
 }
+[data-track="EXPRESS"] {
+  --track: #ff9ecb;
+}
 
 .area {
   background: linear-gradient(to top, #111b33, var(--background) 70%) fixed;

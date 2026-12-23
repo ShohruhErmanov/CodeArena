@@ -1,12 +1,12 @@
 import { api } from "@/lib/api/client";
 
 /**
- * Practice API (HTML, CSS, JavaScript, React and Backend/Node.js). The server validates every solution and owns XP: the
+ * Practice API (HTML, CSS, JavaScript, React, Backend/Node.js and Express.js). The server validates every solution and owns XP: the
  * client sends only the learner's code or quiz answers, and never sees the hidden validation rules or right answers.
  */
 export type Difficulty = "BEGINNER" | "EASY" | "INTERMEDIATE" | "ADVANCED";
 export type ChallengeState = "LOCKED" | "AVAILABLE" | "COMPLETED";
-export type PracticeTrack = "HTML" | "CSS" | "GIT" | "JAVASCRIPT" | "REACT" | "BACKEND";
+export type PracticeTrack = "HTML" | "CSS" | "GIT" | "JAVASCRIPT" | "REACT" | "BACKEND" | "EXPRESS";
 /**
  * How a solution runs: a static page, JavaScript with a console, JavaScript on a given page, a React app,
  * a Node.js program (run only on the server) or a quiz form.
@@ -136,8 +136,20 @@ export interface StudyMaterial {
   kind: MaterialKind;
   title: string;
   intro: string;
-  sections: Array<{ heading: string; items: string[] }>;
+  /** `checks` runs parallel to `items` in a checklist whose items can be ticked. */
+  sections: Array<{ heading: string; items: string[]; checks?: ChecklistCheck[] }>;
+  /** Codes of the items this learner has ticked; only on a checklist with `checks`. */
+  marked?: string[];
 }
+
+/** A checklist item that can be ticked, and the lesson that teaches it. */
+export interface ChecklistCheck {
+  code: string;
+  lesson: number;
+}
+
+/** Tracks with course-level study materials. */
+export type MaterialTrack = Extract<PracticeTrack, "BACKEND" | "EXPRESS">;
 
 export type Solution = { html: string; css: string; js?: string; answers?: QuizAnswers };
 
@@ -146,5 +158,7 @@ export const practiceApi = {
   challenge: (code: string) => api.get<ChallengeDetail>(`/practice/challenges/${encodeURIComponent(code)}`),
   submit: (code: string, solution: Solution) => api.post<SubmissionOutcome>(`/practice/challenges/${encodeURIComponent(code)}/submissions`, solution),
   lessonContent: (lesson: number) => api.get<LessonContent>(`/practice/lessons/${lesson}/content`),
-  materials: (track: "backend") => api.get<StudyMaterial[]>(`/practice/materials/${track}`),
+  materials: (track: MaterialTrack) => api.get<StudyMaterial[]>(`/practice/materials/${track.toLowerCase()}`),
+  /** A personal note of the learner: it grants no XP and unlocks nothing. */
+  markChecklistItem: (item: string, done: boolean) => api.put<{ code: string; done: boolean }>(`/practice/checklist/${encodeURIComponent(item)}`, { done }),
 };

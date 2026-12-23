@@ -1,6 +1,6 @@
 import type { LandmarkAssetId } from "../../../three/loaders/assetRegistry";
 import type { DistrictId } from "./districts";
-import { NODEJS_TOWER } from "./backendDistrict";
+import { EXPRESS_TOWER, NODEJS_TOWER } from "./backendDistrict";
 import techLayout from "./tech-district.layout.json";
 
 export interface Building {
@@ -110,6 +110,15 @@ export const BUILDINGS: readonly Building[] = [
     center: NODEJS_TOWER.center,
     size: NODEJS_TOWER.size,
     height: NODEJS_TOWER.height,
+    assetId: "backendDistrict",
+  },
+  {
+    id: "expressjs-building",
+    name: "Express.js Building",
+    districtId: "backend",
+    center: EXPRESS_TOWER.center,
+    size: EXPRESS_TOWER.size,
+    height: EXPRESS_TOWER.height,
     assetId: "backendDistrict",
   },
 ];

@@ -16,7 +16,7 @@ describe("Backend District", () => {
     expect(districtAt(0, -84)).toBe("backend");
     expect(districtAt(-40, -84)).toBe("learning");
     expect(districtAt(40, -84)).toBe("tech");
-    expect(DISTRICTS.backend.buildingIds).toEqual(["nodejs-building"]);
+    expect(DISTRICTS.backend.buildingIds).toEqual(["nodejs-building", "expressjs-building"]);
   });
 
   it("keeps every building and piece of furniture inside the district, off the avenue and off the roads", () => {
@@ -32,8 +32,8 @@ describe("Backend District", () => {
   });
 
   it("never puts two solid things in one place", () => {
-    const tower = getBuilding("nodejs-building");
-    const all = [{ id: tower.id, ...rectOf(tower.center[0], tower.center[1], tower.size) }, ...BACKEND_SOLIDS.filter((s) => s.height > 2.5 || s.id.includes("bench"))];
+    const towers = ["nodejs-building", "expressjs-building"].map(getBuilding);
+    const all = [...towers.map((t) => ({ id: t.id, ...rectOf(t.center[0], t.center[1], t.size) })), ...BACKEND_SOLIDS.filter((s) => s.height > 2.5 || s.id.includes("bench"))];
     for (let i = 0; i < all.length; i += 1) {
       for (let j = i + 1; j < all.length; j += 1) expect(overlaps(all[i]!, all[j]!), `${all[i]!.id} and ${all[j]!.id}`).toBe(false);
     }
@@ -45,7 +45,7 @@ describe("Backend District", () => {
 
   it("paves the plots for walking and keeps the towers' roofs for the birds", () => {
     for (const r of BACKEND_PAVING) expect(surfaceAt((r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2)).toBe("walk");
-    expect(BACKEND_ROOFS.length).toBe(BACKEND_BUILDINGS.length - 1);
+    expect(BACKEND_ROOFS.length).toBe(BACKEND_BUILDINGS.length - 2);
   });
 
   it("makes the Node.js Building the door to the Backend practice", () => {
@@ -56,5 +56,18 @@ describe("Backend District", () => {
     expect(door).toMatchObject({ panel: "practice", practiceTrack: "BACKEND", districtId: "backend", buildingId: "nodejs-building" });
     expect(door.point[1]).toBeGreaterThan(tower.center[1] + tower.size[1] / 2);
     expect(areaPath(door.practiceTrack!)).toBe("/practice/backend");
+  });
+
+  it("makes the first tower west of the avenue the door to the Express.js practice, where it always stood", () => {
+    const placed = BACKEND_BUILDINGS.filter((b) => b.buildingId === "expressjs-building");
+    expect(placed).toHaveLength(1);
+    expect(placed[0]).toMatchObject({ piece: "skyscraper-corner", x: -19, z: -58, height: 38 });
+    const tower = getBuilding("expressjs-building");
+    expect(tower.assetId).toBe("backendDistrict");
+    const door = LOCATIONS_BY_ID.get("expressjs-building")!;
+    expect(door).toMatchObject({ panel: "practice", practiceTrack: "EXPRESS", districtId: "backend", buildingId: "expressjs-building" });
+    expect(door.point[1]).toBeGreaterThan(tower.center[1] + tower.size[1] / 2);
+    expect(surfaceAt(...door.point)).toBe("walk");
+    expect(areaPath(door.practiceTrack!)).toBe("/practice/express");
   });
 });

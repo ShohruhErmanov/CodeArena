@@ -141,6 +141,7 @@ export const API_MESSAGES: Readonly<Record<string, Pair>> = {
   "This challenge takes code only": { uz: "Bu topshiriq faqat kod qabul qiladi", ru: "Это задание принимает только код" },
   "The quiz answers are not valid": { uz: "Test javoblari yaroqsiz", ru: "Ответы на тест недействительны" },
   "Lesson not found": { uz: "Dars topilmadi", ru: "Урок не найден" },
+  "Checklist item not found": { uz: "Checklist bandi topilmadi", ru: "Пункт чек-листа не найден" },
   "Complete the previous lesson first": { uz: "Avval oldingi darsni tugating", ru: "Сначала завершите предыдущий урок" },
   "This reward was already recorded": { uz: "Bu mukofot allaqachon qayd etilgan", ru: "Эта награда уже начислена" },
   // Validation messages written in the DTOs

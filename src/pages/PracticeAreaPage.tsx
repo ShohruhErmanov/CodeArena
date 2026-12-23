@@ -15,7 +15,7 @@ import { useCatalog } from "@/features/practice/area/useCatalog";
 import { useI18n } from "@/i18n";
 import "@/features/practice/area/area.css";
 
-/** /practice/html, /css, /javascript, /react, /backend: one technology building and nothing of the others. */
+/** /practice/html, /css, /javascript, /react, /backend, /express: one technology building and nothing of the others. */
 export default function PracticeAreaPage() {
   const track = areaOfSlug(useParams().area);
   const { catalog, error } = useCatalog();
@@ -114,7 +114,7 @@ function Area({ track, catalog }: { track: AreaTrack; catalog: Catalog }) {
           </div>
         )}
 
-        {track === "BACKEND" && <Materials />}
+        {(track === "BACKEND" || track === "EXPRESS") && <Materials track={track} lessons={lessons} />}
       </div>
     </main>
   );

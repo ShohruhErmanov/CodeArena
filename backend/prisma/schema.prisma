@@ -63,6 +63,7 @@ model User {
   projectEventActions   ProjectEvent[]             @relation("ProjectEventActor")
   practiceSubmissions   PracticeSubmission[]
   practiceCompletions   PracticeCompletion[]
+  practiceChecklist     PracticeChecklistMark[]
   xpLedger              XpLedgerEntry[]
 
   @@map("users")
@@ -771,6 +772,8 @@ enum PracticeTrack {
   REACT
   /// Node.js backend practice (lessons 62–73).
   BACKEND
+  /// Express.js backend practice (lessons 74–85).
+  EXPRESS
 }
 
 enum PracticeLessonStatus {
@@ -813,6 +816,19 @@ enum ChallengeDifficulty {
   EASY
   INTERMEDIATE
   ADVANCED
+}
+
+/// A checklist item a student ticked: their own note that they can do it. Grants nothing.
+/// Items live in practice_materials (kind STUDENT_CHECKLIST, sections[].checks[].code).
+model PracticeChecklistMark {
+  userId   String   @map("user_id") @db.Uuid
+  itemCode String   @map("item_code") @db.VarChar(80)
+  markedAt DateTime @default(now()) @map("marked_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, itemCode])
+  @@map("practice_checklist_marks")
 }
 
 /// A curriculum lesson. Seeded reference data (prisma/seed-data/practice).

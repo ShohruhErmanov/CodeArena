@@ -159,6 +159,20 @@ export const LOCATIONS: readonly InteractiveLocation[] = [
     practiceTrack: "BACKEND",
     features: ["12 lessons: modules, fs, events, streams, HTTP", "39 challenges: quizzes, code, debugging, projects", "XP, progress and unlocking as in every practice area"],
   },
+  {
+    id: "expressjs-building",
+    name: "Express.js Building",
+    summary: "Express.js practice: 12 lessons.",
+    description:
+      "Learn Express.js from the first route to a task management REST API. Write the code in the editor; every challenge runs and is checked on the server.",
+    districtId: "backend",
+    buildingId: "expressjs-building",
+    point: frontOf("expressjs-building"),
+    radius: 6,
+    panel: "practice",
+    practiceTrack: "EXPRESS",
+    features: ["12 lessons: routing, middleware, validation, errors, REST API", "37 code challenges, the last a full project", "Student checklist and teacher recommendations"],
+  },
 ];
 
 /**

@@ -1,18 +1,23 @@
-import type { InteractiveLocation } from "../registry/locations";
+/** Anything with a point the player can stand at. */
+interface Interactable {
+  id: string;
+  point: readonly [number, number];
+  radius: number;
+}
 
 /**
  * Nearest location whose interaction radius contains (x, z), or null.
  * `stickyId` gets extra radius (hysteresis) so the prompt does not flicker when
  * the player stands right on the edge.
  */
-export function findNearestInteractable(
-  locations: readonly InteractiveLocation[],
+export function findNearestInteractable<T extends Interactable>(
+  locations: readonly T[],
   x: number,
   z: number,
   stickyId: string | null = null,
   hysteresis = 0.75,
-): InteractiveLocation | null {
-  let best: InteractiveLocation | null = null;
+): T | null {
+  let best: T | null = null;
   let bestDistance = Infinity;
   for (const location of locations) {
     const radius = location.radius + (location.id === stickyId ? hysteresis : 0);

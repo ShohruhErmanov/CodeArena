@@ -11,7 +11,7 @@
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { NodeIO } from "@gltf-transform/core";
-import { EXTMeshoptCompression, KHRMaterialsEmissiveStrength, KHRMeshQuantization } from "@gltf-transform/extensions";
+import { EXTMeshoptCompression, EXTTextureWebP, KHRMaterialsEmissiveStrength, KHRMeshQuantization } from "@gltf-transform/extensions";
 import { dedup, meshopt, prune, quantize, reorder, weld } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import { isProtectedAsset } from "./protected-assets.mjs";
@@ -28,7 +28,7 @@ if (isProtectedAsset(output) || existsSync(output)) {
 
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const io = new NodeIO()
-  .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization, KHRMaterialsEmissiveStrength])
+  .registerExtensions([EXTMeshoptCompression, EXTTextureWebP, KHRMeshQuantization, KHRMaterialsEmissiveStrength])
   .registerDependencies({ "meshopt.decoder": MeshoptDecoder, "meshopt.encoder": MeshoptEncoder });
 
 function describe(document, file) {

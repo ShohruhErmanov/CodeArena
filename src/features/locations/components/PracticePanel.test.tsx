@@ -26,9 +26,12 @@ function Where() {
   return <output data-testid="path">{useLocation().pathname}</output>;
 }
 
-describe("Node.js Building panel", () => {
-  it("leads into the Backend practice, closing the panel so the avatar can walk again on return", async () => {
-    act(() => useInteractionStore.getState().open("nodejs-building"));
+describe.each([
+  { id: "nodejs-building", name: "Node.js Building", path: "/practice/backend" },
+  { id: "expressjs-building", name: "Express.js Building", path: "/practice/express" },
+])("$name panel", ({ id, name, path }) => {
+  it("leads into its practice, closing the panel so the avatar can walk again on return", async () => {
+    act(() => useInteractionStore.getState().open(id));
     expect(inputStore.getState().enabled).toBe(false);
     await act(async () =>
       app.render(
@@ -40,11 +43,11 @@ describe("Node.js Building panel", () => {
         </MemoryRouter>,
       ),
     );
-    expect(host.querySelector('[role="dialog"]')?.textContent).toContain("Node.js Building");
-    const link = host.querySelector<HTMLAnchorElement>('a[href="/practice/backend"]');
+    expect(host.querySelector('[role="dialog"]')?.textContent).toContain(name);
+    const link = host.querySelector<HTMLAnchorElement>(`a[href="${path}"]`);
     expect(link?.textContent).toContain("Enter and practise");
     await act(async () => link!.click());
-    expect(host.querySelector('[data-testid="path"]')?.textContent).toBe("/practice/backend");
+    expect(host.querySelector('[data-testid="path"]')?.textContent).toBe(path);
     expect(useInteractionStore.getState().openId).toBeNull();
     expect(inputStore.getState().enabled).toBe(true);
   });

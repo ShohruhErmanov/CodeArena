@@ -7,9 +7,10 @@ export type BackendMaterials = Record<BackendSurface, Material>;
 const SURFACES: readonly BackendSurface[] = ["BK_Body", "BK_Glass", "BK_Glow"];
 
 /** Window tint and trim light per accent, and the warm bulbs of the lamps: baked into the vertex colours. */
-const GLASS: Record<Accent, Color> = { node: new Color("#3e8a4c"), blue: new Color("#46658a") };
+const GLASS: Record<Accent, Color> = { node: new Color("#3e8a4c"), express: new Color("#9a4f78"), blue: new Color("#46658a") };
 const GLOW: Record<Accent | "lamp", Color> = {
   node: new Color("#7fd65a").multiplyScalar(1.6),
+  express: new Color("#ff9ecb").multiplyScalar(1.3),
   blue: new Color("#3d8bff").multiplyScalar(1.4),
   lamp: new Color("#ffe1ad").multiplyScalar(1.5),
 };
@@ -17,7 +18,7 @@ const GLOW: Record<Accent | "lamp", Color> = {
 function tintOf(surface: BackendSurface, placement: BackendPlacement): Color | null {
   if (surface === "BK_Glass") return GLASS[placement.accent ?? "blue"];
   if (surface === "BK_Glow") return placement.piece === "streetlight-double" ? GLOW.lamp : GLOW[placement.accent ?? "blue"];
-  return null;
+  return placement.tint ? new Color(placement.tint) : null;
 }
 
 const isSurface = (name: string): name is BackendSurface => (SURFACES as readonly string[]).includes(name);
@@ -79,9 +80,9 @@ class Builder {
       if (normal) v.fromBufferAttribute(normal, i).applyMatrix3(normalMatrix).normalize();
       else v.set(0, 1, 0);
       this.normal.push(v.x, v.y, v.z);
-      if (tint) this.color.push(tint.r, tint.g, tint.b);
-      else if (color) this.color.push(color.getX(i), color.getY(i), color.getZ(i));
-      else this.color.push(1, 1, 1);
+      // Only the body carries colours of its own; there the tint is multiplied in, elsewhere it is the colour.
+      const [r, g, b] = color ? [color.getX(i), color.getY(i), color.getZ(i)] : [1, 1, 1];
+      this.color.push(r * (tint?.r ?? 1), g * (tint?.g ?? 1), b * (tint?.b ?? 1));
     }
     const index = geometry.getIndex();
     if (index) for (let i = 0; i < index.count; i += 1) this.index.push(base + index.getX(i));

@@ -13,6 +13,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "db:seed": "node --env-file=.env dist/prisma/seed.js",
     "db:seed:backend-practice": "node --env-file=.env dist/scripts/seed-backend-practice.js",
+    "db:seed:express-practice": "node --env-file=.env dist/scripts/seed-express-practice.js",
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "start": "node --env-file=.env dist/src/main.js",
     "dev": "npm run build && npm run start",

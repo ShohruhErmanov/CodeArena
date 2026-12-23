@@ -2,26 +2,27 @@ import { ClipboardList } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/i18n";
 import { describeApiError } from "@/lib/api/client";
-import { practiceApi, type StudyMaterial } from "../api";
+import { practiceApi, type CatalogLesson, type MaterialTrack, type StudyMaterial } from "../api";
+import { Checklist } from "./Checklist";
 import { Prose } from "./Prose";
 
 type Load = { kind: "loading" } | { kind: "ready"; materials: StudyMaterial[] } | { kind: "error"; message: string };
 
-/** Course-level study materials of the backend building: month overview, teacher guide and student checklist. */
-export function Materials() {
+/** Course-level study materials of a server-side building: overview, teacher guide and student checklist. */
+export function Materials({ track, lessons }: { track: MaterialTrack; lessons: CatalogLesson[] }) {
   const { t, locale } = useI18n();
   const [load, setLoad] = useState<Load>({ kind: "loading" });
 
   useEffect(() => {
     let active = true;
     practiceApi
-      .materials("backend")
+      .materials(track)
       .then((materials) => active && setLoad({ kind: "ready", materials }))
       .catch((e: unknown) => active && setLoad({ kind: "error", message: describeApiError(e) }));
     return () => {
       active = false;
     };
-  }, [locale]);
+  }, [locale, track]);
 
   return (
     <section aria-labelledby="materials-heading" className="grid gap-3">
@@ -44,16 +45,20 @@ export function Materials() {
               </summary>
               <div className="mt-3 grid gap-4">
                 <Prose text={material.intro} />
-                {material.sections.map((section, i) => (
-                  <div key={i} className="grid gap-1.5">
-                    <h3 className="font-display font-semibold">{section.heading}</h3>
-                    <ul className="grid list-disc gap-1 pl-5">
-                      {section.items.map((item, j) => (
-                        <li key={j}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                {material.marked ? (
+                  <Checklist track={track} material={material} lessons={lessons} />
+                ) : (
+                  material.sections.map((section, i) => (
+                    <div key={i} className="grid gap-1.5">
+                      <h3 className="font-display font-semibold">{section.heading}</h3>
+                      <ul className="grid list-disc gap-1 pl-5">
+                        {section.items.map((item, j) => (
+                          <li key={j}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))
+                )}
               </div>
             </details>
           ))}

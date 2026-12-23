@@ -3,7 +3,9 @@ import { FRONTEND_EXCLUSIONS, frontendColliders } from "@/features/frontend-city
 import { externalColliders } from "./externalPlacements";
 import { vehicleColliders } from "@/features/vehicles/runtime";
 import { generateCityBlocks, type CityBlock, type ExclusionRect } from "../components/cityLayout";
-import { BACKEND_BOUNDS, BACKEND_SOLIDS } from "./backendDistrict";
+import { BACKEND_BOUNDS, BACKEND_SOLIDS, EXPRESS_TOWER } from "./backendDistrict";
+import { CAMPUS_SOLIDS } from "./backendCampus";
+import { GATE_SOLIDS } from "./backendGate";
 import { BUILDINGS } from "./buildings";
 import { DISTRICT_ORDER, DISTRICTS } from "./districts";
 import { boundsOf, DISTRICT_COURTS, SETTING_FOOTPRINTS } from "./districtSettings";
@@ -64,9 +66,11 @@ const insideAny = (rects: readonly ExclusionRect[], x: number, z: number) => rec
 /** Street furniture and planting. Laid out against the full skyline, so every quality tier has the same city. */
 export const CITY_PROPS: readonly PropPlacement[] = streetProps({
   solids: [
-    ...BUILDINGS.map((b) => rectAround(b.center, b.size, 0)),
+    ...BUILDINGS.filter((b) => b.id !== "expressjs-building").map((b) => rectAround(b.center, b.size, 0)),
     ...cityBlocksFor(Infinity).map((b) => rectAround([b.x, b.z], [b.width, b.depth], 0)),
     ...SETTING_FOOTPRINTS.map(boundsOf),
+    // First of the Backend District's towers, as before it could be entered: the random planting follows this order.
+    rectAround(EXPRESS_TOWER.center, EXPRESS_TOWER.size, 0),
     ...BACKEND_SOLIDS,
   ],
   clear: [
@@ -101,6 +105,10 @@ export function buildCollisionWorld(blockCount: number): CollisionWorld {
   colliders.push(...streetColliders(CITY_PROPS));
   for (const solid of BACKEND_SOLIDS) {
     colliders.push(boxCollider(solid.id, [(solid.minX + solid.maxX) / 2, (solid.minZ + solid.maxZ) / 2], [solid.maxX - solid.minX, solid.maxZ - solid.minZ], solid.height));
+  }
+  // Not in CITY_PROPS above: its random planting follows the list of solids, and the rest of the city stays as it is.
+  for (const { id, minX, maxX, minZ, maxZ, height } of [...CAMPUS_SOLIDS, ...GATE_SOLIDS]) {
+    colliders.push({ kind: "box", id, minX, maxX, minZ, maxZ, height, seeThrough: true });
   }
   colliders.push(...frontendColliders());
   colliders.push(...externalColliders());

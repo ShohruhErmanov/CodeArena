@@ -20,6 +20,10 @@ export const DEFAULT_FOLLOW_CAMERA: FollowCameraConfig = {
   clearance: 0.35,
 };
 
+/** Indoors the camera may come this close to the player: closer than the body can come to a wall, so it never passes one. */
+const INDOOR_MIN = 0.3;
+const INDOOR_MARGIN = 0.15;
+
 export interface FollowCameraResult {
   position: [number, number, number];
   target: [number, number, number];
@@ -49,13 +53,13 @@ export function computeFollowCamera(
   config: FollowCameraConfig = DEFAULT_FOLLOW_CAMERA,
 ): FollowCameraResult {
   const p = clampPitch(pitch, config);
-  const d = clampDistance(distance, config);
+  const d = Math.min(clampDistance(distance, config), world.indoor?.cameraReach ?? Infinity);
   const target: [number, number, number] = [feet[0], feet[1] + config.pivotHeight, feet[2]];
   const dir: [number, number, number] = [Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p)];
 
   const hit = raycastColliders(world, target, dir, d + config.clearance);
   const obstructed = hit < d + config.clearance;
-  const effective = obstructed ? Math.max(0.6, hit - config.clearance) : d;
+  const effective = obstructed ? Math.max(world.indoor ? INDOOR_MIN : 0.6, hit - config.clearance) : d;
 
   const position: [number, number, number] = [
     target[0] + dir[0] * effective,
@@ -64,6 +68,13 @@ export function computeFollowCamera(
   ];
   const floor = groundHeightAt(world, position[0], position[2]) + config.clearance;
   if (position[1] < floor) position[1] = floor;
+  if (world.indoor) {
+    // A ray along a wall ends right at it: keep the lens itself off the walls and the ceiling.
+    const { minX, maxX, minZ, maxZ } = world.bounds;
+    position[0] = Math.min(maxX - INDOOR_MARGIN, Math.max(minX + INDOOR_MARGIN, position[0]));
+    position[2] = Math.min(maxZ - INDOOR_MARGIN, Math.max(minZ + INDOOR_MARGIN, position[2]));
+    position[1] = Math.min(world.indoor.ceiling - INDOOR_MARGIN, position[1]);
+  }
 
   return { position, target, distance: effective, obstructed };
 }

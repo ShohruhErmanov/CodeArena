@@ -259,6 +259,7 @@ export function WorldInfoPanel() {
             />
             {/* CC0 asks for no credit; named anyway, like the other third-party models. */}
             <p className="mt-4 text-xs leading-relaxed text-muted">{t("world.backendCredit")}</p>
+            <p className="mt-4 text-xs leading-relaxed text-muted">{t("world.officesCredit")}</p>
           </>
         )}
         <Link to="/credits" className="mt-4 inline-block text-xs text-muted underline-offset-2 hover:text-foreground hover:underline">

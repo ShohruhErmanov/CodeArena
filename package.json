@@ -29,6 +29,7 @@
     "asset:bird": "node scripts/assets/build-bird.mjs",
     "asset:people": "node scripts/assets/build-people.mjs",
     "asset:backend": "node scripts/assets/build-backend-district.mjs",
+    "asset:offices": "node scripts/assets/build-offices.mjs",
     "asset:landmarks": "node scripts/assets/build-landmarks.mjs",
     "asset:frontend-city": "node scripts/blender/run-blender.mjs scripts/blender/frontend_city.py .cache/assets/frontend-city.glb assets-src/blender/frontend-city.blend",
     "asset:optimize": "node scripts/assets/optimize-glb.mjs",

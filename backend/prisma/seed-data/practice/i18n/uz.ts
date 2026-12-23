@@ -1,4 +1,5 @@
 import { PRACTICE_BACKEND_UZ } from "../backend/index.js";
+import { PRACTICE_EXPRESS_UZ } from "../express/index.js";
 import { PRACTICE_JS_UZ } from "./js-uz.js";
 import { PRACTICE_REACT_UZ } from "./react-uz.js";
 import type { PracticeTranslation } from "./types.js";
@@ -13,6 +14,7 @@ export const PRACTICE_UZ: PracticeTranslation = {
     ...PRACTICE_JS_UZ.lessons,
     ...PRACTICE_REACT_UZ.lessons,
     ...PRACTICE_BACKEND_UZ.lessons,
+    ...PRACTICE_EXPRESS_UZ.lessons,
     1: { title: "Frontend dasturlashga kirish", summary: "Veb-sahifa nimalardan iborat: HTML hujjat, brauzer va ilk teglaringiz." },
     2: { title: "HTML tuzilmasi va kontent sahifalari", summary: "Sahifaga oʻqilishi oson tuzilma beradigan sarlavhalar, paragraflar, iqtiboslar va roʻyxatlar." },
     3: { title: "Havolalar, rasmlar va media elementlar", summary: "Sahifalarni havolalar bilan bogʻlang hamda rasm, video va audioni qulay (accessible) zaxira matnlar bilan qoʻshing." },
@@ -52,6 +54,7 @@ export const PRACTICE_UZ: PracticeTranslation = {
     ...PRACTICE_JS_UZ.challenges,
     ...PRACTICE_REACT_UZ.challenges,
     ...PRACTICE_BACKEND_UZ.challenges,
+    ...PRACTICE_EXPRESS_UZ.challenges,
     // ─── Lesson 1 ───
     "html-first-document": {
       title: "Birinchi HTML hujjatingiz",

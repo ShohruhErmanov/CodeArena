@@ -24,7 +24,7 @@ const MAX_SIDE_SPEED = 0.95;
  * Bends the wanted velocity around everybody who would come too close. Whoever meets somebody head-on keeps to the
  * right, so both give way; with no room to the side people slow down and let the other one pass.
  */
-export function avoid(self: Body, wanted: { vx: number; vz: number }, obstacles: Iterable<Obstacle>, map: WalkMap): void {
+export function avoid(self: Body, wanted: { vx: number; vz: number }, obstacles: Iterable<Obstacle>, map: Pick<WalkMap, "isPassable">): void {
   const speed = Math.hypot(wanted.vx, wanted.vz);
   if (speed < 0.05) return;
   const forwardX = wanted.vx / speed;

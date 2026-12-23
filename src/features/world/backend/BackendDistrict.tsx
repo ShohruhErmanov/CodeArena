@@ -18,15 +18,22 @@ import {
   BACKEND_PROPS,
   BACKEND_TRACES,
   footprintOf,
+  type BackendPlacement,
   type Rect,
 } from "../config/backendDistrict";
 import type { QualityProfile } from "../config/quality";
 import { useWorldStore } from "../store/worldStore";
-import { buildBackendBatches, type BackendBatches, type BackendMaterials } from "./backendBatches";
+import { buildBackendBatches, type BackendBatches } from "./backendBatches";
+import { BackendGate } from "./BackendGate";
+import { Campus } from "./Campus";
+import { ExpressBuildingClick } from "./ExpressBuildingClick";
+import { useBackendMaterials } from "./useBackendMaterials";
 
 /** Beyond this distance from the district the lamps, trees and equipment are not drawn, metres. Buildings always are. */
 const PROP_REACH: Record<QualityProfile["tier"], number> = { low: 70, medium: 130, high: Infinity };
 const NODE_GREEN = "#7fd65a";
+const EXPRESS_PINK = "#ff9ecb";
+const [NODEJS, EXPRESS] = [BACKEND_BUILDINGS[0]!, BACKEND_BUILDINGS[1]!];
 
 /** Distance from the camera to the nearest point of the district on the ground. */
 function distanceToDistrict(x: number, z: number): number {
@@ -50,15 +57,6 @@ function slabsOver(rects: readonly Rect[], lift: number, thickness = 0) {
   );
 }
 
-/** The district's own three materials: the windows and lights take their colour per piece (backendBatches.ts). */
-function useBackendMaterials(): BackendMaterials {
-  return useDisposables(() => ({
-    BK_Body: new MeshStandardMaterial({ name: "BK_Body", vertexColors: true, roughness: 0.72, metalness: 0.05 }),
-    BK_Glass: new MeshStandardMaterial({ name: "BK_Glass", vertexColors: true, roughness: 0.16, metalness: 0.55, emissive: "#0a1622" }),
-    BK_Glow: new MeshBasicMaterial({ name: "BK_Glow", vertexColors: true, toneMapped: false }),
-  }));
-}
-
 /** Paving and its lit traces: plain surfaces, drawn with the city's own paving material, darker. */
 function Ground({ profile }: { profile: QualityProfile }) {
   const library = useMaterialLibrary(profile.surfaceDetail);
@@ -80,18 +78,25 @@ function Ground({ profile }: { profile: QualityProfile }) {
   );
 }
 
-/** The name on the Node.js Building: above the door and high on its south face. */
-function NodeSigns() {
-  const tower = BACKEND_BUILDINGS[0]!;
-  const front = tower.z + footprintOf(tower)[1] / 2 + 0.06;
+interface SignProps {
+  building: BackendPlacement;
+  text: string;
+  color: string;
+  /** The sign above the door and the one high on the south face: height above the ground and letter size, metres. */
+  door: { y: number; size: number };
+  top: { y: number; size: number };
+}
+
+/** The name on a technology building: above the door and high on its south face. */
+function BuildingSigns({ building, text, color, door, top }: SignProps) {
+  const front = building.z + footprintOf(building)[1] / 2 + 0.06;
   return (
-    <group name="nodejs-signs">
-      <Text font={fontUrl} position={[tower.x, 6.2, front]} fontSize={1.5} color={NODE_GREEN} anchorX="center" anchorY="middle" outlineWidth={0.04} outlineColor={palette.void}>
-        Node.js
-      </Text>
-      <Text font={fontUrl} position={[tower.x, tower.height - 4, front]} fontSize={2.6} color={NODE_GREEN} anchorX="center" anchorY="middle" outlineWidth={0.06} outlineColor={palette.void}>
-        Node.js
-      </Text>
+    <group name={`${building.buildingId}-signs`}>
+      {[door, top].map(({ y, size }) => (
+        <Text key={y} font={fontUrl} position={[building.x, y, front]} fontSize={size} color={color} anchorX="center" anchorY="middle" outlineWidth={size * 0.025} outlineColor={palette.void}>
+          {text}
+        </Text>
+      ))}
     </group>
   );
 }
@@ -152,7 +157,7 @@ function PiecesFallback() {
 }
 
 /**
- * The Backend District: its paving, its towers and the Node.js Building, its lamps, trees and equipment.
+ * The Backend District: its paving, its towers with the Node.js and Express.js Buildings, its campus, its lamps, trees and equipment.
  * Always present, like the rest of the skyline; only the small things are left out with distance.
  */
 export function BackendDistrict({ profile }: { profile: QualityProfile }) {
@@ -172,7 +177,15 @@ export function BackendDistrict({ profile }: { profile: QualityProfile }) {
           <Pieces profile={profile} onLoaded={onLoaded} />
         </Suspense>
       </ErrorBoundary>
-      <NodeSigns />
+      <ErrorBoundary fallback={null}>
+        <Suspense fallback={null}>
+          <Campus profile={profile} />
+          <BackendGate shadows={profile.shadows} />
+        </Suspense>
+      </ErrorBoundary>
+      <BuildingSigns building={NODEJS} text="Node.js" color={NODE_GREEN} door={{ y: 6.2, size: 1.5 }} top={{ y: NODEJS.height - 4, size: 2.6 }} />
+      <BuildingSigns building={EXPRESS} text="Express.js" color={EXPRESS_PINK} door={{ y: 4.4, size: 1.4 }} top={{ y: EXPRESS.height - 4, size: 1.5 }} />
+      <ExpressBuildingClick />
     </group>
   );
 }

@@ -9,10 +9,12 @@ import { CodeRunner } from "../assessments/runner/code-runner.js";
 import { XpLedgerService } from "../xp/xp-ledger.service.js";
 import { effectiveChecks, isJavaScript, isQuiz, parseChecks, publicQuestions, publicRequirements, type Check } from "./domain/checks.js";
 import { canBypassLocks, challengeState, practiceRewardKey, type ChallengeState } from "./domain/progress.js";
+import { checklistItems } from "./domain/checklist.js";
 import { gradeQuiz, parseAnswers, QuizAnswersError } from "./domain/quiz.js";
 import { evaluateSolution, type CheckOutcome } from "./domain/validator.js";
 import type { SubmitSolutionDto } from "./dto/practice.dto.js";
 import { gradeJavaScript, jsProgram, readReport } from "./javascript/js-grader.js";
+import { expressProgram } from "./express/express-grader.js";
 import { nodeProgram } from "./node/node-grader.js";
 import { gradeReact, reactProgram } from "./react/react-grader.js";
 import { challengeText, lessonText, localizedContent, outcomesText, questionsText, requirementsText } from "./practice-i18n.js";
@@ -46,7 +48,7 @@ function environmentOf(track: PracticeTrack | null, checks: readonly Check[], st
   if (isQuiz(checks)) return "QUIZ";
   if (!isJavaScript(checks)) return "HTML_CSS";
   if (track === "REACT") return "REACT";
-  if (track === "BACKEND") return "NODE";
+  if (track === "BACKEND" || track === "EXPRESS") return "NODE";
   return starterHtml === "" ? "JS_CONSOLE" : "JS_DOM";
 }
 
@@ -294,12 +296,15 @@ export class PracticeService {
     const unavailable = () => new ApiError(HttpStatus.SERVICE_UNAVAILABLE, "RUNNER_UNAVAILABLE", "The code runner is unavailable right now");
     if (!this.runner.available) throw unavailable();
     const { starterHtml } = challenge;
-    const react = challenge.lesson.track === "REACT";
+    const { track } = challenge.lesson;
+    const react = track === "REACT";
     const program = react
       ? reactProgram(checks, { code, html: starterHtml }, user.id)
-      : challenge.lesson.track === "BACKEND"
+      : track === "BACKEND"
         ? nodeProgram(checks, code, user.id)
-        : jsProgram(checks, { code, html: starterHtml === "" ? null : starterHtml }, user.id);
+        : track === "EXPRESS"
+          ? expressProgram(checks, code, user.id)
+          : jsProgram(checks, { code, html: starterHtml === "" ? null : starterHtml }, user.id);
     const outcome = await this.runner.runProgram(program);
     if (outcome.kind === "busy") {
       throw new ApiError(
@@ -354,13 +359,30 @@ export class PracticeService {
     return { number: lesson.number, track: lesson.track, title, summary, content };
   }
 
-  /** Course-level study materials of a track (overview, teacher guide, checklist), in the caller's language. */
-  async materials(track: PracticeTrack, locale: Locale = "en") {
+  /**
+   * Course-level study materials of a track (overview, teacher guide, checklist), in the
+   * caller's language. A checklist whose items can be ticked comes with the caller's marks.
+   */
+  async materials(user: RequestUser, track: PracticeTrack, locale: Locale = "en") {
     const rows = await this.prisma.practiceMaterial.findMany({ where: { track }, orderBy: { sortOrder: "asc" }, select: { code: true, kind: true, content: true } });
+    const items = rows.flatMap((row) => checklistItems(row.content));
+    const marks = items.length === 0 ? [] : await this.prisma.practiceChecklistMark.findMany({ where: { userId: user.id, itemCode: { in: items } }, select: { itemCode: true } });
+    const marked = new Set(marks.map((m) => m.itemCode));
     return rows.flatMap((row) => {
       const content = localizedContent(row.content, locale);
-      return content === null ? [] : [{ code: row.code, kind: row.kind, ...content }];
+      if (content === null) return [];
+      const own = checklistItems(row.content);
+      return [{ code: row.code, kind: row.kind, ...content, ...(own.length === 0 ? {} : { marked: own.filter((code) => marked.has(code)) }) }];
     });
+  }
+
+  /** Ticks or clears one checklist item for the caller: a personal note that grants no XP and unlocks nothing. */
+  async markChecklistItem(user: RequestUser, itemCode: string, done: boolean) {
+    const checklists = await this.prisma.practiceMaterial.findMany({ where: { kind: "STUDENT_CHECKLIST" }, select: { content: true } });
+    if (!checklists.some((row) => checklistItems(row.content).includes(itemCode))) throw new ApiError(HttpStatus.NOT_FOUND, "NOT_FOUND", "Checklist item not found");
+    if (done) await this.prisma.practiceChecklistMark.createMany({ data: [{ userId: user.id, itemCode }], skipDuplicates: true });
+    else await this.prisma.practiceChecklistMark.deleteMany({ where: { userId: user.id, itemCode } });
+    return { code: itemCode, done };
   }
 
   private async loadChallenge(code: string) {

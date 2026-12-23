@@ -5,8 +5,15 @@ import {
 import { createContactShadowGeometry } from "../../character/visual/contactShadow";
 import { MODELS, type Look } from "./look";
 import type { Person } from "./person";
+import type { SeatedClip, SeatHeights } from "./seated";
 import { createPersonMaterials, STATE_TEXELS, type PersonMaterials } from "./personMaterial";
 import { bakePoses, poseRow, type Poses } from "./poses";
+
+/** What is drawn of a person. */
+export interface Figure extends Pick<Person, "look" | "x" | "z" | "heading" | "gait" | "moving" | "idle" | "gesture" | "gestureTime" | "gestureWeight" | "opacity"> {
+  /** On a chair: the clip that is blended over "Sit", and its share. Needs `seats` in the options. */
+  seated?: { clip: SeatedClip; share: number };
+}
 
 export interface PeopleBatchOptions {
   castShadow: boolean;
@@ -18,6 +25,8 @@ export interface PeopleBatchOptions {
   groundAt: (x: number, z: number) => number;
   /** Adjusts the material before it is first drawn. */
   prepareMaterial?: (material: MeshStandardMaterial) => void;
+  /** Heights of the chairs and desks people sit at. */
+  seats?: SeatHeights;
 }
 
 /** Whoever is near the limit keeps the model they have, so nobody flickers between the two. */
@@ -71,8 +80,8 @@ export class PeopleBatch {
   private readonly rotation = new Quaternion();
   private readonly scale = new Vector3();
 
-  constructor(scene: Object3D, animations: readonly AnimationClip[], people: readonly Person[], private readonly options: PeopleBatchOptions) {
-    this.poses = bakePoses(scene, animations);
+  constructor(scene: Object3D, animations: readonly AnimationClip[], people: readonly Figure[], private readonly options: PeopleBatchOptions) {
+    this.poses = bakePoses(scene, animations, options.seats);
     this.values = new Float32Array(people.length * STATE_TEXELS * 4);
     this.state = new DataTexture(this.values, STATE_TEXELS, people.length, RGBAFormat, FloatType);
     this.state.minFilter = this.state.magFilter = NearestFilter;
@@ -117,7 +126,7 @@ export class PeopleBatch {
     });
   }
 
-  update(people: readonly Person[], camera: Vector3, delta: number): void {
+  update(people: readonly Figure[], camera: Vector3, delta: number): void {
     const { groundAt, detailReach } = this.options;
     people.forEach((p, i) => {
       const visible = p.opacity > 0.01;
@@ -148,16 +157,21 @@ export class PeopleBatch {
     this.state.needsUpdate = true;
   }
 
-  private writePose(index: number, p: Person): void {
+  private writePose(index: number, p: Figure): void {
     const clips = this.poses.clips[p.look.rig];
+    if (p.seated && clips.Sit) {
+      const act = clips[p.seated.clip] ?? clips.Sit;
+      this.writeRows(index, poseRow(clips.Sit, (p.idle / clips.Sit.duration) % 1), poseRow(act, (p.idle / act.duration) % 1), p.seated.share, p.opacity);
+      return;
+    }
     const standing = poseRow(clips.Idle, (p.idle / clips.Idle.duration) % 1);
     const gesturing = p.gesture !== null && p.gestureWeight > 0;
-    const at = index * STATE_TEXELS * 4;
-    this.values[at] = standing;
-    this.values[at + 1] = gesturing ? poseRow(clips[p.gesture!], p.gestureTime / clips[p.gesture!].duration) : poseRow(clips.Walk, p.gait);
-    const share = gesturing ? p.gestureWeight : p.moving;
-    this.values[at + 2] = share * share * (3 - 2 * share);
-    this.values[at + 3] = p.opacity;
+    const other = gesturing ? poseRow(clips[p.gesture!], p.gestureTime / clips[p.gesture!].duration) : poseRow(clips.Walk, p.gait);
+    this.writeRows(index, standing, other, gesturing ? p.gestureWeight : p.moving, p.opacity);
+  }
+
+  private writeRows(index: number, rowA: number, rowB: number, share: number, opacity: number): void {
+    this.values.set([rowA, rowB, share * share * (3 - 2 * share), opacity], index * STATE_TEXELS * 4);
   }
 
   dispose(): void {

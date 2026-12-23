@@ -1,5 +1,5 @@
 import { Stars } from "@react-three/drei";
-import { useMemo, useRef, type RefObject } from "react";
+import { Suspense, useMemo, useRef, type RefObject } from "react";
 import type { DirectionalLight, Group } from "three";
 import { SceneLighting } from "@/three/lighting/SceneLighting";
 import { useCityLight } from "@/three/lighting/lightingConfig";
@@ -36,6 +36,14 @@ import { Vehicles } from "@/features/vehicles/components/Vehicles";
 import { VehicleSystem } from "@/features/vehicles/components/VehicleSystem";
 import { VehicleCamera } from "@/features/vehicles/components/VehicleCamera";
 import { useVehicleStore } from "@/features/vehicles/store";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ComputerCamera } from "@/features/interiors/computers/ComputerCamera";
+import { computerById } from "@/features/interiors/computers/computers";
+import { useComputerStore } from "@/features/interiors/computers/computerStore";
+import { useInteriorStore } from "@/features/interiors/interiorStore";
+import { interiorWorld } from "@/features/interiors/room";
+import { Interior } from "@/features/interiors/scene/Interior";
+import { InteriorDoor } from "@/features/interiors/scene/InteriorDoor";
 
 interface DeveloperCitySceneProps {
   profile: QualityProfile;
@@ -49,6 +57,7 @@ const TOUR_SHADOW_EXTENT = 140;
 const EXPLORE_SHADOW_EXTENT = 38;
 /** Tour mode streams around the orbit target, not the avatar. */
 const NO_FOCUS = { current: null };
+const leaveBrokenRoom = () => useInteriorStore.getState().fail();
 
 /**
  * The Developer City. Two camera modes share one world:
@@ -65,7 +74,13 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
   const runtime = getCharacterRuntime(world);
   const playerRef = useRef<Group>(null);
   const keyLightRef = useRef<DirectionalLight>(null);
+  const cityRef = useRef<Group>(null);
   const exploring = mode === "explore";
+  const insideId = useInteriorStore((s) => s.insideId);
+  const inside = exploring ? insideId : null;
+  const computerId = useComputerStore((s) => s.computerId);
+  const computer = inside && computerId ? computerById(computerId) : undefined;
+  const activeWorld = inside ? interiorWorld(inside) : world;
   const seated = useVehicleStore((s) => s.phase === "seated");
   // On Low it is the only shadow under the avatar; elsewhere it just darkens the contact point.
   const contactOpacity = profile.shadows ? 0.35 : 0.6;
@@ -74,37 +89,52 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
     <>
       <color attach="background" args={[atmosphere.fog.color]} />
       <fog attach="fog" args={[atmosphere.fog.color, atmosphere.fog.near, atmosphere.fog.far]} />
-      <SkyDome key={`dome-${light}`} mode={light} />
-      {light === "night" && <Stars radius={320} depth={60} count={profile.starCount} factor={3} saturation={0} fade speed={0} />}
+      {/* Hidden, not removed, while the player is in an office: it costs no drawing and is back at once. */}
+      <group ref={cityRef} name="city" visible={inside === null}>
+        <SkyDome key={`dome-${light}`} mode={light} />
+        {light === "night" && <Stars radius={320} depth={60} count={profile.starCount} factor={3} saturation={0} fade speed={0} />}
 
-      <SceneLighting
-        key={light}
-        mode={light}
-        keyLightRef={keyLightRef}
-        shadows={profile.shadows}
-        shadowMapSize={profile.shadowMapSize}
-        shadowExtent={TOUR_SHADOW_EXTENT}
-        environmentResolution={profile.environmentResolution}
-      />
+        <SceneLighting
+          key={light}
+          mode={light}
+          keyLightRef={keyLightRef}
+          shadows={profile.shadows}
+          shadowMapSize={profile.shadowMapSize}
+          shadowExtent={TOUR_SHADOW_EXTENT}
+          environmentResolution={profile.environmentResolution}
+        />
 
-      <Ground detail={profile.surfaceDetail} />
-      <CityStreets profile={profile} />
-      <CityBuildings profile={profile} />
-      <StreetFurniture profile={profile} followRef={exploring ? playerRef : null} />
-      <DistrictSettings profile={profile} />
-      <Landmarks profile={profile} />
-      <BackendDistrict profile={profile} />
-      <DeveloperTower />
-      <FrontendCity
-        profile={profile}
-        focusRef={exploring ? playerRef : NO_FOCUS}
-        reach={exploring ? profile.streamReach : Infinity}
-        exploring={exploring}
-        reducedMotion={reducedMotion}
-      />
-      <ExternalPlacements profile={profile} />
-      <Vehicles profile={profile} />
-      <DistrictLabels />
+        <Ground detail={profile.surfaceDetail} />
+        <CityStreets profile={profile} />
+        <CityBuildings profile={profile} />
+        <StreetFurniture profile={profile} followRef={exploring ? playerRef : null} />
+        <DistrictSettings profile={profile} />
+        <Landmarks profile={profile} />
+        <BackendDistrict profile={profile} />
+        <DeveloperTower />
+        <FrontendCity
+          profile={profile}
+          focusRef={exploring ? playerRef : NO_FOCUS}
+          reach={exploring ? profile.streamReach : Infinity}
+          exploring={exploring}
+          reducedMotion={reducedMotion}
+        />
+        <ExternalPlacements profile={profile} />
+        <Vehicles profile={profile} />
+        <DistrictLabels />
+        {exploring && <FollowLight targetRef={playerRef} />}
+        {exploring && !reducedMotion && <Birds count={profile.birdCount} />}
+        {exploring && !reducedMotion && <People profile={profile} runtime={runtime} world={world} playerRef={playerRef} />}
+      </group>
+
+      <InteriorDoor runtime={runtime} city={world} inside={inside} exploring={exploring} />
+      {inside && (
+        <ErrorBoundary key={inside} fallback={null} onError={leaveBrokenRoom}>
+          <Suspense fallback={null}>
+            <Interior id={inside} light={light} profile={profile} cityRef={cityRef} playerRef={playerRef} reducedMotion={reducedMotion} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
 
       <PlayerCharacter
         runtime={runtime}
@@ -118,16 +148,15 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
       {exploring ? (
         <>
           <VehicleSystem runtime={runtime} world={world} nodeRef={playerRef} />
-          <CharacterSystem runtime={runtime} world={world} nodeRef={playerRef} />
-          <ContactShadow world={world} targetRef={playerRef} opacity={contactOpacity} />
+          <CharacterSystem runtime={runtime} world={activeWorld} nodeRef={playerRef} />
+          <ContactShadow world={activeWorld} targetRef={playerRef} opacity={contactOpacity} />
           {seated ? (
             <VehicleCamera world={world} reducedMotion={reducedMotion} />
+          ) : computer ? (
+            <ComputerCamera key={computer.id} computer={computer} runtime={runtime} world={activeWorld} targetRef={playerRef} reducedMotion={reducedMotion} />
           ) : (
-            <ThirdPersonCamera runtime={runtime} world={world} targetRef={playerRef} reducedMotion={reducedMotion} />
+            <ThirdPersonCamera runtime={runtime} world={activeWorld} targetRef={playerRef} reducedMotion={reducedMotion} />
           )}
-          <FollowLight targetRef={playerRef} />
-          {!reducedMotion && <Birds count={profile.birdCount} />}
-          {!reducedMotion && <People profile={profile} runtime={runtime} world={world} playerRef={playerRef} />}
           {automatic && <AdaptiveQuality />}
           {profile.shadows && (
             <ShadowFollow

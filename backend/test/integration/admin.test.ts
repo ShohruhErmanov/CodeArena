@@ -53,6 +53,7 @@ describe("admin overview", () => {
       ["JAVASCRIPT", 18, 49],
       ["REACT", 20, 49],
       ["BACKEND", 12, 39],
+      ["EXPRESS", 12, 37],
     ]);
     // The overview counts the activity of active challenges; a retired one (lesson 62's old quiz) keeps its rows but drops out.
     const active = "join practice_challenges c on c.id = x.challenge_id and c.is_active";

@@ -7,7 +7,7 @@ export type AreaTrack = Exclude<PracticeTrack, "GIT">;
  * One area per technology building of the city. The slug is the public address, so a 3D
  * building only has to navigate to `areaPath(track)`, and a lesson to `areaPath(track, number)`.
  */
-const SLUGS: Record<AreaTrack, string> = { HTML: "html", CSS: "css", JAVASCRIPT: "javascript", REACT: "react", BACKEND: "backend" };
+const SLUGS: Record<AreaTrack, string> = { HTML: "html", CSS: "css", JAVASCRIPT: "javascript", REACT: "react", BACKEND: "backend", EXPRESS: "express" };
 export const AREA_TRACKS = Object.keys(SLUGS) as AreaTrack[];
 
 /** The 3D city, where learners choose a technology. */
@@ -23,8 +23,8 @@ export function areaPath(track: PracticeTrack | null, lesson?: number): string {
   return `/practice/${SLUGS[track]}${lesson === undefined ? "" : `?lesson=${lesson}`}`;
 }
 
-/** Backend challenges live under /practice/backend, every frontend technology under /practice/frontend. */
-export const challengePath = (code: string, track: PracticeTrack | null = null): string => `/practice/${track === "BACKEND" ? "backend" : "frontend"}/${code}`;
+/** Server-side technologies have challenge addresses of their own; every frontend technology lives under /practice/frontend. */
+export const challengePath = (code: string, track: PracticeTrack | null = null): string => `/practice/${track === "BACKEND" || track === "EXPRESS" ? SLUGS[track] : "frontend"}/${code}`;
 
 /** The lessons of one building, in order. Lessons without challenges have nothing to open. */
 export const areaLessons = (catalog: Catalog, track: PracticeTrack | null): CatalogLesson[] =>

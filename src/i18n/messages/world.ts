@@ -38,7 +38,8 @@ const en = {
   triangles: "Triangles",
   birdsCredit: "Birds: “Flying Stork” by Google Data Arts Team, modified. Licence:",
   peopleCredit: "People: characters by Quaternius, modified. CC0 1.0; “Suit”:",
-  backendCredit: "Backend District: buildings and props by Kenney and Quaternius, modified. CC0 1.0.",
+  officesCredit: "Offices: furniture and materials by Poly Haven, Kenney, Quaternius and CreativeTrio (CC0 1.0), modified.",
+  backendCredit: "Backend District: buildings, sculptures and furniture by Kenney, Quaternius, Isa Lousberg, Kay Lousberg, CreativeTrio and Uykucukoala, modified. CC0 1.0.",
   playerCredit: "Your developer: “3D person” by leandroluca404, modified (new animations). Licence:",
   starting: "Starting",
   reconnecting: "Reconnecting",
@@ -74,6 +75,14 @@ const en = {
     jump: "Jump",
     interact: "Interact",
   },
+  interior: {
+    entering: "Entering: {name}",
+    leaving: "Back to the street",
+    enterOffice: "Enter the office",
+    backToOffice: "Back to the office",
+    exit: { name: "Exit", summary: "Back to the Backend District.", action: "Leave" },
+  },
+  computer: { tap: "Tap the hand to use computer", use: "Use computer", leave: "Stand up", label: "Computer" },
   prompt: { tapHand: "Tap the hand button", enter: "Enter" },
   panel: {
     yourDeveloper: "Your developer",
@@ -123,7 +132,7 @@ const en = {
     competition: { name: "Competition District", short: "Competition", description: "Coding competitions, team battles and boss fights. Opens with the competition system." },
     company: { name: "Company District", short: "Company", description: "Virtual IT companies, jobs and teams. Opens with the career system." },
     marketplace: { name: "Marketplace District", short: "Marketplace", description: "Project marketplace and developer shop along the southern boulevard. Opens with the economy." },
-    backend: { name: "Backend District", short: "Backend", description: "Servers, APIs and databases along the northern boulevard. The Node.js Building opens the Backend practice." },
+    backend: { name: "Backend District", short: "Backend", description: "Servers, APIs and databases along the northern boulevard. The Node.js and Express.js Buildings open their practice areas." },
   },
   places: {
     "developer-tower": {
@@ -180,6 +189,12 @@ const en = {
       description: "The first building of the Backend District. Learn Node.js from the runtime to a web server and a CLI file manager, with challenges checked on the server.",
       features: { f1: "12 lessons: modules, fs, events, streams, HTTP", f2: "39 challenges: quizzes, code, debugging, projects", f3: "XP, progress and unlocking as in every practice area" },
     },
+    "expressjs-building": {
+      name: "Express.js Building",
+      summary: "Express.js practice: 12 lessons.",
+      description: "Learn Express.js from the first route to a task management REST API. Write the code in the editor; every challenge runs and is checked on the server.",
+      features: { f1: "12 lessons: routing, middleware, validation, errors, REST API", f2: "37 code challenges, the last a full project", f3: "Student checklist and teacher recommendations" },
+    },
   },
 } as const;
 
@@ -217,7 +232,8 @@ const uz: Translation<typeof en> = {
   triangles: "Uchburchaklar",
   birdsCredit: "Qushlar: “Flying Stork”, muallifi Google Data Arts Team, oʻzgartirilgan. Litsenziya:",
   peopleCredit: "Odamlar: muallifi Quaternius, oʻzgartirilgan. CC0 1.0; “Suit” modeli:",
-  backendCredit: "Backend mahallasi: binolar va jihozlar Kenney va Quaternius ijodi, oʻzgartirilgan. CC0 1.0.",
+  officesCredit: "Ofislar: mebel va materiallar Poly Haven, Kenney, Quaternius va CreativeTrio ishlari (CC0 1.0), oʻzgartirilgan.",
+  backendCredit: "Backend mahallasi: binolar, haykallar va mebel Kenney, Quaternius, Isa Lousberg, Kay Lousberg, CreativeTrio va Uykucukoala ijodi, oʻzgartirilgan. CC0 1.0.",
   playerCredit: "Sizning dasturchingiz: “3D person”, muallifi leandroluca404, oʻzgartirilgan (yangi animatsiyalar). Litsenziya:",
   starting: "Ishga tushmoqda",
   reconnecting: "Qayta ulanmoqda",
@@ -253,6 +269,14 @@ const uz: Translation<typeof en> = {
     jump: "Sakrash",
     interact: "Harakat qilish",
   },
+  interior: {
+    entering: "Kirilmoqda: {name}",
+    leaving: "Koʻchaga chiqilmoqda",
+    enterOffice: "Ofisga kirish",
+    backToOffice: "Ofisga qaytish",
+    exit: { name: "Chiqish", summary: "Backend tumaniga qaytish.", action: "Chiqish" },
+  },
+  computer: { tap: "Kompyuterdan foydalanish uchun qoʻl tugmasini bosing", use: "Kompyuterdan foydalanish", leave: "Turish", label: "Kompyuter" },
   prompt: { tapHand: "Qoʻl tugmasini bosing", enter: "Kirish" },
   panel: {
     yourDeveloper: "Sizning dasturchingiz",
@@ -302,7 +326,7 @@ const uz: Translation<typeof en> = {
     competition: { name: "Musobaqalar tumani", short: "Musobaqalar", description: "Kodlash musobaqalari, jamoaviy janglar va boss janglari. Musobaqalar tizimi bilan birga ochiladi." },
     company: { name: "Kompaniyalar tumani", short: "Kompaniyalar", description: "Virtual IT kompaniyalar, vakansiyalar va jamoalar. Karyera tizimi bilan birga ochiladi." },
     marketplace: { name: "Marketplace tumani", short: "Marketplace", description: "Janubiy bulvar boʻylab loyihalar marketplace’i va dasturchilar doʻkoni. Iqtisodiyot tizimi bilan birga ochiladi." },
-    backend: { name: "Backend tumani", short: "Backend", description: "Shimoliy bulvar boʻylab serverlar, API va maʼlumotlar bazalari. Node.js binosi Backend amaliyotini ochadi." },
+    backend: { name: "Backend tumani", short: "Backend", description: "Shimoliy bulvar boʻylab serverlar, API va maʼlumotlar bazalari. Node.js va Express.js binolari oʻz amaliyotlarini ochadi." },
   },
   places: {
     "developer-tower": {
@@ -359,6 +383,12 @@ const uz: Translation<typeof en> = {
       description: "Backend tumanining birinchi binosi. Node.js’ni runtime’dan veb-server va CLI fayl menejerigacha oʻrganing; topshiriqlar serverda tekshiriladi.",
       features: { f1: "12 dars: modullar, fs, events, streams, HTTP", f2: "39 topshiriq: testlar, kod, xatolarni tuzatish, loyihalar", f3: "XP, progress va ochilish tartibi boshqa amaliyotlardagidek" },
     },
+    "expressjs-building": {
+      name: "Express.js binosi",
+      summary: "Express.js amaliyoti: 12 ta dars.",
+      description: "Express.js’ni birinchi marshrutdan vazifalarni boshqarish REST API’gacha oʻrganing. Kodni muharrirda yozing; har bir topshiriq serverda ishga tushiriladi va tekshiriladi.",
+      features: { f1: "12 dars: routing, middleware, validatsiya, xatolar, REST API", f2: "37 ta kod topshirigʻi, oxirgisi toʻliq loyiha", f3: "Oʻquvchi checklisti va oʻqituvchi uchun tavsiyalar" },
+    },
   },
 };
 
@@ -396,7 +426,8 @@ const ru: Translation<typeof en> = {
   triangles: "Треугольники",
   birdsCredit: "Птицы: «Flying Stork», автор Google Data Arts Team, изменено. Лицензия:",
   peopleCredit: "Люди: персонажи Quaternius, изменены. CC0 1.0; модель «Suit»:",
-  backendCredit: "Район Backend: здания и предметы Kenney и Quaternius, изменены. CC0 1.0.",
+  officesCredit: "Офисы: мебель и материалы Poly Haven, Kenney, Quaternius и CreativeTrio (CC0 1.0), изменено.",
+  backendCredit: "Район Backend: здания, скульптуры и мебель Kenney, Quaternius, Isa Lousberg, Kay Lousberg, CreativeTrio и Uykucukoala, изменены. CC0 1.0.",
   playerCredit: "Ваш разработчик: «3D person», автор leandroluca404, изменён (новые анимации). Лицензия:",
   starting: "Запуск",
   reconnecting: "Переподключение",
@@ -432,6 +463,14 @@ const ru: Translation<typeof en> = {
     jump: "Прыжок",
     interact: "Взаимодействие",
   },
+  interior: {
+    entering: "Вход: {name}",
+    leaving: "Выход на улицу",
+    enterOffice: "Войти в офис",
+    backToOffice: "Вернуться в офис",
+    exit: { name: "Выход", summary: "Вернуться в район Backend.", action: "Выйти" },
+  },
+  computer: { tap: "Нажмите кнопку с рукой, чтобы сесть за компьютер", use: "Сесть за компьютер", leave: "Встать", label: "Компьютер" },
   prompt: { tapHand: "Нажмите кнопку с рукой", enter: "Войти" },
   panel: {
     yourDeveloper: "Ваш разработчик",
@@ -481,7 +520,7 @@ const ru: Translation<typeof en> = {
     competition: { name: "Район соревнований", short: "Соревнования", description: "Соревнования по программированию, командные битвы и битвы с боссами. Откроется вместе с системой соревнований." },
     company: { name: "Деловой район", short: "Компании", description: "Виртуальные IT-компании, вакансии и команды. Откроется вместе с карьерной системой." },
     marketplace: { name: "Торговый район", short: "Маркетплейс", description: "Маркетплейс проектов и магазин разработчика вдоль южного бульвара. Откроется вместе с экономикой." },
-    backend: { name: "Район Backend", short: "Backend", description: "Серверы, API и базы данных вдоль северного бульвара. Здание Node.js открывает практику Backend." },
+    backend: { name: "Район Backend", short: "Backend", description: "Серверы, API и базы данных вдоль северного бульвара. Здания Node.js и Express.js открывают свои практики." },
   },
   places: {
     "developer-tower": {
@@ -537,6 +576,12 @@ const ru: Translation<typeof en> = {
       summary: "Практика Backend: 12 уроков Node.js.",
       description: "Первое здание района Backend. Изучите Node.js от среды выполнения до веб-сервера и CLI-файлового менеджера; задания проверяются на сервере.",
       features: { f1: "12 уроков: модули, fs, events, streams, HTTP", f2: "39 заданий: тесты, код, отладка, проекты", f3: "XP, прогресс и открытие уроков как в других практиках" },
+    },
+    "expressjs-building": {
+      name: "Здание Express.js",
+      summary: "Практика Express.js: 12 уроков.",
+      description: "Изучите Express.js от первого маршрута до REST API для управления задачами. Пишите код в редакторе; каждое задание запускается и проверяется на сервере.",
+      features: { f1: "12 уроков: маршруты, middleware, валидация, ошибки, REST API", f2: "37 заданий с кодом, последнее — полный проект", f3: "Чек-лист ученика и рекомендации для преподавателя" },
     },
   },
 };

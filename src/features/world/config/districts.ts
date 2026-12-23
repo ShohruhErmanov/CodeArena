@@ -109,12 +109,12 @@ export const DISTRICTS: Record<DistrictId, District> = {
   backend: {
     id: "backend",
     name: "Backend District",
-    description: "Servers, APIs and databases along the northern boulevard. The Node.js Building opens the Backend practice.",
+    description: "Servers, APIs and databases along the northern boulevard. The Node.js and Express.js Buildings open their practice areas.",
     status: "active",
     position: [0, -84],
     bounds: { kind: "rect", ...BACKEND_BOUNDS },
     navigation: { entryPoint: [0, -40], entryYaw: Math.PI, streamRadius: 150 },
-    buildingIds: ["nodejs-building"],
+    buildingIds: ["nodejs-building", "expressjs-building"],
     accent: "green",
   },
 };

@@ -31,6 +31,7 @@ export function ThirdPersonCamera({ runtime, world, targetRef, reducedMotion }: 
   const camera = useThree((s) => s.camera);
   const element = useThree((s) => s.gl.domElement);
   const lookAt = useRef<Vector3 | null>(null);
+  const lastWorld = useRef(world);
   const desired = useRef(new Vector3());
   const feet = useRef<[number, number, number]>([0, 0, 0]);
 
@@ -106,6 +107,12 @@ export function ThirdPersonCamera({ runtime, world, targetRef, reducedMotion }: 
     recordCameraDistance(runtime, result.distance);
     desired.current.set(...result.position);
     if (!lookAt.current && recordCameraCanvas(runtime, element)) camera.position.copy(desired.current);
+    // Into or out of a room: start behind the player, not on the other side of the wall.
+    if (lastWorld.current.indoor !== world.indoor) {
+      camera.position.copy(desired.current);
+      lookAt.current = null;
+    }
+    lastWorld.current = world;
 
     // Pull in fast when obstructed (never show the inside of a wall); otherwise ease.
     const followRate = reducedMotion ? 30 : result.obstructed ? 28 : 10;

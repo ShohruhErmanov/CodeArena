@@ -8,6 +8,7 @@ import { createLook, GESTURE_SECONDS, MODELS, STRIDE } from "../../src/features/
 import { PeopleBatch } from "../../src/features/world/people/peopleBatch";
 import type { Person } from "../../src/features/world/people/person";
 import { bakePoses, poseRow } from "../../src/features/world/people/poses";
+import { KEYBOARD_REACH, SEATED_CLIPS, sitDown } from "../../src/features/world/people/seated";
 import { MODEL_ASSETS } from "../../src/three/loaders/assetRegistry";
 
 const asset = MODEL_ASSETS.cityPeople;
@@ -83,6 +84,60 @@ describe("people batch", () => {
       expect(row(poseRow(Walk, 0.5) | 0)).not.toEqual(row(poseRow(Walk, 0)));
     }
     texture.dispose();
+  });
+
+  it.each([{ seat: 0.48, desk: 0.79, table: 0.75 }, { seat: 0.4, desk: 0.74, table: 0.76 }])("sits down on a seat of $seat m, feet on the floor, hands on the desk", (heights) => {
+    for (const rig of ["Man", "Woman"] as const) {
+      const { bones } = meshes.find((m) => m.name.startsWith(`${rig}_`))!.skeleton;
+      const at = (name: string) => bones.find((b) => b.name === `${rig}_${name}`)!.getWorldPosition(new Vector3());
+      const mixer = new AnimationMixer(gltf.scene);
+      mixer.clipAction(gltf.animations.find((a) => a.name === `${rig}_Idle`)!).play();
+      mixer.setTime(0.3);
+      gltf.scene.updateMatrixWorld(true);
+      const before = bones.map((b) => ({ position: b.position.clone(), quaternion: b.quaternion.clone() }));
+      const count = bones.reduce((sum, b) => sum + b.children.length, 0);
+      for (const clip of SEATED_CLIPS) {
+        sitDown(bones, clip, 0.2, heights);
+        expect(at("UpperLegL").y).toBeCloseTo(heights.seat + 0.1, 1);
+        // Thighs level, knees over the feet, feet flat on the floor.
+        expect(Math.abs(at("LowerLegL").y - at("UpperLegL").y)).toBeLessThan(0.15);
+        expect(Math.abs(at("LowerLegL").z - at("FootL").z)).toBeLessThan(0.15);
+        expect(at("FootL").y).toBeLessThan(0.06);
+        for (const side of ["L", "R"]) {
+          const top = clip === "Discuss" ? heights.table : heights.desk;
+          expect(at(`Wrist${side}`).y).toBeGreaterThan(top + 0.03);
+          expect(at(`Wrist${side}`).y).toBeLessThan(top + 0.25);
+        }
+        if (clip === "Type") expect(at("WristL").z).toBeCloseTo(KEYBOARD_REACH - 0.13, 1);
+        bones.forEach((b, i) => {
+          b.position.copy(before[i]!.position);
+          b.quaternion.copy(before[i]!.quaternion);
+        });
+      }
+      expect(bones.reduce((sum, b) => sum + b.children.length, 0)).toBe(count);
+      mixer.stopAllAction();
+    }
+  });
+
+  it("bakes seated clips only for a room with seats, and leaves the city's clips as they were", () => {
+    const street = bakePoses(gltf.scene, gltf.animations);
+    const office = bakePoses(gltf.scene, gltf.animations, { seat: 0.48, desk: 0.79, table: 0.75 });
+    const rows = ({ texture }: typeof street, from: number, count: number) => {
+      const { data, width } = texture.image as { data: Uint16Array; width: number };
+      return Array.from(data.slice(from * width * 4, (from + count) * width * 4));
+    };
+    for (const rig of ["Man", "Woman"] as const) {
+      expect(street.clips[rig].Type).toBeUndefined();
+      for (const name of ["Walk", "Idle", "Wave", "Talk"] as const) {
+        const [a, b] = [street.clips[rig][name], office.clips[rig][name]];
+        expect(rows(office, b.row, b.frames + 1)).toEqual(rows(street, a.row, a.frames + 1));
+      }
+      const type = office.clips[rig].Type!;
+      expect(rows(office, type.row, 1)).toEqual(rows(office, type.row + type.frames, 1));
+      expect(rows(office, type.row, 1)).not.toEqual(rows(office, type.row + 5, 1));
+    }
+    street.texture.dispose();
+    office.texture.dispose();
   });
 
   it("puts people where they are, face first, simple ones far away, hidden ones nowhere", () => {

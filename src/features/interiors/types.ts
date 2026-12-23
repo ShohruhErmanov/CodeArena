@@ -1,0 +1,129 @@
+import type { AssetId } from "../../three/loaders/assetRegistry";
+
+/** The buildings that can be walked into, by their building (and location) id. */
+export type InteriorId = "nodejs-building" | "expressjs-building";
+
+/**
+ * A plan is in room coordinates, metres: x to the right, z towards the entrance wall (+Z, like the building's own
+ * front), y above the floor, the origin in the middle of the floor. `rot` is in degrees about y; at 0 a piece faces +Z.
+ */
+export interface Placement {
+  piece: string;
+  x: number;
+  z: number;
+  y?: number;
+  rot?: number;
+  scale?: number;
+}
+
+/** A plain box of the shell: walls, partitions, counters, ceiling lights. */
+export interface Slab {
+  surface: string;
+  min: readonly [number, number, number];
+  max: readonly [number, number, number];
+}
+
+export interface Rect {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+export type WallSide = "south" | "north" | "east" | "west";
+
+/** An opening in a wall. `from`/`to` run along the wall (x for south and north, z for east and west). */
+export interface Opening {
+  wall: WallSide;
+  from: number;
+  to: number;
+  sill: number;
+  head: number;
+}
+
+/** A flat picture from the room's canvas: a lit screen, or a board that takes the room's light. */
+export interface Screen {
+  tile: string;
+  x: number;
+  y: number;
+  z: number;
+  rot: number;
+  width: number;
+  height: number;
+  lit: boolean;
+  /** Leaned back, degrees. */
+  tilt?: number;
+  /** The screen of a computer one can sit down at (computers/). */
+  computer?: boolean;
+}
+
+export interface Sign {
+  text: string;
+  x: number;
+  y: number;
+  z: number;
+  rot: number;
+  size: number;
+  color: string;
+}
+
+export interface Lamp {
+  x: number;
+  y: number;
+  z: number;
+  color: string;
+  intensity: number;
+  distance: number;
+}
+
+/** Where E does something inside. */
+export interface Spot {
+  id: string;
+  kind: "exit";
+  x: number;
+  z: number;
+  radius: number;
+}
+
+export interface SurfaceStyle {
+  /** Name of a `surface:` material in the office's file; plain colour without it. */
+  map?: string;
+  color: string;
+  /** Size of one repeat of the map, metres. */
+  repeat?: number;
+  roughness?: number;
+  metalness?: number;
+  opacity?: number;
+  /** Lit by itself (ceiling lights). */
+  glow?: number;
+  /** The relief of the map only: its colours would fight the paint. */
+  reliefOnly?: boolean;
+}
+
+export interface InteriorPlan {
+  id: InteriorId;
+  asset: Extract<AssetId, "nodeOffice" | "expressStudio">;
+  width: number;
+  depth: number;
+  height: number;
+  door: { x: number; width: number; height: number };
+  windows: readonly Opening[];
+  /** Paint of each wall; `floor` and `ceiling` too. */
+  walls: Record<WallSide | "floor" | "ceiling", string>;
+  surfaces: Readonly<Record<string, SurfaceStyle>>;
+  /** Rugs, tiled areas and lit lines on the floor. */
+  floors: readonly (Rect & { surface: string })[];
+  slabs: readonly Slab[];
+  furniture: readonly Placement[];
+  screens: readonly Screen[];
+  signs: readonly Sign[];
+  lamps: readonly Lamp[];
+  /** Soft light from above and below, and how much of the sky's reflections comes in. */
+  ambient: { sky: string; ground: string; intensity: number; environment: number };
+  entry: { x: number; z: number };
+  spots: readonly Spot[];
+  /** Solids that are not furniture or slabs (server racks). */
+  racks: readonly { x: number; z: number; rot: number }[];
+  /** What the laptops show, in turn. */
+  laptopTiles: readonly string[];
+}

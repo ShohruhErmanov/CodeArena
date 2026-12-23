@@ -1,6 +1,8 @@
 import { isJavaScript, isQuiz, parseChecks } from "../../../src/modules/practice/domain/checks.js";
 import { assertSelectorsValid } from "../../../src/modules/practice/domain/validator.js";
-import { BACKEND_CHALLENGES, BACKEND_LESSONS } from "./backend/index.js";
+import { BACKEND_CHALLENGES, BACKEND_LESSONS, BACKEND_MATERIALS } from "./backend/index.js";
+import type { MaterialSource } from "./backend/materials.js";
+import { EXPRESS_CHALLENGES, EXPRESS_LESSONS, EXPRESS_MATERIALS } from "./express/index.js";
 import { CSS_ADVANCED_CHALLENGES } from "./css-advanced-challenges.js";
 import { CSS_CHALLENGES } from "./css-challenges.js";
 import { HTML_CHALLENGES } from "./html-challenges.js";
@@ -19,8 +21,14 @@ export { BACKEND_MATERIALS, materialContent } from "./backend/index.js";
 export { XP_BY_DIFFICULTY } from "./types.js";
 export type { SeedChallenge, SeedLesson } from "./types.js";
 
-/** Every lesson: the frontend curriculum (1–61), then the backend track (62–73). */
-export const PRACTICE_LESSONS: SeedLesson[] = [...FRONTEND_LESSONS, ...BACKEND_LESSONS];
+/** Study materials by track. */
+export const PRACTICE_MATERIALS: ReadonlyArray<{ track: "BACKEND" | "EXPRESS"; materials: readonly MaterialSource[] }> = [
+  { track: "BACKEND", materials: BACKEND_MATERIALS },
+  { track: "EXPRESS", materials: EXPRESS_MATERIALS },
+];
+
+/** Every lesson: the frontend curriculum (1–61), then Node.js (62–73) and Express.js (74–85). */
+export const PRACTICE_LESSONS: SeedLesson[] = [...FRONTEND_LESSONS, ...BACKEND_LESSONS, ...EXPRESS_LESSONS];
 
 /** Every challenge in curriculum order. Order within a lesson is the display order. */
 export const PRACTICE_CHALLENGES: SeedChallenge[] = [
@@ -36,6 +44,7 @@ export const PRACTICE_CHALLENGES: SeedChallenge[] = [
   ...REACT_TASK_CHALLENGES,
   ...REACT_DASHBOARD_CHALLENGES,
   ...BACKEND_CHALLENGES,
+  ...EXPRESS_CHALLENGES,
 ];
 
 const LIMITS = { title: 120, description: 500, learningObjective: 500, instructions: 6000, starter: 20_000 };
@@ -72,12 +81,12 @@ export function validatePracticeContent(lessons = PRACTICE_LESSONS, challenges =
       const checks = parseChecks(c.checks);
       assertSelectorsValid(checks);
       // The track, the grading and the starter code must agree: the client builds its editors from them.
-      // Backend challenges are either Node.js code (with starterJs) or quizzes (without).
+      // Node.js challenges are either code (with starterJs) or quizzes (without); Express ones are always code.
       const quiz = isQuiz(checks);
       if (quiz && lesson.track !== "BACKEND") throw new Error("quiz checks belong to BACKEND lessons only");
-      const scripted = lesson.track === "JAVASCRIPT" || lesson.track === "REACT" || (lesson.track === "BACKEND" && !quiz);
-      if (isJavaScript(checks) !== scripted || (c.starterJs !== undefined) !== scripted) throw new Error("JavaScript checks and starterJs belong to JAVASCRIPT, REACT and BACKEND code lessons only");
-      if (lesson.track === "BACKEND" && (c.starterHtml !== "" || c.starterCss !== "" || c.translations === undefined)) throw new Error("a backend challenge has no page or stylesheet and needs its translations");
+      const scripted = lesson.track === "JAVASCRIPT" || lesson.track === "REACT" || lesson.track === "EXPRESS" || (lesson.track === "BACKEND" && !quiz);
+      if (isJavaScript(checks) !== scripted || (c.starterJs !== undefined) !== scripted) throw new Error("JavaScript checks and starterJs belong to JAVASCRIPT, REACT, BACKEND and EXPRESS code lessons only");
+      if ((lesson.track === "BACKEND" || lesson.track === "EXPRESS") && (c.starterHtml !== "" || c.starterCss !== "" || c.translations === undefined)) throw new Error("a backend challenge has no page or stylesheet and needs its translations");
       if (lesson.track === "REACT" && !c.starterHtml.includes('id="root"')) throw new Error("a React challenge needs a page with #root");
     } catch (error) {
       throw new Error(`${where}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });

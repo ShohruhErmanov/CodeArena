@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min } from "class-validator";
+import { IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min } from "class-validator";
 import { Type } from "class-transformer";
 
 /** Maximum size of each editor's content, in characters (also a CHECK in the database). */
@@ -54,10 +54,22 @@ export class LessonNumberParam {
 }
 
 /** Tracks that have course-level study materials. */
-export const MATERIAL_TRACKS = ["backend"] as const;
+export const MATERIAL_TRACKS = ["backend", "express"] as const;
 
 export class MaterialTrackParam {
   @ApiProperty({ enum: MATERIAL_TRACKS })
   @IsIn(MATERIAL_TRACKS)
   track: (typeof MATERIAL_TRACKS)[number];
+}
+
+export class ChecklistItemParam {
+  @ApiProperty({ example: "express-can-server" })
+  @Matches(/^[a-z0-9-]{3,80}$/)
+  item: string;
+}
+
+export class MarkChecklistItemDto {
+  @ApiProperty({ description: "true ticks the item, false clears it" })
+  @IsBoolean()
+  done: boolean;
 }

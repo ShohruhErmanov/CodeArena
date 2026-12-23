@@ -5,14 +5,14 @@ export type Difficulty = "BEGINNER" | "EASY" | "INTERMEDIATE" | "ADVANCED";
 
 export interface SeedLesson {
   number: number;
-  track: "HTML" | "CSS" | "GIT" | "JAVASCRIPT" | "REACT" | "BACKEND" | null;
+  track: "HTML" | "CSS" | "GIT" | "JAVASCRIPT" | "REACT" | "BACKEND" | "EXPRESS" | null;
   title: string | null;
   summary: string;
   status: "ACTIVE" | "PLACEHOLDER" | "UNSUPPORTED";
   note?: string;
   /** The presentation the lesson was written from (internal reference). */
   materialUrl?: string;
-  /** Study text of the lesson in every language (backend track). */
+  /** Study text of the lesson in every language (backend tracks). */
   content?: LocalizedLessonContent;
 }
 
@@ -39,7 +39,7 @@ export interface SeedChallenge {
   estimatedMinutes: number;
   /** Challenge codes that must be completed first. Must be defined earlier in the list. */
   prerequisites: string[];
-  /** Kind and uz/ru text stored with the challenge (backend track). */
+  /** Kind and uz/ru text stored with the challenge (backend tracks). */
   translations?: ChallengeTranslations;
 }
 

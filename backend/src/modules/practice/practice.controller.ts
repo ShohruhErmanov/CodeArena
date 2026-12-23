@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Req } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Req } from "@nestjs/common";
 import { ApiCookieAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import type { Request } from "express";
@@ -6,10 +6,10 @@ import { CurrentUser } from "../../common/auth/decorators.js";
 import type { RequestUser } from "../../common/auth/request-user.js";
 import { RequestLocale, type Locale } from "../../common/i18n/locale.js";
 import { rateLimit } from "../../common/http/rate-limit.js";
-import { ChallengeCodeParam, LessonNumberParam, MaterialTrackParam, SubmitSolutionDto } from "./dto/practice.dto.js";
+import { ChallengeCodeParam, ChecklistItemParam, LessonNumberParam, MarkChecklistItemDto, MaterialTrackParam, SubmitSolutionDto } from "./dto/practice.dto.js";
 import { PracticeService } from "./practice.service.js";
 
-/** Practice challenges (HTML/CSS, JavaScript, React, Node.js, quizzes) for signed-in developers. Validation rules never leave the server. */
+/** Practice challenges (HTML/CSS, JavaScript, React, Node.js, Express, quizzes) for signed-in developers. Validation rules never leave the server. */
 @ApiTags("practice")
 @ApiCookieAuth("ca_session")
 @Controller("practice")
@@ -29,10 +29,16 @@ export class PracticeController {
   }
 
   @Get("materials/:track")
-  @ApiOperation({ summary: "Course-level study materials of a track: overview, teacher guide and student checklist" })
-  materials(@Param() params: MaterialTrackParam, @RequestLocale() locale: Locale) {
+  @ApiOperation({ summary: "Course-level study materials of a track: overview, teacher guide and student checklist (with your ticks)" })
+  materials(@CurrentUser() user: RequestUser, @Param() params: MaterialTrackParam, @RequestLocale() locale: Locale) {
     // MATERIAL_TRACKS lists the URL names; the database uses the enum name.
-    return this.practice.materials(params.track.toUpperCase() as "BACKEND", locale);
+    return this.practice.materials(user, params.track.toUpperCase() as "BACKEND" | "EXPRESS", locale);
+  }
+
+  @Put("checklist/:item")
+  @ApiOperation({ summary: "Tick or clear one item of a student checklist. A personal note: it grants no XP and unlocks nothing." })
+  markChecklistItem(@CurrentUser() user: RequestUser, @Param() params: ChecklistItemParam, @Body() dto: MarkChecklistItemDto) {
+    return this.practice.markChecklistItem(user, params.item, dto.done);
   }
 
   @Get("challenges/:code")
@@ -44,7 +50,7 @@ export class PracticeController {
   @Post("challenges/:code/submissions")
   @HttpCode(200)
   @Throttle(rateLimit("PRACTICE_RATE_LIMIT", 30))
-  @ApiOperation({ summary: "Submit code (HTML/CSS, JavaScript, React or Node.js) or quiz answers. The server grades it; the first passing submission grants the challenge's XP once." })
+  @ApiOperation({ summary: "Submit code (HTML/CSS, JavaScript, React, Node.js or Express) or quiz answers. The server grades it; the first passing submission grants the challenge's XP once." })
   submit(
     @CurrentUser() user: RequestUser,
     @Param() params: ChallengeCodeParam,

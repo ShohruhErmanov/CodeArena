@@ -49,6 +49,8 @@ export interface CollisionWorld {
   colliders: readonly Collider[];
   walkables: readonly WalkableDisc[];
   bounds: WorldBounds;
+  /** Set in rooms: the camera stays under the ceiling (its height) and this near to the player. */
+  indoor?: { ceiling: number; cameraReach: number };
 }
 
 export function boxCollider(id: string, center: readonly [number, number], size: readonly [number, number], height: number): BoxCollider {
@@ -167,6 +169,7 @@ export function raycastColliders(
         : rayCylinder(origin, dir, c);
     if (t !== null && t >= 0 && t < nearest) nearest = t;
   }
+  if (world.indoor && dir[1] > 1e-9) nearest = Math.min(nearest, Math.max(0, (world.indoor.ceiling - origin[1]) / dir[1]));
   return nearest;
 }
 

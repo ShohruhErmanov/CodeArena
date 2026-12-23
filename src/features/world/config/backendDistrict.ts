@@ -2,10 +2,11 @@
  * The Backend District: the northern boulevard between the Learning and Tech districts, on both sides of the
  * north avenue. Its buildings and furniture are third-party CC0 models (assets-src/third-party/README.md), combined
  * into public/assets/3d/districts/backend-district.glb by scripts/assets/build-backend-district.mjs and placed here.
+ * What stands on the ground between the towers is in backendCampus.ts.
  * World coordinates in metres, three.js axes (x east, z south); a yaw of 0 turns a piece's front to +Z (south).
  *
- * Only the Node.js Building can be entered (`nodejs-building` in buildings.ts). The plots further north are left
- * free for later technology buildings (Express, NestJS, PostgreSQL, Prisma).
+ * The Node.js Building and the Express.js Building can be entered (`nodejs-building` and `expressjs-building` in
+ * buildings.ts); the other towers are scenery, free for later technologies (NestJS, PostgreSQL, Prisma).
  */
 
 export type BackendPiece =
@@ -25,7 +26,33 @@ export type BackendPiece =
   | "roof-antenna"
   | "air-conditioner"
   | "metal-fence"
-  | "solar-panels";
+  | "solar-panels"
+  // The developer campus, placed by backendCampus.ts.
+  | "orbit-sculpture"
+  | "helix-sculpture"
+  | "spiral-sculpture"
+  | "fountain"
+  | "light-totem"
+  | "info-board"
+  | "signpost"
+  | "pedestal"
+  | "laptop"
+  | "round-table"
+  | "long-table"
+  | "picnic-table"
+  | "cafe-chair"
+  | "lounge-chair"
+  | "lounge-sofa"
+  | "corner-sofa"
+  | "cup"
+  | "hedge"
+  | "large-pot"
+  | "snake-plant"
+  | "leaf-plant"
+  | "flowers"
+  | "bin"
+  // The entrance arch, placed by backendGate.ts.
+  | "entrance-arch";
 
 /** Width (x), height and depth (z) of each piece in the file; checked against the file by tests/assets. */
 export const PIECE_SIZE: Record<BackendPiece, readonly [number, number, number]> = {
@@ -46,13 +73,37 @@ export const PIECE_SIZE: Record<BackendPiece, readonly [number, number, number]>
   "air-conditioner": [1.038, 0.686, 0.771],
   "metal-fence": [3.549, 2.875, 0.115],
   "solar-panels": [4, 3.069, 4],
+  "orbit-sculpture": [5.735, 4.684, 5.735],
+  "helix-sculpture": [1.057, 1.974, 1.01],
+  "spiral-sculpture": [2.364, 4.491, 2.228],
+  fountain: [4, 1.6, 4],
+  "light-totem": [0.272, 0.495, 0.272],
+  "info-board": [4.211, 5.457, 3.334],
+  signpost: [1.303, 3.011, 0.275],
+  pedestal: [1.743, 2.315, 1.743],
+  laptop: [0.264, 0.162, 0.24],
+  "round-table": [1.5, 1, 1.5],
+  "long-table": [0.841, 0.327, 0.447],
+  "picnic-table": [0.852, 0.347, 0.447],
+  "cafe-chair": [0.507, 1.066, 0.632],
+  "lounge-chair": [0.49, 0.46, 0.41],
+  "lounge-sofa": [1.12, 0.4, 0.41],
+  "corner-sofa": [1.35, 0.4, 1.35],
+  cup: [0.2, 0.2, 0.232],
+  hedge: [4, 1.5, 1.5],
+  "large-pot": [1.498, 1, 1.498],
+  "snake-plant": [0.338, 0.928, 0.338],
+  "leaf-plant": [1.166, 0.882, 1.22],
+  flowers: [0.226, 0.396, 0.167],
+  bin: [1, 1.143, 1],
+  "entrance-arch": [18.9, 10, 1.4],
 };
 
 /** How a piece blocks the player: a box around its footprint, a thin post at its centre, or nothing. */
 export type Solid = "box" | "post" | "none";
 
-/** Colour of the windows and trims: Node.js green on its building, electric blue elsewhere. */
-export type Accent = "node" | "blue";
+/** Colour of the windows and trims: Node.js green and Express.js pink on their buildings, electric blue elsewhere. */
+export type Accent = "node" | "express" | "blue";
 
 export interface BackendPlacement {
   piece: BackendPiece;
@@ -66,6 +117,10 @@ export interface BackendPlacement {
   height: number;
   solid: Solid;
   accent?: Accent;
+  /** Multiplied with the colours of its body, for white fabric. */
+  tint?: string;
+  /** Set on a building that can be entered: its id in buildings.ts, which then lists its collision box too. */
+  buildingId?: string;
 }
 
 /** Inside these bounds the player is in the Backend District (districts.ts). */
@@ -75,9 +130,13 @@ export const BACKEND_BOUNDS = { minX: -29.5, maxX: 29.5, minZ: -130, maxZ: -36 }
 const NODEJS_HEIGHT = 44;
 const NODEJS_CENTER = [19, -97] as const;
 
+/** The Express.js Building: the first tower west of the avenue, a plain one until 2026-12-22. Its front faces south. */
+const EXPRESS_HEIGHT = 38;
+const EXPRESS_CENTER = [-19, -58] as const;
+
 export const BACKEND_BUILDINGS: readonly BackendPlacement[] = [
-  { piece: "skyscraper-glass", x: NODEJS_CENTER[0], z: NODEJS_CENTER[1], height: NODEJS_HEIGHT, solid: "box", accent: "node" },
-  { piece: "skyscraper-corner", x: -19, z: -58, height: 38, solid: "box" },
+  { piece: "skyscraper-glass", x: NODEJS_CENTER[0], z: NODEJS_CENTER[1], height: NODEJS_HEIGHT, solid: "box", accent: "node", buildingId: "nodejs-building" },
+  { piece: "skyscraper-corner", x: EXPRESS_CENTER[0], z: EXPRESS_CENTER[1], height: EXPRESS_HEIGHT, solid: "box", accent: "express", buildingId: "expressjs-building" },
   { piece: "skyscraper-ribbed", x: -21, z: -82, height: 30, solid: "box" },
   { piece: "tower-stacked", x: -12.5, z: -76, height: 18, solid: "box" },
   { piece: "skyscraper-wide", x: -20, z: -104, height: 22, solid: "box" },
@@ -138,12 +197,17 @@ export function footprintOf(p: BackendPlacement): readonly [number, number] {
 const nodejs = BACKEND_BUILDINGS[0]!;
 const round = (value: number) => Math.round(value * 100) / 100;
 
-/** What buildings.ts needs to know about the Node.js Building. */
-export const NODEJS_TOWER = {
-  center: NODEJS_CENTER,
-  size: footprintOf(nodejs).map(round) as unknown as readonly [number, number],
-  height: NODEJS_HEIGHT,
-} as const;
+const sizeOf = (p: BackendPlacement): readonly [number, number] => {
+  const [w, d] = footprintOf(p);
+  return [round(w), round(d)];
+};
+
+/** What buildings.ts needs to know about the buildings that can be entered. */
+export const NODEJS_TOWER = { center: NODEJS_CENTER, size: sizeOf(nodejs), height: NODEJS_HEIGHT } as const;
+export const EXPRESS_TOWER = { center: EXPRESS_CENTER, size: sizeOf(BACKEND_BUILDINGS[1]!), height: EXPRESS_HEIGHT } as const;
+
+/** The towers nobody can enter. */
+export const BACKEND_SCENERY: readonly BackendPlacement[] = BACKEND_BUILDINGS.filter((b) => b.buildingId === undefined);
 
 export interface Rect {
   minX: number;
@@ -187,8 +251,8 @@ export interface Solid3 extends Rect {
 
 const POST_RADIUS = 0.35;
 
-/** Every solid part of the district except the Node.js Building, which buildings.ts lists like the other landmarks. */
-export const BACKEND_SOLIDS: readonly Solid3[] = [...BACKEND_BUILDINGS.slice(1), ...BACKEND_PROPS]
+/** Every solid part of the district except the buildings that can be entered: buildings.ts lists those. */
+export const BACKEND_SOLIDS: readonly Solid3[] = [...BACKEND_SCENERY, ...BACKEND_PROPS]
   .filter((p) => p.solid !== "none")
   .map((p, index) => {
     const [w, d] = p.solid === "post" ? [POST_RADIUS * 2, POST_RADIUS * 2] : footprintOf(p);

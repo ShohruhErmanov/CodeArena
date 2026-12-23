@@ -1,12 +1,19 @@
 import type { L } from "./types.js";
 
-/** Course-level study material of the backend track: stored in practice_materials, not lessons or challenges. */
+/** Makes an item of a student checklist tickable: a stable code, and the lesson that teaches it. */
+export interface ChecklistCheck {
+  code: string;
+  lesson: number;
+}
+
+/** Course-level study material of a backend track: stored in practice_materials, not lessons or challenges. */
 export interface MaterialSource {
   code: string;
   kind: "OVERVIEW" | "TEACHER_GUIDE" | "STUDENT_CHECKLIST";
   title: L;
   intro: L;
-  sections: Array<{ heading: L; items: L[] }>;
+  /** `checks`, when given, has one entry per item, in the same order. */
+  sections: Array<{ heading: L; items: L[]; checks?: ChecklistCheck[] }>;
 }
 
 export const BACKEND_MATERIALS: MaterialSource[] = [

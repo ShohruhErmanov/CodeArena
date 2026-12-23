@@ -12,6 +12,7 @@ import { visualGroundHeight } from "../config/worldLayout";
 import { useWorldStore } from "../store/worldStore";
 import { createCrowd, stepCrowd, type Crowd, type Viewer } from "./crowd";
 import type { Obstacle } from "./avoidance";
+import { useInteriorStore } from "@/features/interiors/interiorStore";
 import { getVehicleRuntimes } from "@/features/vehicles/runtime";
 import { PeopleBatch } from "./peopleBatch";
 
@@ -76,7 +77,8 @@ function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
 
   useFrame(({ camera }, delta) => {
     const streets = streetsRef.current;
-    if (!streets) return;
+    // Nobody sees the street from inside an office: its windows show a picture.
+    if (!streets || useInteriorStore.getState().insideId) return;
     stepCrowd(streets.crowd, viewerOf(runtime, camera, streets.look), delta, carObstacles());
     streets.batch.update(streets.crowd.people, camera.position, delta);
     streets.seeThrough.update(camera, playerRef.current?.position ?? null);

@@ -1,13 +1,14 @@
-import type { Prisma } from "../src/generated/prisma/client.js";
-import { BACKEND_MATERIALS, materialContent, XP_BY_DIFFICULTY, type SeedChallenge, type SeedLesson } from "./seed-data/practice/index.js";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient, type Prisma } from "../src/generated/prisma/client.js";
+import { materialContent, PRACTICE_CHALLENGES, PRACTICE_LESSONS, PRACTICE_MATERIALS, validatePracticeContent, XP_BY_DIFFICULTY, type SeedChallenge, type SeedLesson } from "./seed-data/practice/index.js";
 
 /**
  * Upserts practice lessons (by number) and challenges (by code), replaces each challenge's
- * prerequisites and upserts the backend study materials (by code). Never deletes a lesson,
+ * prerequisites and upserts the given study materials (by code). Never deletes a lesson,
  * challenge or material; returns the ids of the challenges written. Callers validate the
  * content first (validatePracticeContent) and decide what to retire.
  */
-export async function writePracticeContent(tx: Prisma.TransactionClient, lessons: readonly SeedLesson[], challenges: readonly SeedChallenge[]): Promise<Map<string, number>> {
+export async function writePracticeContent(tx: Prisma.TransactionClient, lessons: readonly SeedLesson[], challenges: readonly SeedChallenge[], materials: typeof PRACTICE_MATERIALS): Promise<Map<string, number>> {
   const lessonIds = new Map<number, number>();
   for (const lesson of lessons) {
     const data = {
@@ -61,9 +62,42 @@ export async function writePracticeContent(tx: Prisma.TransactionClient, lessons
       });
     }
   }
-  for (const [index, material] of BACKEND_MATERIALS.entries()) {
-    const data = { track: "BACKEND" as const, kind: material.kind, sortOrder: index, content: materialContent(material) as unknown as Prisma.InputJsonValue };
-    await tx.practiceMaterial.upsert({ where: { code: material.code }, update: data, create: { code: material.code, ...data } });
+  for (const { track, materials: list } of materials) {
+    for (const [index, material] of list.entries()) {
+      const data = { track, kind: material.kind, sortOrder: index, content: materialContent(material) as unknown as Prisma.InputJsonValue };
+      await tx.practiceMaterial.upsert({ where: { code: material.code }, update: data, create: { code: material.code, ...data } });
+    }
   }
   return challengeIds;
+}
+
+/**
+ * Writes one backend track only: its lessons, challenges, prerequisites and study materials,
+ * upserted by number and code. Rows of the other tracks are not touched, and nothing is
+ * deleted: the track's challenges removed from the files are deactivated.
+ */
+export async function seedPracticeTrack(track: "BACKEND" | "EXPRESS", databaseUrl: string | undefined): Promise<void> {
+  validatePracticeContent();
+  if (!databaseUrl) throw new Error("DATABASE_URL is not set");
+  const lessons = PRACTICE_LESSONS.filter((lesson) => lesson.track === track);
+  const numbers = new Set(lessons.map((lesson) => lesson.number));
+  const challenges = PRACTICE_CHALLENGES.filter((challenge) => numbers.has(challenge.lesson));
+  const materials = PRACTICE_MATERIALS.filter((entry) => entry.track === track);
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        const written = await writePracticeContent(tx, lessons, challenges, materials);
+        const retired = await tx.practiceChallenge.updateMany({
+          where: { lesson: { track }, code: { notIn: [...written.keys()] }, isActive: true },
+          data: { isActive: false },
+        });
+        const count = materials.reduce((sum, entry) => sum + entry.materials.length, 0);
+        console.log(`${track} practice: ${lessons.length} lessons, ${challenges.length} challenges, ${count} materials written, ${retired.count} retired.`);
+      },
+      { timeout: 120_000 },
+    );
+  } finally {
+    await prisma.$disconnect();
+  }
 }

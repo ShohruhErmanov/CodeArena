@@ -206,7 +206,9 @@ describe("localized JavaScript feedback", () => {
   });
   it("translates every visible case name that is not code", () => {
     const names = PRACTICE_CHALLENGES.flatMap((c) => c.checks.flatMap((check) => (check.type === "run" ? check.cases.flatMap((item) => item.show ?? []) : [])));
-    for (const name of names.filter((n) => / /.test(n) && !/^[\w.]+\(.*\)$/s.test(n))) {
+    // A call such as add(2, 3) and a request such as GET /tasks/1 are code in every language.
+    const isCode = (name: string) => /^[\w.]+\(.*\)$/s.test(name) || /^(GET|POST|PUT|PATCH|DELETE) \//.test(name);
+    for (const name of names.filter((n) => / /.test(n) && !isCode(n))) {
       const detail = `${name} should give 1, but your code gave 2.`;
       for (const locale of ["uz", "ru"] as const) expect(localizeDetail(locale, detail).startsWith(`${name}:`), name).toBe(false);
     }

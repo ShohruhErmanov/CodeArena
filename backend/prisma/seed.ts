@@ -2,7 +2,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Prisma } from "../src/generated/prisma/client.js";
 import { parseRequirementParams } from "../src/modules/career/domain/requirements.js";
 import { writePracticeContent } from "./practice-seed.js";
-import { BACKEND_MATERIALS, PRACTICE_CHALLENGES, PRACTICE_LESSONS, validatePracticeContent } from "./seed-data/practice/index.js";
+import { PRACTICE_CHALLENGES, PRACTICE_LESSONS, PRACTICE_MATERIALS, validatePracticeContent } from "./seed-data/practice/index.js";
 import { RANKS } from "./seed-data/ranks.js";
 import { ASSESSMENTS, CATEGORIES, LEVEL_RULES } from "./seed-data/skills.js";
 import { TECHNOLOGIES } from "./seed-data/technologies.js";
@@ -166,7 +166,7 @@ async function seedTechnologies(prisma: PrismaClient): Promise<void> {
 }
 
 /**
- * Practice curriculum (HTML, CSS, JavaScript, React, Backend). The seed files are the source of truth for challenge
+ * Practice curriculum (HTML, CSS, JavaScript, React, Node.js, Express). The seed files are the source of truth for challenge
  * content (there is no authoring UI), so lessons and challenges are upserted by number
  * and code and their prerequisites replaced. Challenges removed from the files are
  * deactivated, never deleted (submissions and completions refer to them). XP already
@@ -176,9 +176,9 @@ async function seedPractice(prisma: PrismaClient): Promise<void> {
   validatePracticeContent();
   await prisma.$transaction(
     async (tx) => {
-      const challengeIds = await writePracticeContent(tx, PRACTICE_LESSONS, PRACTICE_CHALLENGES);
+      const challengeIds = await writePracticeContent(tx, PRACTICE_LESSONS, PRACTICE_CHALLENGES, PRACTICE_MATERIALS);
       const retired = await tx.practiceChallenge.updateMany({ where: { code: { notIn: [...challengeIds.keys()] }, isActive: true }, data: { isActive: false } });
-      console.log(`Practice: ${PRACTICE_LESSONS.length} lessons, ${PRACTICE_CHALLENGES.length} active challenges, ${retired.count} retired, ${BACKEND_MATERIALS.length} materials.`);
+      console.log(`Practice: ${PRACTICE_LESSONS.length} lessons, ${PRACTICE_CHALLENGES.length} active challenges, ${retired.count} retired, ${PRACTICE_MATERIALS.reduce((sum, entry) => sum + entry.materials.length, 0)} materials.`);
     },
     { timeout: 120_000 },
   );

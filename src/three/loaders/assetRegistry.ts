@@ -1,4 +1,4 @@
-export type AssetId = LandmarkAssetId | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
+export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
 /** The eight buildings that can be entered. */
 export type LandmarkAssetId =
   | "developerTower"
@@ -149,9 +149,13 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     id: "backendDistrict",
     label: "Backend District",
     path: "assets/3d/districts/backend-district.glb",
-    maxBytes: 300_000,
-    maxTriangles: 14_000,
+    maxBytes: 640_000,
+    maxTriangles: 29_000,
   },
+  // Furniture and surfaces of the two walkable offices (src/features/interiors/), each loaded only at its building's door.
+  // Third-party CC0 models and textures: assets-src/third-party/README.md.
+  nodeOffice: { id: "nodeOffice", label: "Node.js office", path: "assets/3d/interiors/node-office.glb", maxBytes: 2_300_000, maxTriangles: 60_000 },
+  expressStudio: { id: "expressStudio", label: "Express.js studio", path: "assets/3d/interiors/express-studio.glb", maxBytes: 2_300_000, maxTriangles: 42_000 },
   settingPlaza: setting("settingPlaza", "Central Plaza setting", "central-plaza"),
   settingTech: setting("settingTech", "Tech District setting", "tech"),
   settingLearning: setting("settingLearning", "Learning District setting", "learning", 340_000),

@@ -34,9 +34,11 @@ before publishing the GLB. Follow `docs/3d/GITHUB_ASSET_WORKFLOW.md` before any 
 Two earlier exceptions outside that pipeline (2026-12-20): the city's birds (`src/features/world/birds/`) use "Flying Stork"
 by Google Data Arts Team (CC BY 3.0, `asset:bird`), and its pedestrians (`src/features/world/people/`) ten characters by
 Quaternius (CC0, one CC BY 3.0, `asset:people`). Their credits in the info panel must stay. Details: `assets-src/third-party/README.md`.
-The Backend District (2026-12-21, `src/features/world/backend/`, layout in `config/backendDistrict.ts`) uses 17 CC0 models by
-Kenney and Quaternius (`asset:backend`, one `backend-district.glb`, merged per surface at run time). Its Node.js Building is a
-`practice` location that links to `/practice/backend`; the 3D layer only navigates, it grants and records nothing.
+The Backend District (2026-12-21, `src/features/world/backend/`, layout in `config/backendDistrict.ts`) uses 44 CC0 models by
+Kenney, Quaternius and others (its campus of courtyards: `config/backendCampus.ts`, `backend/Campus.tsx`; `asset:backend`, one `backend-district.glb`, merged per surface at run time). Its Node.js Building and
+Express.js Building (`expressjs-building`, a former scenery tower) are `practice` locations that link to `/practice/backend` and `/practice/express`; the 3D layer only navigates, it grants and records nothing.
+Both buildings have a walkable office (2026-12-22, `src/features/interiors/`, `docs/3d/INTERIORS.md`, `asset:offices`): E enters; E at any monitor or laptop
+flies the camera into its screen and opens the building's practice page (`interiors/computers/`, navigation only). Their teams are the city's people (`interiors/people/`), decoration only.
 Two drivable cars stand on the Company district street (`docs/3d/VEHICLES.md`, code in `src/features/vehicles/`). The 2019 Chevrolet Malibu Premier is CC BY-NC-SA,
 kept by the owner's recorded `licenseException` (non-commercial use only); do not copy that exception to other models.
 Since 2026-12-21 the player wears "3D person" (Sketchfab, CC BY 4.0, `scripts/blender/person_avatar.py`, see
@@ -75,6 +77,10 @@ Backend practice (lessons 62–73, track BACKEND, page `/practice/backend`, see 
 in the API (`domain/quiz.ts`, answers never reach the client); `index.js` runs only in the `CodeRunner` (`practice/node/`). Study
 materials live in `practice_materials`. Seed only this track with `npm --prefix backend run db:seed:backend-practice`.
 Reference solutions and quiz answers: `practice-node-solutions.ts`.
+Express.js practice (lessons 74–85, track EXPRESS, page `/practice/express`, see `docs/phase-3/PRACTICE_EXPRESS.md`): code only, run in the
+`CodeRunner` (`practice/express/`, which extends the Node.js harness and mounts the installed Express). Checklist ticks live in
+`practice_checklist_marks` and grant nothing. Seed only this track with `npm --prefix backend run db:seed:express-practice`.
+Reference solutions: `practice-express-solutions.ts`.
 Practice areas (`src/features/practice/area/`, see `docs/phase-3/PRACTICE_AREAS.md`): `/practice/html|css|javascript|react` each show
 one technology only (`?lesson=<number>` opens a lesson); learners choose it in the city, so `/practice/frontend` leads to `/`. Build links
 with `areaPath`. Connecting a 3D building: `docs/react-3d-integration-guide.md`.

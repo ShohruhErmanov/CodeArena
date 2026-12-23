@@ -4,6 +4,7 @@ import { Vector3, type Camera, type Group, type MeshStandardMaterial, type Scene
 import { horizontalSpeed } from "@/features/character/controllers/characterController";
 import { HEAD_HEIGHT, recordClip, type CharacterRuntime } from "@/features/character/runtime";
 import { createBodyLean, stepBodyLean, type BodyLean } from "@/features/character/visual/bodyLean";
+import { useInteriorStore } from "@/features/interiors/interiorStore";
 import { cameraFadeOpacity } from "@/features/character/visual/cameraFade";
 import type { AvatarDetail } from "../assets";
 import { AvatarAnimator } from "../animations/AvatarAnimator";
@@ -85,6 +86,7 @@ export function DeveloperAvatar({ runtime, detail, castShadow, animate, reducedM
   const lean = useRef<BodyLean | null>(null);
   const opacity = useRef(1);
   const warmUpIn = useRef(WARM_UP_AFTER);
+  const warmRoom = useRef<string | null>(null);
   // Tour mode draws the avatar but stops updating it: leave it standing, upright and solid.
   useEffect(() => {
     if (animate) return;
@@ -125,6 +127,12 @@ export function DeveloperAvatar({ runtime, detail, castShadow, animate, reducedM
     }
     applyLean(model, lean.current);
 
+    // An office has other lights and so needs its own shaders: prepare them while its door is still dark.
+    const { insideId, phase } = useInteriorStore.getState();
+    if (phase === "opening" && warmRoom.current !== insideId) {
+      warmRoom.current = insideId;
+      if (insideId) warmUpIn.current = Number.EPSILON;
+    }
     if (warmUpIn.current > 0) {
       warmUpIn.current -= dt;
       if (warmUpIn.current <= 0 && opacity.current === 1) warmUpDissolve(gl, scene, camera, model, materials);
