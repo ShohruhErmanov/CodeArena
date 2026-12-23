@@ -45,6 +45,8 @@ Since 2026-12-21 the player wears "3D person" (Sketchfab, CC BY 4.0, `scripts/bl
 `docs/3d/AVATAR_SYSTEM.md`); the v3 avatar files and wardrobe are kept but not worn.
 Company Headquarters can be entered (2026-12-22, `src/features/company-interiors/`, `docs/3d/COMPANY_INTERIOR_IMPLEMENTATION.md`, `_ASSETS.md`): one
 layout JSON per building feeds both Blender and the app. There is no company backend: never invent company, job or staff records there.
+Live weather, seasons and New Year (2026-12-23, `src/features/world/climate/`, `docs/3d/CLIMATE.md`, `asset:seasons`): Open-Meteo for Tashkent (free tier is
+non-commercial; its link beside the values and the CC BY credits in the info panel must stay). Weather and calendar are independent; `applyClimate` only on outdoor materials.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`

@@ -7,14 +7,15 @@ src/
   app/App.tsx                 shell: header, world slot, info panel; lazy-loads the 3D module
   components/
     ui/                       shadcn/ui primitives (Button, Badge), CodeArena tokens
-    layout/                   TopNav, LocationNav, WorldInfoPanel, LoadingOverlay, BrandMark
+    layout/                   TopNav (header of the other pages), LocationNav, WorldInfoPanel, LoadingOverlay, BrandMark
     ErrorBoundary.tsx         generic boundary (canvas, lazy chunk, each asset)
   features/world/             the Developer City feature
     World3D.tsx               lazy entry: everything that imports three.js
     config/                   locations (camera stops, copy), quality tiers
     store/worldStore.ts       Zustand: navigation, view mode, quality, renderer + asset status, stats
     scenes/DeveloperCityScene composes the world
-    components/               SkyDome, Ground, CityKit (streets, buildings, props), CentralPlaza and CityBlocks (fallbacks), DeveloperTower, CityMap2D (2D)
+    components/               SkyDome, Ground, CityKit (streets, buildings, props), CentralPlaza and CityBlocks (fallbacks), DeveloperTower, CityPlan (the city from above, SVG), CityMap2D (2D view)
+    map/                      WorldMapButton, WorldMap: the full-screen map with the navigation of the city page
     systems/CameraRig.tsx     camera-controls driven by the store
     hooks/                    usePrefersReducedMotion
   three/                      reusable, feature-agnostic 3D building blocks
@@ -31,7 +32,7 @@ src/
 ## Data flow
 
 ```
-UI (TopNav / LocationNav / panel) ──goTo(id)──▶ worldStore ◀──selectors── CameraRig ──setLookAt──▶ camera-controls
+UI (WorldMap / LocationNav / panel) ──goTo(id)──▶ worldStore ◀──selectors── CameraRig ──setLookAt──▶ camera-controls
                                                      ▲                                               │ invalidate()
 Canvas onCreated / context events ──setRenderer──────┤                                               ▼
 DeveloperTower (onLoaded / onError) ──setAssetState──┤                                         R3F demand loop

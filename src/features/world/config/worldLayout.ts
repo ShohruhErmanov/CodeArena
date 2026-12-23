@@ -10,7 +10,8 @@ import { BUILDINGS } from "./buildings";
 import { DISTRICT_ORDER, DISTRICTS } from "./districts";
 import { boundsOf, DISTRICT_COURTS, SETTING_FOOTPRINTS } from "./districtSettings";
 import { streetColliders, streetProps, type PropPlacement } from "./streetProps";
-import { pavingHeightAt, STREET_HEIGHTS } from "./streets";
+import { pavingHeightAt, STREET_HEIGHTS, surfaceAt, TECH_PLATE } from "./streets";
+import { FESTIVE_FOOT, layoutSeasons, TRUNK, type SeasonalLayout } from "../climate/seasonal/layout";
 
 /** Half-size of the walkable world square, metres. */
 export const WORLD_HALF_EXTENT = 150;
@@ -92,8 +93,8 @@ export const CITY_PROPS: readonly PropPlacement[] = streetProps({
   // Loose planting would grow through the FRONTEND city's lanes. Filtered afterwards, so nothing else moves.
 }).filter((p) => !((p.piece === "Grass" || p.piece === "Bush") && insideAny(FRONTEND_EXCLUSIONS, p.x, p.z)));
 
-/** Static collision world: buildings, city blocks, street furniture, the Backend District, the plaza deck and the world edge. */
-export function buildCollisionWorld(blockCount: number): CollisionWorld {
+/** Everything solid that stands in the city whatever the season. */
+function permanentColliders(blockCount: number): Collider[] {
   const colliders: Collider[] = BUILDINGS.map((b) =>
     b.round
       ? { kind: "cylinder", id: b.id, x: b.center[0], z: b.center[1], radius: b.size[0] / 2, height: b.height }
@@ -112,6 +113,51 @@ export function buildCollisionWorld(blockCount: number): CollisionWorld {
   }
   colliders.push(...frontendColliders());
   colliders.push(...externalColliders());
+  return colliders;
+}
+
+function edgeDistance(c: Collider, x: number, z: number): number {
+  if (c.kind === "cylinder") return Math.hypot(x - c.x, z - c.z) - c.radius;
+  return Math.hypot(Math.max(c.minX - x, 0, x - c.maxX), Math.max(c.minZ - z, 0, z - c.maxZ));
+}
+
+/** Trees, flower beds and New Year trees of the seasons, on lawns nobody has to cross. */
+export const SEASONAL: SeasonalLayout = (() => {
+  const solids = permanentColliders(Infinity);
+  const doors = BUILDINGS.map((b) => ({ x: b.center[0], z: b.center[1] + b.size[1] / 2 + 5, radius: 9 }));
+  // Where players arrive, and where the camera then stands behind them.
+  const arrivals = DISTRICT_ORDER.flatMap((id) => {
+    const { entryPoint: [x, z], entryYaw } = DISTRICTS[id].navigation;
+    return [0, 4, 8].map((back) => ({ x: x - Math.sin(entryYaw) * back, z: z - Math.cos(entryYaw) * back, radius: 4 }));
+  });
+  const kept: readonly ExclusionRect[] = [BACKEND_BOUNDS, ...FRONTEND_EXCLUSIONS, TECH_PLATE, ...SETTING_FOOTPRINTS.map(boundsOf)];
+  const around = (x: number, z: number, reach: number) =>
+    Array.from({ length: 12 }, (_, k) => surfaceAt(x + Math.sin((k * Math.PI) / 6) * reach, z + Math.cos((k * Math.PI) / 6) * reach));
+  const limit = WORLD_HALF_EXTENT - 8;
+  return layoutSeasons({
+    half: limit,
+    arrivals: DISTRICT_ORDER.map((id) => DISTRICTS[id].navigation.entryPoint),
+    isLawn: (x, z, room) =>
+      Math.max(Math.abs(x), Math.abs(z)) + room < limit &&
+      surfaceAt(x, z) === null &&
+      around(x, z, room).every((s) => s === null) &&
+      !kept.some((r) => x > r.minX - room && x < r.maxX + room && z > r.minZ - room && z < r.maxZ + room) &&
+      [...doors, ...arrivals].every((c) => Math.hypot(x - c.x, z - c.z) > c.radius + room) &&
+      solids.every((c) => edgeDistance(c, x, z) > room),
+    isNearPaving: (x, z, reach) => [reach / 3, (reach * 2) / 3, reach].some((r) => around(x, z, r).some((s) => s !== null)),
+  });
+})();
+
+/**
+ * Static collision world: buildings, city blocks, street furniture, the Backend District, the plaza deck and the world
+ * edge; during the New Year holidays its decorated trees too.
+ */
+export function buildCollisionWorld(blockCount: number, newYear = false): CollisionWorld {
+  const colliders = permanentColliders(blockCount);
+  SEASONAL.trees.forEach(({ x, z, scale }, i) => colliders.push({ kind: "cylinder", id: `season-tree-${i}`, x, z, radius: TRUNK * scale, height: 5, seeThrough: true }));
+  if (newYear) {
+    SEASONAL.festiveTrees.forEach(({ x, z, scale }, i) => colliders.push({ kind: "cylinder", id: `new-year-tree-${i}`, x, z, radius: FESTIVE_FOOT * scale, height: scale, seeThrough: true }));
+  }
   // Drivable cars: the same collider objects every build, moved in place as the cars move.
   colliders.push(...vehicleColliders());
   return {

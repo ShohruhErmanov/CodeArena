@@ -17,7 +17,7 @@ Date: 2026-12-12 · Base: commit `592df19` (Phase 1) · Status: **complete**. Ev
 | I. Performance & tests | District streaming with hysteresis, shadow frustum following the player, per-tier shadows, interpolated rendering, 98 tests | see `PERFORMANCE_GUIDELINES.md` (Phase 1) and below |
 | World structure | Six districts with ids, names, descriptions, bounds, entry points, stream radius, building ids; placeholder landmarks for the four unbuilt districts; floating district labels; fast travel | `src/features/world/config/districts.ts`, `districts/LandmarkBuildings.tsx`, `districts/DistrictLabels.tsx` |
 
-Phase 1 is preserved. The tour camera, location stops, quality tiers, loading overlay, 2D map and the asset pipeline all still work. A **Walk / Tour** switch in the header chooses between the two camera modes.
+Phase 1 is preserved. The tour camera, location stops, quality tiers, loading overlay, 2D map and the asset pipeline all still work. A **Walk / Tour** switch in the city map (button at the bottom left; in the header until 2026-12-23) chooses between the two camera modes.
 
 ## Blender
 

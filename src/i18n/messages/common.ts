@@ -29,6 +29,7 @@ const en = {
   },
   nav: {
     pages: "Pages",
+    view: "City view",
     home: "CodeArena: back to the city",
     city: "City",
     skills: "Skills",
@@ -85,6 +86,7 @@ const uz: Translation<typeof en> = {
   },
   nav: {
     pages: "Sahifalar",
+    view: "Shahar koʻrinishi",
     home: "CodeArena: shaharga qaytish",
     city: "Shahar",
     skills: "Koʻnikmalar",
@@ -141,6 +143,7 @@ const ru: Translation<typeof en> = {
   },
   nav: {
     pages: "Разделы",
+    view: "Вид города",
     home: "CodeArena: вернуться в город",
     city: "Город",
     skills: "Навыки",

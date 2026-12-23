@@ -5,16 +5,8 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/i18n";
 import { stopText } from "@/i18n/world";
 
-interface LocationNavProps {
-  variant: "bar" | "segmented";
-  className?: string;
-}
-
-/**
- * Main navigation for Phase 1: the places that exist in the world today.
- * "bar" sits in the header on wide screens; "segmented" docks at the bottom on phones.
- */
-export function LocationNav({ variant, className }: LocationNavProps) {
+/** Tour stops: the camera flies to one of the central places. Shown in the city map, which `onGo` closes. */
+export function LocationNav({ onGo }: { onGo?: () => void }) {
   const t = useT();
   const touring = useCameraStore((s) => s.mode === "tour");
   const setMode = useCameraStore((s) => s.setMode);
@@ -23,31 +15,26 @@ export function LocationNav({ variant, className }: LocationNavProps) {
   const goTo = useWorldStore((s) => s.goTo);
 
   return (
-    <nav aria-label={t("world.locationsNav")} className={className}>
-      <ul
-        className={cn(
-          "flex items-center",
-          variant === "bar" ? "gap-1" : "w-full gap-1 rounded-lg border border-line bg-surface p-1 backdrop-blur-md",
-        )}
-      >
+    <nav aria-label={t("world.locationsNav")}>
+      <ul className="flex items-center gap-1.5">
         {LOCATION_ORDER.map((id) => {
           const isActive = id === active;
           return (
-            <li key={id} className={variant === "segmented" ? "flex-1" : undefined}>
+            <li key={id} className="flex-1">
               <button
                 type="button"
                 onClick={() => {
                   setMode("tour");
                   goTo(id);
+                  onGo?.();
                 }}
                 aria-current={isActive ? "location" : undefined}
                 className={cn(
-                  "relative w-full rounded-md px-3 text-sm whitespace-nowrap transition-colors",
-                  variant === "bar" ? "h-9" : "h-10",
-                  isActive ? "bg-primary/15 text-foreground" : "text-muted hover:bg-white/5 hover:text-foreground",
+                  "relative h-9 w-full rounded-md px-2 text-sm whitespace-nowrap transition-colors",
+                  isActive ? "bg-primary/25 text-foreground" : "bg-white/5 text-foreground/90 hover:bg-white/10",
                 )}
               >
-                {stopText(t, id, variant === "bar" ? "label" : "shortLabel")}
+                {stopText(t, id, "shortLabel")}
                 {isActive && (
                   <span aria-hidden="true" className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-primary" />
                 )}

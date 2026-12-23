@@ -1,5 +1,6 @@
 import { createRandom, randomBetween } from "@/three/utils/random";
 import { avoid, pushApart, type Obstacle } from "./avoidance";
+import type { Season } from "../climate/season";
 import { createLook, GESTURE_SECONDS, STRIDE } from "./look";
 import type { Gesture, Person } from "./person";
 import type { Place } from "./place";
@@ -55,8 +56,8 @@ const usesDoor = (p: Person) => p.activity === "enter" || p.activity === "leave"
 const isStanding = (p: Person) => p.activity === "stop" || p.activity === "talk";
 const isAlone = (p: Person) => p.leader === null && p.followers.length === 0;
 
-export function createPerson(id: number, random: () => number): Person {
-  const look = createLook(random);
+export function createPerson(id: number, random: () => number, season: Season = "spring"): Person {
+  const look = createLook(random, season);
   return {
     id, look, x: 0, z: 0, vx: 0, vz: 0, heading: 0,
     cruise: look.rig === "Man" ? randomBetween(random, 1.15, 1.6) : randomBetween(random, 1.05, 1.45),
@@ -87,9 +88,9 @@ function formGroups(people: Person[], random: () => number): void {
   }
 }
 
-export function createCrowd(count: number, seed: number, viewer: Viewer): Crowd {
+export function createCrowd(count: number, seed: number, viewer: Viewer, season: Season = "spring"): Crowd {
   const random = createRandom(seed);
-  const people = Array.from({ length: count }, (_, id) => createPerson(id, random));
+  const people = Array.from({ length: count }, (_, id) => createPerson(id, random, season));
   formGroups(people, random);
   const crowd: Crowd = { people, random, map: getWalkMap(), taken: new Set(), seenFrom: { x: viewer.x, z: viewer.z } };
   // The streets are already busy when the player arrives: nobody has to appear first.

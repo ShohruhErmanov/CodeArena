@@ -1,0 +1,180 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { StoreApi } from "zustand";
+import { useCameraStore } from "@/features/character/camera/cameraStore";
+import { inputStore, resetInput } from "@/features/character/input/inputStore";
+import { developerApi } from "@/features/developer/api";
+import { LOCATIONS } from "@/features/locations/registry/locations";
+import { useSessionStore } from "@/features/session/sessionStore";
+import { useVehicleStore } from "@/features/vehicles/store";
+import { useDistrictStore } from "@/features/world/store/districtStore";
+import { useWorldStore } from "@/features/world/store/worldStore";
+import { useLocaleStore } from "@/i18n";
+import { useCityLight } from "@/three/lighting/lightingConfig";
+import { WorldMapButton } from "./WorldMapButton";
+
+function keep<T>(store: StoreApi<T>) {
+  const initial = store.getState();
+  return () => store.setState(initial, true);
+}
+const resets = [keep(useWorldStore), keep(useCameraStore), keep(useLocaleStore), keep(useDistrictStore), keep(useVehicleStore)];
+let host: HTMLElement;
+let app: Root;
+
+beforeEach(async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  // jsdom has no layout: give the map a size.
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(700);
+  host = document.createElement("div");
+  document.body.append(host);
+  app = createRoot(host);
+  useSessionStore.setState({ status: "anonymous", user: null });
+  await act(async () => app.render(<MemoryRouter><WorldMapButton /></MemoryRouter>));
+});
+afterEach(() => {
+  act(() => app.unmount());
+  document.body.replaceChildren();
+  resets.forEach((reset) => reset());
+  resetInput();
+  useSessionStore.setState({ status: "unknown", user: null });
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const opener = () => host.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!;
+const map = () => host.querySelector<HTMLElement>('[role="dialog"]')!;
+const nameOf = (e: Element) => e.getAttribute("aria-label") ?? e.textContent!.trim();
+const buttons = (name: string) => [...map().querySelectorAll("button")].filter((b) => nameOf(b) === name);
+const click = (element: Element) => act(async () => element.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })));
+const press = (target: EventTarget, key: string, code = key) => act(async () => target.dispatchEvent(new KeyboardEvent("keydown", { key, code, bubbles: true, cancelable: true })));
+const closed = () => vi.waitFor(async () => {
+  await act(async () => {});
+  expect(map()).toBeNull();
+});
+async function open() {
+  await click(opener());
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(map()).not.toBeNull();
+  }, { timeout: 5000 });
+}
+async function choose(select: HTMLSelectElement, value: string) {
+  await act(async () => {
+    select.value = value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+describe("world map", () => {
+  it("opens from its button, pauses the player, and closes with Escape and the close button", async () => {
+    expect(map()).toBeNull();
+    await open();
+    expect(inputStore.getState().enabled).toBe(false);
+    await press(map(), "Escape");
+    expect(inputStore.getState().enabled).toBe(true);
+    await closed();
+    await open();
+    await click(buttons("Close")[0]!);
+    await closed();
+    expect(inputStore.getState().enabled).toBe(true);
+    expect(useCameraStore.getState().mode).toBe("explore");
+  });
+
+  it("does not resume an input that something else had paused", async () => {
+    inputStore.setState({ enabled: false });
+    await open();
+    await press(map(), "Escape");
+    expect(inputStore.getState().enabled).toBe(false);
+  });
+
+  it("keeps its keys from the game", async () => {
+    await open();
+    const onKey = vi.fn();
+    window.addEventListener("keydown", onKey);
+    await press(map(), "w", "KeyW");
+    await press(map(), " ", "Space");
+    expect(onKey).not.toHaveBeenCalled();
+    window.removeEventListener("keydown", onKey);
+  });
+
+  it("shows every registered location as a marker and in the list, and travels to its door", async () => {
+    await open();
+    for (const location of LOCATIONS) expect(buttons(location.name), location.id).toHaveLength(2);
+    await click(buttons("Node.js Building")[0]!);
+    const travel = buttons("Travel to Node.js Building")[0]!;
+    await act(async () => useCameraStore.setState({ mode: "tour" }));
+    await click(travel);
+    expect(useDistrictStore.getState().travelRequest).toEqual({ districtId: "backend", locationId: "nodejs-building" });
+    expect(useCameraStore.getState().mode).toBe("explore");
+    await closed();
+  });
+
+  it("travels to a district's own entry point", async () => {
+    await open();
+    await click(buttons("Tech District")[0]!);
+    await click(buttons("Travel to Tech District")[0]!);
+    expect(useDistrictStore.getState().travelRequest).toEqual({ districtId: "tech", locationId: undefined });
+  });
+
+  it("does not travel from a car or without the 3D city", async () => {
+    await open();
+    await click(buttons("Company Headquarters")[0]!);
+    const travel = () => buttons("Travel to Company Headquarters")[0]!;
+    expect(travel().disabled).toBe(false);
+    await act(async () => useVehicleStore.setState({ phase: "seated" }));
+    expect(travel().disabled).toBe(true);
+    await act(async () => {
+      useVehicleStore.setState({ phase: "onFoot" });
+      useWorldStore.setState({ rendererStatus: "unsupported" });
+    });
+    expect(travel().disabled).toBe(true);
+  });
+
+  it("keeps every control the header had", async () => {
+    await open();
+    const language = [...map().querySelectorAll("select")].find((s) => s.querySelector('option[value="uz"]'))!;
+    const graphics = [...map().querySelectorAll("select")].find((s) => s.querySelector('option[value="low"]'))!;
+    await choose(graphics, "low");
+    expect(useWorldStore.getState().qualitySetting).toBe("low");
+    await act(async () => useCityLight.setState({ mode: "day", fade: null }));
+    const sky = [...map().querySelectorAll("button[title]")].find((b) => b.getAttribute("title")!.startsWith("Daylight"))!;
+    await click(sky);
+    expect(sky.getAttribute("title")).toContain("Golden hour");
+    await click(buttons("Tower")[0]!);
+    expect(useCameraStore.getState().mode).toBe("tour");
+    expect(useWorldStore.getState().activeLocation).toBe("tower");
+    await closed();
+    await open();
+    await click(buttons("Switch to walking")[0]!);
+    expect(useCameraStore.getState().mode).toBe("explore");
+    await closed();
+    await open();
+    await click(buttons("2D map")[0]!);
+    expect(useWorldStore.getState().viewMode).toBe("2d");
+    await closed();
+    await open();
+    await choose([...map().querySelectorAll("select")].find((s) => s.querySelector('option[value="uz"]')) ?? language, "uz");
+    expect(useLocaleStore.getState().locale).toBe("uz");
+    expect(map().textContent).toContain("Shahar xaritasi");
+  });
+
+  it("shows members their pages, name, rank and XP from the server", async () => {
+    vi.spyOn(developerApi, "profile").mockResolvedValue({ xp: 1240 } as Awaited<ReturnType<typeof developerApi.profile>>);
+    useSessionStore.setState({
+      status: "authenticated",
+      user: { id: "u", email: "a@example.com", role: "ADMIN", createdAt: "2026-12-20T10:00:00Z", profile: { id: "p", displayName: "Ada", avatar: { outfit: "midnight", skinTone: "tone2" }, rank: { code: "INTERN", level: 1, title: "Intern" } } },
+    });
+    await open();
+    const links = [...map().querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect(links).toEqual(expect.arrayContaining(["/", "/developer", "/skills", "/projects", "/practice/html", "/admin", "/admin/assessments", "/mentor/reviews"]));
+    expect(map().textContent).toContain("AdaIntern");
+    await vi.waitFor(async () => {
+      await act(async () => {});
+      expect(map().textContent).toContain("1,240 XP");
+    });
+  });
+});

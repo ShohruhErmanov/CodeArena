@@ -1,30 +1,69 @@
-import { AgXToneMapping, BackSide, Color, ShaderMaterial, type WebGLRenderer } from "three";
+import { AgXToneMapping, BackSide, Color, MathUtils, ShaderMaterial, Vector2, type WebGLRenderer } from "three";
 import data from "./atmosphere.json";
 
 /** Daylight light shared with the Blender review renders. */
 export const atmosphere = {
   ...data,
   key: { ...data.key, offset: data.key.offset as [number, number, number] },
+  /** Strength of the high cirrus veil. */
+  haze: 0.11,
+  /** Share of the star field that is out. */
+  stars: 0,
+  /** Strength of the sun or moon in the sky; clouds hide it. */
+  disc: 1,
+  /** Share of the sky covered by drawn clouds, and their lit side. */
+  clouds: 0,
+  cloudColor: "#f4f8fb",
 };
+
+export type LightRig = Omit<typeof atmosphere, "$comment">;
 
 export const lightModes = ["day", "golden", "night"] as const;
 export type LightMode = (typeof lightModes)[number];
 
-function variant(colors: string[], strength: number, offset: [number, number, number], color: string, intensity: number, fog: string, exposure: number) {
+function variant(colors: string[], strength: number, offset: [number, number, number], color: string, intensity: number, fog: string, exposure: number, cloudColor: string, haze = atmosphere.haze, stars = 0): LightRig {
   return {
     sky: data.sky.map(({ at }, i) => ({ at, color: colors[i]! })),
     skyStrength: strength,
     key: { offset, color, intensity },
     fog: { ...data.fog, color: fog },
     exposure,
+    haze,
+    stars,
+    disc: 1,
+    clouds: 0,
+    cloudColor,
   };
 }
 
 export const lighting = {
   day: atmosphere,
-  golden: variant(["#423552", "#aa7274", "#ffd18b", "#d6939e", "#334991"], 0.92, [-69, 31, 38], "#ffb465", 4.3, "#efbc9c", 1.22),
-  night: variant(["#192538", "#303e6d", "#5776a9", "#172d60", "#060f2c"], 0.74, [38, 55, -42], "#a0cbff", 1.62, "#324c74", 1.34),
-} satisfies Record<LightMode, Omit<typeof atmosphere, "$comment">>;
+  golden: variant(["#423552", "#aa7274", "#ffd18b", "#d6939e", "#334991"], 0.92, [-69, 31, 38], "#ffb465", 4.3, "#efbc9c", 1.22, "#ffe0c4"),
+  night: variant(["#192538", "#303e6d", "#5776a9", "#172d60", "#060f2c"], 0.74, [38, 55, -42], "#a0cbff", 1.62, "#324c74", 1.34, "#3d527c", 0.018, 1),
+} satisfies Record<LightMode, LightRig>;
+
+/** The light between two looks, `t` of the way from one to the other. */
+export function mixLighting(from: LightRig, to: LightRig, t: number): LightRig {
+  const number = (a: number, b: number) => MathUtils.lerp(a, b, t);
+  const color = (a: string, b: string) => `#${new Color(a).lerp(new Color(b), t).getHexString()}`;
+  const [x, y, z] = from.key.offset;
+  return {
+    sky: to.sky.map(({ at, color: c }, i) => ({ at, color: color(from.sky[i]!.color, c) })),
+    skyStrength: number(from.skyStrength, to.skyStrength),
+    key: {
+      offset: [number(x, to.key.offset[0]), number(y, to.key.offset[1]), number(z, to.key.offset[2])],
+      color: color(from.key.color, to.key.color),
+      intensity: number(from.key.intensity, to.key.intensity),
+    },
+    fog: { ...to.fog, color: color(from.fog.color, to.fog.color) },
+    exposure: number(from.exposure, to.exposure),
+    haze: number(from.haze, to.haze),
+    stars: number(from.stars, to.stars),
+    disc: number(from.disc, to.disc),
+    clouds: number(from.clouds, to.clouds),
+    cloudColor: color(from.cloudColor, to.cloudColor),
+  };
+}
 
 const STOPS = data.sky.length;
 
@@ -45,7 +84,22 @@ const fragmentShader = /* glsl */ `
   uniform vec3 keyDirection;
   uniform vec3 keyColor;
   uniform float haze;
+  uniform float disc;
+  uniform float clouds;
+  uniform vec3 cloudColor;
+  uniform vec2 cloudDrift;
   varying vec3 vWorldDirection;
+  float cloudHash(vec2 p) {
+    vec3 q = fract(vec3(p.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+  }
+  float cloudNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(cloudHash(i), cloudHash(i + vec2(1.0, 0.0)), f.x), mix(cloudHash(i + vec2(0.0, 1.0)), cloudHash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
   void main() {
     vec3 ray = normalize(vWorldDirection);
     float h = ray.y;
@@ -59,7 +113,16 @@ const fragmentShader = /* glsl */ `
     float ribbon = sin(7.0*p.x + 2.0*p.y + sin(p.y*3.0)) + sin(11.0*p.x + 3.4*p.y);
     float veil = smoothstep(0.1, 0.36, h) * (1.0 - smoothstep(0.4, 0.88, h));
     color = mix(color, keyColor, haze * veil * smoothstep(0.5, 2.0, ribbon));
-    color += keyColor * (0.32*pow(sun, 8.0) + 1.6*pow(sun, 240.0) + 5.0*smoothstep(0.9997, 0.99986, sun));
+    color += keyColor * disc * (0.32*pow(sun, 8.0) + 1.6*pow(sun, 240.0) + 5.0*smoothstep(0.9997, 0.99986, sun));
+    if (clouds > 0.01 && h > 0.0) {
+      vec2 q = ray.xz / (h + 0.18) * 1.7 + cloudDrift;
+      float body = cloudNoise(q) * 0.55 + cloudNoise(q * 2.3 + 4.1) * 0.29 + cloudNoise(q * 5.1 + 9.7) * 0.16;
+      float open = mix(0.82, 0.12, clouds);
+      float cover = smoothstep(open, open + 0.24, body) * smoothstep(0.015, 0.16, h);
+      // Thick parts are darker underneath; the side towards the sun is brighter.
+      vec3 cloud = cloudColor * (1.04 - 0.34 * smoothstep(open + 0.1, open + 0.55, body)) + keyColor * disc * 0.12 * pow(sun, 3.0);
+      color = mix(color, cloud, cover * 0.92);
+    }
     gl_FragColor = vec4(color * strength, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -70,8 +133,7 @@ const fragmentShader = /* glsl */ `
  * Gradient sky for the visible dome and for the baked environment map, so
  * reflections and ambient light always agree with what the player sees.
  */
-export function createSkyMaterial(mode: LightMode = "day"): ShaderMaterial {
-  const data = lighting[mode];
+export function createSkyMaterial(data: LightRig = lighting.day): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader,
     fragmentShader,
@@ -84,9 +146,32 @@ export function createSkyMaterial(mode: LightMode = "day"): ShaderMaterial {
       strength: { value: data.skyStrength },
       keyDirection: { value: data.key.offset },
       keyColor: { value: new Color(data.key.color) },
-      haze: { value: mode === "night" ? 0.018 : 0.11 },
+      haze: { value: data.haze },
+      disc: { value: data.disc },
+      clouds: { value: data.clouds },
+      cloudColor: { value: new Color(data.cloudColor) },
+      cloudDrift: { value: new Vector2() },
     },
   });
+}
+
+/** Repaints a sky made by `createSkyMaterial`. */
+export function paintSky({ uniforms }: ShaderMaterial, rig: LightRig): void {
+  uniforms.stopColors!.value = rig.sky.map((stop) => new Color(stop.color));
+  uniforms.strength!.value = rig.skyStrength;
+  uniforms.keyDirection!.value = rig.key.offset;
+  uniforms.keyColor!.value = new Color(rig.key.color);
+  uniforms.haze!.value = rig.haze;
+  uniforms.disc!.value = rig.disc;
+  uniforms.clouds!.value = rig.clouds;
+  uniforms.cloudColor!.value = new Color(rig.cloudColor);
+}
+
+/** Moves the drawn clouds; `x` and `z` in the direction of the wind. */
+export function driftClouds({ uniforms }: ShaderMaterial, x: number, z: number): void {
+  const drift = uniforms.cloudDrift!.value as Vector2;
+  // The clouds are looked up against the wind, so they travel with it.
+  drift.set(drift.x - x, drift.y - z);
 }
 
 /** AgX is also the Blender view transform, so a review render predicts the in-app look. */

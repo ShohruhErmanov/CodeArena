@@ -7,6 +7,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { assetUrl, describeAssetError, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
+import { applyClimate } from "@/three/materials/climateMaterial";
 import { palette } from "@/three/materials/palette";
 import { useMaterialLibrary } from "@/three/materials/useMaterialLibrary";
 import { useDisposables } from "@/three/utils/useDisposables";
@@ -61,7 +62,7 @@ function slabsOver(rects: readonly Rect[], lift: number, thickness = 0) {
 function Ground({ profile }: { profile: QualityProfile }) {
   const library = useMaterialLibrary(profile.surfaceDetail);
   const { paving, traces, slab, glow } = useDisposables(() => {
-    const slab = library.get("CA_Paving").clone();
+    const slab = applyClimate(library.get("CA_Paving").clone());
     slab.color.set("#6d7684");
     return {
       paving: slabsOver(BACKEND_PAVING, BACKEND_PAVING_HEIGHT),

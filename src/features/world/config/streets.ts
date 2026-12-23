@@ -52,7 +52,7 @@ function rectOf(street: (typeof STREETS)[number], half: number): StreetRect {
 }
 
 export const STREET_ROADS: readonly StreetRect[] = STREETS.map((s) => rectOf(s, STREET.road));
-const STREET_WALKS: readonly StreetRect[] = STREETS.map((s) => rectOf(s, STREET.walk));
+export const STREET_WALKS: readonly StreetRect[] = STREETS.map((s) => rectOf(s, STREET.walk));
 
 const inside = (r: Omit<StreetRect, "id">, x: number, z: number) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ;
 

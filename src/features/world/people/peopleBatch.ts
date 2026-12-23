@@ -123,8 +123,11 @@ export class PeopleBatch {
 
   private writeColours(index: number, look: Look): void {
     const color = new Color();
-    [look.skin, look.hair, look.top, look.bottom].forEach((value, slot) => {
-      color.set(value).toArray(this.values, (index * STATE_TEXELS + slot + 1) * 4);
+    const { skin, hair, top, bottom, hat, arms = skin, legs = skin } = look;
+    [skin, hair, top, bottom, hat, arms, legs].forEach((value, slot) => {
+      const at = (index * STATE_TEXELS + slot + 1) * 4;
+      color.set(value ?? skin).toArray(this.values, at);
+      this.values[at + 3] = value ? 1 : 0;
     });
   }
 

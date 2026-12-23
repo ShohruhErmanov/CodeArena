@@ -77,7 +77,7 @@ function LessonButton({ building, onSelect }: { building: CityBuilding; onSelect
 }
 
 /** Modal around the lesson panel for the map (the 3D world has its own in LocationPanel). */
-function LessonDialog({ lesson, onClose }: { lesson: number; onClose: () => void }) {
+export function LessonDialog({ lesson, onClose }: { lesson: number; onClose: () => void }) {
   const { t } = useI18n();
   const titleId = useId();
   const dialog = useRef<HTMLDivElement>(null);

@@ -1,8 +1,7 @@
-import { Stars } from "@react-three/drei";
 import { Suspense, useMemo, useRef, type RefObject } from "react";
 import type { DirectionalLight, Group } from "three";
 import { SceneLighting } from "@/three/lighting/SceneLighting";
-import { useCityLight } from "@/three/lighting/lightingConfig";
+import { currentLighting, useCityLight } from "@/three/lighting/lightingConfig";
 import { ShadowFollow } from "@/three/lighting/ShadowFollow";
 import { FollowLight } from "@/three/lighting/FollowLight";
 import { lighting } from "@/three/lighting/atmosphere";
@@ -27,6 +26,10 @@ import { CityBuildings, CityStreets, StreetFurniture } from "../components/CityK
 import { DeveloperTower } from "../components/DeveloperTower";
 import { Ground } from "../components/Ground";
 import { SkyDome } from "../components/SkyDome";
+import { useCalendar } from "../climate/calendarStore";
+import { ClimateSystem } from "../climate/ClimateSystem";
+import { SeasonalCity } from "../climate/seasonal/SeasonalCity";
+import { Precipitation } from "../climate/sky/Precipitation";
 import { DistrictLabels } from "../districts/DistrictLabels";
 import { DistrictSettings } from "../districts/DistrictSettings";
 import { Landmarks } from "../districts/Landmarks";
@@ -58,6 +61,7 @@ const TOUR_SHADOW_EXTENT = 140;
 const EXPLORE_SHADOW_EXTENT = 38;
 /** Tour mode streams around the orbit target, not the avatar. */
 const NO_FOCUS = { current: null };
+const sunOffset = () => currentLighting().key.offset;
 const leaveBrokenRoom = () => useInteriorStore.getState().fail();
 
 /**
@@ -66,12 +70,15 @@ const leaveBrokenRoom = () => useInteriorStore.getState().fail();
  * - tour: the Phase 1 orbit camera with location stops (frames on demand).
  */
 export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }: DeveloperCitySceneProps) {
-  const light = useCityLight((s) => s.mode);
+  // The settled look: dawn and dusk are painted frame by frame without rendering this again.
+  const light = useCityLight((s) => s.fade?.from ?? s.mode);
+  const fading = useCityLight((s) => s.fade !== null);
   const atmosphere = lighting[light];
   const setStats = useWorldStore((s) => s.setStats);
   const automatic = useWorldStore((s) => s.qualitySetting === "auto");
   const mode = useCameraStore((s) => s.mode);
-  const world = useMemo(() => buildCollisionWorld(profile.cityBlockCount), [profile.cityBlockCount]);
+  const newYear = useCalendar((s) => s.newYear);
+  const world = useMemo(() => buildCollisionWorld(profile.cityBlockCount, newYear), [profile.cityBlockCount, newYear]);
   const runtime = getCharacterRuntime(world);
   const playerRef = useRef<Group>(null);
   const keyLightRef = useRef<DirectionalLight>(null);
@@ -92,12 +99,14 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
       <fog attach="fog" args={[atmosphere.fog.color, atmosphere.fog.near, atmosphere.fog.far]} />
       {/* Hidden, not removed, while the player is in an office: it costs no drawing and is back at once. */}
       <group ref={cityRef} name="city" visible={inside === null}>
-        <SkyDome key={`dome-${light}`} mode={light} />
-        {light === "night" && <Stars radius={320} depth={60} count={profile.starCount} factor={3} saturation={0} fade speed={0} />}
+        <ClimateSystem still={reducedMotion} />
+        <SkyDome starry={fading || light === "night"} starCount={profile.starCount} />
 
         <SceneLighting
-          key={light}
           mode={light}
+          current={currentLighting}
+          fading={fading}
+          indoors={inside !== null}
           keyLightRef={keyLightRef}
           shadows={profile.shadows}
           shadowMapSize={profile.shadowMapSize}
@@ -120,11 +129,13 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
           exploring={exploring}
           reducedMotion={reducedMotion}
         />
+        <SeasonalCity profile={profile} />
         <ExternalPlacements profile={profile} />
         <Vehicles profile={profile} />
         <CompanyInteriors profile={profile} runtime={runtime} reducedMotion={reducedMotion} />
         <DistrictLabels />
         {exploring && <FollowLight targetRef={playerRef} />}
+        {exploring && !reducedMotion && <Precipitation tier={profile.tier} />}
         {exploring && !reducedMotion && <Birds count={profile.birdCount} />}
         {exploring && !reducedMotion && <People profile={profile} runtime={runtime} world={world} playerRef={playerRef} />}
       </group>
@@ -165,7 +176,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
             <ShadowFollow
               lightRef={keyLightRef}
               targetRef={playerRef}
-              offset={atmosphere.key.offset}
+              offset={sunOffset}
               extent={EXPLORE_SHADOW_EXTENT}
               restoreExtent={TOUR_SHADOW_EXTENT}
             />

@@ -1,4 +1,4 @@
-export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "officeKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
+export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "seasons" | "officeKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
 /** The eight buildings that can be entered. */
 export type LandmarkAssetId =
   | "developerTower"
@@ -143,8 +143,16 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     id: "cityPeople",
     label: "City people",
     path: "assets/3d/characters/city-people.glb",
-    maxBytes: 450_000,
-    maxTriangles: 32_000,
+    maxBytes: 460_000,
+    maxTriangles: 33_300,
+  },
+  // Trees, flowers and New Year decorations (src/features/world/climate/seasonal).
+  seasons: {
+    id: "seasons",
+    label: "Seasons",
+    path: "assets/3d/seasons/seasons.glb",
+    maxBytes: 330_000,
+    maxTriangles: 21_500,
   },
   // Loaded only near a building with rooms (src/features/company-interiors).
   officeKit: {

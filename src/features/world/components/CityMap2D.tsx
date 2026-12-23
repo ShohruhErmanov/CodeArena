@@ -1,17 +1,12 @@
-import { useMemo, useState } from "react";
-import { FrontendMapLayer, FrontendMapSection } from "@/features/frontend-city/components/FrontendMap";
+import { useState } from "react";
+import { FrontendMapSection } from "@/features/frontend-city/components/FrontendMap";
 import { LOCATION_ORDER, type LocationId } from "../config/locations";
 import { useWorldStore, type RendererStatus } from "../store/worldStore";
-import { BACKEND_SCENERY, footprintOf } from "../config/backendDistrict";
-import { DISTRICT_COURTS } from "../config/districtSettings";
-import { STREET_ROADS } from "../config/streets";
-import { cityBlocksFor } from "../config/worldLayout";
-import { BUILDINGS } from "../config/buildings";
-import { DISTRICT_ORDER, DISTRICTS } from "../config/districts";
+import { MAP_EXTENT as VIEW } from "../config/mapStyle";
+import { CityPlan } from "./CityPlan";
 import { useT, type TFunction } from "@/i18n";
-import { districtShort, placeText, stopText } from "@/i18n/world";
+import { stopText } from "@/i18n/world";
 
-const VIEW = 146; // half-extent in metres shown by the map (the FRONTEND city reaches z = -142)
 const MARKERS: Record<LocationId, { x: number; z: number }> = {
   overview: { x: 0, z: 62 },
   tower: { x: 0, z: 0 },
@@ -31,7 +26,6 @@ function reasonText(t: TFunction, status: RendererStatus, error: string | null):
  */
 export function CityMap2D() {
   const t = useT();
-  const blocks = useMemo(() => cityBlocksFor(64), []);
   const active = useWorldStore((s) => s.activeLocation);
   const status = useWorldStore((s) => s.rendererStatus);
   const error = useWorldStore((s) => s.rendererError);
@@ -61,80 +55,7 @@ export function CityMap2D() {
             </pattern>
           </defs>
           <rect x={-VIEW} y={-VIEW} width={VIEW * 2} height={VIEW * 2} fill="url(#map-grid)" />
-          {[0, 90].map((angle) => (
-            <rect key={angle} x={-4} y={-VIEW} width={8} height={VIEW * 2} fill="#11151d" transform={`rotate(${angle})`} />
-          ))}
-          {DISTRICT_COURTS.map((r) => (
-            <rect key={`${r.minX},${r.minZ}`} x={r.minX} y={r.minZ} width={r.maxX - r.minX} height={r.maxZ - r.minZ} rx={0.8} fill="#1b2130" />
-          ))}
-          {STREET_ROADS.map((r) => (
-            <rect key={r.id} x={r.minX} y={r.minZ} width={r.maxX - r.minX} height={r.maxZ - r.minZ} fill="#11151d" />
-          ))}
-          {blocks.map((block, index) => (
-            <rect
-              key={index}
-              x={block.x - block.width / 2}
-              y={block.z - block.depth / 2}
-              width={block.width}
-              height={block.depth}
-              rx={0.8}
-              fill="#161c29"
-              stroke={block.accent ? "var(--accent)" : "var(--primary)"}
-              strokeOpacity={0.45}
-              strokeWidth={0.5}
-            />
-          ))}
-          {/* The Backend District's other towers are not registered buildings: drawn like city blocks, under the labels. */}
-          {BACKEND_SCENERY.map((b) => {
-            const [w, d] = footprintOf(b);
-            return <rect key={`${b.x},${b.z}`} x={b.x - w / 2} y={b.z - d / 2} width={w} height={d} rx={0.8} fill="#161c29" stroke="var(--success)" strokeOpacity={0.45} strokeWidth={0.5} />;
-          })}
-          {DISTRICT_ORDER.map((id) => {
-            const d = DISTRICTS[id];
-            if (d.bounds.kind !== "rect") return null;
-            const color = d.accent === "violet" ? "var(--accent)" : d.accent === "green" ? "var(--success)" : "var(--primary)";
-            return (
-              <g key={id}>
-                <rect
-                  x={d.bounds.minX}
-                  y={d.bounds.minZ}
-                  width={d.bounds.maxX - d.bounds.minX}
-                  height={d.bounds.maxZ - d.bounds.minZ}
-                  fill={d.status === "active" ? "rgb(61 139 255 / 0.06)" : "none"}
-                  stroke={color}
-                  strokeOpacity={0.55}
-                  strokeWidth={0.6}
-                  strokeDasharray={d.status === "placeholder" ? "3 3" : undefined}
-                />
-                <text x={d.position[0]} y={d.bounds.minZ + 9} textAnchor="middle" fontSize={7} fill="var(--foreground)" opacity={0.85} stroke="#0b1020" strokeWidth={2} paintOrder="stroke">
-                  {districtShort(t, id)}
-                </text>
-              </g>
-            );
-          })}
-          <FrontendMapLayer onSelect={setLesson} />
-          <circle r={24} fill="#1b2130" stroke="var(--primary)" strokeOpacity={0.8} strokeWidth={0.6} />
-          {BUILDINGS.map((b) =>
-            b.round ? (
-              <circle key={b.id} cx={b.center[0]} cy={b.center[1]} r={b.size[0] / 2} fill="#2a3140" stroke="var(--primary)" strokeWidth={0.8}>
-                <title>{b.name}</title>
-              </circle>
-            ) : (
-              <rect
-                key={b.id}
-                x={b.center[0] - b.size[0] / 2}
-                y={b.center[1] - b.size[1] / 2}
-                width={b.size[0]}
-                height={b.size[1]}
-                rx={1}
-                fill="#2a3140"
-                stroke="var(--primary)"
-                strokeWidth={0.8}
-              >
-                <title>{placeText(t, b.id, "name", b.name)}</title>
-              </rect>
-            ),
-          )}
+          <CityPlan labels onLesson={setLesson} />
           {LOCATION_ORDER.map((id) => {
             const marker = MARKERS[id];
             const isActive = id === active;

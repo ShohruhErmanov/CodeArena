@@ -3,6 +3,7 @@ import { assetUrl, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { readDeviceHints, resolveQuality, type QualityProfile } from "./config/quality";
 import { WorldExperience } from "./components/WorldExperience";
+import { useTashkentLight } from "./hooks/useTashkentLight";
 import { useWorldStore } from "./store/worldStore";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { ExploreOverlay } from "@/features/character/components/ExploreOverlay";
@@ -26,6 +27,7 @@ useManagedGLTF.preload(assetUrl(MODEL_ASSETS.streetProps));
  */
 export default function World3D({ profile, resolutionScale }: { profile: QualityProfile; resolutionScale: number }) {
   const t = useT();
+  useTashkentLight();
   const contextLost = useWorldStore((s) => s.rendererStatus === "context-lost");
   const exploring = useCameraStore((s) => s.mode === "explore");
   const ready = useWorldStore((s) => s.sceneReady);

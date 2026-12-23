@@ -11,6 +11,7 @@ import {
   type Texture,
 } from "three";
 import library from "./library.json";
+import { applyClimate, type ClimateOptions } from "./climateMaterial";
 import { patchSurfaceMaterial, valuesOfMaterial, type SurfaceValues } from "./mergedSurface";
 import type { SurfaceGroup } from "./surfaceGroups";
 
@@ -110,6 +111,19 @@ export function createLibraryMaterial(name: LibraryMaterialName, surfaces: Surfa
 
 const DOUBLE_SIDED: readonly SurfaceGroup[] = ["foliage", "blades"];
 
+/** Everything drawn with these stands in the open; rooms make their own materials from the same maps. Glass sheds the weather. */
+const OUTDOORS: Record<SurfaceGroup, ClimateOptions | null> = {
+  concrete: {},
+  asphalt: { surface: "road" },
+  paving: {},
+  wood: {},
+  grass: { surface: "grass" },
+  plain: {},
+  foliage: { surface: "leaves", sways: true },
+  blades: { surface: "grass", sways: true },
+  glass: null,
+};
+
 /** White material with a group's maps; the actual values come from the vertices (see mergedSurface.ts). */
 function createGroupMaterial(group: SurfaceGroup, surfaces: SurfaceSet | null): MeshStandardMaterial {
   const maps = surfaces && group in surfaces ? surfaces[group as SurfaceName] : null;
@@ -128,6 +142,8 @@ function createGroupMaterial(group: SurfaceGroup, surfaces: SurfaceSet | null): 
     depthWrite: opacity === 1,
   });
   patchSurfaceMaterial(material);
+  const outdoors = OUTDOORS[group];
+  if (outdoors) applyClimate(material, outdoors);
   return material;
 }
 

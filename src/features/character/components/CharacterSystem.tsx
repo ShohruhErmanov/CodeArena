@@ -7,8 +7,8 @@ import { interact } from "@/features/interiors/interact";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
 import { COMPUTERS, findComputer } from "@/features/interiors/computers/computers";
 import { INTERIOR_SPOTS } from "@/features/interiors/spots";
-import { INTERACTIVE_LOCATIONS } from "@/features/locations/registry/locations";
-import { DISTRICTS, districtAt } from "@/features/world/config/districts";
+import { arrivalOf, INTERACTIVE_LOCATIONS } from "@/features/locations/registry/locations";
+import { districtAt } from "@/features/world/config/districts";
 import { teleportCharacter } from "../runtimeStore";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import { stepCharacter } from "../controllers/characterController";
@@ -83,11 +83,11 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     if (travel && useInteriorStore.getState().insideId) {
       // The room must be gone before the player stands in the city: travel on the next frame.
       useInteriorStore.getState().reset();
-      useDistrictStore.getState().requestTravel(travel);
+      useDistrictStore.getState().requestTravel(travel.districtId, travel.locationId);
     } else if (travel) {
       leaveAtOnce(runtime);
-      const { entryPoint, entryYaw } = DISTRICTS[travel].navigation;
-      teleportCharacter(world, entryPoint[0], entryPoint[1], entryYaw);
+      const { point, yaw } = arrivalOf(travel);
+      teleportCharacter(world, point[0], point[1], yaw);
       previous.current = { x: c.x, y: drawnHeight(c), z: c.z, yaw: c.yaw };
       step.current.offset = 0;
       accumulator.current = 0;

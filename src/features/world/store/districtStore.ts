@@ -1,15 +1,21 @@
 import { create } from "zustand";
 import type { DistrictId } from "../config/districts";
 
+/** Fast travel to a district's entry point or, with `locationId`, to the door of a registered location in it. */
+export interface TravelRequest {
+  districtId: DistrictId;
+  locationId?: string;
+}
+
 interface DistrictState {
   /** District the avatar (explore) or camera target (tour) is in; null on the avenues between. */
   currentId: DistrictId | null;
   /** Districts whose assets are currently streamed in. */
   loaded: ReadonlySet<DistrictId>;
   /** Pending fast-travel request; the character system consumes it on its next frame. */
-  travelRequest: DistrictId | null;
-  requestTravel: (id: DistrictId) => void;
-  consumeTravel: () => DistrictId | null;
+  travelRequest: TravelRequest | null;
+  requestTravel: (districtId: DistrictId, locationId?: string) => void;
+  consumeTravel: () => TravelRequest | null;
   setCurrent: (id: DistrictId | null) => void;
   setLoaded: (id: DistrictId, loaded: boolean) => void;
 }
@@ -19,7 +25,7 @@ export const useDistrictStore = create<DistrictState>()((set, get) => ({
   currentId: "central-plaza",
   loaded: new Set<DistrictId>(["central-plaza"]),
   travelRequest: null,
-  requestTravel: (travelRequest) => set({ travelRequest }),
+  requestTravel: (districtId, locationId) => set({ travelRequest: { districtId, locationId } }),
   consumeTravel: () => {
     const request = get().travelRequest;
     if (request) set({ travelRequest: null });

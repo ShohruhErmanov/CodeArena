@@ -1,4 +1,5 @@
 import type { MeshStandardMaterial } from "three";
+import { applyClimate } from "@/three/materials/climateMaterial";
 
 /**
  * Breaks up the single green of the ground: broad drier and deeper patches, plus a finer mottling
@@ -39,5 +40,5 @@ export function addMeadowVariation(material: MeshStandardMaterial): MeshStandard
       );
   };
   material.customProgramCacheKey = () => "meadow";
-  return material;
+  return applyClimate(material, { surface: "grass" });
 }

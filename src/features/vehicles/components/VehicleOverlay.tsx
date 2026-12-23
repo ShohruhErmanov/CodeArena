@@ -55,7 +55,7 @@ function DrivingHud({ touch }: { touch: boolean }) {
   return (
     <section
       aria-label={t("vehicles.hud.label", { name })}
-      className={cn("pointer-events-none absolute z-20", touch ? "top-20 left-1/2 -translate-x-1/2" : "bottom-6 left-6")}
+      className={cn("pointer-events-none absolute z-20", touch ? "top-20 left-1/2 -translate-x-1/2" : "bottom-4 left-20")}
     >
       <div className={cn(panel, "flex items-end gap-5 px-5 py-3")}>
         <div>

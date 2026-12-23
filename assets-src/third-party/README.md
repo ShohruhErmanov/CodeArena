@@ -191,3 +191,36 @@ npm run asset:offices
 npm run asset:optimize -- .cache/assets/node-office.glb public/assets/3d/interiors/node-office.glb
 npm run asset:optimize -- .cache/assets/express-studio.glb public/assets/3d/interiors/express-studio.glb
 ```
+
+## seasons/ (trees, flowers and New Year decorations) and winter clothes
+
+Downloaded 2026-12-23. The licence was read on each model's own page; both allow commercial use, CC BY 3.0 with credit and a note of
+changes (the credit is in the city's info panel, `SeasonsCredit` in `src/components/layout/WorldInfoPanel.tsx`: keep it).
+
+| File | Source (Poly Pizza) | Author | Licence | SHA-256 |
+|---|---|---|---|---|
+| `seasons/christmas-tree.glb` | [Christmas Tree](https://poly.pizza/m/bmiq-VrAaCF) | Vice Cooper | CC BY 3.0 | `982bd108c53ed066ad9a8188084dc1c8150df897cab4539d16a6dfb846ef959b` |
+| `seasons/holiday-lights.glb` | [Holiday lights](https://poly.pizza/m/2LU0ahKH437) | Poly by Google | CC BY 3.0 | `e69c25b5686465e67b6db6ecc42a13c836087b7596cf31ab18678109729f6351` |
+| `seasons/cherry-tree.glb` | [Cherry tree](https://poly.pizza/m/1FSDzk-LRdA) | Poly by Google | CC BY 3.0 | `d2caa82896be2da29bbd995335e5beca6a17ed1f015adb897141be05570d80be` |
+| `seasons/snowman.glb` | [Snowman](https://poly.pizza/m/cKYkfU3kdWC) | Carlos Sanchez Witt | CC BY 3.0 | `74ba4eae375ea10c1ddbfd25905d342359e4ea1a888627b15d074117fe19b869` |
+| `seasons/present.glb` | [Present](https://poly.pizza/m/LVg3ynJDxa) | CreativeTrio | CC0 1.0 | `8fa0fa6c4c8b019e328d71a2d9683ed2f73f586764680651489125c5fdb6e36e` |
+| `seasons/snowflake.glb` | [Snowflake](https://poly.pizza/m/VHDU6OgUHN) | Quaternius | CC0 1.0 | `93931cd4d4f94caf0c1b900961724cffd4741e607cd20da5923452155b61f5bf` |
+| `seasons/birch.glb` | [Birch](https://poly.pizza/m/k6cozoNfLH) | Quaternius | CC0 1.0 | `d96160192eca609b88890040e9e98e0d196a06e30189747f391ed639fff641c8` |
+| `seasons/birch-bare.glb` | [Birch Dead](https://poly.pizza/m/RieYOsjDj8) | Quaternius | CC0 1.0 | `c7579e51c2ae8f225195a2ab096b0fe1a4ccd4fd0d41e096ef0bba6d8b2dc1d0` |
+| `seasons/birch-snow.glb` | [Birch with Snow](https://poly.pizza/m/R4NgnzZHcK) | Quaternius | CC0 1.0 | `47e8529b6a2f431be63d7633abee13274df341e5920bbdebd9c7cba9afb67d3d` |
+| `seasons/bush-snow.glb` | [Bush Snow](https://poly.pizza/m/H4IEAwYl1z) | Quaternius | CC0 1.0 | `9c55ccbc56c5afb181b866749f232f730c316703c3ec7b5ede3c1845298dbbbb` |
+| `seasons/flower.glb` | [Flower Single](https://poly.pizza/m/rHBoS64rRL) | Quaternius | CC0 1.0 | `d7f6d9bb536b99ffa8ebe0854804f77c3623f0d244b5356c8074184212b26239` |
+| `people/beach-character.glb` | [Beach Character](https://poly.pizza/m/DojKLcO34E) | Quaternius | CC0 1.0 | `67c366f8c1e9ba3d3767213bc8660579a4f8028ed647a33c53d05596e8dd888c` |
+| `people/beanies.glb` | [Beanies](https://poly.pizza/m/81nsVRXaniY) | Poly by Google | CC BY 3.0 | `4e221823de886722fcca5a03ed7bfdcad81cfef268ab4038fa7ff336aba5d9b5` |
+
+Changes to `seasons/`: joined, scaled, stood on the ground, recoloured (golden and amber birch, three flowers), textures turned into
+vertex colours, `christmas-tree` and `holiday-lights` simplified. The alpha of a vertex colour says how strongly a bulb glows.
+`beach-character` and `beanies` go into `city-people.glb` (`npm run asset:people`): the beach character is dressed and
+recoloured, one beanie is fitted to the head of each character that has room for it.
+
+```bash
+npm run asset:seasons
+npm run asset:optimize -- .cache/assets/seasons.glb public/assets/3d/seasons/seasons.glb
+```
+
+Not found under a compatible licence: a rigged scarf and a long winter coat. Nothing was made up in their place.

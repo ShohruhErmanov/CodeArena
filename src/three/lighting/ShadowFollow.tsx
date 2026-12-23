@@ -6,8 +6,8 @@ interface ShadowFollowProps {
   lightRef: RefObject<DirectionalLight | null>;
   /** The object the shadow area should stay centred on (the player). */
   targetRef: RefObject<Object3D | null>;
-  /** Light offset from the target; keeps the sun direction constant. */
-  offset: readonly [number, number, number];
+  /** Light offset from the target, which is the sun's direction. A stable function: it moves at dawn and dusk. */
+  offset: () => readonly [number, number, number];
   /** Half-size of the shadow camera, metres. Smaller = sharper shadows. */
   extent: number;
   /** Extent and centre to restore on unmount (the static tour-mode setup). */
@@ -30,7 +30,7 @@ export function ShadowFollow({ lightRef, targetRef, offset, extent, restoreExten
       cam.top = restoreExtent;
       cam.bottom = -restoreExtent;
       cam.updateProjectionMatrix();
-      light.position.set(...offset);
+      light.position.set(...offset());
       light.target.position.set(0, 0, 0);
       light.target.updateMatrixWorld();
     },
@@ -52,7 +52,8 @@ export function ShadowFollow({ lightRef, targetRef, offset, extent, restoreExten
     const texel = (extent * 2) / Math.max(1, light.shadow.mapSize.x);
     const x = Math.round(target.position.x / texel) * texel;
     const z = Math.round(target.position.z / texel) * texel;
-    light.position.set(x + offset[0], offset[1], z + offset[2]);
+    const [dx, dy, dz] = offset();
+    light.position.set(x + dx, dy, z + dz);
     light.target.position.set(x, 0, z);
     light.target.updateMatrixWorld();
   });

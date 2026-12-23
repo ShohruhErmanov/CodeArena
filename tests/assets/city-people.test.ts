@@ -40,7 +40,8 @@ describe("city-people.glb", () => {
       }
       const size = near.geometry.boundingBox ?? (near.geometry.computeBoundingBox(), near.geometry.boundingBox!);
       expect(size.max.y - size.min.y).toBeGreaterThan(1.7);
-      expect(size.max.y - size.min.y).toBeLessThan(2);
+      // With the bobble of the winter hat.
+      expect(size.max.y - size.min.y).toBeLessThan(2.1);
     }
   });
 

@@ -61,7 +61,7 @@ function WhereAmI({ touch }: { touch: boolean }) {
   return (
     <section
       aria-label={t("interiors.where", { floor: floorLabel(t, floorId), room: roomLabel(t, roomId ?? "street") })}
-      className={`${card} pointer-events-none absolute z-20 px-4 py-2.5 ${touch ? "top-20 left-3" : "bottom-8 left-6"}`}
+      className={`${card} pointer-events-none absolute z-20 px-4 py-2.5 ${touch ? "top-20 left-3" : "bottom-4 left-20"}`}
     >
       <p className="text-[11px] font-medium text-muted">{placeText(t, companyId, "name", companyId)}</p>
       <p className="font-display text-lg leading-tight font-semibold">{riding ? t("interiors.lift.moving", { floor: floorLabel(t, target.id) }) : roomLabel(t, roomId ?? "street")}</p>

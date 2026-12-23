@@ -1,11 +1,16 @@
 import { MeshDepthMaterial, MeshStandardMaterial, type DataTexture, type Material } from "three";
 
-/** Texels per person in the state texture: pose (row A, row B, share of B, opacity), then the colours by slot. */
-export const STATE_TEXELS = 5;
+/**
+ * Texels per person in the state texture: pose (row A, row B, share of B, opacity), then the colours by slot: skin, hair,
+ * top, bottom, hat, arms, legs. The hat's alpha says whether there is one.
+ */
+export const STATE_TEXELS = 8;
+const HAT = 5;
 
 const DECLARATIONS = /* glsl */ `
 #include <batching_pars_vertex>
 attribute vec4 joints;
+attribute vec4 tone;
 uniform highp sampler2D uPoses;
 uniform highp sampler2D uPeople;
 vec3 poseAt( float joint, float row, vec3 point ) {
@@ -25,7 +30,10 @@ int person = int( getIndirectIndex( gl_DrawID ) );
 vec4 pose = texelFetch( uPeople, ivec2( 0, person ), 0 );
 vec3 poseA = poseAt( joints.x, pose.x, position ) * joints.z + poseAt( joints.y, pose.x, position ) * joints.w;
 vec3 poseB = poseAt( joints.x, pose.y, position ) * joints.z + poseAt( joints.y, pose.y, position ) * joints.w;
-vec3 transformed = mix( poseA, poseB, pose.z );`;
+vec3 transformed = mix( poseA, poseB, pose.z );
+int slot = int( tone.a + 0.5 );
+// Without a hat all its triangles shrink to one point.
+if ( slot == ${HAT} && texelFetch( uPeople, ivec2( ${HAT}, person ), 0 ).a < 0.5 ) transformed = vec3( 0.0 );`;
 
 function poseInShader(material: Material, textures: { poses: DataTexture; people: DataTexture }, colours: boolean): void {
   material.onBeforeCompile = (shader) => {
@@ -34,14 +42,13 @@ function poseInShader(material: Material, textures: { poses: DataTexture; people
     shader.vertexShader = shader.vertexShader.replace("#include <batching_pars_vertex>", DECLARATIONS).replace("#include <begin_vertex>", POSE);
     if (!colours) return;
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 tone;\nvarying vec3 vTone;\nvarying float vPresence;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vTone;\nvarying float vPresence;")
       // The fragment shader finds the normal of each flat triangle itself; this one only shifts the shadow lookup.
       .replace("#include <beginnormal_vertex>", "vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );")
       .replace(
-        "vec3 transformed = mix( poseA, poseB, pose.z );",
-        `vec3 transformed = mix( poseA, poseB, pose.z );
+        "int slot = int( tone.a + 0.5 );",
+        `int slot = int( tone.a + 0.5 );
 vPresence = pose.w;
-int slot = int( tone.a + 0.5 );
 vTone = slot == 0 ? tone.rgb : tone.rgb * texelFetch( uPeople, ivec2( slot, person ), 0 ).rgb;`,
       );
     shader.fragmentShader = shader.fragmentShader

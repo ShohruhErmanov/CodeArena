@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { BrandMark } from "@/components/layout/BrandMark";
-import { LocationNav } from "@/components/layout/LocationNav";
 import { WorldInfoPanel } from "@/components/layout/WorldInfoPanel";
 import { readDeviceHints, resolveQuality } from "@/features/world/config/quality";
+import { WeatherBadge } from "@/features/world/climate/WeatherBadge";
 import { CityMap2D } from "@/features/world/components/CityMap2D";
 import { isRendererUnavailable, useWorldStore } from "@/features/world/store/worldStore";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
@@ -47,7 +47,7 @@ export function WorldPage() {
   useEffect(() => setResolvedTier(profile.tier), [profile.tier, setResolvedTier]);
 
   const show3D = viewMode === "3d" && support.supported && !isRendererUnavailable(rendererStatus);
-  // Walking on a phone: info at the top, on-screen controls own the bottom edge.
+  // Walking on a phone: info at the top, on-screen controls own the bottom edge. Otherwise it sits beside the map button.
   const exploring = useCameraStore((s) => s.mode === "explore") && show3D;
 
   return (
@@ -75,12 +75,12 @@ export function WorldPage() {
         <div
           id="world-info"
           className={cn(
-            "pointer-events-none absolute inset-x-3 z-20 flex flex-col gap-2 md:inset-x-auto md:top-4 md:right-4 md:bottom-auto",
-            exploring ? "top-3" : "bottom-3",
+            "pointer-events-none absolute right-3 z-20 flex flex-col gap-2 md:left-auto md:top-4 md:right-4 md:bottom-auto",
+            exploring ? "top-3 left-3" : "bottom-4 left-[4.75rem]",
           )}
         >
           <WorldInfoPanel />
-          {!exploring && <LocationNav variant="segmented" className="pointer-events-auto lg:hidden" />}
+          <WeatherBadge />
         </div>
       </main>
     </>

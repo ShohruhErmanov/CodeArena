@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /**
- * Turns ten third-party characters into one file for the city's pedestrians (src/features/world/people/).
+ * Turns eleven third-party characters and a hat into one file for the city's pedestrians (src/features/world/people/).
  * Sources, authors and licences: assets-src/third-party/README.md.
  *
  * The men share one skeleton and one set of clips, and so do the women, so the file holds two rigs and, per
  * character, one mesh for near by and one for afar. Vertex colours replace the materials: the alpha value says which
  * colour of a person the vertex takes (SLOTS), the RGB value is then a shade of that colour. The characters are faceted,
  * so there are no normals: the app's material shades every triangle flat, and the vertices can be shared.
+ *
+ * Bare arms and legs are slots of their own: in the colour of the clothes they are long sleeves and trousers, so the same
+ * models dress for the cold. The hat is part of every character but the ones in HATLESS; the app only shows it in winter.
  *
  * Stages .cache/assets/city-people.glb; publish it with
  * `npm run asset:optimize -- <staged> <out> --float-positions` (the meshes of a rig must share its bind pose).
@@ -22,10 +25,16 @@ const ROOT = path.resolve(import.meta.dirname, "../..");
 const SOURCES = path.join(ROOT, "assets-src/third-party/people");
 const OUTPUT = path.join(ROOT, ".cache/assets/city-people.glb");
 
-/** Colour of a vertex: its own, or a shade of one of the person's four colours. Same order as `SLOTS` in look.ts. */
-const SLOTS = ["own", "skin", "hair", "top", "bottom"];
+/** Colour of a vertex: its own, or a shade of one of the person's colours. Same order as `SLOTS` in look.ts. */
+const SLOTS = ["own", "skin", "hair", "top", "bottom", "hat", "arms", "legs"];
+/** Skin on these joints is arms (with the shoulders and the waist) or legs; hands, feet, neck and head stay skin. */
+const BARE = [[/^(Hips|Abdomen|Torso|Chest|Shoulder|UpperArm|LowerArm)/, SLOTS.indexOf("arms")], [/^(UpperLeg|LowerLeg)/, SLOTS.indexOf("legs")]];
 const NEAR_TRIANGLES = 2600;
 const FAR_TRIANGLES = 420;
+/** Of these, the hat. */
+const HAT_TRIANGLES = { near: 180, far: 44 };
+/** A helmet and a mohawk leave no room for one. */
+const HATLESS = new Set(["Worker", "Street"]);
 const CLIPS = { Walk: "Walk", Idle_Neutral: "Idle", Wave: "Wave", Interact: "Talk" };
 /** Too small to see from a few metres: the hand keeps the relaxed pose these have while standing. */
 const FINGER = /^(Index|Middle|Ring|Pinky|Thumb)\d\.([LR])$/;
@@ -37,6 +46,7 @@ const CHARACTERS = [
   { rig: "Man", name: "Hoodie", file: "hoodie-character", hair: ["Hair", "Eyebrows"], top: ["Purple"], bottom: ["LightBlue"] },
   { rig: "Man", name: "Worker", file: "worker", hair: ["Moustache", "Eyebrows"], top: ["LightBrown"], bottom: ["Brown", "Brown2"] },
   { rig: "Man", name: "Backpacker", file: "adventurer-man", hair: ["Hair", "Eyebrows"], top: ["Green", "LightGreen"], bottom: ["Brown", "Brown2"] },
+  { rig: "Man", name: "Summer", file: "beach-character", hair: ["Hair", "Eyebrows"], top: ["LightBrown"], bottom: ["Red_Dark"] },
   { rig: "Woman", name: "Casual", file: "woman-casual", hair: ["Hair_Blond", "Hair_Brown"], top: ["White"], bottom: ["Orange"] },
   { rig: "Woman", name: "Dress", file: "woman-dress", hair: ["Red", "Brown"], top: ["LimeGreen"], bottom: [] },
   { rig: "Woman", name: "Suit", file: "woman-suit", hair: ["Hair_Blond", "Hair_Brown"], top: ["Black"], bottom: [] },
@@ -150,7 +160,8 @@ function readCharacter(document, character, rig) {
         });
         const [[a, wa], [b, wb] = [0, 0]] = [...carried].sort((x, y) => y[1] - x[1]);
         const strength = wa / (wa + wb);
-        const vertex = [...position.toArray(), ...color, a, b, strength, 1 - strength];
+        const bare = color[3] * 255 === SLOTS.indexOf("skin") && BARE.find(([joint]) => joint.test(rig.names[a]))?.[1];
+        const vertex = [...position.toArray(), ...color.slice(0, 3), bare ? bare / 255 : color[3], a, b, strength, 1 - strength];
         const key = vertex.map((v) => v.toFixed(4)).join();
         if (!seen.has(key)) {
           seen.set(key, vertices.length);
@@ -175,6 +186,63 @@ function simplify({ vertices, indices }, triangles, error) {
   const order = new Map(used.map((index, i) => [index, i]));
   return { vertices: used.map((index) => vertices[index]), indices: Uint16Array.from(result, (index) => order.get(index)) };
 }
+
+/** The first of the three beanies: upright, its rim at the origin and 1 wide. Rim and bobble keep the full colour. */
+async function readHat() {
+  const document = await io.read(path.join(SOURCES, "beanies.glb"));
+  const vertices = [];
+  const indices = [];
+  for (const node of document.getRoot().listNodes()) {
+    for (const primitive of node.getMesh()?.listPrimitives() ?? []) {
+      const position = primitive.getAttribute("POSITION");
+      const brightness = Math.max(...primitive.getMaterial().getBaseColorFactor().slice(0, 3));
+      // Of the first hat: the bobble is the lightest part, then the rim, then the crown.
+      const shade = brightness > 0.6 ? 1 : brightness > 0.3 ? 0.85 : 0.5;
+      const points = Array.from({ length: position.getCount() }, (_, i) => new Vector3(...position.getElement(i, [])).applyMatrix4(new Matrix4().fromArray(node.getWorldMatrix())));
+      const from = vertices.length;
+      vertices.push(...points.map((point) => ({ point, shade })));
+      for (const i of primitive.getIndices().getArray()) indices.push(from + i);
+    }
+  }
+  // They lie side by side along x.
+  const kept = indices.filter((_, i) => [0, 1, 2].every((k) => vertices[indices[i - (i % 3) + k]].point.x < 0.66));
+  const used = [...new Set(kept)];
+  const mean = (list) => list.reduce((sum, v) => sum.add(v), new Vector3()).divideScalar(list.length);
+  const all = used.map((i) => vertices[i].point);
+  const part = (shade) => mean(used.filter((i) => vertices[i].shade === shade).map((i) => vertices[i].point));
+  // It lies tilted: from the rim to the bobble is up.
+  const up = part(1).sub(part(0.85)).normalize();
+  const upright = new Quaternion().setFromUnitVectors(up, new Vector3(0, 1, 0));
+  const turned = all.map((p) => p.clone().applyQuaternion(upright));
+  const low = Math.min(...turned.map((p) => p.y));
+  const rim = turned.filter((p) => p.y < low + 0.25);
+  const centre = mean(rim);
+  const width = Math.max(...rim.map((p) => p.x)) - Math.min(...rim.map((p) => p.x));
+  const order = new Map(used.map((index, i) => [index, i]));
+  return {
+    vertices: used.map((index, i) => ({ point: turned[i].sub(new Vector3(centre.x, low, centre.z)).divideScalar(width), shade: vertices[index].shade })),
+    indices: Uint32Array.from(kept, (index) => order.get(index)),
+  };
+}
+
+/** The hat on a character's head, down to the forehead. */
+function hatFor({ vertices }, head, hat) {
+  const onHead = vertices.filter((v) => v[7] === head);
+  const top = Math.max(...onHead.map((v) => v[1]));
+  const skull = onHead.filter((v) => v[1] > top - 0.13 && v[1] < top - 0.04);
+  const [minX, maxX, minZ, maxZ] = [0, 2].flatMap((k) => [Math.min(...skull.map((v) => v[k])), Math.max(...skull.map((v) => v[k]))]);
+  // Wide enough for the hair, and a little forward: it covers the hairline, not the eyes.
+  const [w, d] = [(maxX - minX) * 1.16, (maxZ - minZ) * 1.2];
+  return {
+    vertices: hat.vertices.map(({ point, shade }) => [
+      (minX + maxX) / 2 + point.x * w, top - 0.125 + point.y * 0.24, (minZ + maxZ) / 2 + 0.014 + point.z * d,
+      shade, shade, shade, SLOTS.indexOf("hat") / 255, head, 0, 1, 0,
+    ]),
+    indices: hat.indices,
+  };
+}
+
+const together = (a, b) => ({ vertices: [...a.vertices, ...b.vertices], indices: Uint16Array.from([...a.indices, ...Array.from(b.indices, (i) => i + a.vertices.length)]) });
 
 /** Keeps the skeleton and the wanted clips of a rig's first character, with names of their own. */
 function skeletonOf(document, rigName, inverseBind) {
@@ -240,17 +308,21 @@ function addMesh(name, rig, { vertices, indices }) {
   return indices.length / 3;
 }
 
+const beanie = await readHat();
 for (const character of CHARACTERS) {
   const document = await io.read(path.join(SOURCES, `${character.file}.glb`));
   const full = readCharacter(document, character, rigs[character.rig]);
   const name = `${character.rig}_${character.name}`;
-  const near = addMesh(name, character.rig, simplify(full, NEAR_TRIANGLES, 0.05));
-  const far = addMesh(`${name}_Far`, character.rig, simplify(full, FAR_TRIANGLES, 0.5));
+  const hat = HATLESS.has(character.name) ? null : hatFor(full, rigs[character.rig].names.indexOf("Head"), beanie);
+  const model = (triangles, hatTriangles, error) =>
+    hat ? together(simplify(full, triangles - hatTriangles, error), simplify(hat, hatTriangles, 1)) : simplify(full, triangles, error);
+  const near = addMesh(name, character.rig, model(NEAR_TRIANGLES, HAT_TRIANGLES.near, 0.05));
+  const far = addMesh(`${name}_Far`, character.rig, model(FAR_TRIANGLES, HAT_TRIANGLES.far, 0.5));
   console.log(`${name}: ${full.indices.length / 3} -> ${near} and ${far} triangles`);
 }
 
 output.getRoot().getAsset().copyright =
-  "Characters by Quaternius (https://quaternius.com), CC0 1.0; Woman_Suit: CC BY 3.0, https://poly.pizza/m/sOUciDsoVV; modified";
+  "Characters by Quaternius (https://quaternius.com), CC0 1.0; Woman_Suit: CC BY 3.0, https://poly.pizza/m/sOUciDsoVV; hat from Beanies by Poly by Google, CC BY 3.0, https://poly.pizza/m/81nsVRXaniY; modified";
 await output.transform(resample(), prune({ keepAttributes: true, keepLeaves: true }), unpartition());
 mkdirSync(path.dirname(OUTPUT), { recursive: true });
 await io.write(OUTPUT, output);

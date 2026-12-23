@@ -107,6 +107,36 @@ function ModelCredit({
   );
 }
 
+/** CC BY 3.0 models of the seasons (assets-src/third-party/README.md). */
+const SEASON_MODELS = [
+  { name: "“Christmas Tree” (Vice Cooper)", url: "https://poly.pizza/m/bmiq-VrAaCF" },
+  { name: "“Snowman” (Carlos Sanchez Witt)", url: "https://poly.pizza/m/cKYkfU3kdWC" },
+  { name: "“Holiday lights” (Poly by Google)", url: "https://poly.pizza/m/2LU0ahKH437" },
+  { name: "“Cherry tree” (Poly by Google)", url: "https://poly.pizza/m/1FSDzk-LRdA" },
+  { name: "“Beanies” (Poly by Google)", url: "https://poly.pizza/m/81nsVRXaniY" },
+] as const;
+
+function SeasonsCredit() {
+  const t = useT();
+  const link = "underline underline-offset-2 hover:text-foreground";
+  return (
+    <p className="mt-4 text-xs leading-relaxed text-muted">
+      {t("world.seasonsCredit")}{" "}
+      <a className={link} href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
+        CC BY 3.0
+      </a>
+      {SEASON_MODELS.map(({ name, url }) => (
+        <span key={url}>
+          {", "}
+          <a className={link} href={url} target="_blank" rel="noreferrer">
+            {name}
+          </a>
+        </span>
+      ))}
+    </p>
+  );
+}
+
 /**
  * Context for where the player is. Explore mode: the current district, fast
  * travel and streaming state. Tour mode: the Phase 1 location stop. Both show
@@ -257,6 +287,7 @@ export function WorldInfoPanel() {
               site="sketchfab.com"
               licence={{ name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" }}
             />
+            <SeasonsCredit />
             {/* CC0 asks for no credit; named anyway, like the other third-party models. */}
             <p className="mt-4 text-xs leading-relaxed text-muted">{t("world.backendCredit")}</p>
             <p className="mt-4 text-xs leading-relaxed text-muted">{t("world.officesCredit")}</p>

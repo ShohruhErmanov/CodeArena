@@ -10,6 +10,7 @@ import { SeeThrough } from "@/three/materials/seeThrough";
 import type { QualityProfile } from "../config/quality";
 import { visualGroundHeight } from "../config/worldLayout";
 import { useWorldStore } from "../store/worldStore";
+import { useCalendar } from "../climate/calendarStore";
 import { createCrowd, stepCrowd, type Crowd, type Viewer } from "./crowd";
 import type { Obstacle } from "./avoidance";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
@@ -54,10 +55,12 @@ function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
   const groupRef = useRef<Group>(null);
   const streetsRef = useRef<{ crowd: Crowd; batch: PeopleBatch; seeThrough: SeeThrough; look: Vector3 } | null>(null);
   const { peopleCount, peopleDetailReach, shadows } = profile;
+  // Everybody dresses for the new season on its first day.
+  const season = useCalendar((s) => s.season);
 
   useLayoutEffect(() => {
     const look = new Vector3();
-    const crowd = createCrowd(peopleCount, SEED, viewerOf(runtime, null, look));
+    const crowd = createCrowd(peopleCount, SEED, viewerOf(runtime, null, look), season);
     const seeThrough = new SeeThrough();
     const batch = new PeopleBatch(scene, animations, crowd.people, {
       castShadow: shadows,
@@ -73,7 +76,7 @@ function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
       streetsRef.current = null;
       batch.dispose();
     };
-  }, [scene, animations, peopleCount, peopleDetailReach, shadows, runtime, world, setAssetState]);
+  }, [scene, animations, peopleCount, peopleDetailReach, shadows, runtime, world, season, setAssetState]);
 
   useFrame(({ camera }, delta) => {
     const streets = streetsRef.current;
