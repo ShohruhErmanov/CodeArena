@@ -5,6 +5,7 @@ import { visualGroundHeight } from "@/features/world/config/worldLayout";
 import { useDisposables } from "@/three/utils/useDisposables";
 import { contactShadowAt, createContactShadowGeometry } from "../visual/contactShadow";
 import type { CollisionWorld } from "../physics/collision";
+import { playerWorld } from "@/features/company-interiors/systems/interiorState";
 
 interface ContactShadowProps {
   world: CollisionWorld;
@@ -28,7 +29,7 @@ export function ContactShadow({ world, targetRef, opacity }: ContactShadowProps)
     const target = targetRef.current;
     if (!mesh || !target) return;
     const { x, y, z } = target.position;
-    const ground = visualGroundHeight(world, x, z);
+    const ground = visualGroundHeight(playerWorld(world), x, z, y + 0.4);
     const { strength, scale } = contactShadowAt(y - ground);
     mesh.position.set(x, ground + LIFT, z);
     mesh.scale.setScalar(scale);

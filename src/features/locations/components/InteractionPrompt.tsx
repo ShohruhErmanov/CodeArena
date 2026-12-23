@@ -6,6 +6,8 @@ import { useInteractionStore } from "../interactions/interactionStore";
 import { LOCATIONS_BY_ID } from "../registry/locations";
 import { useT } from "@/i18n";
 import { placeText } from "@/i18n/world";
+import { requestInteract } from "@/features/character/input/inputStore";
+import { hasInterior } from "@/features/company-interiors/systems/interiorState";
 import { useLessonPromptText } from "@/features/frontend-city/useLessonPromptText";
 
 /**
@@ -46,7 +48,12 @@ export function InteractionPrompt({ touch }: { touch: boolean }) {
           ) : (
             <button
               type="button"
+<<<<<<< HEAD
               onClick={() => interact(nearbyId)}
+=======
+              // A building with rooms is entered through its door, which the simulation handles like the E key.
+              onClick={() => (hasInterior(location.id) ? requestInteract() : open(location.id))}
+>>>>>>> 41dbbd60eda71d35e5d3458c84d02d0b00788018
               className="flex shrink-0 items-center gap-2 rounded-md border border-line-strong bg-surface-raised px-3 py-1.5 text-sm hover:border-accent/70"
             >
               <kbd className="rounded border border-line-strong bg-background px-1.5 font-sans text-xs">E</kbd>

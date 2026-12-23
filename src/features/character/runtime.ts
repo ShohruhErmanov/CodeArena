@@ -1,6 +1,7 @@
 import type { AvatarClip } from "@/features/avatar/types/avatar";
 import type { DriverPoseFrame } from "@/features/vehicles/avatar/driverPose";
 import type { CharacterState } from "./controllers/characterController";
+import { PerspectiveCamera, type Camera } from "three";
 
 /**
  * Per-frame values live here, not in React or Zustand state: the simulation
@@ -48,6 +49,13 @@ export function recordCameraCanvas(runtime: CharacterRuntime, canvas: HTMLCanvas
   const replaced = runtime.cameraCanvas !== null && runtime.cameraCanvas !== canvas;
   runtime.cameraCanvas = canvas;
   return replaced;
+}
+
+/** Indoors walls come close to the camera; in the city a larger value keeps the depth buffer precise. */
+export function setCameraNear(camera: Camera, near: number): void {
+  if (!(camera instanceof PerspectiveCamera) || camera.near === near) return;
+  camera.near = near;
+  camera.updateProjectionMatrix();
 }
 
 export function recordCameraDistance(runtime: CharacterRuntime, distance: number): void {

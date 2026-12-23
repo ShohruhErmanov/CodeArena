@@ -140,6 +140,6 @@ export function drawnHeight(position: { readonly x: number; readonly y: number; 
 }
 
 /** Top of whatever is drawn under (x, z). */
-export function visualGroundHeight(world: CollisionWorld, x: number, z: number): number {
-  return Math.max(groundHeightAt(world, x, z), surfaceLiftAt(x, z));
+export function visualGroundHeight(world: CollisionWorld, x: number, z: number, reach?: number): number {
+  return Math.max(groundHeightAt(world, x, z, reach), surfaceLiftAt(x, z));
 }

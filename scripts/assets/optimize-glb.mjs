@@ -2,13 +2,13 @@
 /**
  * Optimises a staged Blender GLB for the app and reports what changed.
  *
- *   node scripts/assets/optimize-glb.mjs <staged.glb> <out.glb> [--no-meshopt] [--position-bits=14] [--drop-uv] [--float-positions]
+ *   node scripts/assets/optimize-glb.mjs <staged.glb> <out.glb> [--no-meshopt] [--position-bits=14] [--drop-uv] [--drop-unused-uv] [--float-positions]
  *
  * dedup + prune + weld, then EXT_meshopt_compression (the app bundles its decoder; Draco and
  * KTX2 are not used, see docs/3d/ASSET_OPTIMIZATION_GUIDELINES.md). Node names, material names,
  * skins and animations are kept. The output must be a new file: nothing is overwritten.
  */
-import { existsSync, mkdirSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { NodeIO } from "@gltf-transform/core";
 import { EXTMeshoptCompression, EXTTextureWebP, KHRMaterialsEmissiveStrength, KHRMeshQuantization } from "@gltf-transform/extensions";
@@ -18,7 +18,7 @@ import { isProtectedAsset } from "./protected-assets.mjs";
 
 const [input, output] = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
 if (!input || !output) {
-  console.error("usage: node scripts/assets/optimize-glb.mjs <staged.glb> <out.glb> [--no-meshopt] [--position-bits=14] [--drop-uv] [--float-positions]");
+  console.error("usage: node scripts/assets/optimize-glb.mjs <staged.glb> <out.glb> [--no-meshopt] [--position-bits=14] [--drop-uv] [--drop-unused-uv] [--float-positions]");
   process.exit(2);
 }
 if (isProtectedAsset(output) || existsSync(output)) {
@@ -51,6 +51,14 @@ if (process.argv.includes("--drop-uv")) {
   // For models without textures: UV seams split vertices, so without them weld() can join more.
   for (const primitive of document.getRoot().listMeshes().flatMap((mesh) => mesh.listPrimitives())) {
     for (const semantic of primitive.listSemantics()) if (semantic.startsWith("TEXCOORD_")) primitive.setAttribute(semantic, null);
+  }
+}
+if (process.argv.includes("--drop-unused-uv")) {
+  // Library materials without texture maps never read their UVs.
+  const { materials } = JSON.parse(readFileSync(new URL("../../src/three/materials/library.json", import.meta.url), "utf8"));
+  for (const primitive of document.getRoot().listMeshes().flatMap((mesh) => mesh.listPrimitives())) {
+    const material = materials[primitive.getMaterial()?.getName()];
+    if (material && (!material.surface || material.metalness > 0.5)) primitive.setAttribute("TEXCOORD_0", null);
   }
 }
 await document.transform(dedup(), prune({ keepAttributes: true, keepLeaves: true }), weld());

@@ -207,7 +207,7 @@ export function stepCharacter(
   state.z = resolved.z;
 
   // Vertical: integrate, then snap to the ground.
-  const ground = groundHeightAt(world, state.x, state.z);
+  const ground = groundHeightAt(world, state.x, state.z, state.y + config.stepHeight);
   if (state.grounded) {
     const drop = state.y - ground;
     if (Math.abs(drop) <= config.stepHeight) {

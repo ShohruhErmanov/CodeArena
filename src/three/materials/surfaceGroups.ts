@@ -15,6 +15,7 @@ const SPECIAL: Partial<Record<MaterialName, SurfaceGroup>> = {
   CA_LeafTip: "foliage",
   CA_Blades: "blades",
   CA_Glass: "glass",
+  CA_OfficeGlass: "glass",
 };
 
 export function surfaceGroupOf(name: MaterialName): SurfaceGroup {

@@ -10,6 +10,8 @@ import { useIsTouchDevice } from "../input/useIsTouchDevice";
 import { useKeyboardInput } from "../input/useKeyboardInput";
 import { VehicleOverlay } from "@/features/vehicles/components/VehicleOverlay";
 import { useVehicleStore } from "@/features/vehicles/store";
+import { InteriorOverlay } from "@/features/company-interiors/components/InteriorOverlay";
+import { useInteriorStore } from "@/features/company-interiors/store";
 
 /**
  * DOM layer for explore mode: keyboard wiring, the proximity prompt, the
@@ -24,16 +26,24 @@ export function ExploreOverlay() {
   }, [close]);
   useKeyboardInput({ onEscape });
   const onFoot = useVehicleStore((s) => s.phase === "onFoot");
+  const atEntrance = useInteriorStore((s) => s.phase === "entering" || s.phase === "leaving");
   const atCar = useVehicleStore((s) => s.nearby !== null);
 
   const walking = useComputerStore((s) => s.phase === "idle");
 
   return (
     <>
+<<<<<<< HEAD
       {onFoot && walking && !atCar && <InteractionPrompt touch={touch} />}
       {touch && onFoot && walking && <TouchControls />}
       <VehicleOverlay touch={touch} />
       <InteriorTransition />
+=======
+      {onFoot && !atCar && !atEntrance && <InteractionPrompt touch={touch} />}
+      {touch && onFoot && !atEntrance && <TouchControls />}
+      <VehicleOverlay touch={touch} />
+      <InteriorOverlay touch={touch} />
+>>>>>>> 41dbbd60eda71d35e5d3458c84d02d0b00788018
       <LocationPanel />
       <ComputerScreen />
     </>

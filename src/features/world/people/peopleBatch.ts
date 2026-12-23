@@ -23,6 +23,8 @@ export interface PeopleBatchOptions {
   contactOpacity: number;
   /** Height of what is drawn under a point. */
   groundAt: (x: number, z: number) => number;
+  /** Prepares the seated pose too, for people at desks. */
+  seated?: boolean;
   /** Adjusts the material before it is first drawn. */
   prepareMaterial?: (material: MeshStandardMaterial) => void;
   /** Heights of the chairs and desks people sit at. */
@@ -80,8 +82,13 @@ export class PeopleBatch {
   private readonly rotation = new Quaternion();
   private readonly scale = new Vector3();
 
+<<<<<<< HEAD
   constructor(scene: Object3D, animations: readonly AnimationClip[], people: readonly Figure[], private readonly options: PeopleBatchOptions) {
     this.poses = bakePoses(scene, animations, options.seats);
+=======
+  constructor(scene: Object3D, animations: readonly AnimationClip[], people: readonly Person[], private readonly options: PeopleBatchOptions) {
+    this.poses = bakePoses(scene, animations, options.seated);
+>>>>>>> 41dbbd60eda71d35e5d3458c84d02d0b00788018
     this.values = new Float32Array(people.length * STATE_TEXELS * 4);
     this.state = new DataTexture(this.values, STATE_TEXELS, people.length, RGBAFormat, FloatType);
     this.state.minFilter = this.state.magFilter = NearestFilter;
@@ -159,12 +166,17 @@ export class PeopleBatch {
 
   private writePose(index: number, p: Figure): void {
     const clips = this.poses.clips[p.look.rig];
+<<<<<<< HEAD
     if (p.seated && clips.Sit) {
       const act = clips[p.seated.clip] ?? clips.Sit;
       this.writeRows(index, poseRow(clips.Sit, (p.idle / clips.Sit.duration) % 1), poseRow(act, (p.idle / act.duration) % 1), p.seated.share, p.opacity);
       return;
     }
     const standing = poseRow(clips.Idle, (p.idle / clips.Idle.duration) % 1);
+=======
+    const rest = (p.seated && clips.Sit) || clips.Idle;
+    const standing = poseRow(rest, (p.idle / rest.duration) % 1);
+>>>>>>> 41dbbd60eda71d35e5d3458c84d02d0b00788018
     const gesturing = p.gesture !== null && p.gestureWeight > 0;
     const other = gesturing ? poseRow(clips[p.gesture!], p.gestureTime / clips[p.gesture!].duration) : poseRow(clips.Walk, p.gait);
     this.writeRows(index, standing, other, gesturing ? p.gestureWeight : p.moving, p.opacity);

@@ -66,7 +66,7 @@ export function computeFollowCamera(
     target[1] + dir[1] * effective,
     target[2] + dir[2] * effective,
   ];
-  const floor = groundHeightAt(world, position[0], position[2]) + config.clearance;
+  const floor = groundHeightAt(world, position[0], position[2], target[1]) + config.clearance;
   if (position[1] < floor) position[1] = floor;
   if (world.indoor) {
     // A ray along a wall ends right at it: keep the lens itself off the walls and the ceiling.

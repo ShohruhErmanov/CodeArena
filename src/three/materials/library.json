@@ -40,6 +40,17 @@
     "CA_AccentWarm": { "color": "#ffbc74", "roughness": 0.35, "metalness": 0, "emissive": 2.2 },
     "CA_AccentEmerald": { "color": "#2fe0a2", "roughness": 0.31, "metalness": 0, "emissive": 2.0 },
     "CA_AccentCyan": { "color": "#38d3f2", "roughness": 0.31, "metalness": 0, "emissive": 2.0 },
-    "CA_AccentGold": { "color": "#ffc53d", "roughness": 0.33, "metalness": 0, "emissive": 2.2 }
+    "CA_AccentGold": { "color": "#ffc53d", "roughness": 0.33, "metalness": 0, "emissive": 2.2 },
+    "CA_Oak": { "color": "#d3a674", "roughness": 0.5, "metalness": 0, "surface": "wood", "normalScale": 0.5 },
+    "CA_Walnut": { "color": "#7d5238", "roughness": 0.48, "metalness": 0, "surface": "wood", "normalScale": 0.6 },
+    "CA_Terrazzo": { "color": "#d9d5cc", "roughness": 0.34, "metalness": 0, "surface": "concrete", "normalScale": 0.12 },
+    "CA_Carpet": { "color": "#6a7688", "roughness": 0.96, "metalness": 0, "surface": "asphalt", "normalScale": 0.5 },
+    "CA_Wall": { "color": "#eceef0", "roughness": 0.86, "metalness": 0 },
+    "CA_LightPanel": { "color": "#fff1da", "roughness": 0.6, "metalness": 0, "emissive": 1.5 },
+    "CA_Leather": { "color": "#30333b", "roughness": 0.44, "metalness": 0 },
+    "CA_Fabric": { "color": "#6c7a90", "roughness": 0.93, "metalness": 0 },
+    "CA_Plastic": { "color": "#20242c", "roughness": 0.48, "metalness": 0 },
+    "CA_Chrome": { "color": "#cdd2da", "roughness": 0.2, "metalness": 1 },
+    "CA_OfficeGlass": { "color": "#cfe6ef", "roughness": 0.08, "metalness": 0, "opacity": 0.16 }
   }
 }

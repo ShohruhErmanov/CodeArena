@@ -102,5 +102,5 @@ describe("district settings", () => {
       }
       expect([...open], `${id}: unreachable doors`).toEqual([]);
     }
-  });
+  }, 20_000); // about 4 s alone, more while the whole suite runs
 });
