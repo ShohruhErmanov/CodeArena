@@ -9,6 +9,7 @@ import { COMPUTERS, findComputer } from "@/features/interiors/computers/computer
 import { INTERIOR_SPOTS } from "@/features/interiors/spots";
 import { arrivalOf, INTERACTIVE_LOCATIONS } from "@/features/locations/registry/locations";
 import { districtAt } from "@/features/world/config/districts";
+import { areaAt } from "@/features/world/openworld/areas";
 import { teleportCharacter } from "../runtimeStore";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import { stepCharacter } from "../controllers/characterController";
@@ -83,7 +84,7 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     if (travel && useInteriorStore.getState().insideId) {
       // The room must be gone before the player stands in the city: travel on the next frame.
       useInteriorStore.getState().reset();
-      useDistrictStore.getState().requestTravel(travel.districtId, travel.locationId);
+      useDistrictStore.setState({ travelRequest: travel });
     } else if (travel) {
       leaveAtOnce(runtime);
       const { point, yaw } = arrivalOf(travel);
@@ -122,11 +123,12 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
       const p = previous.current;
       const y = carried ?? p.y + (drawnHeight(c) - p.y) * alpha + decayStep(step.current, Math.min(delta, MAX_FRAME));
       node.position.set(p.x + (c.x - p.x) * alpha, y, p.z + (c.z - p.z) * alpha);
-      node.rotation.y = lerpAngle(p.yaw, c.yaw, alpha);
+      // All three: a car left on a slope hands the body over tilted.
+      node.rotation.set(0, lerpAngle(p.yaw, c.yaw, alpha), 0);
     }
 
     // Low-frequency publications: the stores ignore unchanged values.
-    useDistrictStore.getState().setCurrent(districtAt(c.x, c.z));
+    useDistrictStore.getState().setCurrent(districtAt(c.x, c.z), areaAt(c.x, c.z));
     const interaction = useInteractionStore.getState();
     const { insideId } = useInteriorStore.getState();
     const inside = isInside();

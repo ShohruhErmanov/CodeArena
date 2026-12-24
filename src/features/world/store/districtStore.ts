@@ -1,38 +1,48 @@
 import { create } from "zustand";
 import type { DistrictId } from "../config/districts";
+import type { AreaId } from "../openworld/areas";
 
 /** Fast travel to a district's entry point or, with `locationId`, to the door of a registered location in it. */
 export interface TravelRequest {
   districtId: DistrictId;
   locationId?: string;
 }
+/** Fast travel to a part of the open world around the city. */
+export interface AreaTravelRequest {
+  areaId: AreaId;
+}
 
 interface DistrictState {
   /** District the avatar (explore) or camera target (tour) is in; null on the avenues between. */
   currentId: DistrictId | null;
+  /** Part of the open world the player is in; null in the old city. */
+  areaId: AreaId | null;
   /** Districts whose assets are currently streamed in. */
   loaded: ReadonlySet<DistrictId>;
   /** Pending fast-travel request; the character system consumes it on its next frame. */
-  travelRequest: TravelRequest | null;
+  travelRequest: TravelRequest | AreaTravelRequest | null;
   requestTravel: (districtId: DistrictId, locationId?: string) => void;
-  consumeTravel: () => TravelRequest | null;
-  setCurrent: (id: DistrictId | null) => void;
+  requestAreaTravel: (areaId: AreaId) => void;
+  consumeTravel: () => TravelRequest | AreaTravelRequest | null;
+  setCurrent: (id: DistrictId | null, areaId?: AreaId | null) => void;
   setLoaded: (id: DistrictId, loaded: boolean) => void;
 }
 
 /** Low-frequency district state: updated only when a boundary is crossed. */
 export const useDistrictStore = create<DistrictState>()((set, get) => ({
   currentId: "central-plaza",
+  areaId: null,
   loaded: new Set<DistrictId>(["central-plaza"]),
   travelRequest: null,
   requestTravel: (districtId, locationId) => set({ travelRequest: { districtId, locationId } }),
+  requestAreaTravel: (areaId) => set({ travelRequest: { areaId } }),
   consumeTravel: () => {
     const request = get().travelRequest;
     if (request) set({ travelRequest: null });
     return request;
   },
-  setCurrent: (currentId) => {
-    if (get().currentId !== currentId) set({ currentId });
+  setCurrent: (currentId, areaId = null) => {
+    if (get().currentId !== currentId || get().areaId !== areaId) set({ currentId, areaId });
   },
   setLoaded: (id, isLoaded) => {
     const current = get().loaded;

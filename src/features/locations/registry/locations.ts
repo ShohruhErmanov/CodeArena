@@ -1,5 +1,6 @@
 import { DISTRICTS, type DistrictId } from "@/features/world/config/districts";
-import type { TravelRequest } from "@/features/world/store/districtStore";
+import { AREAS } from "@/features/world/openworld/areas";
+import type { AreaTravelRequest, TravelRequest } from "@/features/world/store/districtStore";
 import { getBuilding } from "@/features/world/config/buildings";
 import { LESSON_PLOTS } from "@/features/frontend-city/config/layout";
 import type { AreaTrack } from "@/features/practice/area/areas";
@@ -200,7 +201,9 @@ export const INTERACTIVE_LOCATIONS: readonly InteractiveLocation[] = [...LOCATIO
 export const LOCATIONS_BY_ID: ReadonlyMap<string, InteractiveLocation> = new Map(INTERACTIVE_LOCATIONS.map((l) => [l.id, l]));
 
 /** Where fast travel puts the player, and the heading: at the location's door, facing it, else the district's entry. */
-export function arrivalOf({ districtId, locationId }: TravelRequest): { point: readonly [number, number]; yaw: number } {
+export function arrivalOf(travel: TravelRequest | AreaTravelRequest): { point: readonly [number, number]; yaw: number } {
+  if ("areaId" in travel) return { point: AREAS[travel.areaId].entry, yaw: AREAS[travel.areaId].entryYaw };
+  const { districtId, locationId } = travel;
   const location = LOCATIONS.find((l) => l.id === locationId);
   // Every door is in its building's +Z face (frontOf), so the player looks north at it.
   if (location) return { point: location.point, yaw: Math.PI };

@@ -58,8 +58,8 @@ export const useWorldStore = create<WorldState>()((set) => ({
   sceneReady: false,
   assets: {},
   stats: null,
-  // Collapsed by default on phones so the world stays visible; open on wider screens.
-  infoPanelOpen: typeof window === "undefined" || window.innerWidth >= 768,
+  // Collapsed by default so the city stays visible.
+  infoPanelOpen: false,
 
   goTo: (location) => set((s) => ({ activeLocation: location, navigationNonce: s.navigationNonce + 1 })),
   setViewMode: (viewMode) => set({ viewMode }),

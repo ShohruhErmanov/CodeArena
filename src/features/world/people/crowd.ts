@@ -201,6 +201,12 @@ function goAway(crowd: Crowd, p: Person): void {
   releaseGoal(crowd, p);
 }
 
+/** Empties the streets at once, when the player leaves the old city or comes back to it. */
+export function clearStreets(crowd: Crowd): void {
+  for (const p of crowd.people) if (p.partner) endTalk(p);
+  for (const p of crowd.people) goAway(crowd, p);
+}
+
 /** Sends a whole group out of sight; it soon turns up somewhere else. */
 function dismiss(p: Person): void {
   const leader = p.leader ?? p;

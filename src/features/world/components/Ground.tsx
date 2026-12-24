@@ -3,10 +3,11 @@ import { PlaneGeometry, type MeshStandardMaterial } from "three";
 import { createLibraryMaterial, type SurfaceDetail } from "@/three/materials/materialLibrary";
 import { useMaterialLibrary, useMaterialLibraryCleanup } from "@/three/materials/useMaterialLibrary";
 import { useDisposables } from "@/three/utils/useDisposables";
+import { CITY_EDGE } from "../openworld/plan";
 import { addMeadowVariation } from "./grassMaterial";
 
-/** Reaches past the fog, so its edge never shows against the sky. */
-const GROUND_SIZE = 1800;
+/** The old city's square. Around it the open world has ground of its own (openworld/terrainGeometry.ts). */
+const GROUND_SIZE = CITY_EDGE * 2;
 
 /** Ground plane with UVs in metres, so the shared surface maps keep their real scale. */
 function createGroundGeometry(): PlaneGeometry {

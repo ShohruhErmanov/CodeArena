@@ -19,12 +19,13 @@ import { LOCATIONS, LOCATIONS_BY_ID } from "@/features/locations/registry/locati
 import { useSessionStore } from "@/features/session/sessionStore";
 import { useVehicleStore } from "@/features/vehicles/store";
 import { useI18n, useT } from "@/i18n";
-import { districtDescription, districtName, placeText } from "@/i18n/world";
+import { areaDescription, areaName, districtDescription, districtName, placeText } from "@/i18n/world";
 import { cn } from "@/lib/utils";
 import { useCityLight } from "@/three/lighting/lightingConfig";
 import { DISTRICT_ORDER, DISTRICTS, type DistrictId } from "../config/districts";
 import { accentColor } from "../config/mapStyle";
 import type { QualitySetting } from "../config/quality";
+import { AREA_ORDER, areaLabelAt, type AreaId } from "../openworld/areas";
 import { useDistrictStore } from "../store/districtStore";
 import { isRendererUnavailable, useWorldStore } from "../store/worldStore";
 import { MapCanvas } from "./MapCanvas";
@@ -147,7 +148,7 @@ function ViewControls({ onClose }: { onClose: () => void }) {
 }
 
 /** The chosen place, and the way there: the city's own fast travel, to the building's door or the district's entry. */
-function PlaceCard({ place, onTravel }: { place: MapPlace; onTravel: (districtId: DistrictId, locationId?: string) => void }) {
+function PlaceCard({ place, onTravel }: { place: Exclude<MapPlace, { kind: "area" }>; onTravel: (districtId: DistrictId, locationId?: string) => void }) {
   const t = useT();
   const no3D = useWorldStore((s) => isRendererUnavailable(s.rendererStatus));
   const driving = useVehicleStore((s) => s.phase !== "onFoot");
@@ -178,9 +179,28 @@ function PlaceCard({ place, onTravel }: { place: MapPlace; onTravel: (districtId
   );
 }
 
+/** A part of the open world around the city. */
+function AreaCard({ id, onTravel }: { id: AreaId; onTravel: (id: AreaId) => void }) {
+  const t = useT();
+  const no3D = useWorldStore((s) => isRendererUnavailable(s.rendererStatus));
+  const driving = useVehicleStore((s) => s.phase !== "onFoot");
+  const obstacle = no3D ? t("world.map.no3D") : driving ? t("world.map.driving") : null;
+  return (
+    <section aria-live="polite" className="border-l-2 border-success bg-white/[0.04] px-4 py-4">
+      <h3 className="font-display text-xl leading-tight font-semibold tracking-wide">{areaName(t, id)}</h3>
+      <p className="mt-2 text-sm leading-relaxed text-foreground/85">{areaDescription(t, id)}</p>
+      <Button className="mt-3 h-auto min-h-9 w-full py-1.5 whitespace-normal" disabled={obstacle !== null} onClick={() => onTravel(id)}>
+        <Navigation /> {t("world.map.travelTo", { name: areaName(t, id) })}
+      </Button>
+      {obstacle && <p className="mt-2 text-sm text-muted">{obstacle}</p>}
+    </section>
+  );
+}
+
 function PlaceList({ selected, onSelect }: { selected: MapPlace | null; onSelect: (place: MapPlace) => void }) {
   const t = useT();
   const currentId = useDistrictStore((s) => s.currentId);
+  const currentArea = useDistrictStore((s) => s.areaId);
   const row = "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-white/5";
   return (
     <ul className="-mx-2 grid gap-2">
@@ -218,6 +238,18 @@ function PlaceList({ selected, onSelect }: { selected: MapPlace | null; onSelect
                 );
               })}
             </ul>
+          </li>
+        );
+      })}
+      {AREA_ORDER.map((id) => {
+        const active = selected?.kind === "area" && selected.id === id;
+        const [x, z] = areaLabelAt(id);
+        return (
+          <li key={id}>
+            <button type="button" className={cn(row, "font-semibold", active && "bg-primary/20")} aria-pressed={active} aria-current={id === currentArea ? "location" : undefined} onClick={() => onSelect({ kind: "area", id, x, z })}>
+              <span className="min-w-0 flex-1">{areaName(t, id)}</span>
+              {id === currentArea && <span className="text-xs font-normal text-primary">{t("world.map.you")}</span>}
+            </button>
           </li>
         );
       })}
@@ -279,12 +311,14 @@ export default function WorldMap({ open, onClose }: { open: boolean; onClose: ()
     (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
   };
 
-  const travel = (districtId: DistrictId, locationId?: string) => {
+  const goTo = (request: () => void) => {
     useWorldStore.getState().setViewMode("3d");
     useCameraStore.getState().setMode("explore");
-    useDistrictStore.getState().requestTravel(districtId, locationId);
+    request();
     onClose();
   };
+  const travel = (districtId: DistrictId, locationId?: string) => goTo(() => useDistrictStore.getState().requestTravel(districtId, locationId));
+  const travelToArea = (id: AreaId) => goTo(() => useDistrictStore.getState().requestAreaTravel(id));
 
   return (
     <div
@@ -325,7 +359,7 @@ export default function WorldMap({ open, onClose }: { open: boolean; onClose: ()
           aria-label={t("world.map.places")}
           className="h-[40dvh] shrink-0 overflow-y-auto overscroll-contain border-t border-white/10 bg-surface-solid/80 lg:h-auto lg:w-80 lg:border-t-0 lg:border-l [@media(max-height:32rem)]:h-auto [@media(max-height:32rem)]:w-72"
         >
-          {selected ? <PlaceCard place={selected} onTravel={travel} /> : <p className="px-4 py-3 text-sm text-muted">{t("world.map.hint")}</p>}
+          {selected?.kind === "area" ? <AreaCard id={selected.id} onTravel={travelToArea} /> : selected ? <PlaceCard place={selected} onTravel={travel} /> : <p className="px-4 py-3 text-sm text-muted">{t("world.map.hint")}</p>}
           <PlayerProgress />
           <Section title={t("world.map.places")}>
             <PlaceList selected={selected} onSelect={setSelected} />

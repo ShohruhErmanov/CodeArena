@@ -1,4 +1,5 @@
 import type { DistrictId } from "@/features/world/config/districts";
+import type { AreaId } from "@/features/world/openworld/areas";
 import type { LocationId } from "@/features/world/config/locations";
 import type { TFunction, TKey } from "./index";
 
@@ -9,6 +10,9 @@ import type { TFunction, TKey } from "./index";
 export const districtName = (t: TFunction, id: DistrictId) => t(`world.districts.${id}.name`);
 export const districtShort = (t: TFunction, id: DistrictId) => t(`world.districts.${id}.short`);
 export const districtDescription = (t: TFunction, id: DistrictId) => t(`world.districts.${id}.description`);
+
+export const areaName = (t: TFunction, id: AreaId) => t(`world.areas.${id}.name`);
+export const areaDescription = (t: TFunction, id: AreaId) => t(`world.areas.${id}.description`);
 
 export const stopText = (t: TFunction, id: LocationId, field: "label" | "shortLabel" | "title" | "description") => t(`world.stops.${id}.${field}`);
 

@@ -224,3 +224,109 @@ npm run asset:optimize -- .cache/assets/seasons.glb public/assets/3d/seasons/sea
 ```
 
 Not found under a compatible licence: a rigged scarf and a long winter coat. Nothing was made up in their place.
+
+## Decoration of the open world (`open-world/`, 95 models)
+
+Downloaded 2026-12-24 for the quarters around the old city (`docs/3d/OPEN_WORLD_DECOR.md`). CC0 1.0 or CC BY 3.0 only; the CC BY
+credit is on `/credits`: keep it. The same data for the build is in `open-world/sources.json`.
+
+| File | Source | Author | Licence | SHA-256 |
+|---|---|---|---|---|
+| `open-world/archway.glb` | [Archway](https://poly.pizza/m/erbvRcGd7YA) | Poly by Google | CC BY 3.0 | `96e4d7b30f253c6f70979a6de795100f593dadf9201b9286b0af5a4de5e59dc1` |
+| `open-world/bakery.glb` | [Bakery](https://poly.pizza/m/6BGhNQlUzRR) | Poly by Google | CC BY 3.0 | `9147ca777148dfd28b73ec46b3a0ca95fe03d065d49b920bb3bd54e9fe50cc81` |
+| `open-world/basketball-court.glb` | [Basketball court](https://poly.pizza/m/85FpUr2fHkH) | Poly by Google | CC BY 3.0 | `fcf675ae08e7bcd9ceea62036545e19cc340f60176d7b4cf4ff99842c63d9d38` |
+| `open-world/bicycle.glb` | [Bicycle](https://poly.pizza/m/b6USSQA731J) | Poly by Google | CC BY 3.0 | `1ea41b6121ca7835bc75748dafa38a39f56efe34e18f2cbc36de780367f0751f` |
+| `open-world/bike-rack.glb` | [Bike Rack](https://poly.pizza/m/DzsJ2LPVKZ) | J-Toastie | CC BY 3.0 | `cc98e27bec3ea868a1a7459748085f75fde052a2539544d01906c40d020ada45` |
+| `open-world/billboard.glb` | [Billboard](https://poly.pizza/m/fRlaAsoTE-3) | Poly by Google | CC BY 3.0 | `f08a83b18fc1dc6987043239713b7845750f187f46a8b4b9be01c6bc3c07d4ec` |
+| `open-world/birch.glb` | [Birch Tree](https://poly.pizza/m/k6cozoNfLH) | Quaternius | CC0 1.0 | `d96160192eca609b88890040e9e98e0d196a06e30189747f391ed639fff641c8` |
+| `open-world/bus-stop.glb` | [Bus Stop](https://poly.pizza/m/OWczicNWhO) | Zsky | CC BY 3.0 | `8c45977779f6bbd241109840298b489b9fcbb10beed65b8e5e034dcbc4768201` |
+| `open-world/cafe-chair.glb` | [Restaurant Bits: chair](https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0) | Kay Lousberg | CC0 1.0 | `a07769b94072a8099f03e58f11f011adbe206f328d881213971325d63823156e` |
+| `open-world/cafe-table.glb` | [Restaurant Bits: round table](https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0) | Kay Lousberg | CC0 1.0 | `655897acc1a2db7d8817afa15890e0dac4f5499692a50c154af5afef1b578568` |
+| `open-world/car.glb` | [Car](https://poly.pizza/m/Cz6yDaUcM9) | Quaternius | CC0 1.0 | `bf00f2f0386a25aa310abc0424d22586e46a59ee6c737e6b375c97c9f01bd462` |
+| `open-world/cattail.glb` | [Cattail](https://poly.pizza/m/9uT74BMpRrl) | Poly by Google | CC BY 3.0 | `3ec5aa72ea7fef986e70bbfbb3fbb776d5bf51ebc0b2d7eb0951c2db22fad861` |
+| `open-world/cherry-tree.glb` | [Cherry tree](https://poly.pizza/m/1FSDzk-LRdA) | Poly by Google | CC BY 3.0 | `d2caa82896be2da29bbd995335e5beca6a17ed1f015adb897141be05570d80be` |
+| `open-world/classic-building.glb` | [Big Building](https://poly.pizza/m/AVCS8jUd2l) | Quaternius | CC0 1.0 | `d3b2454f1adb22db87345cb3d5e903593b76b55640f288de1fecf327086b1549` |
+| `open-world/cruise-ship.glb` | [Cruise ship](https://poly.pizza/m/8dw7mnAVeVl) | Poly by Google | CC BY 3.0 | `db6a2447595741b9675d46f7662da3288202f4ade58d87117b600b2892aea9eb` |
+| `open-world/daisies.glb` | [Daisy](https://poly.pizza/m/4r0WBz3RZz) | Zsky | CC BY 3.0 | `8f1b08204d73d87c3706d714b7760ab18d7598e427a109a272a84eb90248e3fa` |
+| `open-world/dining-car.glb` | [Dining car](https://poly.pizza/m/5teci4b6krG) | Poly by Google | CC BY 3.0 | `55cac72e0f7c3c2d9cebe75aae37d46572d75d9a28e48eb5d37a0f436369d308` |
+| `open-world/dock-long.glb` | [Dock Long](https://poly.pizza/m/bN9Oz3niNm) | Quaternius | CC0 1.0 | `5a519a1fa1e61787f54b0884794d94ab65f607ccc9c28a86fa969979ac6b65c7` |
+| `open-world/dock-wide.glb` | [Dock Wide](https://poly.pizza/m/XndOrGa7rN) | Quaternius | CC0 1.0 | `46d3640be8a3210fc90f6463adc845decd624a3e202ecdfbc1c9899ec4ccd37b` |
+| `open-world/farm-house.glb` | [Farm house](https://poly.pizza/m/bHyQe5jzdiQ) | Poly by Google | CC BY 3.0 | `a8bb55a1908680c10fe8d73c8227f655549f92a6f28ae31682ca577504a3a275` |
+| `open-world/fir-tree.glb` | [Fir tree](https://poly.pizza/m/5mED_iGhudj) | Poly by Google | CC BY 3.0 | `c0713a600394d03e35d4cf737c75df09487b9dfacd03336fdc687ff5dba86bfc` |
+| `open-world/fire-hydrant.glb` | [Fire hydrant](https://poly.pizza/m/eNPaSEPrst8) | Poly by Google | CC BY 3.0 | `4e4cf07aef98fbad1edeb3bfe0de8e309f216ff3d8147155fa1442a7447a5fe6` |
+| `open-world/fishing-boat.glb` | [Boat](https://poly.pizza/m/1ZuSXvhkRg_) | Poly by Google | CC BY 3.0 | `15c3a16e3eae04ab2738c8456f9c00a292890e478913bb371f7e6e43bc4da01f` |
+| `open-world/food-truck.glb` | [Sushi Truck](https://poly.pizza/m/OgrROxABGT) | Quaternius | CC0 1.0 | `dde09b72a30012b1d818d7ff5b441b6bd4b7bd37aef1317e06526b24004c558c` |
+| `open-world/fountain-cascade.glb` | [Fountain](https://poly.pizza/m/4KKY7CmNe_r) | Poly by Google | CC BY 3.0 | `d8202d380b364cd8238af1b669f93a2e18daaaabf7820c1e45b989c61684ee0d` |
+| `open-world/fountain-pool.glb` | [Fountain](https://poly.pizza/m/7AydBrjR2Ss) | Poly by Google | CC BY 3.0 | `c65dbf50e7b254a3b5e188dcaf184942b9e1d8283bed62fa3a4e7b6d3305794e` |
+| `open-world/fountain-tiers.glb` | [Fountain](https://poly.pizza/m/0YTMlW0CUHU) | Poly by Google | CC BY 3.0 | `60d16ee9d10fc681979185773fd9da19a51a40594417f0c2bcdfff3a45dfebf9` |
+| `open-world/fox-statue.glb` | [Fox Statue](https://poly.pizza/m/abxyXID5EA) | Quaternius | CC0 1.0 | `62b22264c61ed4db1596dc9f1a8ffe68bca30dcbe86b23c31c17a2c7e2155acc` |
+| `open-world/garden.glb` | [Garden](https://poly.pizza/m/3vUUYmsouMM) | Poly by Google | CC BY 3.0 | `ff3f1c07d793f169b5ef237004c0bcc4ef8fc0d4f5bd995095b7e67753286d60` |
+| `open-world/gazebo-rails.glb` | [Gazebo](https://poly.pizza/m/8avgVfZaE42) | Poly by Google | CC BY 3.0 | `202e7068a7512d9e6d940c3b7a91f7774a070ff334703b23e968c55a20896b0e` |
+| `open-world/gazebo.glb` | [Gazebo](https://poly.pizza/m/b_p530Qy_-t) | Poly by Google | CC BY 3.0 | `18059fd1f01286506e5b8fe232330d3878c952fdb9577713c7d368f43e911162` |
+| `open-world/hedge.glb` | [Hedge Straight Long](https://poly.pizza/m/So5EAOMoNy) | Isa Lousberg | CC0 1.0 | `350c39ed9a383ac759bcdd77b6dd3dcdeb91b0b6a6656023a05c43cd6de046f8` |
+| `open-world/horse-statue.glb` | [Horse Statue](https://poly.pizza/m/AK9CmjFnL6) | Quaternius | CC0 1.0 | `e9d22843b9bef1a6a943b8d59bcee99e5a3702904150fba4a4e4ba1af53448c2` |
+| `open-world/houseboat.glb` | [Houseboat](https://poly.pizza/m/cAhxYWQ2dW1) | Poly by Google | CC BY 3.0 | `e92eda317497a6d4a6c9db657b17879e8caa68d36ef88b2d1b9fd3e2a9f69148` |
+| `open-world/jungle-gym.glb` | [Jungle gym](https://poly.pizza/m/0-7U_RTHzKT) | Poly by Google | CC BY 3.0 | `68cf8592c0112170d01fe7d8accb97a4ce824ae5401432b1cb9b015e1c05dabe` |
+| `open-world/kayak.glb` | [Kayak](https://poly.pizza/m/enpSMQVsNKY) | Poly by Google | CC BY 3.0 | `5c7dcb90bd1b10b9982a7f851df5a6bb3be703bcf633eddf70706cc7a0d69459` |
+| `open-world/kaykit-building-a.glb` | [City Builder Bits: building A](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) | Kay Lousberg | CC0 1.0 | `040baa74e393b1c149cf33cbaba7e6a2437ba733ce0769504c3ba204dacdfaeb` |
+| `open-world/kaykit-building-e.glb` | [City Builder Bits: building E](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) | Kay Lousberg | CC0 1.0 | `b6987d56fed43f3564ba233d3e66c574516e170ddd5c60269f80b7917149da49` |
+| `open-world/kaykit-building-g.glb` | [City Builder Bits: building G](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) | Kay Lousberg | CC0 1.0 | `32885cb93e39012d97e221e00441250f7d6cc8b39bc5f04d48a22feb75ad5bb8` |
+| `open-world/kaykit-building-h.glb` | [City Builder Bits: building H](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) | Kay Lousberg | CC0 1.0 | `c9d9167aa5eba9cd57c32fa2fb4f8e6745cd7d108d13a6721afb72a2da5d01ab` |
+| `open-world/kenney-house-a.glb` | [Two story house](https://poly.pizza/m/hmXhiLDf8D) | Kenney | CC0 1.0 | `ebdd5f55ed834bff60f043258ff32d5f9edb60c11753047c6cefcbfff9b895f9` |
+| `open-world/kenney-house-b.glb` | [Two story house](https://poly.pizza/m/htvFgnVP4d) | Kenney | CC0 1.0 | `2862667e387614ab12521be9a07d57341ba0ba2289d35ab881e55f9ca560633f` |
+| `open-world/kenney-house-c.glb` | [Two story house](https://poly.pizza/m/md92wqkDqS) | Kenney | CC0 1.0 | `06a4636cfa704411c1614dd8c92178ea73c38665538dc1c9fe73cff166163ae7` |
+| `open-world/kenney-house-d.glb` | [House](https://poly.pizza/m/7VSVwAg2T3) | Kenney | CC0 1.0 | `3331c4307674478cd57e2e033b1ccb805ab155d356f4551c1a08e7587e5756f7` |
+| `open-world/kenney-house-e.glb` | [Two story house](https://poly.pizza/m/sGgL4Nt7I7) | Kenney | CC0 1.0 | `d3920d35f8f373a788d5becebe523cbda61fdbbda06eacdffe13b2180c74ea48` |
+| `open-world/lamp-post.glb` | [Lamp post](https://poly.pizza/m/ez9fM9NvtRB) | Poly by Google | CC BY 3.0 | `c23ff650da2743efd985a0cc2ca071369e866c89d663a36b761ce238bce90afe` |
+| `open-world/mailbox.glb` | [Mailbox](https://poly.pizza/m/5S86YsVBun8) | Poly by Google | CC BY 3.0 | `897bb4be29ed895d62e454b3f79fb95d60ee6b5fea169f27358537d7775aab5e` |
+| `open-world/mallard-duck.glb` | [Mallard duck](https://poly.pizza/m/frSLi6b6Vid) | Poly by Google | CC BY 3.0 | `729f23cb3a217cdcc3b0a2456db49eba6357d785ee252cf155c9c911919f0ac1` |
+| `open-world/market-cart.glb` | [Cart](https://poly.pizza/m/l7bDe7ak6j) | Quaternius | CC0 1.0 | `c98eee1d2a91a1a894bbbe5b54f0b262bfcfc268d4eab17fbbde5b0a40885f53` |
+| `open-world/market-stand.glb` | [Market Stand](https://poly.pizza/m/DGIM5HGISb) | Quaternius | CC0 1.0 | `19b9b99c84d41c0b1124fe286ac3b99668d2f2d489d44affa559188881448d75` |
+| `open-world/menu-board.glb` | [Restaurant Bits: menu](https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0) | Kay Lousberg | CC0 1.0 | `de000353538e77f9e3dd88a54ec2395dfcab9f81eb73a8ca0247728a3a324330` |
+| `open-world/modern-bench.glb` | [Modern Bench](https://poly.pizza/m/3rcNKBeKqdt) | Jarlan Perez | CC BY 3.0 | `80c91e2994d9879e48e098abb2649d0dcc7a38eff6f0568eda8f4d42d666f698` |
+| `open-world/motorboat.glb` | [Boat](https://poly.pizza/m/c2SYxaiPfF3) | Poly by Google | CC BY 3.0 | `be26750793fda4ea02d5604ae68f33892e25808fa0a8a31ef6b05479fab9bed9` |
+| `open-world/parasol.glb` | [Parasol](https://poly.pizza/m/FLEbO2jluO) | Zsky | CC BY 3.0 | `12252961579ee8cd9335d3d0eafbd050c9085eaddab2264220f42ff653e4f1f6` |
+| `open-world/park-bench.glb` | [Park Bench](https://poly.pizza/m/kn0sMwbspb) | J-Toastie | CC BY 3.0 | `e623874777c91c8ccf04dfadb7f09e5b6c584ee2ebc61368bcf39d0e77e862d4` |
+| `open-world/parking-meter.glb` | [Parking Meter](https://poly.pizza/m/SIePMtqLF8) | Zsky | CC BY 3.0 | `7089550eab902f0240a7dcf8b6906dffb1723f0d7a0cca6c24e46d037e9fa057` |
+| `open-world/picket-fence.glb` | [Picket fence](https://poly.pizza/m/cBoHb45Rbbl) | Poly by Google | CC BY 3.0 | `a5c2ddd2b64936e82e6f5deef33856da2c929682ec1bf6b36f4354060d2ca320` |
+| `open-world/pickup-truck.glb` | [Pickup Truck](https://poly.pizza/m/qn4grQgHm8) | Quaternius | CC0 1.0 | `9d6b2e33af0d37bf42b2e7af850949f4efd0ddbb9a88077812d152d8b4c1c3eb` |
+| `open-world/picnic-table.glb` | [Picnic Table](https://poly.pizza/m/GQieALI2C4) | J-Toastie | CC BY 3.0 | `d6df1c5d89ed8e207faf5a1bbe39864ad94d3fbeaa3ef2c992ddb4672f5e497d` |
+| `open-world/pine-trees.glb` | [Pine tree](https://poly.pizza/m/bpV3f5je3rl) | Poly by Google | CC BY 3.0 | `646b00bf424fa9d13c2ab6e1b1806c889d14c21bd101dd805a48e271c8090c51` |
+| `open-world/pizza-corner.glb` | [Pizza Corner](https://poly.pizza/m/78W2Ab2Uvt) | J-Toastie | CC BY 3.0 | `dbe28d57a7981f752be2834aae6eb341af5d6c046410f62afec38a77e532aa73` |
+| `open-world/planter-bushes.glb` | [Planter & Bushes](https://poly.pizza/m/wn85Xr9lM3) | J-Toastie | CC BY 3.0 | `07430fef272800cd70ef3f5be00e09cbd1bfc1cf93d8fcbd0b5e9e1bbea124f6` |
+| `open-world/road-sign.glb` | [Road Sign Double](https://poly.pizza/m/zjqn0wVnWw) | J-Toastie | CC BY 3.0 | `2a0250ca6cd4a6eaa0c8ae52ec4bb1ec1e16b6f17179c8ca7363029f16d6eaa0` |
+| `open-world/rock.glb` | [Rock Medium](https://poly.pizza/m/KZdEP3uUpa) | Quaternius | CC0 1.0 | `c2ab966f16264b4e77de53b61a8a310028eb0a0a74ee40603dba7cf23ca3f322` |
+| `open-world/rocks.glb` | [Rocks](https://poly.pizza/m/OQvi8PIZ40) | Quaternius | CC0 1.0 | `f2085fb5edfe6ec33b7fe9dd8969fdc016900c18649b94c9ba703d8413cdcd97` |
+| `open-world/rose.glb` | [Rose](https://poly.pizza/m/TwBI02Ogvu) | Zsky | CC BY 3.0 | `3ca65c9b811321a60774fce4426faf56060dc92870a2e1a4f0e3142eca0d90b4` |
+| `open-world/rowboat.glb` | [Rowboat](https://poly.pizza/m/adoP7kR7S17) | Poly by Google | CC BY 3.0 | `44ac6836a1d0d560dc82e127f51b16d0665ba083a9d1a96a9035955e2e4eed58` |
+| `open-world/sailboat-red.glb` | [Sailboat](https://poly.pizza/m/6okvxHsSdzO) | Poly by Google | CC BY 3.0 | `77cdae07151a387e0df995f6be40918d210355c66889bf1eb912e860693bb580` |
+| `open-world/sailboat-small.glb` | [Sailboat](https://poly.pizza/m/7AOnch2wREC) | Poly by Google | CC BY 3.0 | `927ba742128f7bd844c71c63d8385f7477552b833574d9e9432f97b2c409dd3b` |
+| `open-world/sailboat.glb` | [Sailboat](https://poly.pizza/m/5u49Hzbo5WH) | jeremy | CC BY 3.0 | `0fe7fb60815f5ba324a0bcd7606862f3c39b207d6016b5798e278ed4762000cc` |
+| `open-world/scooter.glb` | [Scooter](https://poly.pizza/m/eHdEFPwUfCt) | Poly by Google | CC BY 3.0 | `f35f1882f2751561fcbb965f5b517c6fb5c1aeb915d90995fb8d07e8750d56f9` |
+| `open-world/seesaw.glb` | [Seesaw](https://poly.pizza/m/fBaX63DY389) | Poly by Google | CC BY 3.0 | `e4253e1f8cac0663b40a3da3433b8a626932f9c25add3428000f1638a8d13913` |
+| `open-world/signpost.glb` | [Signpost](https://poly.pizza/m/3U2lj1gpeH) | Kenney | CC0 1.0 | `22dfa49158f1912622190d4e3c46d40f320e77fe742994e5b1f2839c75163697` |
+| `open-world/slide.glb` | [Slide](https://poly.pizza/m/dDe3njWPbg0) | Poly by Google | CC BY 3.0 | `e4812925fa8a38a7b0bec04133d33144535ccd563c5ec3009292963745fde33c` |
+| `open-world/snack-stand.glb` | [Bakery](https://poly.pizza/m/wLLO1TC0hy) | Zsky | CC BY 3.0 | `a9ba78957059efb4acba28256f8eb51375fc3f18a4358f4a7849298f6e2a5cb2` |
+| `open-world/soccer-goal.glb` | [Soccer goal](https://poly.pizza/m/7t4hmicGHV4) | Poly by Google | CC BY 3.0 | `9003a357899939c33c0216628fb34641784d88dbefb17e9c4732a3c9c7736b78` |
+| `open-world/sports-car.glb` | [Sports Car](https://poly.pizza/m/1mkmFkAz5v) | Quaternius | CC0 1.0 | `bbb1c718d2aaf5f4344e9fb2cd66d8332a998a515b09ddd4dfa14698d787124e` |
+| `open-world/stag-statue.glb` | [Stag Statue](https://poly.pizza/m/cKloIsNcT8) | Quaternius | CC0 1.0 | `d9cfa42091b968123c90fd6d7ee90838e307d76c198d7fb145846ddb97775161` |
+| `open-world/street-light.glb` | [Street Light](https://poly.pizza/m/nFwrlcLvM5) | Quaternius | CC0 1.0 | `812b82718233f91850490805b67afd6166a17ed802907521ccc8a2280839f275` |
+| `open-world/suv.glb` | [SUV](https://poly.pizza/m/xsMtZhBkxL) | Quaternius | CC0 1.0 | `1a9ce2bba813dca5005abab09715b01b8b5f4a9c48d7260463afdfeb876aa8b6` |
+| `open-world/swing-set.glb` | [Swing set](https://poly.pizza/m/e-IJdcqZH4p) | Poly by Google | CC BY 3.0 | `0f52984c52698edd1e8806f8a53468cf7c7a9a735de9597367e087f6f3aa6599` |
+| `open-world/table-tennis.glb` | [Table tennis table](https://poly.pizza/m/4O2XeSYYnvM) | Poly by Google | CC BY 3.0 | `fe7f315afe953df18eadb6bad05cce0ad0bc6799a51701bf20d75bc689a03847` |
+| `open-world/taxi.glb` | [Taxi](https://poly.pizza/m/x43lOScTpN) | Quaternius | CC0 1.0 | `14b2f982f8a501565702ecb56f917c82e9abae914fa3f76d2f622a8670598af1` |
+| `open-world/tennis-court.glb` | [Tennis court](https://poly.pizza/m/7cVH1Xt-LYy) | Poly by Google | CC BY 3.0 | `5b6725dc1fd8fdf969008c68326fde0636011dbced6e1e76a39d984b76253f8f` |
+| `open-world/thinker-statue.glb` | [Statue](https://poly.pizza/m/VerAznL5lK) | Zsky | CC BY 3.0 | `c3884315cb49db7c7ae3e4f17a80928d2780cc92e29668664db1c15ac4a1bed5` |
+| `open-world/town-house.glb` | [Town House](https://poly.pizza/m/sDQJBImZuw) | Quaternius | CC0 1.0 | `f2f463c5d09aa7a851e8094064df80fbd3a80211aa6d336535cc0ee982fac740` |
+| `open-world/traffic-light.glb` | [Traffic Light](https://poly.pizza/m/lg9AKWejnF) | Quaternius | CC0 1.0 | `948cae85241d59b35bde0e585e6da6894055da791efa37a06cd75eac82786079` |
+| `open-world/trampoline.glb` | [Trampoline](https://poly.pizza/m/44njxNdC0gt) | Poly by Google | CC BY 3.0 | `34a9bfcbde326f78f972c8b814ccc939630756b09f0eae1701b6b625a52bb252` |
+| `open-world/tree-grand.glb` | [Tree](https://poly.pizza/m/6pwiq7hSrHr) | Poly by Google | CC BY 3.0 | `c2fb03e8dd4686082222e3faf0fc248bfd0e333289138133579ba6dc7e7d1cbd` |
+| `open-world/tree-oak.glb` | [Tree](https://poly.pizza/m/2paAm1ja4w) | Quaternius | CC0 1.0 | `61c05d351070fb5fb9f7c1b46b53f59cfd9625ddd16ba8de1ef3855f35557f72` |
+| `open-world/tree-round.glb` | [Tree](https://poly.pizza/m/i4QMw4L64D) | Quaternius | CC0 1.0 | `c894e2487a9bdf8fbd6658799340d8a2e52e0fc68952d13212a70d5895f4fc5c` |
+| `open-world/treehouse.glb` | [Treehouse](https://poly.pizza/m/5jnXittYHwG) | Poly by Google | CC BY 3.0 | `417280155af272d277a4f68bdcdef2a45e1a7adf03d8d45ece649c93ca08b30b` |
+| `open-world/waterfall.glb` | [Waterfall](https://poly.pizza/m/7mrPbZToHh2) | Poly by Google | CC BY 3.0 | `2a2fd20f7fd5a5ea5b284257fce6731f9400c97c6ec7c2620ac8ea81cdd37b9a` |
+| `open-world/wild-flowers.glb` | [Flowers](https://poly.pizza/m/RP8p3h7JHJ) | CreativeTrio | CC0 1.0 | `ce8aa5de34d238bf3135882aca67cd079c59969ae923e285fce3c4735589e6ea` |
+| `open-world/willow.glb` | [Willow](https://poly.pizza/m/mBrUbIp9Zd) | Quaternius | CC0 1.0 | `bd640b0e9b7a291b7a393abdea78b1f50eccfa32306839195cef36c4f3816285` |
+
+Changes: parts joined or left out, scaled, turned to face +Z, some recoloured, textures turned into vertex colours (not on the two
+courts), simplified. Windows and lamps carry their night light in the alpha of the vertex colour.

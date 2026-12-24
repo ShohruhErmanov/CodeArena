@@ -4,13 +4,15 @@ import { Button } from "@/components/ui/button";
 import type { PlayerSpot } from "@/features/character/playerSpot";
 import { LOCATIONS } from "@/features/locations/registry/locations";
 import { useT } from "@/i18n";
-import { districtShort, placeText } from "@/i18n/world";
+import { areaName, districtShort, placeText } from "@/i18n/world";
 import { capturePointer } from "@/lib/pointer";
 import { cn } from "@/lib/utils";
 import { CityPlan } from "../components/CityPlan";
 import { DISTRICT_ORDER, DISTRICTS } from "../config/districts";
 import { accentColor } from "../config/mapStyle";
-import { arrowDegrees, clampView, fitScale, panBy, placeLabels, project, zoomAt, type MapSize, type MapView } from "./mapView";
+import { arrowDegrees, cityScale, clampView, panBy, placeLabels, project, zoomAt, type MapSize, type MapView } from "./mapView";
+import { AREA_ORDER, areaLabelAt } from "../openworld/areas";
+import { OpenPlan } from "../openworld/components/OpenPlan";
 import { PLACE_ICONS, type MapPlace } from "./places";
 
 const DRAG_START = 4;
@@ -32,6 +34,8 @@ export function MapCanvas({ selected, onSelect, onLesson, player }: MapCanvasPro
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const dragging = useRef(false);
   const flight = useRef(0);
+  // Opens on the part of the world the player is in.
+  const [start] = useState(() => ({ x: player?.x ?? 0, z: player?.z ?? 0 }));
 
   useEffect(() => {
     const element = box.current;
@@ -39,14 +43,16 @@ export function MapCanvas({ selected, onSelect, onLesson, player }: MapCanvasPro
     const measure = () => {
       const next = { width: element.clientWidth, height: element.clientHeight };
       setSize(next);
-      setView((v) => clampView(v, next));
+      // In the old city it opens on all of that city.
+      const inCity = Math.max(Math.abs(start.x), Math.abs(start.z)) < 150;
+      setView((v) => clampView(v.scale > 0 ? v : { ...(inCity ? { x: 0, z: 0 } : start), scale: cityScale(next) }, next));
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [start]);
 
   const change = useCallback((next: (v: MapView) => MapView) => {
     cancelAnimationFrame(flight.current);
@@ -54,7 +60,7 @@ export function MapCanvas({ selected, onSelect, onLesson, player }: MapCanvasPro
   }, []);
 
   const flyTo = useCallback(
-    (x: number, z: number) => {
+    (x: number, z: number, zoom = 2) => {
       cancelAnimationFrame(flight.current);
       const start = performance.now();
       const duration = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : FLY_MS;
@@ -64,7 +70,7 @@ export function MapCanvas({ selected, onSelect, onLesson, player }: MapCanvasPro
         const ease = 1 - (1 - k) ** 3;
         setView((v) => {
           from ??= v;
-          const scale = Math.max(from.scale, fitScale(size) * 2);
+          const scale = Math.max(from.scale, cityScale(size) * zoom);
           return clampView({ x: from.x + (x - from.x) * ease, z: from.z + (z - from.z) * ease, scale: from.scale + (scale - from.scale) * ease }, size);
         });
         if (k < 1) flight.current = requestAnimationFrame(step);
@@ -77,7 +83,7 @@ export function MapCanvas({ selected, onSelect, onLesson, player }: MapCanvasPro
 
   // Chosen on the map or in the list: bring it to the middle.
   useEffect(() => {
-    if (selected && size.width > 0) flyTo(selected.x, selected.z);
+    if (selected && size.width > 0) flyTo(selected.x, selected.z, selected.kind === "area" ? 0.8 : 2);
   }, [selected, size.width, flyTo]);
 
   // Not React's onWheel: that listener is passive and could not stop the browser's own pinch zoom.
@@ -129,6 +135,8 @@ export function MapCanvas({ selected, onSelect, onLesson, player }: MapCanvasPro
     const { left, top } = project(view, size, x, z);
     return { transform: `translate(${left}px, ${top}px)` };
   };
+  // Seen from far, the old city is small: its places shrink and its district names make room.
+  const distant = view.scale < cityScale(size) * 0.62;
   const [w, h] = [size.width / (view.scale || 1), size.height / (view.scale || 1)];
   const labels = placeLabels(
     LOCATIONS.map((l) => ({ id: l.id, text: placeText(t, l.id, "name", l.name), ...project(view, size, l.point[0], l.point[1]) })).sort(
@@ -166,10 +174,28 @@ export function MapCanvas({ selected, onSelect, onLesson, player }: MapCanvasPro
               </pattern>
             </defs>
             <rect x={-600} y={-600} width={1200} height={1200} fill="url(#world-map-grid)" />
+            <OpenPlan />
             <CityPlan onLesson={onLesson} />
           </svg>
 
-          {DISTRICT_ORDER.map((id) => {
+          {AREA_ORDER.map((id) => {
+            const [x, z] = areaLabelAt(id);
+            const active = selected?.kind === "area" && selected.id === id;
+            return (
+              <button key={id} type="button" onClick={() => onSelect({ kind: "area", id, x, z })} aria-pressed={active} className="absolute top-0 left-0 cursor-pointer" style={at(x, z)}>
+                <span
+                  className={cn(
+                    "block max-w-28 -translate-1/2 rounded bg-background/60 px-1.5 py-0.5 text-center font-display text-[11px] leading-tight font-semibold tracking-wide hover:text-foreground sm:max-w-none sm:text-sm sm:whitespace-nowrap",
+                    active ? "text-foreground ring-1 ring-white/40" : "text-foreground/85",
+                  )}
+                >
+                  {areaName(t, id)}
+                </span>
+              </button>
+            );
+          })}
+
+          {!distant && DISTRICT_ORDER.map((id) => {
             const { bounds, position } = DISTRICTS[id];
             if (bounds.kind !== "rect") return null;
             return (
@@ -208,7 +234,7 @@ export function MapCanvas({ selected, onSelect, onLesson, player }: MapCanvasPro
                 className={cn("group absolute top-0 left-0 cursor-pointer hover:z-10 focus-visible:z-10", active && "z-10")}
                 style={at(x, z)}
               >
-                <span className="flex -translate-x-1/2 -translate-y-1/2 flex-col items-center">
+                <span className={cn("flex -translate-x-1/2 -translate-y-1/2 flex-col items-center", distant && !active && "scale-50")}>
                   <span
                     className={cn(
                       "grid size-7 rotate-45 place-items-center rounded-md border-2 bg-background shadow-[0_4px_14px_rgb(2_6_18/0.9)] transition-transform group-hover:scale-115",
@@ -222,7 +248,7 @@ export function MapCanvas({ selected, onSelect, onLesson, player }: MapCanvasPro
                     className={cn(
                       "absolute rounded bg-background/85 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap",
                       labels.get(location.id) === "above" ? "bottom-full mb-2" : "top-full mt-2",
-                      active || labels.has(location.id) ? "block" : "hidden group-hover:block group-focus-visible:block",
+                      active || (!distant && labels.has(location.id)) ? "block" : "hidden group-hover:block group-focus-visible:block",
                     )}
                   >
                     {name}

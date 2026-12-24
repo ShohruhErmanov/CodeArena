@@ -1,4 +1,4 @@
-import { boxCollider, type Collider } from "@/features/character/physics/collision";
+import { boxCollider, type SolidCollider } from "@/features/character/physics/collision";
 import { EXTERNAL_ASSETS_BY_ID, type ExternalAsset } from "@/three/loaders/externalAssets";
 import type { DistrictId } from "./districts";
 import data from "./external-placements.json";
@@ -44,7 +44,7 @@ export function externalColliders(
   placements: readonly ExternalPlacement[] = EXTERNAL_PLACEMENTS,
   byId: ReadonlyMap<string, ExternalAsset> = EXTERNAL_ASSETS_BY_ID,
   drivable: (assetId: string) => boolean = isDrivableAsset,
-): Collider[] {
+): SolidCollider[] {
   return drawablePlacements(placements, byId, drivable)
     .filter((p) => p.solid !== false)
     .map((p, i) => {

@@ -1,4 +1,4 @@
-import { ChevronDown, Keyboard, MousePointer2, Navigation, Smartphone } from "lucide-react";
+import { ChevronDown, Keyboard, MapPin, MousePointer2, Navigation, Smartphone } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +10,7 @@ import { useDistrictStore } from "@/features/world/store/districtStore";
 import { useWorldStore, type AssetState } from "@/features/world/store/worldStore";
 import { cn } from "@/lib/utils";
 import { useI18n, useT } from "@/i18n";
-import { districtDescription, districtName, districtShort, stopFacts, stopText } from "@/i18n/world";
+import { areaDescription, areaName, districtDescription, districtName, districtShort, stopFacts, stopText } from "@/i18n/world";
 
 function AssetBadge({ state }: { state: AssetState | undefined }) {
   const t = useT();
@@ -30,8 +30,8 @@ function BuildingsBadge({ states }: { states: ReadonlyArray<AssetState | undefin
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-1.5">
-      <dt className="text-muted">{label}</dt>
+    <div className="flex items-baseline justify-between gap-3 py-1">
+      <dt className="text-foreground/80">{label}</dt>
       <dd className="text-right tabular-nums">{children}</dd>
     </div>
   );
@@ -40,7 +40,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 function Hint({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <p className="flex items-start gap-2">
-      <span aria-hidden="true" className="mt-0.5 shrink-0 text-accent [&_svg]:size-4">
+      <span aria-hidden="true" className="mt-0.5 shrink-0 text-violet-200 [&_svg]:size-3.5">
         {icon}
       </span>
       <span>{children}</span>
@@ -94,7 +94,7 @@ function ModelCredit({
 }) {
   const link = "underline underline-offset-2 hover:text-foreground";
   return (
-    <p className="mt-4 text-xs leading-relaxed text-muted">
+    <p className="mt-3 text-[0.6875rem] leading-relaxed text-foreground/80">
       {text}{" "}
       <a className={link} href={licence.url} target="_blank" rel="noreferrer">
         {licence.name}
@@ -120,7 +120,7 @@ function SeasonsCredit() {
   const t = useT();
   const link = "underline underline-offset-2 hover:text-foreground";
   return (
-    <p className="mt-4 text-xs leading-relaxed text-muted">
+    <p className="mt-3 text-[0.6875rem] leading-relaxed text-foreground/80">
       {t("world.seasonsCredit")}{" "}
       <a className={link} href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
         CC BY 3.0
@@ -158,6 +158,7 @@ export function WorldInfoPanel() {
   const stats = useWorldStore((s) => s.stats);
   const assets = useWorldStore((s) => s.assets);
   const districtId = useDistrictStore((s) => s.currentId);
+  const areaId = useDistrictStore((s) => s.areaId);
   const streamed = useDistrictStore((s) => s.loaded);
   const nearbyBuildings = BUILDINGS.filter((b) => streamed.has(b.districtId));
   const requestTravel = useDistrictStore((s) => s.requestTravel);
@@ -165,137 +166,155 @@ export function WorldInfoPanel() {
   const in3D = viewMode === "3d";
   const explore = in3D && exploring;
   const district = districtId ? DISTRICTS[districtId] : null;
-  const title = explore ? (district ? districtName(t, district.id) : t("world.cityAvenues")) : stopText(t, activeLocation, "title");
+  const title = explore ? (district ? districtName(t, district.id) : areaId ? areaName(t, areaId) : t("world.cityAvenues")) : stopText(t, activeLocation, "title");
   const description = explore
     ? district
       ? districtDescription(t, district.id)
-      : t("world.avenuesDescription")
+      : areaId
+        ? areaDescription(t, areaId)
+        : t("world.avenuesDescription")
     : stopText(t, activeLocation, "description");
   const show3DStatus = in3D && rendererStatus === "ready";
 
   return (
-    <aside
-      aria-label={t("world.locationDetails")}
-      className="pointer-events-auto flex w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[0_24px_60px_-20px_rgb(2_6_18/0.9)] backdrop-blur-md md:w-80"
-    >
+    <aside aria-label={t("world.locationDetails")} className="glass pointer-events-auto flex w-fit max-w-full flex-col overflow-hidden rounded-xl">
       <button
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex items-start justify-between gap-3 px-5 pt-4 pb-3 text-left"
+        className="flex items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-white/5 focus-visible:-outline-offset-2"
       >
-        <span className="font-display text-xl leading-tight font-semibold tracking-wide">{title}</span>
-        <ChevronDown aria-hidden="true" className={cn("mt-1 size-4 shrink-0 text-muted transition-transform", open && "rotate-180")} />
+        <MapPin aria-hidden="true" className="size-4 shrink-0 text-violet-200" />
+        <span className="flex-1 font-display text-sm leading-tight font-semibold tracking-wide">{title}</span>
+        <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 text-foreground/80 transition-transform duration-300", open && "rotate-180")} />
       </button>
 
-      <div id={panelId} hidden={!open} className="max-h-[46dvh] overflow-y-auto px-5 pb-5 md:max-h-[calc(100dvh-9rem)]">
-        <p className="max-w-[60ch] text-sm leading-relaxed text-foreground/85">{description}</p>
+      {/* Both sizes animate from zero; the content keeps its own width, so its lines do not wrap again on the way. */}
+      <div
+        id={panelId}
+        inert={!open}
+        className={cn(
+          "grid max-w-full transition-[grid-template-rows,width,opacity] duration-300 ease-out",
+          open ? "w-64 grid-rows-[1fr] opacity-100" : "w-0 grid-rows-[0fr] opacity-0",
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="max-h-[36dvh] md:max-h-[min(50dvh,24rem)] w-64 max-w-[calc(100vw-5.75rem)] overflow-y-auto overscroll-contain px-3 pt-1 pb-3 text-[0.8125rem] [scrollbar-color:rgb(255_255_255/0.25)_transparent] [scrollbar-width:thin]">
+            <p className="leading-snug text-foreground/90">{description}</p>
 
-        {explore ? (
-          <>
-            {district && (
-              <dl className="mt-3 divide-y divide-line/70 border-y border-line/70 text-sm">
-                <Row label={t("world.status")}>
-                  {district.status === "active" ? (
-                    <Badge tone="success">{t("world.open")}</Badge>
-                  ) : (
-                    <Badge tone="warning">{t("world.phase", { phase: district.plannedPhase ?? 0 })}</Badge>
-                  )}
-                </Row>
-                <Row label={t("world.buildingsCount")}>{district.buildingIds.length}</Row>
-              </dl>
+            {explore ? (
+              <>
+                {district && (
+                  <dl className="mt-2 divide-y divide-white/10 border-y border-white/10">
+                    <Row label={t("world.status")}>
+                      {district.status === "active" ? (
+                        <Badge tone="success">{t("world.open")}</Badge>
+                      ) : (
+                        <Badge tone="warning">{t("world.phase", { phase: district.plannedPhase ?? 0 })}</Badge>
+                      )}
+                    </Row>
+                    <Row label={t("world.buildingsCount")}>{district.buildingIds.length}</Row>
+                  </dl>
+                )}
+                <h2 className="mt-3 mb-1.5 flex items-center gap-1.5 font-semibold">
+                  <Navigation aria-hidden="true" className="size-3.5 text-violet-200" /> {t("world.travel")}
+                </h2>
+                <ul className="grid grid-cols-2 gap-1.5 text-xs">
+                  {DISTRICT_ORDER.map((id) => (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        onClick={() => requestTravel(id)}
+                        aria-current={id === districtId ? "location" : undefined}
+                        className={cn(
+                          "size-full rounded-md border px-2 py-1.5 text-left leading-tight transition-colors",
+                          id === districtId ? "border-primary/80 bg-primary/25" : "border-white/15 bg-white/5 hover:border-white/35 hover:bg-white/10",
+                        )}
+                      >
+                        {districtShort(t, id)}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              in3D && (
+                <dl className="mt-2 divide-y divide-white/10 border-y border-white/10">
+                  {stopFacts(t, activeLocation).map((fact) => (
+                    <Row key={fact.label} label={fact.label}>
+                      {fact.value}
+                    </Row>
+                  ))}
+                </dl>
+              )
             )}
-            <h2 className="mt-5 mb-2 flex items-center gap-2 text-sm font-semibold">
-              <Navigation aria-hidden="true" className="size-4 text-accent" /> {t("world.travel")}
-            </h2>
-            <ul className="grid grid-cols-2 gap-1.5 text-sm">
-              {DISTRICT_ORDER.map((id) => (
-                <li key={id}>
-                  <button
-                    type="button"
-                    onClick={() => requestTravel(id)}
-                    aria-current={id === districtId ? "location" : undefined}
-                    className={cn(
-                      "w-full rounded-md border px-2.5 py-1.5 text-left",
-                      id === districtId ? "border-primary/60 bg-primary/10" : "border-line hover:border-line-strong",
-                    )}
-                  >
-                    {districtShort(t, id)}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          in3D && (
-            <dl className="mt-3 divide-y divide-line/70 border-y border-line/70 text-sm">
-              {stopFacts(t, activeLocation).map((fact) => (
-                <Row key={fact.label} label={fact.label}>
-                  {fact.value}
-                </Row>
-              ))}
-            </dl>
-          )
-        )}
 
-        <h2 className="mt-5 mb-1 text-sm font-semibold">{t("world.scene")}</h2>
-        <dl className="divide-y divide-line/70 text-sm">
-          {show3DStatus ? (
-            <>
-              <Row label={t("world.avatar")}>
-                <AssetBadge state={assets.developerAvatar} />
-              </Row>
-              <Row label={t("world.developerTower")}>
-                <AssetBadge state={assets.developerTower} />
-              </Row>
-              <Row label={t("world.buildingsNearby")}>
-                <BuildingsBadge states={nearbyBuildings.map((b) => assets[b.assetId])} />
-              </Row>
-              <Row label={t("world.renderer")}>WebGL 2</Row>
-              {rendererName && <Row label={t("world.gpu")}>{rendererName}</Row>}
-              <Row label={t("world.graphics")}>
-                {t(`world.tier.${tier}`)}
-                {qualitySetting === "auto" ? ` ${t("world.auto")}` : ""}
-              </Row>
-              {stats && (
+            <h2 className="mt-3 mb-0.5 font-semibold">{t("world.scene")}</h2>
+            <dl className="divide-y divide-white/10">
+              {show3DStatus ? (
                 <>
-                  <Row label={t("world.drawCalls")}>{number(stats.drawCalls)}</Row>
-                  <Row label={t("world.triangles")}>{number(stats.triangles)}</Row>
+                  <Row label={t("world.avatar")}>
+                    <AssetBadge state={assets.developerAvatar} />
+                  </Row>
+                  <Row label={t("world.developerTower")}>
+                    <AssetBadge state={assets.developerTower} />
+                  </Row>
+                  <Row label={t("world.buildingsNearby")}>
+                    <BuildingsBadge states={nearbyBuildings.map((b) => assets[b.assetId])} />
+                  </Row>
+                  <Row label={t("world.renderer")}>WebGL 2</Row>
+                  {rendererName && <Row label={t("world.gpu")}>{rendererName}</Row>}
+                  <Row label={t("world.graphics")}>
+                    {t(`world.tier.${tier}`)}
+                    {qualitySetting === "auto" ? ` ${t("world.auto")}` : ""}
+                  </Row>
+                  {stats && (
+                    <>
+                      <Row label={t("world.drawCalls")}>{number(stats.drawCalls)}</Row>
+                      <Row label={t("world.triangles")}>{number(stats.triangles)}</Row>
+                    </>
+                  )}
                 </>
+              ) : in3D && (rendererStatus === "checking" || rendererStatus === "context-lost") ? (
+                <Row label={t("world.renderer")}>{rendererStatus === "checking" ? t("world.starting") : t("world.reconnecting")}</Row>
+              ) : (
+                <Row label={t("world.view")}>{t("world.map2d")}</Row>
               )}
-            </>
-          ) : in3D && (rendererStatus === "checking" || rendererStatus === "context-lost") ? (
-            <Row label={t("world.renderer")}>{rendererStatus === "checking" ? t("world.starting") : t("world.reconnecting")}</Row>
-          ) : (
-            <Row label={t("world.view")}>{t("world.map2d")}</Row>
-          )}
-        </dl>
+            </dl>
 
-        {in3D && (
-          <div className="mt-5 grid gap-2 text-sm text-muted [&_kbd]:rounded [&_kbd]:border [&_kbd]:border-line-strong [&_kbd]:px-1 [&_kbd]:font-sans [&_kbd]:text-xs [&_kbd]:text-foreground">
-            <ControlsHelp exploring={exploring} touch={touch} />
+            {in3D && (
+              <div className="mt-3 grid gap-2 text-xs text-foreground/80 [&_kbd]:rounded [&_kbd]:border [&_kbd]:border-white/30 [&_kbd]:px-1 [&_kbd]:font-sans [&_kbd]:text-xs [&_kbd]:text-foreground">
+                <ControlsHelp exploring={exploring} touch={touch} />
+              </div>
+            )}
+            {in3D && (
+              <>
+                <ModelCredit text={t("world.birdsCredit")} source="https://poly.pizza/m/iO3aMS7KK8" />
+                <ModelCredit text={t("world.peopleCredit")} source="https://poly.pizza/m/sOUciDsoVV" />
+                <ModelCredit
+                  text={t("world.playerCredit")}
+                  source="https://sketchfab.com/3d-models/3d-person-798ed33384a640779139afad49e02294"
+                  site="sketchfab.com"
+                  licence={{ name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" }}
+                />
+                <SeasonsCredit />
+                {/* CC0 asks for no credit; named anyway, like the other third-party models. */}
+                <p className="mt-3 text-[0.6875rem] leading-relaxed text-foreground/80">{t("world.backendCredit")}</p>
+                <p className="mt-3 text-[0.6875rem] leading-relaxed text-foreground/80">{t("world.officesCredit")}</p>
+                <p className="mt-3 text-[0.6875rem] leading-relaxed text-foreground/80">
+                  {t("world.openWorldCredit")}{" "}
+                  <Link to="/credits" className="underline underline-offset-2 hover:text-foreground">
+                    {t("credits.link")}
+                  </Link>
+                </p>
+              </>
+            )}
+            <Link to="/credits" className="mt-3 inline-block text-[0.6875rem] text-foreground/80 underline-offset-2 hover:text-foreground hover:underline">
+              {t("credits.link")}
+            </Link>
           </div>
-        )}
-        {in3D && (
-          <>
-            <ModelCredit text={t("world.birdsCredit")} source="https://poly.pizza/m/iO3aMS7KK8" />
-            <ModelCredit text={t("world.peopleCredit")} source="https://poly.pizza/m/sOUciDsoVV" />
-            <ModelCredit
-              text={t("world.playerCredit")}
-              source="https://sketchfab.com/3d-models/3d-person-798ed33384a640779139afad49e02294"
-              site="sketchfab.com"
-              licence={{ name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" }}
-            />
-            <SeasonsCredit />
-            {/* CC0 asks for no credit; named anyway, like the other third-party models. */}
-            <p className="mt-4 text-xs leading-relaxed text-muted">{t("world.backendCredit")}</p>
-            <p className="mt-4 text-xs leading-relaxed text-muted">{t("world.officesCredit")}</p>
-          </>
-        )}
-        <Link to="/credits" className="mt-4 inline-block text-xs text-muted underline-offset-2 hover:text-foreground hover:underline">
-          {t("credits.link")}
-        </Link>
+        </div>
       </div>
     </aside>
   );

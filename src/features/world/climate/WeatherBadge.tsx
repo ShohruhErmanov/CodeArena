@@ -40,18 +40,18 @@ export function WeatherBadge() {
   return (
     <section
       aria-label={t("world.weather.label")}
-      className="pointer-events-auto flex w-fit max-w-full flex-wrap items-center gap-x-2 self-end rounded-lg border border-line bg-surface px-3 py-1.5 text-xs shadow-[0_12px_30px_-14px_rgb(2_6_18/0.9)] backdrop-blur-md"
+      className="glass pointer-events-auto flex w-fit max-w-full flex-wrap items-center gap-x-1.5 rounded-full px-2.5 py-0.5 text-[0.6875rem]"
     >
-      <Icon aria-hidden="true" className="size-4 shrink-0 text-accent" />
+      <Icon aria-hidden="true" className="size-3.5 shrink-0 text-violet-200" />
       {report ? (
         <>
           <span className="font-semibold tabular-nums">{number(Math.round(report.temperature) + 0)}°C</span>
           <span>{t(`world.weather.condition.${report.condition}`)}</span>
         </>
       ) : (
-        <span className="text-muted">{t(tried ? "world.weather.unavailable" : "world.weather.loading")}</span>
+        <span className="text-foreground/80">{t(tried ? "world.weather.unavailable" : "world.weather.loading")}</span>
       )}
-      <span aria-hidden="true" className="text-muted">·</span>
+      <span aria-hidden="true" className="text-foreground/60">·</span>
       <span>{t(`world.weather.season.${season}`)}</span>
       {report && (
         <a
@@ -59,7 +59,7 @@ export function WeatherBadge() {
           target="_blank"
           rel="noopener noreferrer"
           title={t("world.weather.source", { name: openMeteo.credit.name, time })}
-          className="text-[0.6875rem] text-muted underline-offset-2 hover:text-foreground hover:underline"
+          className="text-[0.625rem] text-foreground/80 underline-offset-2 hover:text-foreground hover:underline"
         >
           {stale ? t("world.weather.asOf", { time }) : openMeteo.credit.name}
         </a>

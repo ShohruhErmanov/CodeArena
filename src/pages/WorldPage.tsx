@@ -75,7 +75,7 @@ export function WorldPage() {
         <div
           id="world-info"
           className={cn(
-            "pointer-events-none absolute right-3 z-20 flex flex-col gap-2 md:left-auto md:top-4 md:right-4 md:bottom-auto",
+            "pointer-events-none absolute right-3 z-20 flex flex-col items-start gap-1.5 md:left-auto md:items-end md:top-4 md:right-4 md:bottom-auto",
             exploring ? "top-3 left-3" : "bottom-4 left-[4.75rem]",
           )}
         >

@@ -17,6 +17,8 @@ export interface VehicleView {
   yaw: number;
   pitch: number;
   roll: number;
+  incline: number;
+  bank: number;
   spin: number;
   steer: number;
 }
@@ -50,6 +52,9 @@ export function requestVehicleEntry(id: string): void {
   driver.request = id;
 }
 
+/** Of the colliders, above the ground under the car. */
+const HEIGHT = 1.45;
+
 export const colliderPrefix = (id: string) => `vehicle-${id}-`;
 
 export function getVehicleRuntimes(): VehicleRuntime[] {
@@ -77,8 +82,9 @@ export function getVehicleRuntimes(): VehicleRuntime[] {
         x: placement.x,
         z: placement.z,
         radius,
-        height: 1.45,
+        height: HEIGHT,
         seeThrough: true,
+        moves: true,
       })),
     };
     syncColliders(runtime);
@@ -88,7 +94,7 @@ export function getVehicleRuntimes(): VehicleRuntime[] {
 }
 
 function blankView(): VehicleView {
-  return { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, spin: 0, steer: 0 };
+  return { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, incline: 0, bank: 0, spin: 0, steer: 0 };
 }
 
 export function snapshot(state: VehicleView, out: VehicleView): VehicleView {
@@ -98,6 +104,8 @@ export function snapshot(state: VehicleView, out: VehicleView): VehicleView {
   out.yaw = state.yaw;
   out.pitch = state.pitch;
   out.roll = state.roll;
+  out.incline = state.incline;
+  out.bank = state.bank;
   out.spin = state.spin;
   out.steer = state.steer;
   return out;
@@ -122,6 +130,8 @@ export function interpolateView(v: VehicleRuntime, alpha: number): void {
   o.yaw = lerpAngle(p.yaw, s.yaw, a);
   o.pitch = p.pitch + (s.pitch - p.pitch) * a;
   o.roll = p.roll + (s.roll - p.roll) * a;
+  o.incline = p.incline + (s.incline - p.incline) * a;
+  o.bank = p.bank + (s.bank - p.bank) * a;
   o.spin = lerpAngle(p.spin, s.spin, a);
   o.steer = p.steer + (s.steer - p.steer) * a;
 }
@@ -143,6 +153,7 @@ export function syncColliders(v: VehicleRuntime): void {
     const c = v.colliders[i]!;
     c.x = v.state.x + fx * o;
     c.z = v.state.z + fz * o;
+    c.height = v.state.y + HEIGHT;
   });
 }
 
@@ -159,9 +170,9 @@ const sway = new Matrix4();
 const pivot = new Matrix4();
 const unpivot = new Matrix4();
 
-/** Car root: ground position and heading. */
+/** Car root: ground position, heading and the slope it stands on. */
 export function carRootMatrix(state: VehicleView, out: Matrix4): Matrix4 {
-  quat.setFromEuler(euler.set(0, state.yaw, 0));
+  quat.setFromEuler(euler.set(state.incline, state.yaw, state.bank, "YXZ"));
   return out.compose(pos.set(state.x, state.y, state.z), quat, one);
 }
 
@@ -170,7 +181,7 @@ export function carBodyMatrix(state: VehicleView, out: Matrix4): Matrix4 {
   carRootMatrix(state, out);
   pivot.makeTranslation(SWAY_PIVOT[0], SWAY_PIVOT[1], SWAY_PIVOT[2]);
   unpivot.makeTranslation(-SWAY_PIVOT[0], -SWAY_PIVOT[1], -SWAY_PIVOT[2]);
-  sway.makeRotationFromEuler(euler.set(state.pitch, 0, state.roll));
+  sway.makeRotationFromEuler(euler.set(state.pitch, 0, state.roll, "XYZ"));
   return out.multiply(pivot).multiply(sway).multiply(unpivot);
 }
 

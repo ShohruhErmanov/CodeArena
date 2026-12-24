@@ -1,5 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { useT } from "@/i18n";
+import openWorldCredits from "@/three/loaders/openWorldCredits.json";
 import { shippedExternalAssets, type ExternalAsset } from "@/three/loaders/externalAssets";
 
 const linkClass = "inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline";
@@ -44,6 +45,21 @@ export default function CreditsPage({ assets = shippedExternalAssets() }: { asse
             ))}
           </ul>
         )}
+        <h2 className="mt-10 font-display text-xl font-semibold tracking-wide">{t("credits.openWorldTitle")}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted">{t("credits.openWorldIntro")}</p>
+        <ul className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+          {openWorldCredits.map((c) => (
+            <li key={`${c.source} ${c.title}`}>
+              <a href={c.source} target="_blank" rel="noopener noreferrer nofollow" className={linkClass}>
+                {c.title}
+              </a>{" "}
+              <span className="text-muted">{t("credits.by", { author: c.author })}, </span>
+              <a href={c.licenceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-muted underline underline-offset-2 hover:text-foreground">
+                {c.licence}
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
     </main>
   );

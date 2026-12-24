@@ -1,4 +1,4 @@
-import { MAP_EXTENT } from "../config/mapStyle";
+import { MAP_EXTENT, WORLD_MAP_EXTENT } from "../config/mapStyle";
 
 /** What the map shows: the world point in the middle and the pixels per metre. */
 export interface MapView {
@@ -11,17 +11,18 @@ export interface MapSize {
   height: number;
 }
 
-export const MAX_ZOOM = 8;
+export const MAX_ZOOM = 32;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
-/** The scale at which the whole city fits. */
-export const fitScale = ({ width, height }: MapSize) => Math.max(Math.min(width, height), 1) / (MAP_EXTENT * 2);
+/** The scale at which the whole world fits, and the one at which the old city does. */
+export const fitScale = ({ width, height }: MapSize) => Math.max(Math.min(width, height), 1) / (WORLD_MAP_EXTENT * 2);
+export const cityScale = (size: MapSize) => (fitScale(size) * WORLD_MAP_EXTENT) / MAP_EXTENT;
 
 /** Keeps the zoom within its limits and the city on the screen. */
 export function clampView(view: MapView, size: MapSize): MapView {
   const fit = fitScale(size);
   const scale = clamp(view.scale, fit, fit * MAX_ZOOM);
-  const reach = (pixels: number) => Math.max(0, MAP_EXTENT - pixels / (2 * scale));
+  const reach = (pixels: number) => Math.max(0, WORLD_MAP_EXTENT - pixels / (2 * scale));
   const [rx, rz] = [reach(size.width), reach(size.height)];
   return { scale, x: clamp(view.x, -rx, rx), z: clamp(view.z, -rz, rz) };
 }

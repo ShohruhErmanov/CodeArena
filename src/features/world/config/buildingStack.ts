@@ -58,8 +58,7 @@ function styleOf(block: CityBlock, index: number): BuildingStyle {
  * Turns a city block into kit pieces: ground floor, as many storeys as fit, roof. The walls fill the
  * block's footprint and the parapet ends at its height, so colliders and the 2D map stay valid.
  */
-export function stackBuilding(block: CityBlock, index: number): StackedPiece[] {
-  const yaw = frontYaw(block);
+export function stackBuilding(block: CityBlock, index: number, yaw = frontYaw(block)): StackedPiece[] {
   const style = styleOf(block, index);
   const tints = TINTS[style];
   const tint = tints[(index * 7 + block.accent) % tints.length] ?? "#ffffff";

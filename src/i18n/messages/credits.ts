@@ -10,6 +10,8 @@ const en = {
   source: "Original on Sketchfab",
   modified: "Optimised for real-time use (geometry, textures and scale may differ from the original).",
   link: "3D credits",
+  openWorldTitle: "Models of the open world",
+  openWorldIntro: "These models furnish the quarters around the old city. They were recoloured, resized, simplified and joined into one file.",
 };
 
 const uz: Translation<typeof en> = {
@@ -21,6 +23,8 @@ const uz: Translation<typeof en> = {
   source: "Sketchfab’dagi asl nusxa",
   modified: "Real vaqtda ishlashi uchun optimallashtirilgan (geometriya, teksturalar va oʻlcham aslidan farq qilishi mumkin).",
   link: "3D mualliflar",
+  openWorldTitle: "Ochiq dunyo modellari",
+  openWorldIntro: "Bu modellar eski shahar atrofidagi hududlarni bezaydi. Ularning rangi va oʻlchami oʻzgartirilgan, soddalashtirilgan va bitta faylga birlashtirilgan.",
 };
 
 const ru: Translation<typeof en> = {
@@ -32,6 +36,8 @@ const ru: Translation<typeof en> = {
   source: "Оригинал на Sketchfab",
   modified: "Оптимизировано для работы в реальном времени (геометрия, текстуры и масштаб могут отличаться от оригинала).",
   link: "Авторы 3D",
+  openWorldTitle: "Модели открытого мира",
+  openWorldIntro: "Эти модели украшают кварталы вокруг старого города. Они перекрашены, приведены к нужному размеру, упрощены и объединены в один файл.",
 };
 
 export const credits = { en, uz, ru };

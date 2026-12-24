@@ -1,4 +1,4 @@
-import { groundHeightAt, resolveCircle, type CollisionWorld } from "@/features/character/physics/collision";
+import { groundHeightAt, resolveCircle, terrainAt, type CollisionWorld } from "@/features/character/physics/collision";
 import type { VehicleSpec, VehicleTuning } from "../config/vehicles";
 
 /**
@@ -32,6 +32,9 @@ export interface VehicleState {
   pitchRate: number;
   roll: number;
   rollRate: number;
+  /** Lie of the ground under the wheels, radians: nose down positive, left side up positive. */
+  incline: number;
+  bank: number;
   /** Smoothed accelerations (m/s²) the HUD and the driver's body react to. */
   longAccel: number;
   latAccel: number;
@@ -55,7 +58,7 @@ export interface VehicleInput {
 export const IDLE_INPUT: VehicleInput = Object.freeze({ throttle: 0, steer: 0, handbrake: false });
 
 export function createVehicleState(x: number, z: number, yaw: number, y = 0): VehicleState {
-  return { x, z, yaw, y, speed: 0, steer: 0, yawRate: 0, spin: 0, pitch: 0, pitchRate: 0, roll: 0, rollRate: 0, longAccel: 0, latAccel: 0, sinceImpact: Infinity, impact: 0, brakeHold: 0 };
+  return { x, z, yaw, y, speed: 0, steer: 0, yawRate: 0, spin: 0, pitch: 0, pitchRate: 0, roll: 0, rollRate: 0, incline: 0, bank: 0, longAccel: 0, latAccel: 0, sinceImpact: Infinity, impact: 0, brakeHold: 0 };
 }
 
 /**
@@ -96,7 +99,7 @@ export function footprint(spec: Pick<VehicleSpec, "length" | "width">): { radius
 
 /** True when a point is somewhere a car cannot be: the raised plaza deck. */
 function blockedGround(world: CollisionWorld, x: number, z: number): boolean {
-  return groundHeightAt(world, x, z) > 0.15;
+  return groundHeightAt(world, x, z) - terrainAt(world, x, z) > 0.15;
 }
 
 /** Colliders the car ignores (its own footprint in the dynamic list). */
@@ -172,6 +175,7 @@ export function stepVehicle(
 
   state.spin = (state.spin + (state.speed / spec.wheelRadius) * dt) % (Math.PI * 2);
   state.y = groundAt(state.x, state.z);
+  followSlope(state, spec, world, dt);
 
   // Body sway: smoothed accelerations drive a damped spring.
   const lateral = state.speed * yawRate;
@@ -187,6 +191,19 @@ export function stepVehicle(
   state.rollRate += ((rollTarget - state.roll) * stiffness - state.rollRate * damping) * dt;
   state.roll += state.rollRate * dt;
   return { collided };
+}
+
+/** Tilts the car with the terrain, softly enough that a kerb does not jerk it. The old city is flat: no tilt there. */
+function followSlope(state: VehicleState, spec: Pick<VehicleSpec, "wheelbase" | "width">, world: CollisionWorld, dt: number): void {
+  const fx = Math.sin(state.yaw);
+  const fz = Math.cos(state.yaw);
+  const [long, wide] = [spec.wheelbase / 2, spec.width / 2];
+  const rise = terrainAt(world, state.x + fx * long, state.z + fz * long) - terrainAt(world, state.x - fx * long, state.z - fz * long);
+  // The car's left is its own +X.
+  const lean = terrainAt(world, state.x + fz * wide, state.z - fx * wide) - terrainAt(world, state.x - fz * wide, state.z + fx * wide);
+  const k = 1 - Math.exp(-dt * 10);
+  state.incline += (-Math.atan2(rise, spec.wheelbase) - state.incline) * k;
+  state.bank += (Math.atan2(lean, spec.width) - state.bank) * k;
 }
 
 /** Pushes the car's footprint out of colliders and off the raised deck; true if anything was hit. */
@@ -212,7 +229,7 @@ function resolveFootprint(
         state.z = previous.z;
         return true;
       }
-      const r = resolveCircle(world, cx, cz, radius, 0, 0.35);
+      const r = resolveCircle(world, cx, cz, radius, terrainAt(world, cx, cz), 0.35);
       if (r.collided) {
         pushX += r.x - cx;
         pushZ += r.z - cz;

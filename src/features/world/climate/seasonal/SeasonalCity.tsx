@@ -7,11 +7,12 @@ import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { DISTRICT_ORDER, DISTRICTS } from "../../config/districts";
 import type { QualityProfile } from "../../config/quality";
 import { CITY_PROPS, cityBlocksFor, SEASONAL } from "../../config/worldLayout";
+import { openLayout, openStrings } from "../../openworld/layout";
 import { useWorldStore } from "../../store/worldStore";
 import { useCalendar } from "../calendarStore";
 import { climate } from "../climateState";
 import { festiveFlakes, festiveStrings } from "./festiveLights";
-import type { SeasonPiece, Spot } from "./layout";
+import type { SeasonalLayout, SeasonPiece, Spot } from "./layout";
 import { SeasonBatch, type SeasonItem } from "./seasonBatch";
 import { bushPiece, flowerPiece, snowmanPiece, treePiece } from "./seasonLook";
 
@@ -29,22 +30,30 @@ const REACH: Record<QualityProfile["tier"], { tree: number; light: number; small
   high: { tree: 170, light: 80, small: 50 },
 };
 
+/** The old city's seasonal spots and those of the open world around it. */
+function allSpots(): SeasonalLayout {
+  const { seasonal } = openLayout();
+  const both = (key: keyof SeasonalLayout) => [...SEASONAL[key], ...seasonal[key]];
+  return { trees: both("trees"), flowers: both("flowers"), bushes: both("bushes"), snowmen: both("snowmen"), festiveTrees: both("festiveTrees"), presents: both("presents") };
+}
+
 function itemsFor(profile: QualityProfile): SeasonItem[] {
   const reach = REACH[profile.tier];
   const calendar = useCalendar.getState;
   const at = ({ x, y, z, yaw, scale }: Spot, far: number, piece: SeasonItem["piece"]): SeasonItem => ({ x, y, z, yaw, scale: [scale, scale, scale], reach: far, piece });
   const festive = (piece: SeasonPiece) => () => (calendar().newYear ? piece : null);
   const light = profile.tier === "low";
+  const spots = allSpots();
   return [
-    ...SEASONAL.trees.map((s) => at(s, reach.tree, () => treePiece(calendar(), s))),
+    ...spots.trees.map((s) => at(s, reach.tree, () => treePiece(calendar(), s))),
     // Low draws every other flower.
-    ...SEASONAL.flowers.filter((_, i) => !light || i % 2 === 0).map((s) => at(s, reach.small, () => flowerPiece(calendar(), s))),
-    ...SEASONAL.bushes.map((s) => at(s, reach.small, () => bushPiece())),
-    ...SEASONAL.snowmen.map((s) => at(s, reach.small * 1.6, () => snowmanPiece(calendar()))),
-    ...SEASONAL.festiveTrees.map((s) => at(s, reach.tree, festive("christmas-tree"))),
-    ...SEASONAL.presents.map((s) => at(s, reach.small, festive("present"))),
-    ...festiveStrings(CITY_PROPS, cityBlocksFor(profile.cityBlockCount), ARRIVALS).map((s) => ({ ...at(s, reach.light, festive("holiday-lights")), scale: [s.length, s.scale, s.scale] as const })),
-    ...festiveFlakes(CITY_PROPS).map((s) => at(s, reach.light, festive("snowflake"))),
+    ...spots.flowers.filter((_, i) => !light || i % 2 === 0).map((s) => at(s, reach.small, () => flowerPiece(calendar(), s))),
+    ...spots.bushes.map((s) => at(s, reach.small, () => bushPiece())),
+    ...spots.snowmen.map((s) => at(s, reach.small * 1.6, () => snowmanPiece(calendar()))),
+    ...spots.festiveTrees.map((s) => at(s, reach.tree, festive("christmas-tree"))),
+    ...spots.presents.map((s) => at(s, reach.small, festive("present"))),
+    ...[...festiveStrings(CITY_PROPS, cityBlocksFor(profile.cityBlockCount), ARRIVALS), ...openStrings()].map((s) => ({ ...at(s, reach.light, festive("holiday-lights")), scale: [s.length, s.scale, s.scale] as const })),
+    ...festiveFlakes([...CITY_PROPS, ...openLayout().props]).map((s) => at(s, reach.light, festive("snowflake"))),
   ];
 }
 

@@ -29,6 +29,7 @@
     "asset:bird": "node scripts/assets/build-bird.mjs",
     "asset:people": "node scripts/assets/build-people.mjs",
     "asset:seasons": "node scripts/assets/build-seasons.mjs",
+    "asset:open-world": "node scripts/assets/build-open-world-decor.mjs",
     "asset:backend": "node scripts/assets/build-backend-district.mjs",
     "asset:offices": "node scripts/assets/build-offices.mjs",
     "asset:landmarks": "node scripts/assets/build-landmarks.mjs",

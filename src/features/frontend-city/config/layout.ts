@@ -1,5 +1,5 @@
 // Relative imports: the asset tests (tsconfig.node.json, no "@/" alias) read this module too.
-import { boxCollider, type Collider } from "../../character/physics/collision";
+import { boxCollider, type SolidCollider } from "../../character/physics/collision";
 import layout from "./frontend-city.layout.json";
 
 /**
@@ -142,8 +142,8 @@ const PILLAR = 1.1;
 const ARCH_HALF = 3.45;
 
 /** Collision for the FRONTEND city: buildings, consoles, the gate and the neighborhood arches. */
-export function frontendColliders(): Collider[] {
-  const colliders: Collider[] = [];
+export function frontendColliders(): SolidCollider[] {
+  const colliders: SolidCollider[] = [];
   for (const p of LESSON_PLOTS) {
     // Plots face ±X, so their width runs along z.
     const sideways = Math.abs(p.front[0]) > 0.5;

@@ -92,7 +92,7 @@ export function CityBuildings({ profile }: CityPartProps) {
   const placements = useMemo<KitPlacement[]>(() => {
     const beyond = FAR[profile.tier].building;
     return cityBlocksFor(profile.cityBlockCount)
-      .flatMap(stackBuilding)
+      .flatMap((block, index) => stackBuilding(block, index))
       .map((p) => (p.piece === "Pad" ? p : { ...p, far: { piece: `Far_${p.piece.replace("Storey2", "Storey")}`, beyond } }));
   }, [profile.cityBlockCount, profile.tier]);
   const draw = useMemo(() => buildingDraw(profile), [profile]);
@@ -151,6 +151,8 @@ export function StreetFurniture({ profile, followRef }: StreetFurnitureProps) {
 }
 
 /** Flat paving does not cast; of what stands on it, only the opaque structure does. */
+/** House fronts painted around the old edge of the world. The open world is there now, and roads lead through them. */
+const OLD_BACKDROP = "Waterfront";
 const CASTING_NODE = "City_Details";
 const CASTING_MATERIALS = new Set(["CA_Stone", "CA_Facade", "CA_Paint", "CA_Metal"]);
 
@@ -162,6 +164,7 @@ function StreetModel({ profile, onLoaded }: CityPartProps & { onLoaded: () => vo
   useLayoutEffect(() => {
     const model = mergeModel(scene, library, {
       castShadow: profile.shadows,
+      without: OLD_BACKDROP,
       casts: (material, mesh) =>
         (mesh.name === CASTING_NODE || mesh.parent?.name === CASTING_NODE) && CASTING_MATERIALS.has(material),
     });

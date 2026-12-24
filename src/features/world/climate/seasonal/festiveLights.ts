@@ -25,7 +25,7 @@ function plazaGates(lamps: readonly PropPlacement[], arrivals: SeasonalContext["
   return strings;
 }
 
-function stringsBetween([ax, az]: readonly [number, number], [bx, bz]: readonly [number, number], y: number): LightString[] {
+export function stringsBetween([ax, az]: readonly [number, number], [bx, bz]: readonly [number, number], y: number): LightString[] {
   const total = Math.hypot(bx - ax, bz - az);
   const count = Math.max(1, Math.round(total / STRING_LENGTH));
   const length = total / count;
@@ -58,5 +58,5 @@ export function festiveStrings(props: readonly PropPlacement[], blocks: readonly
 export function festiveFlakes(props: readonly PropPlacement[]): Spot[] {
   return props
     .filter((p) => p.piece === "Street_Light")
-    .map((p, i) => ({ x: p.x, y: STREET_HEIGHTS.walk + FLAKE_HEIGHT, z: p.z, yaw: p.yaw + Math.PI / 2, scale: 0.95, chance: (i * 0.618) % 1 }));
+    .map((p, i) => ({ x: p.x, y: Math.max(p.y, STREET_HEIGHTS.walk) + FLAKE_HEIGHT, z: p.z, yaw: p.yaw + Math.PI / 2, scale: 0.95, chance: (i * 0.618) % 1 }));
 }

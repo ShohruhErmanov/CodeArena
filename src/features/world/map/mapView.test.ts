@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { LOCATIONS } from "@/features/locations/registry/locations";
-import { MAP_EXTENT } from "../config/mapStyle";
+import { WORLD_MAP_EXTENT } from "../config/mapStyle";
 import { arrowDegrees, clampView, fitScale, MAX_ZOOM, panBy, placeLabels, project, zoomAt } from "./mapView";
 
 const size = { width: 1000, height: 600 };
 const whole = clampView({ x: 0, z: 0, scale: 0 }, size);
 
 describe("map view", () => {
-  it("starts with the whole city and every registered place on the screen", () => {
+  it("can show the whole world and every registered place on the screen", () => {
     expect(whole.scale).toBe(fitScale(size));
     for (const { point } of LOCATIONS) {
       const { left, top } = project(whole, size, point[0], point[1]);
@@ -46,7 +46,7 @@ describe("map view", () => {
 
   it("never drags the city off the screen", () => {
     const far = panBy(zoomAt(whole, size, 4), size, -100_000, 100_000);
-    expect(far.x + size.width / 2 / far.scale).toBeCloseTo(MAP_EXTENT);
-    expect(far.z - size.height / 2 / far.scale).toBeCloseTo(-MAP_EXTENT);
+    expect(far.x + size.width / 2 / far.scale).toBeCloseTo(WORLD_MAP_EXTENT);
+    expect(far.z - size.height / 2 / far.scale).toBeCloseTo(-WORLD_MAP_EXTENT);
   });
 });

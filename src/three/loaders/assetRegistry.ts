@@ -1,4 +1,4 @@
-export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "seasons" | "officeKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
+export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "seasons" | "openWorldDecor" | "officeKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
 /** The eight buildings that can be entered. */
 export type LandmarkAssetId =
   | "developerTower"
@@ -147,6 +147,13 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     maxTriangles: 33_300,
   },
   // Trees, flowers and New Year decorations (src/features/world/climate/seasonal).
+  openWorldDecor: {
+    id: "openWorldDecor",
+    label: "Open world",
+    path: "assets/3d/districts/open-world-decor.glb",
+    maxBytes: 1_500_000,
+    maxTriangles: 80_000,
+  },
   seasons: {
     id: "seasons",
     label: "Seasons",

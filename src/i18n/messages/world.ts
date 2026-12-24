@@ -59,6 +59,7 @@ const en = {
   birdsCredit: "Birds: “Flying Stork” by Google Data Arts Team, modified. Licence:",
   peopleCredit: "People: characters by Quaternius, modified. CC0 1.0; “Suit”:",
   officesCredit: "Offices: furniture and materials by Poly Haven, Kenney, Quaternius and CreativeTrio (CC0 1.0), modified.",
+  openWorldCredit: "Open world: houses, shops, boats, parks and street furniture by Poly by Google, Quaternius, Kenney, Kay Lousberg, Isa Lousberg, Zsky, J-Toastie, jeremy and others (CC0 1.0 and CC BY 3.0), modified. Every model with its author and licence:",
   backendCredit: "Backend District: buildings, sculptures and furniture by Kenney, Quaternius, Isa Lousberg, Kay Lousberg, CreativeTrio and Uykucukoala, modified. CC0 1.0.",
   playerCredit: "Your developer: “3D person” by leandroluca404, modified (new animations). Licence:",
   starting: "Starting",
@@ -165,6 +166,15 @@ const en = {
     company: { name: "Company District", short: "Company", description: "Virtual IT companies, jobs and teams. Opens with the career system." },
     marketplace: { name: "Marketplace District", short: "Marketplace", description: "Project marketplace and developer shop along the southern boulevard. Opens with the economy." },
     backend: { name: "Backend District", short: "Backend", description: "Servers, APIs and databases along the northern boulevard. The Node.js and Express.js Buildings open their practice areas." },
+  },
+  areas: {
+    "central-park": { name: "Central Park", description: "A park with a lake, a hill to climb, quiet groves and a fountain square. A foot bridge crosses the lake." },
+    residential: { name: "Garden Quarter", description: "Streets of apartment houses with courtyards and trees, north-west of the old city." },
+    "mirror-lake": { name: "Mirror Lake", description: "Woods, meadows and the largest lake of the city, with a walk all the way around it." },
+    waterfront: { name: "Waterfront", description: "Both banks of the river, with promenades, three road bridges and two foot bridges." },
+    business: { name: "Business Quarter", description: "Glass towers and offices on the east bank, across the Sunrise Bridge." },
+    shopping: { name: "Gallery Quarter", description: "Shops, cafés and entertainment around Gallery Square and its fountain." },
+    suburb: { name: "Lakeside Suburb", description: "Low houses with gardens around a pond, on the quiet edge of the city." },
   },
   places: {
     "developer-tower": {
@@ -285,6 +295,7 @@ const uz: Translation<typeof en> = {
   birdsCredit: "Qushlar: “Flying Stork”, muallifi Google Data Arts Team, oʻzgartirilgan. Litsenziya:",
   peopleCredit: "Odamlar: muallifi Quaternius, oʻzgartirilgan. CC0 1.0; “Suit” modeli:",
   officesCredit: "Ofislar: mebel va materiallar Poly Haven, Kenney, Quaternius va CreativeTrio ishlari (CC0 1.0), oʻzgartirilgan.",
+  openWorldCredit: "Ochiq dunyo: uylar, doʻkonlar, qayiqlar, bogʻlar va koʻcha jihozlari Poly by Google, Quaternius, Kenney, Kay Lousberg, Isa Lousberg, Zsky, J-Toastie, jeremy va boshqalar ijodi (CC0 1.0 va CC BY 3.0), oʻzgartirilgan. Har bir model, muallifi va litsenziyasi:",
   backendCredit: "Backend mahallasi: binolar, haykallar va mebel Kenney, Quaternius, Isa Lousberg, Kay Lousberg, CreativeTrio va Uykucukoala ijodi, oʻzgartirilgan. CC0 1.0.",
   playerCredit: "Sizning dasturchingiz: “3D person”, muallifi leandroluca404, oʻzgartirilgan (yangi animatsiyalar). Litsenziya:",
   starting: "Ishga tushmoqda",
@@ -391,6 +402,15 @@ const uz: Translation<typeof en> = {
     company: { name: "Kompaniyalar tumani", short: "Kompaniyalar", description: "Virtual IT kompaniyalar, vakansiyalar va jamoalar. Karyera tizimi bilan birga ochiladi." },
     marketplace: { name: "Marketplace tumani", short: "Marketplace", description: "Janubiy bulvar boʻylab loyihalar marketplace’i va dasturchilar doʻkoni. Iqtisodiyot tizimi bilan birga ochiladi." },
     backend: { name: "Backend tumani", short: "Backend", description: "Shimoliy bulvar boʻylab serverlar, API va maʼlumotlar bazalari. Node.js va Express.js binolari oʻz amaliyotlarini ochadi." },
+  },
+  areas: {
+    "central-park": { name: "Markaziy bogʻ", description: "Koʻli, koʻtarilsa boʻladigan tepaligi, sokin daraxtzorlari va favvorali maydoni bor bogʻ. Koʻl ustidan piyodalar koʻprigi oʻtgan." },
+    residential: { name: "Bogʻ mavzesi", description: "Eski shaharning shimoli-gʻarbidagi hovlili va daraxtzorli koʻp qavatli uylar koʻchalari." },
+    "mirror-lake": { name: "Oyna koʻl", description: "Oʻrmon, oʻtloq va shaharning eng katta koʻli. Koʻl atrofini toʻliq aylanib chiqadigan yoʻlak bor." },
+    waterfront: { name: "Daryo boʻyi", description: "Daryoning ikki sohili: sayr yoʻlaklari, uchta avtomobil va ikkita piyodalar koʻprigi." },
+    business: { name: "Biznes mavzesi", description: "Sharqiy sohildagi shisha minoralar va ofislar. U yerga Tong koʻprigi olib boradi." },
+    shopping: { name: "Galereya mavzesi", description: "Galereya maydoni va favvorasi atrofidagi doʻkonlar, kafelar va koʻngilochar joylar." },
+    suburb: { name: "Koʻl boʻyi mahallasi", description: "Shaharning sokin chetida, hovuz atrofidagi bogʻli past uylar." },
   },
   places: {
     "developer-tower": {
@@ -511,6 +531,7 @@ const ru: Translation<typeof en> = {
   birdsCredit: "Птицы: «Flying Stork», автор Google Data Arts Team, изменено. Лицензия:",
   peopleCredit: "Люди: персонажи Quaternius, изменены. CC0 1.0; модель «Suit»:",
   officesCredit: "Офисы: мебель и материалы Poly Haven, Kenney, Quaternius и CreativeTrio (CC0 1.0), изменено.",
+  openWorldCredit: "Открытый мир: дома, магазины, лодки, парки и уличная мебель Poly by Google, Quaternius, Kenney, Kay Lousberg, Isa Lousberg, Zsky, J-Toastie, jeremy и других авторов (CC0 1.0 и CC BY 3.0), изменено. Каждая модель, её автор и лицензия:",
   backendCredit: "Район Backend: здания, скульптуры и мебель Kenney, Quaternius, Isa Lousberg, Kay Lousberg, CreativeTrio и Uykucukoala, изменены. CC0 1.0.",
   playerCredit: "Ваш разработчик: «3D person», автор leandroluca404, изменён (новые анимации). Лицензия:",
   starting: "Запуск",
@@ -617,6 +638,15 @@ const ru: Translation<typeof en> = {
     company: { name: "Деловой район", short: "Компании", description: "Виртуальные IT-компании, вакансии и команды. Откроется вместе с карьерной системой." },
     marketplace: { name: "Торговый район", short: "Маркетплейс", description: "Маркетплейс проектов и магазин разработчика вдоль южного бульвара. Откроется вместе с экономикой." },
     backend: { name: "Район Backend", short: "Backend", description: "Серверы, API и базы данных вдоль северного бульвара. Здания Node.js и Express.js открывают свои практики." },
+  },
+  areas: {
+    "central-park": { name: "Центральный парк", description: "Парк с озером, холмом, тихими рощами и площадью с фонтаном. Через озеро ведёт пешеходный мост." },
+    residential: { name: "Садовый квартал", description: "Улицы жилых домов с дворами и деревьями к северо-западу от старого города." },
+    "mirror-lake": { name: "Зеркальное озеро", description: "Лес, луга и самое большое озеро города с дорожкой вокруг него." },
+    waterfront: { name: "Набережная", description: "Оба берега реки: прогулочные дорожки, три автомобильных и два пешеходных моста." },
+    business: { name: "Деловой квартал", description: "Стеклянные башни и офисы на восточном берегу, за мостом Восход." },
+    shopping: { name: "Квартал галерей", description: "Магазины, кафе и развлечения вокруг Галерейной площади с фонтаном." },
+    suburb: { name: "Озёрный пригород", description: "Невысокие дома с садами вокруг пруда на тихой окраине города." },
   },
   places: {
     "developer-tower": {

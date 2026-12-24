@@ -9,6 +9,7 @@ import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { SeeThrough } from "@/three/materials/seeThrough";
 import type { QualityProfile } from "../config/quality";
 import { visualGroundHeight } from "../config/worldLayout";
+import { createStrollers, endStroll, isOut, stepStrollers, type Strollers } from "./strollers";
 import { useWorldStore } from "../store/worldStore";
 import { useCalendar } from "../climate/calendarStore";
 import { createCrowd, stepCrowd, type Crowd, type Viewer } from "./crowd";
@@ -53,7 +54,7 @@ function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
   const { scene, animations } = useManagedGLTF(assetUrl(MODEL_ASSETS.cityPeople));
   const setAssetState = useWorldStore((s) => s.setAssetState);
   const groupRef = useRef<Group>(null);
-  const streetsRef = useRef<{ crowd: Crowd; batch: PeopleBatch; seeThrough: SeeThrough; look: Vector3 } | null>(null);
+  const streetsRef = useRef<{ crowd: Crowd; strollers: Strollers; batch: PeopleBatch; seeThrough: SeeThrough; look: Vector3 } | null>(null);
   const { peopleCount, peopleDetailReach, shadows } = profile;
   // Everybody dresses for the new season on its first day.
   const season = useCalendar((s) => s.season);
@@ -70,7 +71,7 @@ function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
       prepareMaterial: seeThrough.apply,
     });
     groupRef.current?.add(batch.mesh, batch.contact);
-    streetsRef.current = { crowd, batch, seeThrough, look };
+    streetsRef.current = { crowd, strollers: createStrollers(), batch, seeThrough, look };
     setAssetState("cityPeople", { status: "loaded" });
     return () => {
       streetsRef.current = null;
@@ -82,7 +83,12 @@ function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
     const streets = streetsRef.current;
     // Nobody sees the street from inside an office: its windows show a picture.
     if (!streets || useInteriorStore.getState().insideId) return;
-    stepCrowd(streets.crowd, viewerOf(runtime, camera, streets.look), delta, carObstacles());
+    const viewer = viewerOf(runtime, camera, streets.look);
+    if (isOut(streets.strollers, viewer)) stepStrollers(streets.crowd, streets.strollers, viewer, delta);
+    else {
+      endStroll(streets.crowd, streets.strollers);
+      stepCrowd(streets.crowd, viewer, delta, carObstacles());
+    }
     streets.batch.update(streets.crowd.people, camera.position, delta);
     streets.seeThrough.update(camera, playerRef.current?.position ?? null);
   });

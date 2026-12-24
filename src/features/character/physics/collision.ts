@@ -2,7 +2,8 @@
  * Minimal static-world collision for a kinematic character on a flat city:
  * axis-aligned boxes (buildings) and vertical cylinders (round structures),
  * tested in the XZ plane against a circle (the character's capsule footprint),
- * plus raised walkable discs (the plaza deck). Pure functions, no three.js.
+ * long thin barriers (shores, railings), raised walkable discs (the plaza deck) and,
+ * around the city, ground that is not flat. Pure functions, no three.js.
  */
 
 export interface BoxCollider {
@@ -32,9 +33,27 @@ export interface CylinderCollider {
   seeThrough?: boolean;
   minY?: number;
   passable?: boolean;
+  /** Moved in place while the world is in use (cars). */
+  moves?: true;
 }
 
-export type Collider = BoxCollider | CylinderCollider;
+/** A barrier of any direction: everything within `radius` of the line from a to b. Never blocks the camera. */
+export interface SegmentCollider {
+  kind: "segment";
+  id: string;
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  radius: number;
+  height: number;
+  seeThrough: true;
+  minY?: number;
+  passable?: boolean;
+}
+
+export type SolidCollider = BoxCollider | CylinderCollider;
+export type Collider = SolidCollider | SegmentCollider;
 
 export interface WalkableDisc {
   x: number;
@@ -62,12 +81,14 @@ export interface WorldBounds {
   maxZ: number;
 }
 
-export interface CollisionWorld {
-  colliders: readonly Collider[];
+export interface CollisionWorld<C extends Collider = Collider> {
+  colliders: readonly C[];
   walkables: readonly WalkableDisc[];
   /** Floors and stairs inside buildings. */
   surfaces?: readonly WalkableRect[];
   bounds: WorldBounds;
+  /** Height of the ground where it is not the flat 0. Bridges above `reach` do not count. */
+  terrain?: (x: number, z: number, reach?: number) => number;
   /** Set in rooms: the camera stays under the ceiling (its height) and this near to the player. */
   indoor?: { ceiling: number; cameraReach: number };
 }
@@ -93,9 +114,12 @@ function surfaceHeight(surface: WalkableRect, z: number): number {
   return Math.min(surface.height, atMinZ + ((z - surface.minZ) / (surface.maxZ - surface.minZ)) * (atMaxZ - atMinZ));
 }
 
+/** The ground itself, without the raised surfaces on it. */
+export const terrainAt = (world: CollisionWorld, x: number, z: number, reach?: number): number => world.terrain?.(x, z, reach) ?? 0;
+
 /** Highest walkable surface under (x, z); the ground plane is 0. Floors above `reach` belong to another storey. */
 export function groundHeightAt(world: CollisionWorld, x: number, z: number, reach = Infinity): number {
-  let height = 0;
+  let height = terrainAt(world, x, z, reach);
   for (const disc of world.walkables) {
     const dx = x - disc.x;
     const dz = z - disc.z;
@@ -108,6 +132,59 @@ export function groundHeightAt(world: CollisionWorld, x: number, z: number, reac
   }
   return height;
 }
+
+/** Side of an index square, metres, and how many colliders make an index worth its while. */
+const SQUARE = 16;
+const FEW = 48;
+interface ColliderIndex {
+  squares: Map<number, Collider[]>;
+  moving: Collider[];
+}
+const indexes = new WeakMap<readonly Collider[], ColliderIndex>();
+const squareKey = (sx: number, sz: number) => (sx + 4096) * 8192 + sz + 4096;
+
+function extentOf(c: Collider): WorldBounds {
+  if (c.kind === "box") return c;
+  if (c.kind === "cylinder") return { minX: c.x - c.radius, maxX: c.x + c.radius, minZ: c.z - c.radius, maxZ: c.z + c.radius };
+  return { minX: Math.min(c.ax, c.bx) - c.radius, maxX: Math.max(c.ax, c.bx) + c.radius, minZ: Math.min(c.az, c.bz) - c.radius, maxZ: Math.max(c.az, c.bz) + c.radius };
+}
+
+function indexOf(colliders: readonly Collider[]): ColliderIndex {
+  let index = indexes.get(colliders);
+  if (index) return index;
+  index = { squares: new Map(), moving: [] };
+  for (const c of colliders) {
+    if (c.kind === "cylinder" && c.moves) {
+      index.moving.push(c);
+      continue;
+    }
+    const e = extentOf(c);
+    for (let sx = Math.floor(e.minX / SQUARE); sx <= Math.floor(e.maxX / SQUARE); sx += 1) {
+      for (let sz = Math.floor(e.minZ / SQUARE); sz <= Math.floor(e.maxZ / SQUARE); sz += 1) {
+        const list = index.squares.get(squareKey(sx, sz));
+        if (list) list.push(c);
+        else index.squares.set(squareKey(sx, sz), [c]);
+      }
+    }
+  }
+  indexes.set(colliders, index);
+  return index;
+}
+
+/** Everything that may touch a rectangle. Small worlds are simply searched whole. */
+export function collidersIn({ colliders }: CollisionWorld, minX: number, maxX: number, minZ: number, maxZ: number): readonly Collider[] {
+  if (colliders.length <= FEW) return colliders;
+  const { squares, moving } = indexOf(colliders);
+  const [fromX, toX, fromZ, toZ] = [minX, maxX, minZ, maxZ].map((v) => Math.floor(v / SQUARE)) as [number, number, number, number];
+  if (fromX === toX && fromZ === toZ && moving.length === 0) return squares.get(squareKey(fromX, fromZ)) ?? [];
+  const found = new Set<Collider>();
+  for (let sx = fromX; sx <= toX; sx += 1) for (let sz = fromZ; sz <= toZ; sz += 1) for (const c of squares.get(squareKey(sx, sz)) ?? []) found.add(c);
+  for (const c of moving) found.add(c);
+  return [...found];
+}
+
+/** How far one collider may push into the reach of the next while they are resolved, metres. */
+const SLACK = 2;
 
 /**
  * Pushes a circle (x, z, radius) out of every collider that is taller than the
@@ -126,10 +203,12 @@ export function resolveCircle(
   let px = x;
   let pz = z;
   let collided = false;
+  const reach = radius + SLACK;
+  const nearby = collidersIn(world, x - reach, x + reach, z - reach, z + reach);
 
   for (let iteration = 0; iteration < 4; iteration += 1) {
     let moved = false;
-    for (const c of world.colliders) {
+    for (const c of nearby) {
       if (c.passable || c.height <= feetY + stepHeight) continue; // low enough to step onto/over
       if (c.minY !== undefined && c.minY >= feetY + HEADROOM) continue; // on a storey above
       if (c.kind === "box") {
@@ -159,16 +238,23 @@ export function resolveCircle(
         moved = true;
         collided = true;
       } else {
-        const dx = px - c.x;
-        const dz = pz - c.z;
+        let [cx, cz] = c.kind === "cylinder" ? [c.x, c.z] : [c.ax, c.az];
+        if (c.kind === "segment") {
+          const [lx, lz] = [c.bx - c.ax, c.bz - c.az];
+          const t = Math.max(0, Math.min(1, ((px - c.ax) * lx + (pz - c.az) * lz) / (lx * lx + lz * lz || 1)));
+          cx += lx * t;
+          cz += lz * t;
+        }
+        const dx = px - cx;
+        const dz = pz - cz;
         const min = c.radius + radius;
         const distSq = dx * dx + dz * dz;
         if (distSq >= min * min) continue;
         const dist = Math.sqrt(distSq) || 1e-6;
         const nx = distSq > 1e-12 ? dx / dist : 1;
         const nz = distSq > 1e-12 ? dz / dist : 0;
-        px = c.x + nx * min;
-        pz = c.z + nz * min;
+        px = cx + nx * min;
+        pz = cz + nz * min;
         moved = true;
         collided = true;
       }
@@ -195,7 +281,9 @@ export function raycastColliders(
   maxT: number,
 ): number {
   let nearest = maxT;
-  for (const c of world.colliders) {
+  const [endX, endZ] = [origin[0] + dir[0] * maxT, origin[2] + dir[2] * maxT];
+  for (const c of collidersIn(world, Math.min(origin[0], endX), Math.max(origin[0], endX), Math.min(origin[2], endZ), Math.max(origin[2], endZ))) {
+    // Segments are always see-through.
     if (c.seeThrough) continue;
     const t =
       c.kind === "box"

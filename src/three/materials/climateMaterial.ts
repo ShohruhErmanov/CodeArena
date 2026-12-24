@@ -20,8 +20,9 @@ export const climateUniforms = {
 };
 
 export interface ClimateOptions {
-  /** `road`: traffic clears the snow. `grass`, `leaves`: turn with the seasons. `greens`: only what is green does. */
-  surface?: "plain" | "road" | "grass" | "leaves" | "greens";
+  /** `road`: traffic clears the snow. `grass`, `leaves`: turn with the seasons. `greens`: only what is green does.
+   *  `crowns`: whole trees in one colour each; what is green or in blossom turns and falls, trunks and blue firs stay. */
+  surface?: "plain" | "water" | "road" | "grass" | "leaves" | "greens" | "crowns";
   /** Bends with the wind, more the higher it is above the origin of its piece. */
   sways?: boolean;
 }
@@ -91,10 +92,12 @@ const FALL = /* glsl */ `
 
 const SEASON: Record<NonNullable<ClimateOptions["surface"]>, string> = {
   plain: "",
+  water: "",
   road: "",
   grass: "diffuseColor.rgb *= uGrassTint;",
   leaves: FALL + TURN,
   greens: `if ( diffuseColor.g > diffuseColor.r * 1.12 && diffuseColor.g > diffuseColor.b * 1.2 ) {${TURN}}`,
+  crowns: `if ( ( diffuseColor.g > diffuseColor.r * 1.12 && diffuseColor.g > diffuseColor.b * 1.2 ) || ( diffuseColor.b > diffuseColor.g * 1.3 && diffuseColor.r > diffuseColor.g * 1.6 ) ) {${FALL}${TURN}}`,
 };
 
 const PUDDLE = /* glsl */ `if ( up > 0.95 ) {
@@ -149,7 +152,7 @@ export function applyClimate(material: MeshStandardMaterial, { surface = "plain"
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", FRAGMENT_COMMON)
       .replace("#include <roughnessmap_fragment>", `${SEASON[surface]}\n#include <roughnessmap_fragment>`)
-      .replace("#include <lights_physical_fragment>", weather(surface === "road", surface === "grass" || surface === "leaves"));
+      .replace("#include <lights_physical_fragment>", surface === "water" ? "#include <lights_physical_fragment>" : weather(surface === "road", surface === "grass" || surface === "leaves"));
   };
   material.customProgramCacheKey = () => `${key}|climate-${surface}${sways ? "-sways" : ""}`;
   return material;

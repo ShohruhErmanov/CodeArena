@@ -120,6 +120,15 @@ describe("world map", () => {
     expect(useDistrictStore.getState().travelRequest).toEqual({ districtId: "tech", locationId: undefined });
   });
 
+  it("shows the new areas on the map and in the list, and travels to them", async () => {
+    await open();
+    expect(map().querySelector('[data-plan="open-world"]')).not.toBeNull();
+    expect(buttons("Central Park")).toHaveLength(2);
+    await click(buttons("Central Park")[0]!);
+    await click(buttons("Travel to Central Park")[0]!);
+    expect(useDistrictStore.getState().travelRequest).toEqual({ areaId: "central-park" });
+  });
+
   it("does not travel from a car or without the 3D city", async () => {
     await open();
     await click(buttons("Company Headquarters")[0]!);

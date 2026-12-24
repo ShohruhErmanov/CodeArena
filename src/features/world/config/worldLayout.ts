@@ -1,4 +1,4 @@
-import { boxCollider, groundHeightAt, type Collider, type CollisionWorld } from "@/features/character/physics/collision";
+import { boxCollider, groundHeightAt, type CollisionWorld, type SolidCollider } from "@/features/character/physics/collision";
 import { FRONTEND_EXCLUSIONS, frontendColliders } from "@/features/frontend-city/config/layout";
 import { externalColliders } from "./externalPlacements";
 import { vehicleColliders } from "@/features/vehicles/runtime";
@@ -11,9 +11,12 @@ import { DISTRICT_ORDER, DISTRICTS } from "./districts";
 import { boundsOf, DISTRICT_COURTS, SETTING_FOOTPRINTS } from "./districtSettings";
 import { streetColliders, streetProps, type PropPlacement } from "./streetProps";
 import { pavingHeightAt, STREET_HEIGHTS, surfaceAt, TECH_PLATE } from "./streets";
+import { festiveColliders, openLayout } from "../openworld/layout";
+import { PERIMETER } from "../openworld/plan";
+import { inOldCity, openGroundAt } from "../openworld/terrain";
 import { FESTIVE_FOOT, layoutSeasons, TRUNK, type SeasonalLayout } from "../climate/seasonal/layout";
 
-/** Half-size of the walkable world square, metres. */
+/** Half-size of the old city's square, metres. The open world around it is in ../openworld. */
 export const WORLD_HALF_EXTENT = 150;
 export const PLAZA_RADIUS = 24;
 export const PLAZA_DECK_HEIGHT = STREET_HEIGHTS.deck;
@@ -94,8 +97,8 @@ export const CITY_PROPS: readonly PropPlacement[] = streetProps({
 }).filter((p) => !((p.piece === "Grass" || p.piece === "Bush") && insideAny(FRONTEND_EXCLUSIONS, p.x, p.z)));
 
 /** Everything solid that stands in the city whatever the season. */
-function permanentColliders(blockCount: number): Collider[] {
-  const colliders: Collider[] = BUILDINGS.map((b) =>
+function permanentColliders(blockCount: number): SolidCollider[] {
+  const colliders: SolidCollider[] = BUILDINGS.map((b) =>
     b.round
       ? { kind: "cylinder", id: b.id, x: b.center[0], z: b.center[1], radius: b.size[0] / 2, height: b.height }
       : boxCollider(b.id, b.center, b.size, b.height),
@@ -116,7 +119,7 @@ function permanentColliders(blockCount: number): Collider[] {
   return colliders;
 }
 
-function edgeDistance(c: Collider, x: number, z: number): number {
+function edgeDistance(c: SolidCollider, x: number, z: number): number {
   if (c.kind === "cylinder") return Math.hypot(x - c.x, z - c.z) - c.radius;
   return Math.hypot(Math.max(c.minX - x, 0, x - c.maxX), Math.max(c.minZ - z, 0, z - c.maxZ));
 }
@@ -152,7 +155,7 @@ export const SEASONAL: SeasonalLayout = (() => {
  * Static collision world: buildings, city blocks, street furniture, the Backend District, the plaza deck and the world
  * edge; during the New Year holidays its decorated trees too.
  */
-export function buildCollisionWorld(blockCount: number, newYear = false): CollisionWorld {
+export function buildCollisionWorld(blockCount: number, newYear = false): CollisionWorld<SolidCollider> {
   const colliders = permanentColliders(blockCount);
   SEASONAL.trees.forEach(({ x, z, scale }, i) => colliders.push({ kind: "cylinder", id: `season-tree-${i}`, x, z, radius: TRUNK * scale, height: 5, seeThrough: true }));
   if (newYear) {
@@ -167,11 +170,25 @@ export function buildCollisionWorld(blockCount: number, newYear = false): Collis
   };
 }
 
+/** The city and the open world around it: what the player, the cars and the camera move in. */
+export function buildOpenWorld(blockCount: number, newYear = false): CollisionWorld {
+  const city = buildCollisionWorld(blockCount, newYear);
+  return {
+    ...city,
+    colliders: [...city.colliders, ...openLayout().colliders, ...(newYear ? festiveColliders() : [])],
+    terrain: openGroundAt,
+    // Never reached: the barrier on the slopes stands well inside.
+    bounds: { minX: PERIMETER.minX - 20, maxX: PERIMETER.maxX + 20, minZ: PERIMETER.minZ - 20, maxZ: PERIMETER.maxZ + 20 },
+  };
+}
+
 /**
  * Height of thin paving that collision ignores (it treats everything but the plaza as 0).
  * Only for drawing: the character is shown standing on the paving, not sunk into it.
  */
 export function surfaceLiftAt(x: number, z: number): number {
+  // Around the city the ground itself has its paving on top (openGroundAt).
+  if (!inOldCity(x, z)) return -Infinity;
   const tech = DISTRICTS.tech.bounds;
   if (tech.kind === "rect" && x >= tech.minX && x <= tech.maxX && z >= tech.minZ && z <= tech.maxZ) {
     const half = TECH_WALKWAY.width / 2;

@@ -99,6 +99,8 @@ export interface MergeOptions {
   castShadow: boolean;
   /** Which parts cast. Parts that do and parts that do not become separate meshes. Default: all. */
   casts?: (material: string, mesh: Mesh) => boolean;
+  /** Leaves out the parts under this node. */
+  without?: string;
   /** False: materials named like library ones still keep the values the file gives them. */
   useLibrary?: boolean;
   /** Draws leaves with the untextured parts: one call less. */
@@ -116,11 +118,11 @@ export interface MergedModel {
  * Rebuilds a static model as one mesh per surface group, under the shared library maps.
  * The source scene is only read, so the cached GLB can be released on its own.
  */
-export function mergeModel(root: Object3D, library: MaterialLibrary, { castShadow, casts = () => true, useLibrary = true, plainFoliage = false, untextured = false }: MergeOptions): MergedModel {
+export function mergeModel(root: Object3D, library: MaterialLibrary, { castShadow, casts = () => true, without, useLibrary = true, plainFoliage = false, untextured = false }: MergeOptions): MergedModel {
   root.updateMatrixWorld(true);
   const groups = new Map<string, { group: SurfaceGroup; cast: boolean; parts: BufferGeometry[] }>();
   root.traverse((object) => {
-    if (!(object instanceof Mesh)) return;
+    if (!(object instanceof Mesh) || (without && (object.name === without || object.parent?.name === without))) return;
     const material = object.material as MeshStandardMaterial;
     const known = useLibrary && isLibraryMaterial(material.name);
     let group: SurfaceGroup = known ? surfaceGroupOf(material.name as LibraryMaterialName) : "plain";

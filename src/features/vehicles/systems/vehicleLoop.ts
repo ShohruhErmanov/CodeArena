@@ -1,8 +1,9 @@
 import { Matrix4, Quaternion, Vector3, type Object3D } from "three";
-import { resolveCircle, type CollisionWorld } from "@/features/character/physics/collision";
+import { resolveCircle, terrainAt, type CollisionWorld } from "@/features/character/physics/collision";
 import { consumeDriving } from "@/features/character/input/inputStore";
 import { recordVehiclePose, type CharacterRuntime } from "@/features/character/runtime";
 import { districtAt } from "@/features/world/config/districts";
+import { areaAt } from "@/features/world/openworld/areas";
 import { visualGroundHeight } from "@/features/world/config/worldLayout";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import { createPoseFrame, type DriverPoseFrame } from "../avatar/driverPose";
@@ -244,7 +245,7 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
       store.set({ speedKmh: kmh, gear: state.speed > 0.3 ? "D" : state.speed < -0.3 ? "R" : "N", handbrake: loop.input.handbrake });
       const district = districtAt(state.x, state.z);
       store.setDistrict(car.id, district);
-      useDistrictStore.getState().setCurrent(district);
+      useDistrictStore.getState().setCurrent(district, areaAt(state.x, state.z));
     }
   } else {
     loop.accumulator = 0;
@@ -287,7 +288,7 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
   v.setFromMatrixPosition(world);
   c.x = v.x;
   c.z = v.z;
-  c.y = Math.max(0, v.y);
+  c.y = Math.max(terrainAt(collisionWorld, v.x, v.z), v.y);
   c.vx = 0;
   c.vz = 0;
   c.vy = 0;
@@ -312,17 +313,17 @@ function lerpAngle(a: number, b: number, t: number): number {
 /** The spot beside the driver's door must be free of walls and other cars to get out there. */
 function exitClear(car: VehicleRuntime, collisionWorld: CollisionWorld): boolean {
   doorsideWorld(car, w);
-  const r = resolveCircle(worldFor(collisionWorld, colliderPrefix(car.id)), w.x, w.z, CHARACTER_RADIUS, 0, 0.35);
+  const r = resolveCircle(worldFor(collisionWorld, colliderPrefix(car.id)), w.x, w.z, CHARACTER_RADIUS, terrainAt(collisionWorld, w.x, w.z), 0.35);
   return !r.collided;
 }
 
 function finishExit(car: VehicleRuntime, runtime: CharacterRuntime, collisionWorld: CollisionWorld): void {
   doorsideWorld(car, w);
   const c = runtime.character;
-  const r = resolveCircle(collisionWorld, w.x, w.z, CHARACTER_RADIUS, 0, 0.35);
+  const r = resolveCircle(collisionWorld, w.x, w.z, CHARACTER_RADIUS, terrainAt(collisionWorld, w.x, w.z), 0.35);
   c.x = r.x;
   c.z = r.z;
-  c.y = 0;
+  c.y = terrainAt(collisionWorld, r.x, r.z);
   c.vx = c.vy = c.vz = 0;
   c.grounded = true;
   c.yaw = car.state.yaw;

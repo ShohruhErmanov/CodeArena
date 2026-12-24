@@ -47,6 +47,9 @@ Company Headquarters can be entered (2026-12-22, `src/features/company-interiors
 layout JSON per building feeds both Blender and the app. There is no company backend: never invent company, job or staff records there.
 Live weather, seasons and New Year (2026-12-23, `src/features/world/climate/`, `docs/3d/CLIMATE.md`, `asset:seasons`): Open-Meteo for Tashkent (free tier is
 non-commercial; its link beside the values and the CC BY credits in the info panel must stay). Weather and calendar are independent; `applyClimate` only on outdoor materials.
+The open world around the old city (2026-12-24, `src/features/world/openworld/`, `docs/3d/OPEN_WORLD.md`): roads, river, lakes, areas and hills all come from
+`plan.ts`, read alike by drawing, collision, map and pedestrians. The old city (±150 m) keeps its coordinates; areas are not districts and hold no gameplay.
+Its decoration, shops, suburb houses and trees are third-party models (`docs/3d/OPEN_WORLD_DECOR.md`, `asset:open-world`, CC0 and CC BY 3.0); `/credits` lists them and must stay.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`

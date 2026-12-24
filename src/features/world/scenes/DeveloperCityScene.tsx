@@ -13,13 +13,14 @@ import { PlayerCharacter } from "@/features/character/components/PlayerCharacter
 import { ThirdPersonCamera } from "@/features/character/components/ThirdPersonCamera";
 import { getCharacterRuntime } from "@/features/character/runtimeStore";
 import type { QualityProfile } from "../config/quality";
-import { buildCollisionWorld } from "../config/worldLayout";
+import { buildOpenWorld } from "../config/worldLayout";
 import { useWorldStore } from "../store/worldStore";
 import { AdaptiveQuality } from "../systems/AdaptiveQuality";
 import { CameraRig } from "../systems/CameraRig";
 import { DistrictStreaming } from "../systems/DistrictStreaming";
 import { SceneReadySignal } from "../systems/SceneReadySignal";
 import { BackendDistrict } from "../backend/BackendDistrict";
+import { OpenWorld } from "../openworld/components/OpenWorld";
 import { Birds } from "../birds/Birds";
 import { People } from "../people/People";
 import { CityBuildings, CityStreets, StreetFurniture } from "../components/CityKit";
@@ -78,7 +79,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
   const automatic = useWorldStore((s) => s.qualitySetting === "auto");
   const mode = useCameraStore((s) => s.mode);
   const newYear = useCalendar((s) => s.newYear);
-  const world = useMemo(() => buildCollisionWorld(profile.cityBlockCount, newYear), [profile.cityBlockCount, newYear]);
+  const world = useMemo(() => buildOpenWorld(profile.cityBlockCount, newYear), [profile.cityBlockCount, newYear]);
   const runtime = getCharacterRuntime(world);
   const playerRef = useRef<Group>(null);
   const keyLightRef = useRef<DirectionalLight>(null);
@@ -115,6 +116,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
         />
 
         <Ground detail={profile.surfaceDetail} />
+        <OpenWorld profile={profile} followRef={exploring ? playerRef : null} />
         <CityStreets profile={profile} />
         <CityBuildings profile={profile} />
         <StreetFurniture profile={profile} followRef={exploring ? playerRef : null} />

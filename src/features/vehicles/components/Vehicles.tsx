@@ -78,7 +78,7 @@ const turn = new Quaternion();
 function poseModel(parts: Rigged, runtime: VehicleRuntime): void {
   const { view: state, spec, door } = runtime;
   parts.root.position.set(state.x, state.y, state.z);
-  parts.root.rotation.set(0, state.yaw, 0);
+  parts.root.rotation.set(state.incline, state.yaw, state.bank, "YXZ");
   parts.body.rotation.set(state.pitch, 0, state.roll);
   for (const w of parts.wheels) {
     w.steer.rotation.set(0, w.front ? state.steer : 0, 0);

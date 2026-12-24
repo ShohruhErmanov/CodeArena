@@ -29,13 +29,14 @@ interface Placed {
 const GROW = 1.6;
 const UP = new Vector3(0, 1, 0);
 
-function readPiece(scene: Object3D, name: SeasonPiece): BufferGeometry {
+/** A piece of a file whose vertex colours carry the night glow in their alpha: as `color` and `glow`. */
+export function readPiece(scene: Object3D, name: string): BufferGeometry {
   const node = scene.getObjectByName(name);
   const mesh = node instanceof Mesh ? node : node?.getObjectByProperty("isMesh", true);
-  if (!(mesh instanceof Mesh)) throw new Error(`seasons.glb: missing piece ${name}`);
+  if (!(mesh instanceof Mesh)) throw new Error(`missing piece ${name}`);
   const source = mesh.geometry as BufferGeometry;
   const { position, normal, color } = source.attributes;
-  if (!position || !normal || !color || !source.index) throw new Error(`seasons.glb: ${name} is incomplete`);
+  if (!position || !normal || !color || !source.index) throw new Error(`${name} is incomplete`);
   const { count } = position;
   const [points, normals, colors, glow] = [new Float32Array(count * 3), new Float32Array(count * 3), new Float32Array(count * 3), new Float32Array(count)];
   for (let i = 0; i < count; i += 1) {

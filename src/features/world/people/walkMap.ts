@@ -1,9 +1,9 @@
-import { resolveCircle, type Collider, type CollisionWorld } from "@/features/character/physics/collision";
+import { resolveCircle, type CollisionWorld, type SolidCollider } from "@/features/character/physics/collision";
 import { BUILDINGS } from "../config/buildings";
 import { AVENUE, CROSSING_OFFSET, MARKET_SQUARE, RING, STREET, STREET_ROADS, surfaceAt, TECH_PLATE } from "../config/streets";
 import { buildCollisionWorld, TECH_WALKWAY, WORLD_HALF_EXTENT } from "../config/worldLayout";
 
-function withoutVehicles(world: CollisionWorld): CollisionWorld {
+function withoutVehicles(world: CollisionWorld<SolidCollider>): CollisionWorld<SolidCollider> {
   return { ...world, colliders: world.colliders.filter((c) => !c.id.startsWith("vehicle-")) };
 }
 
@@ -74,11 +74,11 @@ function onTechWalkway(x: number, z: number): boolean {
   return Math.min(Math.abs(z - TECH_WALKWAY.z), Math.abs(x - TECH_WALKWAY.x)) < TECH_WALKWAY.width / 2;
 }
 
-function extentOf(c: Collider) {
+function extentOf(c: SolidCollider) {
   return c.kind === "box" ? c : { minX: c.x - c.radius, maxX: c.x + c.radius, minZ: c.z - c.radius, maxZ: c.z + c.radius };
 }
 
-function distanceTo(c: Collider, x: number, z: number): number {
+function distanceTo(c: SolidCollider, x: number, z: number): number {
   if (c.kind === "cylinder") return Math.hypot(x - c.x, z - c.z) - c.radius;
   return Math.hypot(Math.max(0, c.minX - x, x - c.maxX), Math.max(0, c.minZ - z, z - c.maxZ));
 }
@@ -141,8 +141,8 @@ export class WalkMap {
   readonly cells: Int32Array;
   private readonly numbers = new Int32Array(SIZE * SIZE).fill(-1);
 
-  constructor(world: CollisionWorld) {
-    const lists: Collider[][] = Array.from({ length: BUCKETS * BUCKETS }, () => []);
+  constructor(world: CollisionWorld<SolidCollider>) {
+    const lists: SolidCollider[][] = Array.from({ length: BUCKETS * BUCKETS }, () => []);
     const ways = doorWays();
     const onDoorWay = (x: number, z: number) => ways.some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ);
     for (let row = 0; row < SIZE; row += 1) {

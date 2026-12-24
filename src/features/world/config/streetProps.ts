@@ -1,4 +1,4 @@
-import type { Collider } from "@/features/character/physics/collision";
+import type { SolidCollider } from "@/features/character/physics/collision";
 import { createRandom, randomBetween } from "@/three/utils/random";
 import type { ExclusionRect } from "../components/cityLayout";
 import { DISTRICT_PROPS, SETTING_FOOTPRINTS } from "./districtSettings";
@@ -271,7 +271,7 @@ function planting(context: StreetContext, props: PropPlacement[], random: () => 
 function boxColliders(
   common: { id: string; height: number; seeThrough: true },
   { x, z, yaw, halfWidth, halfDepth }: { x: number; z: number; yaw: number; halfWidth: number; halfDepth: number },
-): Collider[] {
+): SolidCollider[] {
   const c = Math.abs(Math.cos(yaw));
   const s = Math.abs(Math.sin(yaw));
   if (Math.min(c, s) < 0.1) {
@@ -290,13 +290,13 @@ function boxColliders(
   });
 }
 
-/** Colliders of everything solid on the streets and in the districts' settings. */
-export function streetColliders(props: readonly PropPlacement[]): Collider[] {
-  const colliders: Collider[] = [];
+/** Colliders of placed pieces. */
+export function propColliders(props: readonly PropPlacement[], prefix = "prop"): SolidCollider[] {
+  const colliders: SolidCollider[] = [];
   props.forEach((p, index) => {
     const solid = PROP_SOLIDS[p.piece];
     if (!solid) return;
-    const common = { id: `prop-${index}`, height: p.y + solid.height * p.scale, seeThrough: true as const };
+    const common = { id: `${prefix}-${index}`, height: p.y + solid.height * p.scale, seeThrough: true as const };
     if (typeof solid.shape === "number") {
       colliders.push({ kind: "cylinder", ...common, x: p.x, z: p.z, radius: solid.shape * p.scale });
       return;
@@ -304,6 +304,12 @@ export function streetColliders(props: readonly PropPlacement[]): Collider[] {
     const [w, d] = solid.shape;
     colliders.push(...boxColliders(common, { x: p.x, z: p.z, yaw: p.yaw, halfWidth: w, halfDepth: d }));
   });
+  return colliders;
+}
+
+/** Colliders of everything solid on the streets and in the districts' settings. */
+export function streetColliders(props: readonly PropPlacement[]): SolidCollider[] {
+  const colliders = propColliders(props);
   SETTING_FOOTPRINTS.forEach((f, i) => {
     const common = { id: `prop-setting-${i}`, height: groundAt(f.x, f.z) + f.height, seeThrough: true as const };
     if (f.kind === "box") colliders.push(...boxColliders(common, f));

@@ -58,6 +58,27 @@
   --radius-xl: calc(var(--radius) + 0.25rem);
 }
 
+/*
+ * Glass over the 3D city. Blur alone leaves light text unreadable on snow and sunlit concrete,
+ * so the backdrop is also dimmed; that keeps the tint itself thin.
+ */
+@utility glass {
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(9 14 27 / 0.5);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 10px 30px -14px rgb(2 6 18 / 0.6);
+  backdrop-filter: blur(14px) saturate(1.4) brightness(0.6);
+
+  @supports not (backdrop-filter: blur(1px)) {
+    background: var(--surface);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+  }
+}
+
 @layer base {
   html,
   body,

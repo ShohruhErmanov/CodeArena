@@ -1,0 +1,857 @@
+[
+  {
+    "file": "archway.glb",
+    "title": "Archway",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/erbvRcGd7YA",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "96e4d7b30f253c6f70979a6de795100f593dadf9201b9286b0af5a4de5e59dc1"
+  },
+  {
+    "file": "bakery.glb",
+    "title": "Bakery",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/6BGhNQlUzRR",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "9147ca777148dfd28b73ec46b3a0ca95fe03d065d49b920bb3bd54e9fe50cc81"
+  },
+  {
+    "file": "basketball-court.glb",
+    "title": "Basketball court",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/85FpUr2fHkH",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "fcf675ae08e7bcd9ceea62036545e19cc340f60176d7b4cf4ff99842c63d9d38"
+  },
+  {
+    "file": "bicycle.glb",
+    "title": "Bicycle",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/b6USSQA731J",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "1ea41b6121ca7835bc75748dafa38a39f56efe34e18f2cbc36de780367f0751f"
+  },
+  {
+    "file": "bike-rack.glb",
+    "title": "Bike Rack",
+    "author": "J-Toastie",
+    "source": "https://poly.pizza/m/DzsJ2LPVKZ",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "cc98e27bec3ea868a1a7459748085f75fde052a2539544d01906c40d020ada45"
+  },
+  {
+    "file": "billboard.glb",
+    "title": "Billboard",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/fRlaAsoTE-3",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "f08a83b18fc1dc6987043239713b7845750f187f46a8b4b9be01c6bc3c07d4ec"
+  },
+  {
+    "file": "birch.glb",
+    "title": "Birch Tree",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/k6cozoNfLH",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "d96160192eca609b88890040e9e98e0d196a06e30189747f391ed639fff641c8"
+  },
+  {
+    "file": "bus-stop.glb",
+    "title": "Bus Stop",
+    "author": "Zsky",
+    "source": "https://poly.pizza/m/OWczicNWhO",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "8c45977779f6bbd241109840298b489b9fcbb10beed65b8e5e034dcbc4768201"
+  },
+  {
+    "file": "cafe-chair.glb",
+    "title": "Restaurant Bits: chair",
+    "author": "Kay Lousberg",
+    "source": "https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "a07769b94072a8099f03e58f11f011adbe206f328d881213971325d63823156e"
+  },
+  {
+    "file": "cafe-table.glb",
+    "title": "Restaurant Bits: round table",
+    "author": "Kay Lousberg",
+    "source": "https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "655897acc1a2db7d8817afa15890e0dac4f5499692a50c154af5afef1b578568"
+  },
+  {
+    "file": "car.glb",
+    "title": "Car",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/Cz6yDaUcM9",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "bf00f2f0386a25aa310abc0424d22586e46a59ee6c737e6b375c97c9f01bd462"
+  },
+  {
+    "file": "cattail.glb",
+    "title": "Cattail",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/9uT74BMpRrl",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "3ec5aa72ea7fef986e70bbfbb3fbb776d5bf51ebc0b2d7eb0951c2db22fad861"
+  },
+  {
+    "file": "cherry-tree.glb",
+    "title": "Cherry tree",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/1FSDzk-LRdA",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "d2caa82896be2da29bbd995335e5beca6a17ed1f015adb897141be05570d80be"
+  },
+  {
+    "file": "classic-building.glb",
+    "title": "Big Building",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/AVCS8jUd2l",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "d3b2454f1adb22db87345cb3d5e903593b76b55640f288de1fecf327086b1549"
+  },
+  {
+    "file": "cruise-ship.glb",
+    "title": "Cruise ship",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/8dw7mnAVeVl",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "db6a2447595741b9675d46f7662da3288202f4ade58d87117b600b2892aea9eb"
+  },
+  {
+    "file": "daisies.glb",
+    "title": "Daisy",
+    "author": "Zsky",
+    "source": "https://poly.pizza/m/4r0WBz3RZz",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "8f1b08204d73d87c3706d714b7760ab18d7598e427a109a272a84eb90248e3fa"
+  },
+  {
+    "file": "dining-car.glb",
+    "title": "Dining car",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/5teci4b6krG",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "55cac72e0f7c3c2d9cebe75aae37d46572d75d9a28e48eb5d37a0f436369d308"
+  },
+  {
+    "file": "dock-long.glb",
+    "title": "Dock Long",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/bN9Oz3niNm",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "5a519a1fa1e61787f54b0884794d94ab65f607ccc9c28a86fa969979ac6b65c7"
+  },
+  {
+    "file": "dock-wide.glb",
+    "title": "Dock Wide",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/XndOrGa7rN",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "46d3640be8a3210fc90f6463adc845decd624a3e202ecdfbc1c9899ec4ccd37b"
+  },
+  {
+    "file": "farm-house.glb",
+    "title": "Farm house",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/bHyQe5jzdiQ",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "a8bb55a1908680c10fe8d73c8227f655549f92a6f28ae31682ca577504a3a275"
+  },
+  {
+    "file": "fir-tree.glb",
+    "title": "Fir tree",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/5mED_iGhudj",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "c0713a600394d03e35d4cf737c75df09487b9dfacd03336fdc687ff5dba86bfc"
+  },
+  {
+    "file": "fire-hydrant.glb",
+    "title": "Fire hydrant",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/eNPaSEPrst8",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "4e4cf07aef98fbad1edeb3bfe0de8e309f216ff3d8147155fa1442a7447a5fe6"
+  },
+  {
+    "file": "fishing-boat.glb",
+    "title": "Boat",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/1ZuSXvhkRg_",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "15c3a16e3eae04ab2738c8456f9c00a292890e478913bb371f7e6e43bc4da01f"
+  },
+  {
+    "file": "food-truck.glb",
+    "title": "Sushi Truck",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/OgrROxABGT",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "dde09b72a30012b1d818d7ff5b441b6bd4b7bd37aef1317e06526b24004c558c"
+  },
+  {
+    "file": "fountain-cascade.glb",
+    "title": "Fountain",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/4KKY7CmNe_r",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "d8202d380b364cd8238af1b669f93a2e18daaaabf7820c1e45b989c61684ee0d"
+  },
+  {
+    "file": "fountain-pool.glb",
+    "title": "Fountain",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/7AydBrjR2Ss",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "c65dbf50e7b254a3b5e188dcaf184942b9e1d8283bed62fa3a4e7b6d3305794e"
+  },
+  {
+    "file": "fountain-tiers.glb",
+    "title": "Fountain",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/0YTMlW0CUHU",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "60d16ee9d10fc681979185773fd9da19a51a40594417f0c2bcdfff3a45dfebf9"
+  },
+  {
+    "file": "fox-statue.glb",
+    "title": "Fox Statue",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/abxyXID5EA",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "62b22264c61ed4db1596dc9f1a8ffe68bca30dcbe86b23c31c17a2c7e2155acc"
+  },
+  {
+    "file": "garden.glb",
+    "title": "Garden",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/3vUUYmsouMM",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "ff3f1c07d793f169b5ef237004c0bcc4ef8fc0d4f5bd995095b7e67753286d60"
+  },
+  {
+    "file": "gazebo-rails.glb",
+    "title": "Gazebo",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/8avgVfZaE42",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "202e7068a7512d9e6d940c3b7a91f7774a070ff334703b23e968c55a20896b0e"
+  },
+  {
+    "file": "gazebo.glb",
+    "title": "Gazebo",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/b_p530Qy_-t",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "18059fd1f01286506e5b8fe232330d3878c952fdb9577713c7d368f43e911162"
+  },
+  {
+    "file": "hedge.glb",
+    "title": "Hedge Straight Long",
+    "author": "Isa Lousberg",
+    "source": "https://poly.pizza/m/So5EAOMoNy",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "350c39ed9a383ac759bcdd77b6dd3dcdeb91b0b6a6656023a05c43cd6de046f8"
+  },
+  {
+    "file": "horse-statue.glb",
+    "title": "Horse Statue",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/AK9CmjFnL6",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "e9d22843b9bef1a6a943b8d59bcee99e5a3702904150fba4a4e4ba1af53448c2"
+  },
+  {
+    "file": "houseboat.glb",
+    "title": "Houseboat",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/cAhxYWQ2dW1",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "e92eda317497a6d4a6c9db657b17879e8caa68d36ef88b2d1b9fd3e2a9f69148"
+  },
+  {
+    "file": "jungle-gym.glb",
+    "title": "Jungle gym",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/0-7U_RTHzKT",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "68cf8592c0112170d01fe7d8accb97a4ce824ae5401432b1cb9b015e1c05dabe"
+  },
+  {
+    "file": "kayak.glb",
+    "title": "Kayak",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/enpSMQVsNKY",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "5c7dcb90bd1b10b9982a7f851df5a6bb3be703bcf633eddf70706cc7a0d69459"
+  },
+  {
+    "file": "kaykit-building-a.glb",
+    "title": "City Builder Bits: building A",
+    "author": "Kay Lousberg",
+    "source": "https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "040baa74e393b1c149cf33cbaba7e6a2437ba733ce0769504c3ba204dacdfaeb"
+  },
+  {
+    "file": "kaykit-building-e.glb",
+    "title": "City Builder Bits: building E",
+    "author": "Kay Lousberg",
+    "source": "https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "b6987d56fed43f3564ba233d3e66c574516e170ddd5c60269f80b7917149da49"
+  },
+  {
+    "file": "kaykit-building-g.glb",
+    "title": "City Builder Bits: building G",
+    "author": "Kay Lousberg",
+    "source": "https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "32885cb93e39012d97e221e00441250f7d6cc8b39bc5f04d48a22feb75ad5bb8"
+  },
+  {
+    "file": "kaykit-building-h.glb",
+    "title": "City Builder Bits: building H",
+    "author": "Kay Lousberg",
+    "source": "https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "c9d9167aa5eba9cd57c32fa2fb4f8e6745cd7d108d13a6721afb72a2da5d01ab"
+  },
+  {
+    "file": "kenney-house-a.glb",
+    "title": "Two story house",
+    "author": "Kenney",
+    "source": "https://poly.pizza/m/hmXhiLDf8D",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "ebdd5f55ed834bff60f043258ff32d5f9edb60c11753047c6cefcbfff9b895f9"
+  },
+  {
+    "file": "kenney-house-b.glb",
+    "title": "Two story house",
+    "author": "Kenney",
+    "source": "https://poly.pizza/m/htvFgnVP4d",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "2862667e387614ab12521be9a07d57341ba0ba2289d35ab881e55f9ca560633f"
+  },
+  {
+    "file": "kenney-house-c.glb",
+    "title": "Two story house",
+    "author": "Kenney",
+    "source": "https://poly.pizza/m/md92wqkDqS",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "06a4636cfa704411c1614dd8c92178ea73c38665538dc1c9fe73cff166163ae7"
+  },
+  {
+    "file": "kenney-house-d.glb",
+    "title": "House",
+    "author": "Kenney",
+    "source": "https://poly.pizza/m/7VSVwAg2T3",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "3331c4307674478cd57e2e033b1ccb805ab155d356f4551c1a08e7587e5756f7"
+  },
+  {
+    "file": "kenney-house-e.glb",
+    "title": "Two story house",
+    "author": "Kenney",
+    "source": "https://poly.pizza/m/sGgL4Nt7I7",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "d3920d35f8f373a788d5becebe523cbda61fdbbda06eacdffe13b2180c74ea48"
+  },
+  {
+    "file": "lamp-post.glb",
+    "title": "Lamp post",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/ez9fM9NvtRB",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "c23ff650da2743efd985a0cc2ca071369e866c89d663a36b761ce238bce90afe"
+  },
+  {
+    "file": "mailbox.glb",
+    "title": "Mailbox",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/5S86YsVBun8",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "897bb4be29ed895d62e454b3f79fb95d60ee6b5fea169f27358537d7775aab5e"
+  },
+  {
+    "file": "mallard-duck.glb",
+    "title": "Mallard duck",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/frSLi6b6Vid",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "729f23cb3a217cdcc3b0a2456db49eba6357d785ee252cf155c9c911919f0ac1"
+  },
+  {
+    "file": "market-cart.glb",
+    "title": "Cart",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/l7bDe7ak6j",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "c98eee1d2a91a1a894bbbe5b54f0b262bfcfc268d4eab17fbbde5b0a40885f53"
+  },
+  {
+    "file": "market-stand.glb",
+    "title": "Market Stand",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/DGIM5HGISb",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "19b9b99c84d41c0b1124fe286ac3b99668d2f2d489d44affa559188881448d75"
+  },
+  {
+    "file": "menu-board.glb",
+    "title": "Restaurant Bits: menu",
+    "author": "Kay Lousberg",
+    "source": "https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "de000353538e77f9e3dd88a54ec2395dfcab9f81eb73a8ca0247728a3a324330"
+  },
+  {
+    "file": "modern-bench.glb",
+    "title": "Modern Bench",
+    "author": "Jarlan Perez",
+    "source": "https://poly.pizza/m/3rcNKBeKqdt",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "80c91e2994d9879e48e098abb2649d0dcc7a38eff6f0568eda8f4d42d666f698"
+  },
+  {
+    "file": "motorboat.glb",
+    "title": "Boat",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/c2SYxaiPfF3",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "be26750793fda4ea02d5604ae68f33892e25808fa0a8a31ef6b05479fab9bed9"
+  },
+  {
+    "file": "parasol.glb",
+    "title": "Parasol",
+    "author": "Zsky",
+    "source": "https://poly.pizza/m/FLEbO2jluO",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "12252961579ee8cd9335d3d0eafbd050c9085eaddab2264220f42ff653e4f1f6"
+  },
+  {
+    "file": "park-bench.glb",
+    "title": "Park Bench",
+    "author": "J-Toastie",
+    "source": "https://poly.pizza/m/kn0sMwbspb",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "e623874777c91c8ccf04dfadb7f09e5b6c584ee2ebc61368bcf39d0e77e862d4"
+  },
+  {
+    "file": "parking-meter.glb",
+    "title": "Parking Meter",
+    "author": "Zsky",
+    "source": "https://poly.pizza/m/SIePMtqLF8",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "7089550eab902f0240a7dcf8b6906dffb1723f0d7a0cca6c24e46d037e9fa057"
+  },
+  {
+    "file": "picket-fence.glb",
+    "title": "Picket fence",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/cBoHb45Rbbl",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "a5c2ddd2b64936e82e6f5deef33856da2c929682ec1bf6b36f4354060d2ca320"
+  },
+  {
+    "file": "pickup-truck.glb",
+    "title": "Pickup Truck",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/qn4grQgHm8",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "9d6b2e33af0d37bf42b2e7af850949f4efd0ddbb9a88077812d152d8b4c1c3eb"
+  },
+  {
+    "file": "picnic-table.glb",
+    "title": "Picnic Table",
+    "author": "J-Toastie",
+    "source": "https://poly.pizza/m/GQieALI2C4",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "d6df1c5d89ed8e207faf5a1bbe39864ad94d3fbeaa3ef2c992ddb4672f5e497d"
+  },
+  {
+    "file": "pine-trees.glb",
+    "title": "Pine tree",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/bpV3f5je3rl",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "646b00bf424fa9d13c2ab6e1b1806c889d14c21bd101dd805a48e271c8090c51"
+  },
+  {
+    "file": "pizza-corner.glb",
+    "title": "Pizza Corner",
+    "author": "J-Toastie",
+    "source": "https://poly.pizza/m/78W2Ab2Uvt",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "dbe28d57a7981f752be2834aae6eb341af5d6c046410f62afec38a77e532aa73"
+  },
+  {
+    "file": "planter-bushes.glb",
+    "title": "Planter & Bushes",
+    "author": "J-Toastie",
+    "source": "https://poly.pizza/m/wn85Xr9lM3",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "07430fef272800cd70ef3f5be00e09cbd1bfc1cf93d8fcbd0b5e9e1bbea124f6"
+  },
+  {
+    "file": "road-sign.glb",
+    "title": "Road Sign Double",
+    "author": "J-Toastie",
+    "source": "https://poly.pizza/m/zjqn0wVnWw",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "2a0250ca6cd4a6eaa0c8ae52ec4bb1ec1e16b6f17179c8ca7363029f16d6eaa0"
+  },
+  {
+    "file": "rock.glb",
+    "title": "Rock Medium",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/KZdEP3uUpa",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "c2ab966f16264b4e77de53b61a8a310028eb0a0a74ee40603dba7cf23ca3f322"
+  },
+  {
+    "file": "rocks.glb",
+    "title": "Rocks",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/OQvi8PIZ40",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "f2085fb5edfe6ec33b7fe9dd8969fdc016900c18649b94c9ba703d8413cdcd97"
+  },
+  {
+    "file": "rose.glb",
+    "title": "Rose",
+    "author": "Zsky",
+    "source": "https://poly.pizza/m/TwBI02Ogvu",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "3ca65c9b811321a60774fce4426faf56060dc92870a2e1a4f0e3142eca0d90b4"
+  },
+  {
+    "file": "rowboat.glb",
+    "title": "Rowboat",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/adoP7kR7S17",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "44ac6836a1d0d560dc82e127f51b16d0665ba083a9d1a96a9035955e2e4eed58"
+  },
+  {
+    "file": "sailboat-red.glb",
+    "title": "Sailboat",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/6okvxHsSdzO",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "77cdae07151a387e0df995f6be40918d210355c66889bf1eb912e860693bb580"
+  },
+  {
+    "file": "sailboat-small.glb",
+    "title": "Sailboat",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/7AOnch2wREC",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "927ba742128f7bd844c71c63d8385f7477552b833574d9e9432f97b2c409dd3b"
+  },
+  {
+    "file": "sailboat.glb",
+    "title": "Sailboat",
+    "author": "jeremy",
+    "source": "https://poly.pizza/m/5u49Hzbo5WH",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "0fe7fb60815f5ba324a0bcd7606862f3c39b207d6016b5798e278ed4762000cc"
+  },
+  {
+    "file": "scooter.glb",
+    "title": "Scooter",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/eHdEFPwUfCt",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "f35f1882f2751561fcbb965f5b517c6fb5c1aeb915d90995fb8d07e8750d56f9"
+  },
+  {
+    "file": "seesaw.glb",
+    "title": "Seesaw",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/fBaX63DY389",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "e4253e1f8cac0663b40a3da3433b8a626932f9c25add3428000f1638a8d13913"
+  },
+  {
+    "file": "signpost.glb",
+    "title": "Signpost",
+    "author": "Kenney",
+    "source": "https://poly.pizza/m/3U2lj1gpeH",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "22dfa49158f1912622190d4e3c46d40f320e77fe742994e5b1f2839c75163697"
+  },
+  {
+    "file": "slide.glb",
+    "title": "Slide",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/dDe3njWPbg0",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "e4812925fa8a38a7b0bec04133d33144535ccd563c5ec3009292963745fde33c"
+  },
+  {
+    "file": "snack-stand.glb",
+    "title": "Bakery",
+    "author": "Zsky",
+    "source": "https://poly.pizza/m/wLLO1TC0hy",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "a9ba78957059efb4acba28256f8eb51375fc3f18a4358f4a7849298f6e2a5cb2"
+  },
+  {
+    "file": "soccer-goal.glb",
+    "title": "Soccer goal",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/7t4hmicGHV4",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "9003a357899939c33c0216628fb34641784d88dbefb17e9c4732a3c9c7736b78"
+  },
+  {
+    "file": "sports-car.glb",
+    "title": "Sports Car",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/1mkmFkAz5v",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "bbb1c718d2aaf5f4344e9fb2cd66d8332a998a515b09ddd4dfa14698d787124e"
+  },
+  {
+    "file": "stag-statue.glb",
+    "title": "Stag Statue",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/cKloIsNcT8",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "d9cfa42091b968123c90fd6d7ee90838e307d76c198d7fb145846ddb97775161"
+  },
+  {
+    "file": "street-light.glb",
+    "title": "Street Light",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/nFwrlcLvM5",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "812b82718233f91850490805b67afd6166a17ed802907521ccc8a2280839f275"
+  },
+  {
+    "file": "suv.glb",
+    "title": "SUV",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/xsMtZhBkxL",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "1a9ce2bba813dca5005abab09715b01b8b5f4a9c48d7260463afdfeb876aa8b6"
+  },
+  {
+    "file": "swing-set.glb",
+    "title": "Swing set",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/e-IJdcqZH4p",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "0f52984c52698edd1e8806f8a53468cf7c7a9a735de9597367e087f6f3aa6599"
+  },
+  {
+    "file": "table-tennis.glb",
+    "title": "Table tennis table",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/4O2XeSYYnvM",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "fe7f315afe953df18eadb6bad05cce0ad0bc6799a51701bf20d75bc689a03847"
+  },
+  {
+    "file": "taxi.glb",
+    "title": "Taxi",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/x43lOScTpN",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "14b2f982f8a501565702ecb56f917c82e9abae914fa3f76d2f622a8670598af1"
+  },
+  {
+    "file": "tennis-court.glb",
+    "title": "Tennis court",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/7cVH1Xt-LYy",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "5b6725dc1fd8fdf969008c68326fde0636011dbced6e1e76a39d984b76253f8f"
+  },
+  {
+    "file": "thinker-statue.glb",
+    "title": "Statue",
+    "author": "Zsky",
+    "source": "https://poly.pizza/m/VerAznL5lK",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "c3884315cb49db7c7ae3e4f17a80928d2780cc92e29668664db1c15ac4a1bed5"
+  },
+  {
+    "file": "town-house.glb",
+    "title": "Town House",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/sDQJBImZuw",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "f2f463c5d09aa7a851e8094064df80fbd3a80211aa6d336535cc0ee982fac740"
+  },
+  {
+    "file": "traffic-light.glb",
+    "title": "Traffic Light",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/lg9AKWejnF",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "948cae85241d59b35bde0e585e6da6894055da791efa37a06cd75eac82786079"
+  },
+  {
+    "file": "trampoline.glb",
+    "title": "Trampoline",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/44njxNdC0gt",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "34a9bfcbde326f78f972c8b814ccc939630756b09f0eae1701b6b625a52bb252"
+  },
+  {
+    "file": "tree-grand.glb",
+    "title": "Tree",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/6pwiq7hSrHr",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "c2fb03e8dd4686082222e3faf0fc248bfd0e333289138133579ba6dc7e7d1cbd"
+  },
+  {
+    "file": "tree-oak.glb",
+    "title": "Tree",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/2paAm1ja4w",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "61c05d351070fb5fb9f7c1b46b53f59cfd9625ddd16ba8de1ef3855f35557f72"
+  },
+  {
+    "file": "tree-round.glb",
+    "title": "Tree",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/i4QMw4L64D",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "c894e2487a9bdf8fbd6658799340d8a2e52e0fc68952d13212a70d5895f4fc5c"
+  },
+  {
+    "file": "treehouse.glb",
+    "title": "Treehouse",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/5jnXittYHwG",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "417280155af272d277a4f68bdcdef2a45e1a7adf03d8d45ece649c93ca08b30b"
+  },
+  {
+    "file": "waterfall.glb",
+    "title": "Waterfall",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/7mrPbZToHh2",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "2a2fd20f7fd5a5ea5b284257fce6731f9400c97c6ec7c2620ac8ea81cdd37b9a"
+  },
+  {
+    "file": "wild-flowers.glb",
+    "title": "Flowers",
+    "author": "CreativeTrio",
+    "source": "https://poly.pizza/m/RP8p3h7JHJ",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "ce8aa5de34d238bf3135882aca67cd079c59969ae923e285fce3c4735589e6ea"
+  },
+  {
+    "file": "willow.glb",
+    "title": "Willow",
+    "author": "Quaternius",
+    "source": "https://poly.pizza/m/mBrUbIp9Zd",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "bd640b0e9b7a291b7a393abdea78b1f50eccfa32306839195cef36c4f3816285"
+  }
+]
