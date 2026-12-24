@@ -90,6 +90,8 @@ describe.each(LANDMARK_BUILDINGS)("$name model", (building) => {
   });
 
   it("fills the registry footprint and height without leaving them", () => {
+    // The Coding Arena's hall is higher than the street: its steps reach out in front of the door.
+    const steps = building.id === "coding-arena" ? 0.4 : 0.2;
     for (const root of [scene, distant]) {
       const { min, max } = boxOf(root);
       const [w, d] = building.size;
@@ -101,7 +103,7 @@ describe.each(LANDMARK_BUILDINGS)("$name model", (building) => {
         // Canopies reach out over the pavement, above head height.
         expect(Math.max(-low, high)).toBeLessThan(size / 2 + 0.7);
       }
-      expect(reachBelow(root, 2.5, building.round ? building.size[0] / 2 : building.size)).toBeLessThan(0.2);
+      expect(reachBelow(root, 2.5, building.round ? building.size[0] / 2 : building.size)).toBeLessThan(steps);
     }
   });
 
@@ -109,7 +111,7 @@ describe.each(LANDMARK_BUILDINGS)("$name model", (building) => {
     const a = boxOf(scene);
     const b = boxOf(distant);
     expect(a.min.distanceTo(b.min)).toBeLessThan(0.4);
-    expect(a.max.distanceTo(b.max)).toBeLessThan(0.4);
+    expect(a.max.distanceTo(b.max)).toBeLessThan(building.id === "coding-arena" ? 0.5 : 0.4); // its steps again
   });
 
   it("shows no inside-out surfaces from above or from the sides", () => {
@@ -151,16 +153,6 @@ describe.each(LANDMARK_BUILDINGS)("$name model", (building) => {
   it("has its door in the middle of the south side", () => {
     const eye = new Vector3(0.45, 1.5, building.size[1] / 2 + 3);
     const hit = new Raycaster(eye, new Vector3(0, 0, -1)).intersectObject(scene, true)[0]!;
-    if (building.id === "developer-tower") {
-      // Its portal, canopy and lit doorway belong to city-streets.glb: the model must leave room for them.
-      for (let x = -3.3; x <= 3.3; x += 0.3) {
-        for (const y of [0.9, 2, 3, 4]) {
-          const behind = new Raycaster(new Vector3(x, y, 14), new Vector3(0, 0, -1)).intersectObject(scene, true)[0]!;
-          expect(behind.point.z, `${x}, ${y}`).toBeLessThan(8.74);
-        }
-      }
-      return;
-    }
     expect(materialOf(hit)).toBe("CA_Glass");
     expect(building.size[1] / 2 - hit.point.z).toBeLessThan(1.5);
   });

@@ -2,8 +2,9 @@ import { GESTURE_SECONDS, MODELS, type Look } from "@/features/world/people/look
 import type { Person } from "@/features/world/people/person";
 import type { InteriorSession } from "./interiorState";
 
-/** Colours per person, so that nobody changes clothes between visits. */
-const LOOKS: Record<string, Omit<Look, "model" | "rig">> = {
+type Colours = Omit<Look, "model" | "rig">;
+/** Colours of the staff of Company Headquarters. */
+const LOOKS: Record<string, Colours> = {
   receptionist: { scale: 0.95, skin: "#d39f75", hair: "#33221a", top: "#2a3346", bottom: "#1d222c" },
   "developer-1": { scale: 1, skin: "#bd8458", hair: "#1c1512", top: "#4f7a68", bottom: "#2f3b4f" },
   "developer-2": { scale: 0.96, skin: "#e6b892", hair: "#7b2f1f", top: "#d1a04a", bottom: "#1f242d" },
@@ -14,6 +15,19 @@ const LOOKS: Record<string, Omit<Look, "model" | "rig">> = {
   ceo: { scale: 1.02, skin: "#d39f75", hair: "#6d6a68", top: "#1d222c", bottom: "#1f242d" },
 };
 
+const SKINS = ["#d39f75", "#bd8458", "#e6b892", "#96623d", "#6f4529"];
+const HAIRS = ["#33221a", "#1c1512", "#7b2f1f", "#b98f55", "#4b3a30"];
+const TOPS = ["#2a3346", "#4f7a68", "#8c5a3c", "#7f93ad", "#6d5a86", "#3e5560", "#a58a5b", "#a7483f"];
+const BOTTOMS = ["#1d222c", "#2f3b4f", "#1f242d", "#42577a", "#3b3c40"];
+
+/** Colours by building and person, so that nobody changes clothes between visits and neighbours do not look alike. */
+function coloursOf(building: string, id: string, index: number): Colours {
+  if (building === "company-hq") return LOOKS[id] ?? LOOKS["developer-1"]!;
+  const start = [...building].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) + index * 3;
+  const pick = (from: readonly string[], step: number) => from[(start * step) % from.length]!;
+  return { scale: 0.95 + (start % 4) * 0.025, skin: pick(SKINS, 1), hair: pick(HAIRS, 2), top: pick(TOPS, 1), bottom: pick(BOTTOMS, 3) };
+}
+
 /** Virtual staff: roles with a place to stand or sit, never people with a name or a record. */
 export function createStaff(session: InteriorSession): Person[] {
   const { layout, origin } = session.plan;
@@ -23,7 +37,7 @@ export function createStaff(session: InteriorSession): Person[] {
     const x = spec.at[0] + origin[0];
     const z = spec.at[1] + origin[1];
     const heading = (spec.rot * Math.PI) / 180;
-    const colours = LOOKS[spec.id] ?? LOOKS["developer-1"]!;
+    const colours = coloursOf(layout.buildingId, spec.id, id);
     return {
       id, look: { model: model.model, rig: model.rig, ...colours }, x, z, heading, seated: spec.pose === "sit",
       vx: 0, vz: 0, cruise: 0, pace: 0, gait: 0, moving: 0, idle: id * 1.7, gesture: null, gestureTime: 0, gestureWeight: 0, opacity: 1, activity: "stop",

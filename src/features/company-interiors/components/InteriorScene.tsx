@@ -1,7 +1,7 @@
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, use, useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
-import { SRGBColorSpace, TextureLoader, type Group, type Texture } from "three";
+import { SRGBColorSpace, TextureLoader, type Group, type Texture, type Vector3 } from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import type { CharacterRuntime } from "@/features/character/runtime";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
@@ -15,6 +15,7 @@ import { companyInterior, type CompanyInterior } from "../data/companies";
 import { useInteriorStore } from "../store";
 import { createInteriorLoop, runInteriorFrame } from "../systems/interiorLoop";
 import { visibleFloors } from "../systems/floorsInView";
+import { loadSimplifier } from "@/three/geometry/farVersion";
 import { getSession, stationById } from "../systems/interiorState";
 import { InteriorView } from "../systems/interiorView";
 import { isDetailed, markFurnished } from "../systems/presence";
@@ -61,9 +62,13 @@ function useLightmap(path: string): Texture {
 
 function Rooms({ company, profile, runtime }: { company: CompanyInterior } & Omit<InteriorSceneProps, "reducedMotion">) {
   const rooms = useManagedGLTF(assetUrl(MODEL_ASSETS[company.model])).scene;
-  const kit = useManagedGLTF(assetUrl(MODEL_ASSETS.officeKit)).scene;
+  // Hooks cannot be conditional: a building with one kit asks for it twice, which is one file.
+  const [first, second = first] = company.kits;
+  const kit = useManagedGLTF(assetUrl(MODEL_ASSETS[first])).scene;
+  const otherKit = useManagedGLTF(assetUrl(MODEL_ASSETS[second])).scene;
   const texture = useLightmap(profile.tier === "low" ? company.lightmap.pathLow : company.lightmap.path);
   const library = useMaterialLibrary(profile.surfaceDetail);
+  const simplifier = use(loadSimplifier());
   const invalidate = useThree((s) => s.invalidate);
   const get = useThree((s) => s.get);
   const groupRef = useRef<Group>(null);
@@ -72,7 +77,7 @@ function Rooms({ company, profile, runtime }: { company: CompanyInterior } & Omi
   useLayoutEffect(() => {
     const session = getSession();
     if (!session || session.plan.company !== company) return;
-    const view = new InteriorView(session, rooms, kit, library, { texture, scale: company.lightmap.scale });
+    const view = new InteriorView(session, rooms, [kit, otherKit], library, { texture, scale: company.lightmap.scale }, simplifier);
     view.group.visible = false;
     groupRef.current?.add(view.group);
     viewRef.current = view;
@@ -94,20 +99,21 @@ function Rooms({ company, profile, runtime }: { company: CompanyInterior } & Omi
       const store = useInteriorStore.getState();
       if (store.companyId === company.id && store.load === "ready") store.set({ load: "loading" });
     };
-  }, [company, rooms, kit, library, texture, invalidate, get]);
+  }, [company, rooms, kit, otherKit, library, texture, simplifier, invalidate, get]);
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const view = viewRef.current;
     const session = getSession();
-    if (view && session) showRooms(view, company.id, visibleFloors(session, runtime.character, profile.tier));
+    if (view && session) showRooms(view, company.id, visibleFloors(session, runtime.character, profile.tier), camera.position, profile.furnitureDetailReach);
   });
   return <group ref={groupRef} />;
 }
 
-function showRooms(view: InteriorView, id: string, floors: readonly string[]): void {
+function showRooms(view: InteriorView, id: string, floors: readonly string[], camera: Vector3, reach: number): void {
   view.group.visible = isDetailed(id);
   if (!view.group.visible) return;
   view.showFloors(floors);
+  view.showDetail(camera, reach);
   view.update();
 }
 
@@ -160,7 +166,7 @@ export function CompanyInteriors(props: InteriorSceneProps) {
   const onError = useCallback(
     (error: Error) => {
       console.error("Company interior failed to load:", error.message);
-      if (company) for (const asset of [MODEL_ASSETS[company.model], MODEL_ASSETS.officeKit]) useGLTF.clear(assetUrl(asset));
+      if (company) for (const asset of [MODEL_ASSETS[company.model], ...company.kits.map((id) => MODEL_ASSETS[id])]) useGLTF.clear(assetUrl(asset));
       lightmaps.clear();
       useInteriorStore.getState().set({ load: "error" });
     },

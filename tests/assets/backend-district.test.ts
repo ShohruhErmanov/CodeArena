@@ -54,7 +54,7 @@ describe("backend-district.glb", () => {
     }
   });
 
-  it("draws the whole district in a handful of merged meshes, with the Node.js Building's windows green", () => {
+  it("draws the whole district in a handful of merged meshes", () => {
     const materials: BackendMaterials = { BK_Body: new MeshStandardMaterial(), BK_Glass: new MeshStandardMaterial(), BK_Glow: new MeshBasicMaterial() };
     const buildings = buildBackendBatches(gltf.scene, BACKEND_BUILDINGS, materials, "b");
     const props = buildBackendBatches(gltf.scene, BACKEND_PROPS, materials, "p");
@@ -65,17 +65,6 @@ describe("backend-district.glb", () => {
     const body = new Box3().setFromBufferAttribute(buildings.meshes[0]!.geometry.getAttribute("position") as never);
     for (const b of BACKEND_BUILDINGS) expect(body.containsPoint(new Vector3(b.x, b.height / 2, b.z)), b.piece).toBe(true);
     expect(body.max.y).toBeCloseTo(Math.max(...BACKEND_BUILDINGS.map((b) => b.height)), 0);
-    const glass = buildings.meshes.find((m) => m.name === "b-BK_Glass")!.geometry;
-    const tower = BACKEND_BUILDINGS[0]!;
-    const position = glass.getAttribute("position");
-    const color = glass.getAttribute("color");
-    let green = 0;
-    for (let i = 0; i < position.count; i += 1) {
-      if (Math.hypot(position.getX(i) - tower.x, position.getZ(i) - tower.z) > 8) continue;
-      expect(color.getY(i)).toBeGreaterThan(color.getZ(i));
-      green += 1;
-    }
-    expect(green).toBeGreaterThan(0);
     buildings.dispose();
     props.dispose();
   });

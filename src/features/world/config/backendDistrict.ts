@@ -1,6 +1,7 @@
 /**
  * The Backend District: the northern boulevard between the Learning and Tech districts, on both sides of the
- * north avenue. Its buildings and furniture are third-party CC0 models (assets-src/third-party/README.md), combined
+ * north avenue. The Node.js Building is Blender-made like the other landmarks (scripts/blender/landmark_buildings.py); the
+ * towers around it and the furniture are third-party CC0 models (assets-src/third-party/README.md), combined
  * into public/assets/3d/districts/backend-district.glb by scripts/assets/build-backend-district.mjs and placed here.
  * What stands on the ground between the towers is in backendCampus.ts.
  * World coordinates in metres, three.js axes (x east, z south); a yaw of 0 turns a piece's front to +Z (south).
@@ -102,7 +103,7 @@ export const PIECE_SIZE: Record<BackendPiece, readonly [number, number, number]>
 /** How a piece blocks the player: a box around its footprint, a thin post at its centre, or nothing. */
 export type Solid = "box" | "post" | "none";
 
-/** Colour of the windows and trims: Node.js green and Express.js pink on their buildings, electric blue elsewhere. */
+/** Colour of windows, trims and furniture lights: green around the Node.js Building, pink on and around the Express.js Building, else blue. */
 export type Accent = "node" | "express" | "blue";
 
 export interface BackendPlacement {
@@ -126,16 +127,14 @@ export interface BackendPlacement {
 /** Inside these bounds the player is in the Backend District (districts.ts). */
 export const BACKEND_BOUNDS = { minX: -29.5, maxX: 29.5, minZ: -130, maxZ: -36 } as const;
 
-/** The Node.js Building. Its door faces south, towards the Tech street and the plaza. */
-const NODEJS_HEIGHT = 44;
-const NODEJS_CENTER = [19, -97] as const;
+/** The Node.js Building, listed in buildings.ts. Its door faces south, towards the Tech street and the plaza. */
+export const NODEJS_TOWER = { center: [19, -97], size: [12.18, 12.18], height: 44 } as const;
 
 /** The Express.js Building: the first tower west of the avenue, a plain one until 2026-12-22. Its front faces south. */
 const EXPRESS_HEIGHT = 38;
 const EXPRESS_CENTER = [-19, -58] as const;
 
 export const BACKEND_BUILDINGS: readonly BackendPlacement[] = [
-  { piece: "skyscraper-glass", x: NODEJS_CENTER[0], z: NODEJS_CENTER[1], height: NODEJS_HEIGHT, solid: "box", accent: "node", buildingId: "nodejs-building" },
   { piece: "skyscraper-corner", x: EXPRESS_CENTER[0], z: EXPRESS_CENTER[1], height: EXPRESS_HEIGHT, solid: "box", accent: "express", buildingId: "expressjs-building" },
   { piece: "skyscraper-ribbed", x: -21, z: -82, height: 30, solid: "box" },
   { piece: "tower-stacked", x: -12.5, z: -76, height: 18, solid: "box" },
@@ -194,7 +193,6 @@ export function footprintOf(p: BackendPlacement): readonly [number, number] {
   return (p.quarterTurns ?? 0) % 2 === 0 ? [w * s, d * s] : [d * s, w * s];
 }
 
-const nodejs = BACKEND_BUILDINGS[0]!;
 const round = (value: number) => Math.round(value * 100) / 100;
 
 const sizeOf = (p: BackendPlacement): readonly [number, number] => {
@@ -202,9 +200,8 @@ const sizeOf = (p: BackendPlacement): readonly [number, number] => {
   return [round(w), round(d)];
 };
 
-/** What buildings.ts needs to know about the buildings that can be entered. */
-export const NODEJS_TOWER = { center: NODEJS_CENTER, size: sizeOf(nodejs), height: NODEJS_HEIGHT } as const;
-export const EXPRESS_TOWER = { center: EXPRESS_CENTER, size: sizeOf(BACKEND_BUILDINGS[1]!), height: EXPRESS_HEIGHT } as const;
+/** What buildings.ts needs to know about the Express.js Building. */
+export const EXPRESS_TOWER = { center: EXPRESS_CENTER, size: sizeOf(BACKEND_BUILDINGS[0]!), height: EXPRESS_HEIGHT } as const;
 
 /** The towers nobody can enter. */
 export const BACKEND_SCENERY: readonly BackendPlacement[] = BACKEND_BUILDINGS.filter((b) => b.buildingId === undefined);
@@ -238,7 +235,7 @@ export const BACKEND_TRACES: readonly Rect[] = [
   { minX: 9.71, maxX: 9.89, minZ: -68.6, maxZ: -36 },
   { minX: 9.71, maxX: 9.89, minZ: -130, maxZ: -75.4 },
   // The lit path from the Tech street to the door of the Node.js Building.
-  { minX: NODEJS_CENTER[0] - 0.09, maxX: NODEJS_CENTER[0] + 0.09, minZ: NODEJS_CENTER[1] + footprintOf(nodejs)[1] / 2, maxZ: -75.4 },
+  { minX: NODEJS_TOWER.center[0] - 0.09, maxX: NODEJS_TOWER.center[0] + 0.09, minZ: NODEJS_TOWER.center[1] + NODEJS_TOWER.size[1] / 2, maxZ: -75.4 },
   { minX: 9.71, maxX: 29.5, minZ: -75.49, maxZ: -75.31 },
   { minX: -25.5, maxX: -9.71, minZ: -44.69, maxZ: -44.51 },
 ];
@@ -266,5 +263,5 @@ export const BACKEND_SOLIDS: readonly Solid3[] = [...BACKEND_SCENERY, ...BACKEND
     };
   });
 
-/** Roofs of the buildings that are not landmarks, for the birds' safe height. */
+/** Roofs of these buildings (the landmarks have their own list), for the birds' safe height. */
 export const BACKEND_ROOFS: readonly Solid3[] = BACKEND_SOLIDS.filter((s) => s.height > 10);

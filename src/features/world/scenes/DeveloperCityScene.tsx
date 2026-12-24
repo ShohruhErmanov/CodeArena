@@ -49,6 +49,7 @@ import { interiorWorld } from "@/features/interiors/room";
 import { Interior } from "@/features/interiors/scene/Interior";
 import { InteriorDoor } from "@/features/interiors/scene/InteriorDoor";
 import { CompanyInteriors, InteriorSystem } from "@/features/company-interiors/components/InteriorScene";
+import { isInside } from "@/features/company-interiors/systems/interiorState";
 
 interface DeveloperCitySceneProps {
   profile: QualityProfile;
@@ -181,6 +182,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
               offset={sunOffset}
               extent={EXPLORE_SHADOW_EXTENT}
               restoreExtent={TOUR_SHADOW_EXTENT}
+              still={profile.liveIndoorShadows ? undefined : isInside}
             />
           )}
         </>

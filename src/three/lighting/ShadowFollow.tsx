@@ -1,6 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, type RefObject } from "react";
 import type { DirectionalLight, Object3D } from "three";
+import { holdShadow } from "./shadowHold";
 
 interface ShadowFollowProps {
   lightRef: RefObject<DirectionalLight | null>;
@@ -12,6 +13,11 @@ interface ShadowFollowProps {
   extent: number;
   /** Extent and centre to restore on unmount (the static tour-mode setup). */
   restoreExtent: number;
+  /**
+   * While this answers true the shadows stay as they are: the map is not drawn again each frame. Inside a building the
+   * rooms carry baked light and the street is only seen through the windows, so its shadow pass is not worth its cost.
+   */
+  still?: () => boolean;
 }
 
 /**
@@ -19,11 +25,12 @@ interface ShadowFollowProps {
  * anywhere in the city. The centre snaps to whole shadow-map texels, which
  * stops shadow edges from shimmering while the player moves.
  */
-export function ShadowFollow({ lightRef, targetRef, offset, extent, restoreExtent }: ShadowFollowProps) {
+export function ShadowFollow({ lightRef, targetRef, offset, extent, restoreExtent, still }: ShadowFollowProps) {
   useEffect(
     () => () => {
       const light = lightRef.current;
       if (!light) return;
+      holdShadow(light, false, "");
       const cam = light.shadow.camera;
       cam.left = -restoreExtent;
       cam.right = restoreExtent;
@@ -41,6 +48,7 @@ export function ShadowFollow({ lightRef, targetRef, offset, extent, restoreExten
     const light = lightRef.current;
     const target = targetRef.current;
     if (!light || !target) return;
+    if (holdShadow(light, still?.() ?? false, `${offset().map((v) => v.toFixed(1)).join()} ${extent}`) === "held") return;
     const shadowCamera = light.shadow.camera;
     if (shadowCamera.right !== extent) {
       shadowCamera.left = -extent;

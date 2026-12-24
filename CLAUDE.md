@@ -37,13 +37,15 @@ Quaternius (CC0, one CC BY 3.0, `asset:people`). Their credits in the info panel
 The Backend District (2026-12-21, `src/features/world/backend/`, layout in `config/backendDistrict.ts`) uses 44 CC0 models by
 Kenney, Quaternius and others (its campus of courtyards: `config/backendCampus.ts`, `backend/Campus.tsx`; `asset:backend`, one `backend-district.glb`, merged per surface at run time). Its Node.js Building and
 Express.js Building (`expressjs-building`, a former scenery tower) are `practice` locations that link to `/practice/backend` and `/practice/express`; the 3D layer only navigates, it grants and records nothing.
-Both buildings have a walkable office (2026-12-22, `src/features/interiors/`, `docs/3d/INTERIORS.md`, `asset:offices`): E enters; E at any monitor or laptop
+Both buildings have a walkable office (2026-12-22, `src/features/interiors/`, `docs/3d/INTERIORS.md`, `asset:offices`): E at the Express door, or the Node.js
+reception's "About this building" panel (its door leads to its company-interiors rooms), enters; E at any monitor or laptop
 flies the camera into its screen and opens the building's practice page (`interiors/computers/`, navigation only). Their teams are the city's people (`interiors/people/`), decoration only.
 Two drivable cars stand on the Company district street (`docs/3d/VEHICLES.md`, code in `src/features/vehicles/`). The 2019 Chevrolet Malibu Premier is CC BY-NC-SA,
 kept by the owner's recorded `licenseException` (non-commercial use only); do not copy that exception to other models.
 Since 2026-12-21 the player wears "3D person" (Sketchfab, CC BY 4.0, `scripts/blender/person_avatar.py`, see
 `docs/3d/AVATAR_SYSTEM.md`); the v3 avatar files and wardrobe are kept but not worn.
-Company Headquarters can be entered (2026-12-22, `src/features/company-interiors/`, `docs/3d/COMPANY_INTERIOR_IMPLEMENTATION.md`, `_ASSETS.md`): one
+All nine registry buildings can be entered (headquarters 2026-12-22, the other eight 2026-12-23; `src/features/company-interiors/`,
+`docs/3d/COMPANY_INTERIOR_IMPLEMENTATION.md`, `_ASSETS.md`, `CITY_BUILDING_COVERAGE.md`, pipeline `BLENDER_PRODUCTION_PIPELINE.md`): one
 layout JSON per building feeds both Blender and the app. There is no company backend: never invent company, job or staff records there.
 Live weather, seasons and New Year (2026-12-23, `src/features/world/climate/`, `docs/3d/CLIMATE.md`, `asset:seasons`): Open-Meteo for Tashkent (free tier is
 non-commercial; its link beside the values and the CC BY credits in the info panel must stay). Weather and calendar are independent; `applyClimate` only on outdoor materials.

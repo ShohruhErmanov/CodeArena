@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { harnessArgs } from "../../src/modules/assessments/runner/code-runner.js";
 import type { Check } from "../../src/modules/practice/domain/checks.js";
 import type { CheckOutcome } from "../../src/modules/practice/domain/validator.js";
 import { readReport } from "../../src/modules/practice/javascript/js-grader.js";
@@ -12,7 +13,7 @@ import { localReactLibraries } from "../../src/modules/practice/react/react-libr
  */
 export async function gradeReactLocally(checks: readonly Check[], solution: ReactSolution): Promise<CheckOutcome[]> {
   const program = reactProgram(checks, solution, "test", { jsdom: librariesRoot(), react: localReactLibraries() });
-  const child = spawn(process.execPath, ["--input-type=module", "-e", program.harness], { stdio: ["pipe", "pipe", "inherit"], timeout: 25_000, killSignal: "SIGKILL" });
+  const child = spawn(process.execPath, harnessArgs(program.harness), { stdio: ["pipe", "pipe", "inherit"], timeout: 25_000, killSignal: "SIGKILL" });
   let stdout = "";
   child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString("utf8")));
   child.stdin.end(JSON.stringify(program.input));

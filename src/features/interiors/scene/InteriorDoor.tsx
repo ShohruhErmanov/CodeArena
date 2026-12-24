@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import type { CollisionWorld } from "@/features/character/physics/collision";
 import type { CharacterRuntime } from "@/features/character/runtime";
 import { teleportCharacter } from "@/features/character/runtimeStore";
+import { leaveAtOnce } from "@/features/company-interiors/systems/interiorLoop";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
 import { assetUrl, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
@@ -32,6 +33,8 @@ export function InteriorDoor({ runtime, city, inside, exploring }: InteriorDoorP
   useLayoutEffect(() => {
     if (inside && bodyIn !== inside) {
       const plan = INTERIORS[inside];
+      // The Node.js Building has rooms behind its door as well: whoever comes from there has left them now.
+      leaveAtOnce(runtime);
       teleportCharacter(interiorWorld(inside), ...toWorld(plan, plan.entry.x, plan.entry.z), Math.PI);
     } else if (!inside && bodyIn) {
       const { x, z } = runtime.character;

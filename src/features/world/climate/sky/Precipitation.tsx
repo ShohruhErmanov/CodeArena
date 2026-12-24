@@ -1,13 +1,14 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import { Color, Vector4, type Group } from "three";
+import { useInteriorStore as useCompanyInteriorStore } from "@/features/company-interiors/store";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
 import { currentLighting } from "@/three/lighting/lightingConfig";
-import { getBuilding } from "../../config/buildings";
 import type { QualityProfile } from "../../config/quality";
 import { useCalendar } from "../calendarStore";
 import { climate, shareOf } from "../climateState";
 import { FallingMesh } from "./fallingMesh";
+import { coverRooms } from "./openRooms";
 
 /** The most particles of each kind. */
 const MOST: Record<QualityProfile["tier"], { rain: number; snow: number; leaves: number }> = {
@@ -16,12 +17,6 @@ const MOST: Record<QualityProfile["tier"], { rain: number; snow: number; leaves:
   high: { rain: 5200, snow: 6000, leaves: 720 },
 };
 
-/** Company Headquarters stands in the city with its rooms: the only place where the player could see it rain indoors. */
-function openRooms(): Vector4 {
-  const { center: [x, z], size: [w, d] } = getBuilding("company-hq");
-  return new Vector4(x - w / 2, x + w / 2, z - d / 2, z + d / 2);
-}
-
 const WHITE = new Color("#ffffff");
 
 /** Rain, snow and autumn leaves around the camera. Mount it only while frames run continuously. */
@@ -29,11 +24,13 @@ export function Precipitation({ tier }: { tier: QualityProfile["tier"] }) {
   const groupRef = useRef<Group>(null);
   const falling = useRef<Record<"rain" | "snow" | "leaves", FallingMesh> | null>(null);
   const color = useRef(new Color());
+  const room = useRef(new Vector4(1, -1, 1, -1));
 
   useLayoutEffect(() => {
     const most = MOST[tier];
-    const room = openRooms();
-    const meshes = { rain: new FallingMesh("rain", most.rain, room), snow: new FallingMesh("snow", most.snow, room), leaves: new FallingMesh("leaves", most.leaves, room) };
+    // One box shared by the three: written once per frame below.
+    const box = room.current;
+    const meshes = { rain: new FallingMesh("rain", most.rain, box), snow: new FallingMesh("snow", most.snow, box), leaves: new FallingMesh("leaves", most.leaves, box) };
     falling.current = meshes;
     groupRef.current?.add(meshes.rain.mesh, meshes.snow.mesh, meshes.leaves.mesh);
     return () => {
@@ -45,6 +42,7 @@ export function Precipitation({ tier }: { tier: QualityProfile["tier"] }) {
   useFrame((_, delta) => {
     const meshes = falling.current;
     if (!meshes || useInteriorStore.getState().insideId) return;
+    coverRooms(room.current, useCompanyInteriorStore.getState().companyId);
     const step = Math.min(delta, 0.1);
     const { rain, snowfall, windX, windZ } = climate;
     const rig = currentLighting();

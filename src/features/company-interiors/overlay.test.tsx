@@ -50,7 +50,7 @@ describe("interior interface", () => {
     const buttons = [...host.querySelectorAll<HTMLButtonElement>("[role=dialog] button[aria-label^='Go to floor']")];
     expect(buttons.map((b) => b.disabled)).toEqual([false, false, true]);
     await act(async () => buttons[0]!.click());
-    expect(getSession()!.lift.target.id).toBe("executive");
+    expect(getSession()!.lift!.target.id).toBe("executive");
     expect(useInteractionStore.getState().openId).toBeNull();
   });
 
@@ -79,6 +79,21 @@ describe("interior interface", () => {
     expect(host.textContent).toContain("not a real person");
     await open("company-hq:team-board");
     expect(host.querySelectorAll("[role=dialog] li").length).toBe(3);
+  });
+
+  it("lets the desk clerk of any building speak for that building and open its own panel", async () => {
+    setSession(createSession("nodejs-building"));
+    useInteriorStore.setState({ companyId: "nodejs-building", floorId: "runtime-lobby", roomId: "reception" });
+    await show(<InteriorOverlay touch={false} />);
+    await open("nodejs-building:reception");
+    expect(host.textContent).toContain("Learn Node.js from the runtime");
+    expect(host.textContent).not.toContain("Job applications");
+    await act(async () => [...host.querySelectorAll<HTMLButtonElement>("[role=dialog] button")].find((b) => b.textContent === "About this building")!.click());
+    expect(useInteractionStore.getState().openId).toBe("nodejs-building");
+    await open("nodejs-building:api-computer");
+    expect([...host.querySelectorAll("[role=dialog] a")].map((a) => a.getAttribute("href"))).toEqual(["/practice/backend"]);
+    await open("nodejs-building:event-loop");
+    expect(host.textContent).toContain("event loop runs the queue");
   });
 
   it("closes with Escape", async () => {

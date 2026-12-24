@@ -1,4 +1,4 @@
-"""The eight buildings that can be entered with E, one GLB each, plus one GLB with all of them seen from afar.
+"""The nine buildings that can be entered with E, one GLB each, plus one GLB with all of them seen from afar.
 
     blender --background --factory-startup --python landmark_buildings.py -- <out.glb> <out.blend> <building-id | far>
 
@@ -19,7 +19,7 @@ from landmark_parts import (Block, band, books, canopy, chiller, corners, curtai
 
 # ------------------------------------------------------------------ Central Plaza
 def developer_tower(k):
-    """Slender tower in three steps with a lit crown. The south portal and its canopy are in city-streets.glb."""
+    """Slender tower in three steps with a lit crown. The stone round the south portal and its canopy are in city-streets.glb."""
     k.vol(20, 20).solid(0, 0.6, "CA_Stone", bevel=0.05)
     k.vol(14.6, 14.6).solid(0.6, 4.6, "CA_Interior")
     k.vol(19, 19)
@@ -30,6 +30,7 @@ def developer_tower(k):
     for s in (-1, 1):
         room(k, 0, min(s * 3.8, s * 8.5), max(s * 3.8, s * 8.5), 9.0, 1.6, 0.66, 4.6, 2)
     k.bar(0, 0, 8.4, 0.6, 7.6, 1.1, 4.0, "CA_Interior")
+    portal(k)
     corners(k, 0.6, 4.6, 1.0, "CA_Stone")
     for side in range(4):
         for u in (-4.25, 0, 4.25):
@@ -74,6 +75,22 @@ def developer_tower(k):
             k.bar(side, 0, 4.2, z, 8.4 if side % 2 == 0 else 7.6, 0.4, 0.25, "CA_Facade")
     k.tube("Spire", (0, 0, 57.7), (0, 0, 62.5), 0.2, "CA_Metal", r1=0.09, sides=6 if k.far else 10)
     k.tube("Beacon", (0, 0, 62.5), (0, 0, 63), 0.16, "CA_AccentBlue", sides=6 if k.far else 10)
+
+
+def portal(k):
+    """Glass screen and doors between the stone piers of city_streets.entrance."""
+    if k.far:
+        k.pane(0, 0, 9.3, 0.62, 5.9, 3.35, "CA_WindowLit")
+        for u in (-2.9, -1.4, 0, 1.4, 2.9):
+            k.pane(0, u, 9.36, 0.62, 0.14, 3.35, "CA_Paint")
+        return
+    k.pane(0, 0, 8.46, 0.62, 5.9, 3.35, "CA_WindowLit")
+    k.bar(0, 0, 8.62, 0.62, 2.0, 0.14, 1.05, "CA_Wood")
+    k.pane(0, 0, 9.28, 0.64, 5.9, 3.3, "CA_Glass")
+    for u in (-2.9, -2.1, 2.1, 2.9):
+        k.bar(0, u, 9.36, 0.62, 0.08, 0.14, 3.33, "CA_Paint")
+    k.bar(0, 0, 9.35, 3.62, 5.9, 0.12, 0.09, "CA_Paint")
+    doors(k, 0, 0, 9.3, 0.62)
 
 
 # ------------------------------------------------------------------ Tech District
@@ -520,9 +537,68 @@ def developer_marketplace(k):
                     k.box("Vault bar", (x + e, -sx * 5.82, z0), (0.08, 0.08, h), "CA_Wood")
 
 
+# ------------------------------------------------------------------ Backend District
+def nodejs_building(k):
+    """Dark glass tower with a green loop drawn round its corner: a request comes in, runs round and goes back out."""
+    size, green = 12.18, "CA_AccentEmerald"
+    k.vol(size, size).solid(0, 0.14, "CA_Stone", bevel=0.02)
+    k.vol(7.4, 7.4).solid(0.14, 4.7, "CA_Interior")
+    k.vol(size, size)
+    for side in range(4):
+        room(k, side, -5.3, 5.3, 5.8, 1.9, 0.2, 4.7, 6, transom=2.9, walls=None)
+    corners(k, 0, 4.7, 0.8, "CA_Concrete")
+    if not k.far:  # racks and a desk behind the glass
+        for side in (1, 3):
+            for i in range(6):
+                u = -3.6 + i * 0.75
+                k.bar(side, u, 4.9, 0.2, 0.66, 0.8, 2.2, "CA_Paint")
+                for r in range(6):
+                    k.pane(side, u, 4.915, 0.5 + r * 0.3, 0.5, 0.05, green if (r + i) % 3 else "CA_AccentCyan")
+        k.bar(0, 0, 4.7, 0.2, 2.6, 0.6, 1.05, "CA_Wood", bevel=0.03)
+    doors(k, 0, 0, 5.8, 0.2)
+    canopy(k, 0, 0, 5.8, 3.3, 5.0, 0.75)
+    sign(k, 0, 0, 6.42, 3.9, "NODE.JS", 0.62, green, 0.1)
+    band(k, 4.7, 0.5, "CA_Paint", bevel=0.03)
+    glow_line(k, 4.72, 0.012, mat=green, trim=0.4)
+    grid = dict(post=0.55, post_mat="CA_Paint", lit=0.36, fin=(0.1, 0.28), fin_mat="CA_Metal", slab=0.45, slab_mat="CA_Paint", inset=0.3)
+    k.vol(12, 12)
+    tower_floor(k, 5.2, 30.4, (7, 7), 6, **grid)
+    # The loop: one ribbon over the south and east faces, open at the corner where it comes back.
+    for side, near in ((0, 1), (1, -1), (2, 1), (3, -1)):
+        lo, hi, edge = 14.2, 29.4, 5.62
+        for z in (lo, hi):
+            k.bar(side, near * 0.95, 6.09, z, 9.94, 0.3, 0.42, green if side < 2 else "CA_Metal")
+        k.bar(side, -near * 3.9, 6.08, lo + 0.42, 0.42, 0.3, hi - lo - 0.42, green if side < 2 else "CA_Metal")
+        for i in range(3 if not k.far else 0):  # arrows along the ribbon
+            u, z = near * (-1.5 + i * 2.2), hi + 0.13
+            k.bar(side, u, 6.12, z, 0.7, 0.04, 0.16, "CA_Signage")
+        k.pane(side, edge, 6.02, 5.6, 0.08 if not k.far else 0.16, 24.4, green)
+    band(k, 30.4, 0.4, "CA_Facade", 0.06, 0.03)
+    glow_line(k, 30.36, 0.03, mat=green)
+    for x0, x1, y0, y1 in ((-5.8, 5.8, -5.8, -5.0), (-5.8, 5.8, 5.0, 5.8), (-5.8, -5.0, -4.9, 4.9), (5.0, 5.8, -4.9, 4.9)):
+        greens(k, x0, x1, y0, y1, 30.8, 0.9, 0.35, "CA_Facade")
+    k.vol(9.4, 9.4)
+    tower_floor(k, 30.8, 39.2, (5, 5), 2, **{**grid, "lit": 0.6})
+    band(k, 39.2, 0.4, "CA_Facade", 0.1, 0.03)
+    # Crown: a lantern behind fins, the name on two sides.
+    k.vol(6.4, 6.4).solid(39.6, 42.7, "CA_WindowLit")
+    k.vol(8.4, 8.4)
+    n = 5 if k.far else 11
+    for side in range(4):
+        for i in range(n):
+            k.bar(side, -4.1 + i * 8.2 / (n - 1), 4.2, 39.6, 0.16, 0.45, 3.3, "CA_Facade")
+        k.bar(side, 0, 4.24, 40.2, 7.4, 0.16, 2.1, "CA_Paint")
+        sign(k, side, 0, 4.24, 41.25, "NODE.JS", 1.25, green, 0.14)
+    band(k, 42.9, 0.3, "CA_Paint")
+    if not k.far:
+        chiller(k, -1.8, 1.2, 43.2, 2.2, 1.5, 0.5)
+    k.tube("Mast", (2.2, 1.4, 43.2), (2.2, 1.4, 44.0), 0.07, "CA_Metal", sides=6)
+
+
 BUILDINGS = {
     "developer-tower": developer_tower, "innovation-hub": innovation_hub, "cloud-data-center": cloud_data_center, "open-source-lab": open_source_lab,
     "learning-academy": learning_academy, "coding-arena": coding_arena, "company-hq": company_hq, "developer-marketplace": developer_marketplace,
+    "nodejs-building": nodejs_building,
 }
 
 

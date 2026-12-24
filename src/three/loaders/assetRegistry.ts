@@ -1,5 +1,5 @@
-export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "seasons" | "openWorldDecor" | "officeKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
-/** The eight buildings that can be entered. */
+export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "seasons" | "openWorldDecor" | "officeKit" | "venueKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
+/** The nine buildings with a Blender-made facade and rooms behind their door. */
 export type LandmarkAssetId =
   | "developerTower"
   | "innovationHub"
@@ -8,9 +8,19 @@ export type LandmarkAssetId =
   | "learningAcademy"
   | "codingArena"
   | "companyHq"
-  | "developerMarketplace";
-/** Rooms of one company building each; furniture and moving parts are shared in officeKit. */
-export type InteriorAssetId = "companyHqInterior";
+  | "developerMarketplace"
+  | "nodejsBuilding";
+/** Rooms of one building each; furniture and moving parts are shared in officeKit and venueKit. */
+export type InteriorAssetId =
+  | "companyHqInterior"
+  | "learningAcademyInterior"
+  | "innovationHubInterior"
+  | "cloudDataCenterInterior"
+  | "openSourceLabInterior"
+  | "codingArenaInterior"
+  | "developerMarketplaceInterior"
+  | "developerTowerInterior"
+  | "nodejsBuildingInterior";
 export type SettingAssetId = "settingPlaza" | "settingTech" | "settingLearning" | "settingCompetition" | "settingCompany" | "settingMarketplace";
 
 export interface ModelAsset {
@@ -28,29 +38,37 @@ function setting<Id extends SettingAssetId>(id: Id, label: string, file: string,
   return { id, label, path: `assets/3d/arcade/arc-setting-${file}.glb`, maxBytes, maxTriangles };
 }
 
-/** Detailed facades from scripts/blender/arcade.py. Far silhouettes stay shared. */
+/** Detailed facades with real rooms behind the glass: scripts/blender/open_shell.py and company_hq_shell.py. Far silhouettes stay shared. */
 function landmark<Id extends LandmarkAssetId>(id: Id, label: string, file: string, maxBytes = 260_000, maxTriangles = 12_000): ModelAsset {
   return { id, label, path: `assets/3d/arcade/arc-${file}.glb`, maxBytes, maxTriangles };
 }
 
+/**
+ * Rooms from scripts/blender/company_interior.py, loaded only near their building. About 30 bytes per triangle: occlusion colours,
+ * a second UV set for the lightmap and 16-bit positions. The three larger budgets are the buildings with the most storeys of furniture trim.
+ */
+function rooms<Id extends InteriorAssetId>(id: Id, label: string, file: string, maxBytes = 500_000, maxTriangles = 22_000): ModelAsset {
+  return { id, label: `${label} rooms`, path: `assets/3d/interiors/${file}.glb`, maxBytes, maxTriangles };
+}
+
 /** Single source of truth for 3D assets the app is allowed to load. */
 export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
-  developerTower: landmark("developerTower", "Developer Tower", "developer-tower", 420_000, 16_000),
-  innovationHub: landmark("innovationHub", "Innovation Hub", "innovation-hub"),
-  cloudDataCenter: landmark("cloudDataCenter", "Cloud Data Center", "cloud-data-center"),
-  openSourceLab: landmark("openSourceLab", "Open Source Lab", "open-source-lab"),
-  learningAcademy: landmark("learningAcademy", "Learning Academy", "learning-academy"),
-  codingArena: landmark("codingArena", "Coding Arena", "coding-arena"),
-  // With real rooms behind the glass (scripts/blender/company_hq_shell.py).
+  developerTower: landmark("developerTower", "Developer Tower", "developer-tower-open", 480_000, 18_000),
+  innovationHub: landmark("innovationHub", "Innovation Hub", "innovation-hub-open", 290_000),
+  cloudDataCenter: landmark("cloudDataCenter", "Cloud Data Center", "cloud-data-center-open"),
+  openSourceLab: landmark("openSourceLab", "Open Source Lab", "open-source-lab-open"),
+  learningAcademy: landmark("learningAcademy", "Learning Academy", "learning-academy-open"),
+  codingArena: landmark("codingArena", "Coding Arena", "coding-arena-open", 280_000),
   companyHq: landmark("companyHq", "Company Headquarters", "company-hq-open", 300_000, 12_000),
-  developerMarketplace: landmark("developerMarketplace", "Developer Marketplace", "developer-marketplace"),
-  // All eight in simple form, drawn together in one call.
+  developerMarketplace: landmark("developerMarketplace", "Developer Marketplace", "developer-marketplace-open"),
+  nodejsBuilding: landmark("nodejsBuilding", "Node.js Building", "nodejs-building-open"),
+  // All nine in simple form, drawn together in one call.
   landmarksFar: {
     id: "landmarksFar",
     label: "Buildings from afar",
     path: "assets/3d/buildings/landmarks-far.glb",
     maxBytes: 400_000,
-    maxTriangles: 10_000,
+    maxTriangles: 11_500,
   },
   developerAvatar: {
     id: "developerAvatar",
@@ -169,13 +187,23 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     maxBytes: 1_250_000,
     maxTriangles: 40_000,
   },
-  companyHqInterior: {
-    id: "companyHqInterior",
-    label: "Company Headquarters rooms",
-    path: "assets/3d/interiors/company-hq.glb",
-    maxBytes: 400_000,
-    maxTriangles: 16_000,
+  // What the other eight buildings add: lecture rows, arena desks, shelves, exhibits, plant rooms (scripts/blender/venue_kit.py).
+  venueKit: {
+    id: "venueKit",
+    label: "Venue furniture",
+    path: "assets/3d/interiors/venue-kit.glb",
+    maxBytes: 1_600_000,
+    maxTriangles: 46_000,
   },
+  companyHqInterior: rooms("companyHqInterior", "Company Headquarters", "company-hq", 400_000, 16_000),
+  learningAcademyInterior: rooms("learningAcademyInterior", "Learning Academy", "learning-academy", 600_000),
+  innovationHubInterior: rooms("innovationHubInterior", "Innovation Hub", "innovation-hub"),
+  cloudDataCenterInterior: rooms("cloudDataCenterInterior", "Cloud Data Center", "cloud-data-center"),
+  openSourceLabInterior: rooms("openSourceLabInterior", "Open Source Lab", "open-source-lab", 650_000),
+  codingArenaInterior: rooms("codingArenaInterior", "Coding Arena", "coding-arena", 600_000),
+  developerMarketplaceInterior: rooms("developerMarketplaceInterior", "Developer Marketplace", "developer-marketplace"),
+  developerTowerInterior: rooms("developerTowerInterior", "Developer Tower", "developer-tower"),
+  nodejsBuildingInterior: rooms("nodejsBuildingInterior", "Node.js Building", "nodejs-building"),
   // Buildings, furniture and equipment of the Backend District, each piece once; placed with instancing.
   // Third-party CC0 models: assets-src/third-party/README.md.
   backendDistrict: {

@@ -77,6 +77,15 @@ Frame rate could not be judged: the browser pane was hidden and capped near 30�
 nothing (31 vs 31, 36 vs 35). Before the Malibu's materials were merged, High showed 113 draw calls; the lite copies
 cut Low/Medium from +101,499 triangles (Gentra alone) to +74,640 for both cars.
 
+**Far cars on Low (2026-12-23).** A parked car farther than `carDetailReach` (12 m, Low only) from the camera is drawn as
+`FarCar` (`farCar.ts`): the lite model as it stands, one mesh per material, simplified with meshoptimizer (5 cm error,
+texture place weighted 30, surface direction 0.5; `src/three/geometry/farVersion.ts`). Malibu 42,534 → 10,923 triangles
+in 7 meshes, Gentra 35,720 → 7,148 in 2. Somebody in the car (or getting in) always gets the detailed, rigged model back.
+At a lower texture weight the Gentra's baked paint showed white flecks; at 30 it does not, apart from a few specks at the
+rear seen from 13 m. Measured on Low, the same frame with detailed and with far cars: the `company-south` street 13 m from
+the cars 93 / 175,677 → 74 / 114,586; every room of Company Headquarters, which looks onto them, most 79 / 167,701 →
+61 / 104,058, mean 101,234 → 85,020 triangles. Tests: `farCar.test.ts` and `tests/assets/vehicles.test.ts`.
+
 ## 8. Licences and attribution
 
 - Gentra: CC BY 4.0. Credit on `/credits` and in the registry's `attribution`.

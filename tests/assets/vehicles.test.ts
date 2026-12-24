@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { Mesh, type Material } from "three";
 import { describe, expect, it } from "vitest";
+import { FarCar } from "../../src/features/vehicles/farCar";
+import { loadSimplifier } from "../../src/three/geometry/farVersion";
+import { parseGlb } from "./glb";
 import registry from "../../src/three/loaders/external-assets.json";
 
 /**
@@ -58,6 +62,25 @@ describe("drivable car models", () => {
       expect(triangles(small.json)).toBe(lite.triangles);
       expect(small.bytes).toBeLessThan(1024 * 1024);
       expect(lite.triangles).toBeLessThan(car.optimized!.triangles / 2);
+    });
+  }
+});
+
+describe("far cars (Low)", () => {
+  for (const car of cars) {
+    const lite = (car as unknown as { lite: { path: string; triangles: number } }).lite;
+
+    it(`${car.name}: one mesh per material, at most a third of the lite triangles`, async () => {
+      const simplifier = await loadSimplifier();
+      expect(simplifier).not.toBeNull();
+      const { scene } = await parseGlb(path.resolve(import.meta.dirname, "../../public", lite.path));
+      const materials = new Set<string>();
+      scene.traverse((o) => void (o instanceof Mesh && materials.add((o.material as Material).uuid)));
+      const far = new FarCar(scene, simplifier!);
+      expect(far.group.children.length).toBeLessThanOrEqual(materials.size);
+      expect(far.triangles()).toBeLessThan(lite.triangles / 3);
+      if (process.env.LOD_REPORT) console.log(car.name, { lite: lite.triangles, far: far.triangles(), meshes: far.group.children.length, materials: materials.size });
+      far.dispose();
     });
   }
 });

@@ -20,7 +20,7 @@ import { absorbStep, decayStep } from "../visual/stepSmoothing";
 import type { CharacterRuntime } from "../runtime";
 import { driver, requestVehicleEntry } from "@/features/vehicles/runtime";
 import { useVehicleStore } from "@/features/vehicles/store";
-import { carriedHeight, controllerConfig, inPassage, isInside, playerWorld, requestEntry, stationsFor } from "@/features/company-interiors/systems/interiorState";
+import { carriedHeight, carryRider, controllerConfig, inPassage, isInside, playerWorld, requestEntry, stationsFor } from "@/features/company-interiors/systems/interiorState";
 import { activateStation, leaveAtOnce } from "@/features/company-interiors/systems/interiorLoop";
 
 /** Simulation rate. Fixed steps make movement identical at 30, 60 or 144 Hz. */
@@ -98,6 +98,7 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     const surroundings = playerWorld(world);
     const config = controllerConfig();
 
+    carryRider(c); // the lift has moved this frame already
     accumulator.current += Math.min(delta, MAX_FRAME);
     while (accumulator.current >= SIMULATION_STEP) {
       previous.current.x = c.x;
@@ -135,9 +136,9 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     const nearby = inside
       ? findNearestInteractable(stationsFor(c), c.x, c.z, interaction.nearbyId, 0.2)
       : insideId
-      ? (findComputer(COMPUTERS[insideId], world, c.x, c.z, runtime.cameraYaw, interaction.nearbyId) ??
-        findNearestInteractable(INTERIOR_SPOTS[insideId], c.x, c.z, interaction.nearbyId))
-      : findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId);
+        ? (findComputer(COMPUTERS[insideId], world, c.x, c.z, runtime.cameraYaw, interaction.nearbyId) ??
+          findNearestInteractable(INTERIOR_SPOTS[insideId], c.x, c.z, interaction.nearbyId))
+        : findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId);
     interaction.setNearby(nearby?.id ?? null);
     if (input.interactPressed && interaction.openId === null) {
       if (inside) {

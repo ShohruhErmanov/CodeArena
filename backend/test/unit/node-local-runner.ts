@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import type { ProgramJob } from "../../src/modules/assessments/runner/code-runner.js";
+import { harnessArgs, type ProgramJob } from "../../src/modules/assessments/runner/code-runner.js";
 import type { Check } from "../../src/modules/practice/domain/checks.js";
 import type { CheckOutcome } from "../../src/modules/practice/domain/validator.js";
 import { gradeJavaScript, readReport } from "../../src/modules/practice/javascript/js-grader.js";
@@ -12,7 +12,7 @@ import { nodeProgram } from "../../src/modules/practice/node/node-grader.js";
 export const gradeNodeLocally = (checks: readonly Check[], code: string): Promise<CheckOutcome[]> => gradeProgramLocally(nodeProgram(checks, code, "test"), checks, code);
 
 export async function gradeProgramLocally(program: ProgramJob, checks: readonly Check[], code: string): Promise<CheckOutcome[]> {
-  const child = spawn(process.execPath, ["--input-type=module", "-e", program.harness], { stdio: ["pipe", "pipe", "inherit"], timeout: 15_000, killSignal: "SIGKILL" });
+  const child = spawn(process.execPath, harnessArgs(program.harness), { stdio: ["pipe", "pipe", "inherit"], timeout: 15_000, killSignal: "SIGKILL" });
   let stdout = "";
   child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString("utf8")));
   child.stdin.end(JSON.stringify(program.input));

@@ -1,13 +1,15 @@
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, use, useLayoutEffect, useMemo, useRef } from "react";
 import { Group, Mesh, Quaternion, Vector3, type Object3D } from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { loadSimplifier } from "@/three/geometry/farVersion";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { EXTERNAL_ASSETS_BY_ID, externalAssetUrl } from "@/three/loaders/externalAssets";
 import type { QualityProfile } from "@/features/world/config/quality";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import type { Vec3 } from "../config/vehicles";
 import { getVehicleRuntimes, SWAY_PIVOT, type VehicleRuntime } from "../runtime";
+import { FarCar } from "../farCar";
 import { doorEase } from "../state/vehicleMachine";
 import { useVehicleStore } from "../store";
 
@@ -91,10 +93,13 @@ function poseModel(parts: Rigged, runtime: VehicleRuntime): void {
   }
 }
 
-function Vehicle({ runtime, url, castShadow }: { runtime: VehicleRuntime; url: string; castShadow: boolean }) {
+function Vehicle({ runtime, url, castShadow, reach }: { runtime: VehicleRuntime; url: string; castShadow: boolean; reach: number }) {
   const { scene } = useManagedGLTF(url);
+  // Only tiers that draw far cars wait for the simplifier.
+  const simplifier = Number.isFinite(reach) ? use(loadSimplifier()) : null;
   const parts = useMemo(() => rig(runtime, scene, castShadow), [runtime, scene, castShadow]);
   const holder = useRef<Group>(null);
+  const farRef = useRef<FarCar | null>(null);
 
   useLayoutEffect(() => {
     const host = holder.current;
@@ -105,14 +110,28 @@ function Vehicle({ runtime, url, castShadow }: { runtime: VehicleRuntime; url: s
     };
   }, [parts]);
 
-  useFrame(() => poseModel(parts, runtime));
+  useLayoutEffect(() => {
+    if (!simplifier) return;
+    const far = new FarCar(parts.root, simplifier);
+    farRef.current = far;
+    return () => {
+      farRef.current = null;
+      far.dispose();
+    };
+  }, [parts, simplifier]);
+
+  useFrame(({ camera }) => {
+    poseModel(parts, runtime);
+    farRef.current?.update(camera.position, reach, useVehicleStore.getState().vehicleId === runtime.id);
+  });
 
   return <group ref={holder} />;
 }
 
 /**
- * The drivable cars. High draws the full models, Low and Medium their lite copies (same parts). A car streams
- * with the district it stands in, and is always drawn while someone is in it.
+ * The drivable cars. High draws the full models, Low and Medium their lite copies (same parts); on Low a parked car
+ * beyond `carDetailReach` is drawn as one simplified mesh per material. A car streams with the district it stands in,
+ * and is always drawn, in full, while someone is in it.
  */
 export function Vehicles({ profile }: { profile: QualityProfile }) {
   const runtimes = getVehicleRuntimes();
@@ -134,7 +153,7 @@ export function Vehicles({ profile }: { profile: QualityProfile }) {
         return (
           <ErrorBoundary key={`${runtime.id}:${url}`} fallback={null}>
             <Suspense fallback={null}>
-              <Vehicle runtime={runtime} url={url} castShadow={castShadow} />
+              <Vehicle runtime={runtime} url={url} castShadow={castShadow} reach={profile.carDetailReach} />
             </Suspense>
           </ErrorBoundary>
         );

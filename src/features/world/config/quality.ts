@@ -27,6 +27,12 @@ export interface QualityProfile {
   peopleCount: number;
   /** Up to this distance from the camera they are drawn in detail, metres. */
   peopleDetailReach: number;
+  /** Inside a building, furniture farther from the camera than this is drawn in its simpler far version, metres. */
+  furnitureDetailReach: number;
+  /** Inside a building the sun shadows keep moving (true) or stay as they were at the door (false, no shadow pass). */
+  liveIndoorShadows: boolean;
+  /** A parked car farther from the camera than this is drawn as one simplified mesh per material, metres. */
+  carDetailReach: number;
 }
 
 export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
@@ -44,6 +50,9 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     birdCount: 8,
     peopleCount: 22,
     peopleDetailReach: 12,
+    furnitureDetailReach: 4,
+    liveIndoorShadows: false,
+    carDetailReach: 12,
   },
   medium: {
     tier: "medium",
@@ -59,6 +68,9 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     birdCount: 14,
     peopleCount: 32,
     peopleDetailReach: 22,
+    furnitureDetailReach: 12,
+    liveIndoorShadows: false,
+    carDetailReach: Infinity,
   },
   high: {
     tier: "high",
@@ -74,6 +86,9 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     birdCount: 20,
     peopleCount: 44,
     peopleDetailReach: 32,
+    furnitureDetailReach: Infinity,
+    liveIndoorShadows: true,
+    carDetailReach: Infinity,
   },
 };
 

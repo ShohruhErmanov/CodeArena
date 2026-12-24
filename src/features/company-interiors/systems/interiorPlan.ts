@@ -1,45 +1,15 @@
 import type { BoxCollider, Collider, CollisionWorld, WalkableRect } from "@/features/character/physics/collision";
 import type { CompanyInterior } from "../data/companies";
-import type { DoorSpec, FloorSpec, InteriorLayout, ItemSpec, ObjectSpec, Point, RoomSpec, StaffSpec, WallSpec } from "../types";
+import { FOOTPRINTS } from "../data/footprints";
+import type { DoorSpec, FloorSpec, InteriorLayout, ItemSpec, ObjectSpec, Point, RectSpec, RoomSpec, StaffSpec, WallSpec } from "../types";
 
 /** Doorway in a glass wall and the leaf that closes it (scripts/blender/company_interior.py, office_kit.py). */
 export const DOORWAY = { width: 1, height: 2.2 } as const;
 const WALL = 0.1;
-const PERIMETER = 6.85;
-const TOWER_PERIMETER = 7.25;
-/** Height of the stone base the building stands on, and of the threshold on it. */
-const BASE = 0.3;
+/** Between the edge of a floor and the inner face of the outer wall. */
+const EDGE = 0.07;
+const OUTER_WALL = 0.4;
 
-/**
- * Space furniture takes: width, depth, height of a box, or radius and height of a cylinder. Pieces that are missing
- * here hang, lie flat or stand on other pieces, and block nobody.
- */
-const FOOTPRINTS: Record<string, { box: readonly [number, number, number] } | { round: readonly [number, number] }> = {
-  "reception-desk": { box: [3.5, 1, 1.11] },
-  "info-kiosk": { box: [0.72, 0.42, 1.5] },
-  sofa: { box: [2.2, 0.9, 0.8] },
-  armchair: { round: [0.4, 0.8] },
-  "coffee-table": { box: [1.1, 0.6, 0.4] },
-  "plant-tall": { round: [0.25, 1.2] },
-  "planter-box": { box: [1.6, 0.36, 0.95] },
-  kitchenette: { box: [2.42, 0.66, 2.2] },
-  "cafe-table": { round: [0.36, 0.77] },
-  "cafe-chair": { round: [0.22, 0.8] },
-  "server-rack": { box: [0.6, 1.05, 2.08] },
-  "cooling-unit": { box: [1.3, 0.74, 2.6] },
-  "ops-console": { box: [1.5, 0.7, 1.35] },
-  workstation: { box: [1.6, 0.8, 1.2] },
-  "task-chair": { round: [0.27, 1.05] },
-  "executive-chair": { round: [0.3, 1.2] },
-  "meeting-chair": { round: [0.26, 0.85] },
-  whiteboard: { box: [1.7, 0.3, 1.9] },
-  credenza: { box: [1.64, 0.45, 0.74] },
-  bookshelf: { box: [1.2, 0.34, 2.1] },
-  "meeting-table": { box: [2.6, 1.2, 0.8] },
-  "board-table": { box: [3.6, 1.35, 0.8] },
-  "executive-desk": { box: [2.1, 0.92, 1.1] },
-  "award-shelf": { box: [1.6, 0.34, 1.3] },
-};
 /** Furniture lower than this never blocks the camera, which looks over it. */
 const CAMERA_HEIGHT = 1.45;
 
@@ -74,11 +44,11 @@ export interface InteriorPlan {
   liftDoors: PlannedLiftDoor[];
   /** The glass front with the entrance in it. */
   facade: BoxCollider;
-  /** Floor of the lift cab; its height follows the cab. */
-  liftFloor: WalkableRect;
+  /** Floor of the lift cab; its height follows the cab. Null in a building without a lift. */
+  liftFloor: WalkableRect | null;
 }
 
-type Rect = readonly [minX: number, minZ: number, maxX: number, maxZ: number];
+type Rect = RectSpec;
 
 /** What is left of a rectangle after cutting holes, as rectangles. */
 export function cutRect(rect: Rect, holes: readonly Rect[]): Rect[] {
@@ -118,9 +88,26 @@ export function roomAt(layout: InteriorLayout, floor: string, x: number, z: numb
   return layout.rooms.find((r) => r.floor === floor && x >= r.rect[0] && x <= r.rect[2] && z >= r.rect[1] && z <= r.rect[3]) ?? null;
 }
 
-export const stairHole = ({ stairs: { x, z } }: InteriorLayout): Rect => [x[0], z[0], x[2], z[2]];
+export const stairHole = ({ stairs }: InteriorLayout): Rect | null => stairs ? [stairs.x[0], stairs.z[0], stairs.x[2], stairs.z[2]] : null;
 /** The shaft up to the doors; the south wall of the shaft stands at frontZ. */
-export const liftHole = ({ lift }: InteriorLayout): Rect => [lift.center[0] - 1.03, -PERIMETER, lift.center[0] + 1.01, lift.frontZ];
+export const liftHole = ({ lift }: InteriorLayout): Rect | null => lift ? [lift.center[0] - 1.03, lift.back, lift.center[0] + 1.01, lift.frontZ] : null;
+
+/** The rectangle around a floor plan. */
+export function floorRect({ half, rect, round }: FloorSpec): Rect {
+  const r = half ?? round;
+  if (rect) return rect;
+  if (r === undefined) throw new Error("A floor needs a half, a rect or a round");
+  return [-r, -r, r, r];
+}
+
+/** Openings in floor `i`, which are also those in the ceiling below it. The lift stands in its opening on the ground floor too. */
+function openingsOf(layout: InteriorLayout, i: number): Rect[] {
+  const floor = layout.floors[i];
+  if (!floor) return [];
+  const stairs = layout.stairs?.flights.some((f) => f.to === floor.id) ? stairHole(layout) : null;
+  const lift = liftHole(layout);
+  return [...(stairs ? [stairs] : []), ...(lift ? [lift] : []), ...(floor.voids ?? [])];
+}
 
 export const inRect = ([x0, z0, x1, z1]: Rect, x: number, z: number, margin = 0) => x > x0 - margin && x < x1 + margin && z > z0 - margin && z < z1 + margin;
 
@@ -150,36 +137,69 @@ export function planInterior(company: CompanyInterior, origin: Point): InteriorP
     surfaces.push(s);
     return s;
   };
-  const slab = (id: string, holes: readonly Rect[], half: number, y0: number, y1: number) =>
-    cutRect([-half, -half, half, half], holes).forEach((r, i) => box(`${id}-${i}`, r, y0, y1, { passable: true }));
+  const grow = ([x0, z0, x1, z1]: Rect, by: number): Rect => [x0 - by, z0 - by, x1 + by, z1 + by];
 
-  // Outer walls: the podium up to the tower, then the smaller step of the tower.
-  const { floors, stairs, lift } = layout;
+  // Outer walls, storey by storey: a building may step back as it rises.
+  const { floors, stairs, lift, entrance } = layout;
   const top = floors[floors.length - 1]!;
-  const fronts: BoxCollider[] = [];
-  for (const [name, p, y0, y1] of [["podium", PERIMETER, 0, top.y - 0.05], ["tower", TOWER_PERIMETER, top.y - 0.05, top.ceiling + 0.5]] as const) {
-    const t = 0.4;
-    fronts.push(box(`${name}-south`, [-p - t, p, p + t, p + t], y0, y1));
-    box(`${name}-north`, [-p - t, -p - t, p + t, -p], y0, y1);
-    box(`${name}-west`, [-p - t, -p, -p, p], y0, y1);
-    box(`${name}-east`, [p, -p, p + t, p], y0, y1);
-  }
+  const walls = (id: string, [x0, z0, x1, z1]: Rect, y0: number, y1: number, north = true): BoxCollider => {
+    const t = OUTER_WALL;
+    if (north) box(`${id}-north`, [x0 - t, z0 - t, x1 + t, z0], y0, y1);
+    box(`${id}-west`, [x0 - t, z0, x0, z1], y0, y1);
+    box(`${id}-east`, [x1, z0, x1 + t, z1], y0, y1);
+    return box(`${id}-south`, [x0 - t, z1, x1 + t, z1 + t], y0, y1);
+  };
+  let facade: BoxCollider | undefined;
+  floors.forEach((floor, i) => {
+    const y0 = i === 0 ? 0 : floor.y - 0.05;
+    const y1 = floors[i + 1] ? floors[i + 1]!.y - 0.05 : floor.ceiling + 0.5;
+    if (floor.round === undefined) {
+      const south = walls(floor.id, grow(floorRect(floor), EDGE), y0, y1);
+      facade ??= south;
+      return;
+    }
+    // A round wall out of short blocks, open towards the porch.
+    const n = 96;
+    const r = floor.round + 0.18;
+    for (let k = 0; k < n; k += 1) {
+      const angles = [k, k + 1].map((j) => (j / n) * Math.PI * 2);
+      const xs = angles.map((a) => Math.sin(a) * r);
+      const zs = angles.map((a) => Math.cos(a) * r);
+      const [cx, cz] = [(xs[0]! + xs[1]!) / 2, (zs[0]! + zs[1]!) / 2];
+      if (floor.porch && cz > 0 && Math.abs(cx) < floor.porch[2] - 0.2) continue;
+      box(`${floor.id}-ring-${k}`, [Math.min(...xs) - 0.05, Math.min(...zs) - 0.05, Math.max(...xs) + 0.05, Math.max(...zs) + 0.05], y0, y1);
+    }
+    if (floor.porch) facade ??= walls(`${floor.id}-porch`, grow(floor.porch, EDGE), y0, y1, false);
+  });
 
   // Floors, and the slabs between them, which only the camera meets.
-  const holes = [stairHole(layout), liftHole(layout)];
-  surface([-8, PERIMETER, 8, 8], BASE);
-  surface([-layout.entrance.width / 2, PERIMETER, layout.entrance.width / 2, 7.4], floors[0]!.y);
+  for (const { rect, y } of layout.apron) surface(rect, y);
+  surface([-entrance.width / 2, entrance.z - 0.1, entrance.width / 2, entrance.z + 0.5], floors[0]!.y);
   floors.forEach((floor, i) => {
-    const open = i === 0 ? [liftHole(layout)] : holes;
-    cutRect([-floor.half - 0.1, -floor.half - 0.1, floor.half + 0.1, floor.half + 0.1], open).forEach((r) => surface(r, floor.y));
+    const shaft = liftHole(layout);
+    const open = i === 0 ? (shaft ? [shaft] : []) : openingsOf(layout, i);
+    cutRect(grow(floorRect(floor), 0.1), open).forEach((r) => surface(r, floor.y));
+    if (floor.porch) surface(grow(floor.porch, 0.1), floor.y);
     const above = floors[i + 1];
-    slab(`ceiling-${floor.id}`, above ? holes : [], floor.half + 0.3, floor.ceiling, above ? above.y - 0.02 : floor.ceiling + 0.4);
+    // Under a floor that is set far above (a lift to the top of a tower) the slab stays a slab.
+    const y1 = above ? Math.min(above.y - 0.02, floor.ceiling + 2) : floor.ceiling + 0.4;
+    cutRect(grow(floorRect(floor), 0.3), openingsOf(layout, i + 1)).forEach((r, k) => box(`ceiling-${floor.id}-${k}`, r, floor.ceiling, y1, { passable: true }));
+  });
+  for (const { id, floor, rect, height } of layout.platforms ?? []) {
+    const { y } = floorOf(layout, floor);
+    surface(rect, y + height);
+    box(id, rect, y, y + height - 0.01, { seeThrough: true });
+  }
+  layout.columns?.forEach(({ floor, at: [x, z], size }, i) => {
+    const { y, ceiling } = floorOf(layout, floor);
+    const h = size / 2;
+    box(`column-${i}`, [x - h, z - h, x + h, z + h], y, ceiling, { seeThrough: size < 0.4 });
   });
 
   // Stairs: ramps through the middle of the steps, up the west side to the landing and back along the east side.
-  const [west, spine, east] = stairs.x;
-  const [back, landing, start] = stairs.z;
-  for (const flight of stairs.flights) {
+  const [west, spine, east] = stairs?.x ?? [0, 0, 0];
+  const [back, landing, start] = stairs?.z ?? [0, 0, 0];
+  for (const flight of stairs?.flights ?? []) {
     const y0 = floorOf(layout, flight.from).y;
     const y1 = floorOf(layout, flight.to).y;
     const half = (y0 + y1) / 2;
@@ -217,21 +237,26 @@ export function planInterior(company: CompanyInterior, origin: Point): InteriorP
   }
 
   // Lift shaft: glass sides beside the cab, jambs beside the doors, one door per storey.
-  const [lx, lz] = lift.center;
-  const [cabW, cabD] = lift.cab;
-  const [x0, , x1] = liftHole(layout);
-  const y1 = top.ceiling;
-  const front: Rect = [0, lift.frontZ - 0.04, 0, lift.frontZ + 0.04];
-  box("shaft-west", [x0, -PERIMETER, lx - cabW / 2 + 0.04, lift.frontZ - 0.1], 0, y1, { seeThrough: true });
-  box("shaft-east-side", [lx + cabW / 2 - 0.04, -PERIMETER, x1, lift.frontZ - 0.1], 0, y1, { seeThrough: true });
-  box("shaft-back", [x0, -PERIMETER, x1, lz - cabD / 2 + 0.05], 0, y1, { seeThrough: true });
-  box("jamb-west", [x0, front[1], lx - lift.door / 2, front[3]], 0, y1, { seeThrough: true });
-  box("jamb-east", [lx + lift.door / 2, front[1], x1, front[3]], 0, y1, { seeThrough: true });
-  const liftDoors = floors.map((floor) => ({
-    floor,
-    collider: box(`lift-door-${floor.id}`, [lx - lift.door / 2, front[1], lx + lift.door / 2, front[3]], floor.y - 0.2, floor.y + 2.4, { seeThrough: true }),
-  }));
-  const liftFloor = surface(liftHole(layout), floors[0]!.y);
+  let liftDoors: PlannedLiftDoor[] = [];
+  let liftFloor: WalkableRect | null = null;
+  const shaft = liftHole(layout);
+  if (lift && shaft) {
+    const [lx, lz] = lift.center;
+    const [cabW, cabD] = lift.cab;
+    const [x0, z0, x1] = shaft;
+    const y1 = top.ceiling;
+    const [doorZ0, doorZ1] = [lift.frontZ - 0.04, lift.frontZ + 0.04];
+    box("shaft-west", [x0, z0, lx - cabW / 2 + 0.04, lift.frontZ - 0.1], 0, y1, { seeThrough: true });
+    box("shaft-east-side", [lx + cabW / 2 - 0.04, z0, x1, lift.frontZ - 0.1], 0, y1, { seeThrough: true });
+    box("shaft-back", [x0, z0, x1, lz - cabD / 2 + 0.05], 0, y1, { seeThrough: true });
+    box("jamb-west", [x0, doorZ0, lx - lift.door / 2, doorZ1], 0, y1, { seeThrough: true });
+    box("jamb-east", [lx + lift.door / 2, doorZ0, x1, doorZ1], 0, y1, { seeThrough: true });
+    liftDoors = floors.map((floor) => ({
+      floor,
+      collider: box(`lift-door-${floor.id}`, [lx - lift.door / 2, doorZ0, lx + lift.door / 2, doorZ1], floor.y - 0.2, floor.y + 2.4, { seeThrough: true }),
+    }));
+    liftFloor = surface(shaft, floors[0]!.y);
+  }
 
   for (const item of layout.items) {
     const collider = itemCollider(item, floorOf(layout, item.floor), company.id, origin);
@@ -243,9 +268,10 @@ export function planInterior(company: CompanyInterior, origin: Point): InteriorP
     colliders.push({ kind: "cylinder", id: `${company.id}:${person.id}`, x: person.at[0] + ox, z: person.at[1] + oz, radius: 0.25, minY: y, height: y + 1.75, seeThrough: true });
   }
 
-  const reach = 9.5;
+  const reach = Math.max(...[...floors.map(floorRect), ...layout.apron.map((a) => a.rect)].flat().map(Math.abs)) + 1.5;
   const world: CollisionWorld = { colliders, walkables: [], surfaces, bounds: { minX: ox - reach, maxX: ox + reach, minZ: oz - reach, maxZ: oz + reach } };
-  return { company, layout, origin, world, doors, liftDoors, liftFloor, facade: fronts[0]! };
+  if (!facade) throw new Error(`${company.id}: the ground floor has no front`);
+  return { company, layout, origin, world, doors, liftDoors, liftFloor, facade };
 }
 
 function itemCollider(item: ItemSpec, floor: FloorSpec, company: string, [ox, oz]: Point): Collider | null {

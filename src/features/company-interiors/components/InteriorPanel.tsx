@@ -15,7 +15,7 @@ import { placeFeatures, placeText } from "@/i18n/world";
 import { api } from "@/lib/api/client";
 import { requestLiftFloor } from "../systems/interiorLoop";
 import { getSession, stationById, type Station } from "../systems/interiorState";
-import { floorLabel, roomLabel } from "../text";
+import { floorLabel, objectText, roomLabel, staffText } from "../text";
 
 type Loaded<T> = { state: "loading" } | { state: "ready"; data: T } | { state: "failed" };
 
@@ -101,16 +101,44 @@ function Planned({ companyId }: { companyId: string }) {
           </li>
         ))}
       </ul>
-      <p className="mt-4 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm">{t("interiors.panel.jobs")}</p>
+      {companyId === JOBS_AT && <JobsNote />}
     </section>
   );
 }
 
-function PracticeLinks() {
+/** Jobs and company management belong to one building and are not open yet. */
+const JOBS_AT = "company-hq";
+function JobsNote() {
   const t = useT();
+  return <p className="mt-4 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm">{t("interiors.panel.jobs")}</p>;
+}
+
+/** What the desk clerk says: this building in its own words, and the way to everything it offers. */
+function Reception({ companyId }: { companyId: string }) {
+  const t = useT();
+  const open = useInteractionStore((s) => s.open);
+  const storeys = getSession()?.plan.layout.floors.length ?? 1;
+  return (
+    <>
+      <Text>
+        {t("interiors.panel.welcome")} {placeText(t, companyId, "description", LOCATIONS_BY_ID.get(companyId)?.description ?? "")}
+      </Text>
+      {storeys > 1 && <Text>{t("interiors.panel.storeys", { count: storeys })}</Text>}
+      {companyId === JOBS_AT && <JobsNote />}
+      <Button className="mt-4" variant="secondary" onClick={() => open(companyId)}>
+        {t("interiors.panel.about")}
+      </Button>
+    </>
+  );
+}
+
+/** The practice areas; a building that teaches one technology offers that one. */
+function PracticeLinks({ companyId }: { companyId: string }) {
+  const t = useT();
+  const own = LOCATIONS_BY_ID.get(companyId)?.practiceTrack;
   return (
     <div className="mt-4 flex flex-wrap gap-2">
-      {AREA_TRACKS.map((track) => (
+      {(own ? [own] : AREA_TRACKS).map((track) => (
         <Link key={track} className={linkStyle} to={areaPath(track)}>
           {t(`practice.tracks.${track}`)}
         </Link>
@@ -185,7 +213,7 @@ function CareerView() {
 function LiftFloors({ onChosen }: { onChosen: () => void }) {
   const t = useT();
   const session = getSession();
-  if (!session) return null;
+  if (!session?.lift) return null;
   const here = session.lift.floor.id;
   return (
     <div className="mt-4 grid gap-2">
@@ -209,7 +237,14 @@ function LiftFloors({ onChosen }: { onChosen: () => void }) {
   );
 }
 
-const STAFF_TEXT = { developer: "developerText", teamLead: "teamLeadText", projectManager: "projectManagerText" } as const;
+function SkillsLink() {
+  const t = useT();
+  return (
+    <Link className={`${linkStyle} mt-3`} to="/skills">
+      {t("interiors.panel.skills")}
+    </Link>
+  );
+}
 
 function Body({ station, companyId, close }: { station: Station; companyId: string; close: () => void }) {
   const t = useT();
@@ -221,8 +256,7 @@ function Body({ station, companyId, close }: { station: Station; companyId: stri
     case "reception":
       return (
         <>
-          <Text>{t("interiors.panel.receptionText")}</Text>
-          <p className="mt-4 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm">{t("interiors.panel.jobs")}</p>
+          <Reception companyId={companyId} />
           {virtual}
         </>
       );
@@ -234,19 +268,28 @@ function Body({ station, companyId, close }: { station: Station; companyId: stri
       return (
         <>
           <Text>{t("interiors.panel.computerText")}</Text>
-          <PracticeLinks />
+          <PracticeLinks companyId={companyId} />
         </>
       );
     case "bookshelf":
       return (
         <>
           <Text>{t("interiors.panel.bookshelfText")}</Text>
-          <PracticeLinks />
-          <Link className={`${linkStyle} mt-3`} to="/skills">
-            {t("interiors.panel.skills")}
-          </Link>
+          <PracticeLinks companyId={companyId} />
+          <SkillsLink />
         </>
       );
+    case "skills":
+      return (
+        <>
+          <Text>{t("interiors.panel.skillsText")}</Text>
+          <SkillsLink />
+        </>
+      );
+    case "exhibit":
+    case "stage":
+    case "view":
+      return <Text>{objectText(t, station.object!.id)}</Text>;
     case "servers":
       return (
         <>
@@ -272,7 +315,7 @@ function Body({ station, companyId, close }: { station: Station; companyId: stri
     case "staff":
       return (
         <>
-          <Text>{t(`interiors.panel.${STAFF_TEXT[(staff?.role ?? "developer") as keyof typeof STAFF_TEXT] ?? "developerText"}`)}</Text>
+          <Text>{staffText(t, staff?.role)}</Text>
           {virtual}
         </>
       );
