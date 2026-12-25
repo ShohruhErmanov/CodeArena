@@ -5,7 +5,8 @@ import { Box3, Mesh, Texture, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { BUILDINGS } from "../../src/features/world/config/buildings";
 import { COMPANY_INTERIORS, type CompanyInterior } from "../../src/features/company-interiors/data/companies";
-import { loadSimplifier } from "../../src/three/geometry/farVersion";
+import { farVersion, loadSimplifier } from "../../src/three/geometry/farVersion";
+import { cutFurniture, simplifyFurniture } from "../../src/features/company-interiors/systems/furniture";
 import { InteriorView } from "../../src/features/company-interiors/systems/interiorView";
 import { QUALITY_PROFILES } from "../../src/features/world/config/quality";
 import { createSession } from "../../src/features/company-interiors/systems/interiorState";
@@ -91,7 +92,10 @@ describe("interior models", () => {
     expect(simplifier).not.toBeNull();
     for (const company of COMPANY_INTERIORS) {
       const session = createSession(company.id)!;
-      const view = new InteriorView(session, (await load(company.model)).scene, await kitsOf(company), library(), { texture: new Texture(), scale: 1 }, simplifier);
+      const kits = await kitsOf(company);
+      const furniture = cutFurniture(company, kits, library());
+      await simplifyFurniture(furniture, async (geometry) => farVersion(geometry, simplifier!));
+      const view = new InteriorView(session, (await load(company.model)).scene, kits, library(), { texture: new Texture(), scale: 1 }, furniture);
       const batches = view.group.children.length;
       view.showFloors(company.layout.floors.map((f) => f.id));
       const [cx, cz] = BUILDINGS.find((b) => b.id === company.id)!.center;

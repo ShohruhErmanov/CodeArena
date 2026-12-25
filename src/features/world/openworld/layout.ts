@@ -488,7 +488,12 @@ export const READY_MADE: Partial<Record<string, DecorPiece>> = { Bench: "bench",
 const readyMade = (props: readonly PropPlacement[]): DecorItem[] =>
   props.flatMap(({ piece, x, y, z, yaw, scale }) => (READY_MADE[piece] ? [{ piece: READY_MADE[piece], x, y, z, yaw, scale }] : []));
 
-let cached: ReturnType<typeof build> | null = null;
+export type OpenLayout = ReturnType<typeof build>;
+let cached: OpenLayout | null = null;
+/** Takes over a layout that a worker has made (prepareLayout.ts). */
+export function adoptLayout(layout: OpenLayout): void {
+  cached ??= layout;
+}
 /** Everything that stands in the open world. Laid out once, the same for every quality tier. */
 export const openLayout = () => (cached ??= build());
 

@@ -41,6 +41,14 @@ export function lakeRatio(lake: Lake, x: number, z: number): number {
   return Math.hypot(dx, dz) / shoreFactor(lake, Math.atan2(dz, dx));
 }
 
+/** The largest `shoreFactor`: beyond `ratio` times this ellipse, lakeRatio is above `ratio` for certain, without the trigonometry. */
+const SHORE_MOST = 1.14;
+function beyondLake(lake: Lake, x: number, z: number, ratio: number): boolean {
+  const [dx, dz] = [(x - lake.x) / lake.rx, (z - lake.z) / lake.rz];
+  const far = ratio * SHORE_MOST + 1e-6;
+  return dx * dx + dz * dz > far * far;
+}
+
 const CITY: RoundedRect = { minX: -CITY_EDGE, maxX: CITY_EDGE, minZ: -CITY_EDGE, maxZ: CITY_EDGE, radius: 20 };
 
 const rolling = (x: number, z: number) => 4 * Math.sin(x / 131 + 1.3) * Math.sin(z / 143 + 0.7) + 1.2 * Math.sin(x / 83 - z / 97);
@@ -48,18 +56,23 @@ const rolling = (x: number, z: number) => 4 * Math.sin(x / 131 + 1.3) * Math.sin
 /** Metres over which the land meets the height of a level place. */
 const PAD_EASE = 24;
 
+const land = (x: number, z: number) => rolling(x, z) * smooth(50, 170, outside(CITY, x, z)) * smooth(38, 110, riverDistance(x, z));
+const LAKE_LAND = LAKES.map((lake) => land(lake.x, lake.z));
+const PAD_LAND = PADS.map((pad) => land(pad.x, pad.z));
+
 /** The land before rivers and lakes were cut into it. Roads and bridges keep to this height. Zero in and around the old city. */
 export function baseHeight(x: number, z: number): number {
-  const land = (px: number, pz: number) =>
-    rolling(px, pz) * smooth(50, 170, outside(CITY, px, pz)) * smooth(38, 110, riverDistance(px, pz));
   let height = land(x, z);
-  for (const lake of LAKES) {
+  for (let i = 0; i < LAKES.length; i += 1) {
+    const lake = LAKES[i]!;
+    if (beyondLake(lake, x, z, 2)) continue;
     const near = 1 - smooth(1.25, 2, lakeRatio(lake, x, z));
-    if (near > 0) height = mix(height, land(lake.x, lake.z), near);
+    if (near > 0) height = mix(height, LAKE_LAND[i]!, near);
   }
-  for (const pad of PADS) {
+  for (let i = 0; i < PADS.length; i += 1) {
+    const pad = PADS[i]!;
     const away = Math.hypot(Math.max(0, Math.abs(x - pad.x) - pad.hx), Math.max(0, Math.abs(z - pad.z) - pad.hz));
-    if (away < PAD_EASE) height = mix(land(pad.x, pad.z), height, smooth(0, PAD_EASE, away));
+    if (away < PAD_EASE) height = mix(PAD_LAND[i]!, height, smooth(0, PAD_EASE, away));
   }
   for (const hill of HILLS) height += hill.height * (1 - smooth(0, hill.radius, Math.hypot(x - hill.x, z - hill.z)));
   const out = outside(PERIMETER, x, z);
@@ -72,11 +85,17 @@ export function baseHeight(x: number, z: number): number {
 
 export const lakeLevel = (lake: Lake) => baseHeight(lake.x, lake.z) - LAKE.below;
 
+/** East and west of this strip the river and its banks never come (see `riverX` and `riverHalf` in plan.ts). */
+const RIVER_STRIP = { minX: 225, maxX: 355 } as const;
+
 /** How deep water has cut into the land here. */
 export function carveAt(x: number, z: number): number {
-  const half = riverHalf(z);
-  let depth = RIVER.depth * (1 - smooth(half, half + RIVER.bank, riverDistance(x, z)));
-  for (const lake of LAKES) depth = Math.max(depth, LAKE.depth * (1 - smooth(0.8, 1.2, lakeRatio(lake, x, z))));
+  let depth = 0;
+  if (x > RIVER_STRIP.minX && x < RIVER_STRIP.maxX) {
+    const half = riverHalf(z);
+    depth = RIVER.depth * (1 - smooth(half, half + RIVER.bank, riverDistance(x, z)));
+  }
+  for (const lake of LAKES) if (!beyondLake(lake, x, z, 1.2)) depth = Math.max(depth, LAKE.depth * (1 - smooth(0.8, 1.2, lakeRatio(lake, x, z))));
   return depth;
 }
 

@@ -45,6 +45,25 @@ export function readKitPieces(scene: Object3D, names: Iterable<string>): Map<str
   return pieces;
 }
 
+const ready = new WeakMap<Object3D, WeakMap<MaterialLibrary, Map<string, KitPart[]>>>();
+
+/**
+ * The pieces with their surface values, read once per loaded kit: the open world builds a new set of batches from the
+ * same pieces every time the player crosses into another square. Batches copy them, so they never reach the graphics card.
+ */
+function preparedPieces(scene: Object3D, library: MaterialLibrary, names: Iterable<string>): Map<string, KitPart[]> {
+  let byLibrary = ready.get(scene);
+  if (!byLibrary) ready.set(scene, (byLibrary = new WeakMap()));
+  let known = byLibrary.get(library);
+  if (!known) byLibrary.set(library, (known = new Map()));
+  const wanted = [...names];
+  for (const [name, parts] of readKitPieces(scene, wanted.filter((name) => !known.has(name)))) {
+    for (const { geometry, material } of parts) writeSurfaceValues(geometry, library.valuesOf(material));
+    known.set(name, parts);
+  }
+  return new Map(wanted.map((name) => [name, known.get(name)!]));
+}
+
 export interface KitDrawOptions {
   castShadow: boolean;
   /** Groups whose shadow is hidden by the parts around them. */
@@ -108,12 +127,12 @@ export function buildKitBatches(
   });
 
   const byGroup = new Map<SurfaceGroup, { piece: string; material: LibraryMaterialName; geometry: BufferGeometry; uses: readonly Use[] }[]>();
-  for (const [piece, parts] of readKitPieces(scene, placed.keys())) {
+  for (const [piece, parts] of preparedPieces(scene, library, placed.keys())) {
     for (const { material, geometry } of parts) {
       let group = surfaceGroupOf(material);
       if (plainFoliage && group === "foliage") group = "plain";
       const list = byGroup.get(group) ?? [];
-      list.push({ piece, material, geometry: writeSurfaceValues(geometry, library.valuesOf(material)), uses: placed.get(piece) ?? [] });
+      list.push({ piece, material, geometry, uses: placed.get(piece) ?? [] });
       byGroup.set(group, list);
     }
   }
@@ -152,7 +171,6 @@ export function buildKitBatches(
         }
         if (tinted) mesh.setColorAt(instance, color.set((TINTED.has(name) && placements[i]!.tint) || "#ffffff"));
       }
-      geometry.dispose();
     }
     mesh.computeBoundingSphere();
     return mesh;

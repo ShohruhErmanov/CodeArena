@@ -2,6 +2,9 @@ import { resolveCircle, type CollisionWorld, type SolidCollider } from "@/featur
 import { BUILDINGS } from "../config/buildings";
 import { AVENUE, CROSSING_OFFSET, MARKET_SQUARE, RING, STREET, STREET_ROADS, surfaceAt, TECH_PLATE } from "../config/streets";
 import { buildCollisionWorld, TECH_WALKWAY, WORLD_HALF_EXTENT } from "../config/worldLayout";
+import { ARRIVED, CELL, CROSSING, OPEN, PAVEMENT, ROAD, searchRoute, SIZE, SOLID, STEPS, UNREACHABLE, VERGE, type Route, type RouteGrid } from "./routeSearch";
+
+export { CELL, type Route } from "./routeSearch";
 
 function withoutVehicles(world: CollisionWorld<SolidCollider>): CollisionWorld<SolidCollider> {
   return { ...world, colliders: world.colliders.filter((c) => !c.id.startsWith("vehicle-")) };
@@ -11,33 +14,13 @@ function withoutVehicles(world: CollisionWorld<SolidCollider>): CollisionWorld<S
 export const BODY_RADIUS = 0.28;
 /** Paths keep the middle of a body this far from anything solid. */
 const CLEARANCE = BODY_RADIUS + 0.14;
-export const CELL = 0.5;
-const SIZE = (WORLD_HALF_EXTENT * 2) / CELL;
 /** Colliders are looked up by squares of this many metres. */
 const BUCKET = 5;
 const BUCKETS = (WORLD_HALF_EXTENT * 2) / BUCKET;
 
-/** Nothing can stand here. */
-const SOLID = 0;
-/** Grass and bare ground: good for one step aside, not for a way. */
-const OPEN = 1;
-const ROAD = 2;
-/** A strip of grass beside the narrow pavements of the side streets, to get around the lamps that stand on them. */
-const VERGE = 3;
-/** Where pedestrians cross a road. From VERGE on, a kind can be part of a way. */
-const CROSSING = 4;
-const PAVEMENT = 5;
 const VERGE_WIDTH = 0.6;
 /** Half the width of the way to a door, and the longest such way. */
 const DOOR_WAY = { half: 1.3, longest: 8 } as const;
-
-/** The eight neighbours of a cell: straight ones first. Index = the value stored in a route. */
-const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
-const ARRIVED = 254;
-const UNREACHABLE = 255;
-
-/** The way to one place from everywhere: for each walkable cell the step that leads closer. */
-export type Route = Uint8Array;
 
 const cellOf = (value: number) => Math.min(SIZE - 1, Math.max(0, Math.floor((value + WORLD_HALF_EXTENT) / CELL)));
 const centreOf = (cell: number) => (cell + 0.5) * CELL - WORLD_HALF_EXTENT;
@@ -81,51 +64,6 @@ function extentOf(c: SolidCollider) {
 function distanceTo(c: SolidCollider, x: number, z: number): number {
   if (c.kind === "cylinder") return Math.hypot(x - c.x, z - c.z) - c.radius;
   return Math.hypot(Math.max(0, c.minX - x, x - c.maxX), Math.max(0, c.minZ - z, z - c.maxZ));
-}
-
-/** Smallest-first queue of cells. */
-class Queue {
-  private readonly cells: number[] = [];
-  private readonly costs: number[] = [];
-
-  get size(): number {
-    return this.cells.length;
-  }
-
-  push(cell: number, cost: number): void {
-    let i = this.cells.length;
-    while (i > 0) {
-      const parent = (i - 1) >> 1;
-      if (this.costs[parent]! <= cost) break;
-      this.cells[i] = this.cells[parent]!;
-      this.costs[i] = this.costs[parent]!;
-      i = parent;
-    }
-    this.cells[i] = cell;
-    this.costs[i] = cost;
-  }
-
-  pop(): { cell: number; cost: number } {
-    const top = { cell: this.cells[0]!, cost: this.costs[0]! };
-    const cell = this.cells.pop()!;
-    const cost = this.costs.pop()!;
-    const length = this.cells.length;
-    if (length > 0) {
-      let i = 0;
-      for (;;) {
-        let child = i * 2 + 1;
-        if (child >= length) break;
-        if (child + 1 < length && this.costs[child + 1]! < this.costs[child]!) child += 1;
-        if (this.costs[child]! >= cost) break;
-        this.cells[i] = this.cells[child]!;
-        this.costs[i] = this.costs[child]!;
-        i = child;
-      }
-      this.cells[i] = cell;
-      this.costs[i] = cost;
-    }
-    return top;
-  }
 }
 
 /**
@@ -248,44 +186,21 @@ export class WalkMap {
     return true;
   }
 
-  /** The way to a place from every cell. Takes a few milliseconds, so routes are kept (see `routeTo` in places.ts). */
-  route(x: number, z: number): Route {
+  /** The cell where a way to this place ends. */
+  goalOf(x: number, z: number): number {
     const start = this.nearestWalkable(x, z);
     if (!start) throw new Error(`No pavement near ${x}, ${z}`);
-    const route = new Uint8Array(this.cells.length).fill(UNREACHABLE);
-    // 64 bits, like the sums compared with it: rounded values would queue the same cell for ever.
-    const costs = new Float64Array(SIZE * SIZE).fill(Infinity);
-    const queue = new Queue();
-    const goal = cellOf(start.z) * SIZE + cellOf(start.x);
-    costs[goal] = 0;
-    route[this.numbers[goal]!] = ARRIVED;
-    queue.push(goal, 0);
-    while (queue.size > 0) {
-      const { cell, cost } = queue.pop();
-      if (cost > costs[cell]!) continue;
-      const column = cell % SIZE;
-      const row = (cell - column) / SIZE;
-      for (let i = 0; i < STEPS.length; i += 1) {
-        const [dx, dz] = STEPS[i]!;
-        // The step is walked backwards: the neighbour comes to this cell.
-        const c = column - dx;
-        const r = row - dz;
-        if (c < 0 || r < 0 || c >= SIZE || r >= SIZE) continue;
-        const next = r * SIZE + c;
-        const kind = this.kinds[next]!;
-        if (kind < VERGE) continue;
-        if (i > 3 && (this.kinds[row * SIZE + c]! < VERGE || this.kinds[r * SIZE + column]! < VERGE)) continue;
-        // The middle of the pavement is cheaper than its edge, and nobody crosses a road without a reason.
-        const free = this.room[next]!;
-        const effort = (free <= 1 ? 2 : free === 2 ? 1.25 : 1) * (kind === PAVEMENT ? 1 : 2);
-        const total = cost + (i > 3 ? Math.SQRT2 : 1) * effort;
-        if (total >= costs[next]!) continue;
-        costs[next] = total;
-        route[this.numbers[next]!] = i;
-        queue.push(next, total);
-      }
-    }
-    return route;
+    return cellOf(start.z) * SIZE + cellOf(start.x);
+  }
+
+  /** What the search for ways needs to know. */
+  get grid(): RouteGrid {
+    return { kinds: this.kinds, room: this.room, numbers: this.numbers, walkable: this.cells.length };
+  }
+
+  /** The way to a place from every cell. Takes about ten milliseconds, so routes are kept (see `routeTo` in places.ts). */
+  route(x: number, z: number): Route {
+    return searchRoute(this.grid, this.goalOf(x, z));
   }
 
   private stepAt(route: Route, cell: number): number {

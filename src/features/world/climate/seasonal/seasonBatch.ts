@@ -1,6 +1,7 @@
 import {
   AdditiveBlending, BatchedMesh, BufferAttribute, BufferGeometry, Color, Matrix4, Mesh, MeshStandardMaterial, Points, Quaternion, ShaderMaterial, Vector3, type Object3D,
 } from "three";
+import { floatsOf, ownIndex } from "@/three/geometry/attributes";
 import { applyClimate, climateUniforms } from "@/three/materials/climateMaterial";
 import type { SeasonPiece } from "./layout";
 
@@ -37,20 +38,15 @@ export function readPiece(scene: Object3D, name: string): BufferGeometry {
   const source = mesh.geometry as BufferGeometry;
   const { position, normal, color } = source.attributes;
   if (!position || !normal || !color || !source.index) throw new Error(`${name} is incomplete`);
-  const { count } = position;
-  const [points, normals, colors, glow] = [new Float32Array(count * 3), new Float32Array(count * 3), new Float32Array(count * 3), new Float32Array(count)];
-  for (let i = 0; i < count; i += 1) {
-    points.set([position.getX(i), position.getY(i), position.getZ(i)], i * 3);
-    normals.set([normal.getX(i), normal.getY(i), normal.getZ(i)], i * 3);
-    colors.set([color.getX(i), color.getY(i), color.getZ(i)], i * 3);
-    glow[i] = color.getW(i);
-  }
+  const painted = floatsOf(color, 4);
+  const glow = new Float32Array(position.count);
+  for (let i = 0; i < glow.length; i += 1) glow[i] = painted[i * 4 + 3]!;
   const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new BufferAttribute(points, 3));
-  geometry.setAttribute("normal", new BufferAttribute(normals, 3));
-  geometry.setAttribute("color", new BufferAttribute(colors, 3));
+  geometry.setAttribute("position", new BufferAttribute(floatsOf(position, 3), 3));
+  geometry.setAttribute("normal", new BufferAttribute(floatsOf(normal, 3), 3));
+  geometry.setAttribute("color", new BufferAttribute(floatsOf(color, 3), 3));
   geometry.setAttribute("glow", new BufferAttribute(glow, 1));
-  geometry.setIndex(Array.from(source.index.array));
+  geometry.setIndex(ownIndex(source));
   // Meshopt leaves the sizes of a piece in its node.
   scene.updateMatrixWorld(true);
   return geometry.applyMatrix4(mesh.matrixWorld);

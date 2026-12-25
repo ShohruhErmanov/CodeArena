@@ -29,6 +29,8 @@ interface WorldState {
   rendererName: string | null;
   rendererError: string | null;
   sceneReady: boolean;
+  /** Shaders are being compiled in the background and what needs them is not drawn yet. */
+  compiling: boolean;
   assets: Partial<Record<AssetId, AssetState>>;
   stats: RendererStats | null;
   infoPanelOpen: boolean;
@@ -40,6 +42,7 @@ interface WorldState {
   setResolvedTier: (tier: QualityTier) => void;
   setRenderer: (status: RendererStatus, details?: { name?: string | null; error?: string | null }) => void;
   setSceneReady: (ready: boolean) => void;
+  setCompiling: (compiling: boolean) => void;
   setAssetState: (id: AssetId, state: AssetState) => void;
   setStats: (stats: RendererStats) => void;
   setInfoPanelOpen: (open: boolean) => void;
@@ -56,6 +59,7 @@ export const useWorldStore = create<WorldState>()((set) => ({
   rendererName: null,
   rendererError: null,
   sceneReady: false,
+  compiling: true,
   assets: {},
   stats: null,
   // Collapsed by default so the city stays visible.
@@ -75,6 +79,7 @@ export const useWorldStore = create<WorldState>()((set) => ({
       sceneReady: rendererStatus === "ready" ? s.sceneReady : false,
     })),
   setSceneReady: (sceneReady) => set({ sceneReady }),
+  setCompiling: (compiling) => set((s) => (s.compiling === compiling ? s : { compiling })),
   setAssetState: (id, state) => set((s) => ({ assets: { ...s.assets, [id]: state } })),
   setStats: (stats) =>
     set((s) => {

@@ -1,3 +1,4 @@
+import { atOnce, inSteps } from "@/lib/inSteps";
 import type { Conflict, JunctionId, LaneCrossing, LaneId, Pose, Turn } from "../types";
 import { CIRCLES, CITY_LIMIT, KMH, MARKET_CROSSING, QUARTER_CROSSING, RANK, RING_WALKS, roadLines, type Circle, type RoadKind, type RoadLine } from "./cityRoads";
 import { CITY_EDGE } from "@/features/world/openworld/plan";
@@ -577,11 +578,7 @@ export function* networkSteps(lines: readonly RoadLine[] = roadLines(), circles:
 }
 
 export function buildNetwork(lines?: readonly RoadLine[], circles?: readonly Circle[]): RoadNetwork {
-  const steps = networkSteps(lines, circles);
-  for (;;) {
-    const { done, value } = steps.next();
-    if (done) return value;
-  }
+  return atOnce(networkSteps(lines, circles));
 }
 
 /** Arms that face each other have green together. The more important road is group 0. */
@@ -594,29 +591,10 @@ function groupArms(junction: Junction): void {
 let cached: RoadNetwork | null = null;
 export const roadNetwork = (): RoadNetwork => (cached ??= buildNetwork());
 
-/** Milliseconds of work before the page gets its turn again. */
-const SLICE = 6;
 let building: Promise<RoadNetwork> | null = null;
-/** The same network without holding up the page: about 0.4 s of work, spread over small slices. */
+/** The same network without holding up the page: about 0.4 s of work. */
 export function loadRoadNetwork(): Promise<RoadNetwork> {
   if (cached) return Promise.resolve(cached);
-  building ??= new Promise((resolve, reject) => {
-    const steps = networkSteps();
-    const work = () => {
-      try {
-        const until = performance.now() + SLICE;
-        while (performance.now() < until) {
-          const { done, value } = steps.next();
-          if (!done) continue;
-          resolve((cached ??= value));
-          return;
-        }
-        setTimeout(work, 4);
-      } catch (error) {
-        reject(error instanceof Error ? error : new Error(String(error)));
-      }
-    };
-    work();
-  });
+  building ??= inSteps(networkSteps()).then((network) => (cached ??= network));
   return building;
 }

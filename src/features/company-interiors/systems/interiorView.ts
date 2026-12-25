@@ -1,66 +1,16 @@
-import { BatchedMesh, BufferAttribute, Color, Group, Matrix4, Mesh, Quaternion, Vector3, type BufferGeometry, type MeshStandardMaterial, type Object3D } from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { bakeGeometry, writeSurfaceValues } from "@/three/materials/mergedSurface";
-import { isLibraryMaterial, type LibraryMaterialName, type MaterialLibrary } from "@/three/materials/materialLibrary";
-import { surfaceGroupOf, type SurfaceGroup } from "@/three/materials/surfaceGroups";
+import { BatchedMesh, Color, Group, Matrix4, Mesh, Quaternion, Vector3, type BufferGeometry, type Object3D } from "three";
+import { isFar } from "@/three/geometry/farVersion";
+import type { MaterialLibrary } from "@/three/materials/materialLibrary";
 import { ARCHETYPES } from "../data/archetypes";
-import type { InteriorLayout } from "../types";
 import { OPEN_ANGLE } from "./doors";
-import { farVersion, isFar, type Simplifier } from "@/three/geometry/farVersion";
+import { cutFurniture, disposeFurniture, machineOf, node, partsOf, type Furniture } from "./furniture";
 import { cupReady } from "./interiorLoop";
-import { roomAt } from "./interiorPlan";
 import type { InteriorSession } from "./interiorState";
 import { InteriorMaterials, type Lightmap } from "./interiorMaterials";
 
 /** Brightness of the ceiling light on furniture, matched to the baked rooms. */
 const BRIGHTNESS = 2.4;
 const UP = new Vector3(0, 1, 0);
-
-/** Parts of one node, joined per surface group. `extra` is the attribute the lighting needs: the lightmap place or the occlusion. */
-function partsOf(root: Object3D, library: MaterialLibrary, extra: "uv1" | "occlusion", swap: Readonly<Record<string, string>> = {}): Map<SurfaceGroup, BufferGeometry> {
-  const parts = new Map<SurfaceGroup, BufferGeometry[]>();
-  root.updateWorldMatrix(true, true);
-  root.traverse((object) => {
-    if (!(object instanceof Mesh)) return;
-    const original = (object.material as MeshStandardMaterial).name;
-    const name = swap[original] ?? original;
-    if (!isLibraryMaterial(name)) throw new Error(`${root.name}: ${name} is not a library material`);
-    const geometry = writeSurfaceValues(bakeGeometry(object), library.valuesOf(name as LibraryMaterialName));
-    const { count } = geometry.getAttribute("position");
-    if (extra === "uv1") {
-      const source = object.geometry.getAttribute("uv1");
-      if (!source) throw new Error(`${root.name}: no lightmap coordinates`);
-      const uv = new Float32Array(count * 2);
-      for (let i = 0; i < count; i += 1) uv.set([source.getX(i), source.getY(i)], i * 2);
-      geometry.setAttribute("uv1", new BufferAttribute(uv, 2));
-    } else {
-      const source = object.geometry.getAttribute("color");
-      geometry.setAttribute("occlusion", new BufferAttribute(Float32Array.from({ length: count }, (_, i) => (source ? source.getX(i) : 1)), 1));
-    }
-    const group = surfaceGroupOf(name as LibraryMaterialName);
-    parts.set(group, [...(parts.get(group) ?? []), geometry]);
-  });
-  return new Map([...parts].map(([group, list]) => {
-    const merged = mergeGeometries(list);
-    if (!merged) throw new Error(`${root.name}: could not merge ${group}`);
-    list.forEach((g) => g.dispose());
-    return [group, merged] as const;
-  }));
-}
-
-function node(scenes: readonly Object3D[], name: string): Object3D {
-  const found = scenes.map((scene) => scene.getObjectByName(name)).find((o) => o !== undefined);
-  if (!found) throw new Error(`The interior models have no ${name}`);
-  return found;
-}
-
-interface Placement {
-  piece: string;
-  /** null: drawn whichever floor is seen. */
-  floor: string | null;
-  matrix: Matrix4;
-  light: number;
-}
 
 /** One part of a placed piece. `far` is the geometry drawn at a distance, null where the part is then left out. */
 interface Instance {
@@ -98,9 +48,9 @@ export class InteriorView {
   private readonly placed = new Map<string, Placed>();
   private shownFloors = "";
 
-  /** `simplifier` makes the far versions of the furniture; without it every piece stays detailed. */
-  constructor(private readonly session: InteriorSession, rooms: Object3D, kits: readonly Object3D[], library: MaterialLibrary, lightmap: Lightmap, simplifier: Simplifier | null = null) {
-    const { layout, company, origin } = session.plan;
+  /** Takes the furniture over; it is cut here, without versions for afar, unless that was done before. */
+  constructor(private readonly session: InteriorSession, rooms: Object3D, kits: readonly Object3D[], library: MaterialLibrary, lightmap: Lightmap, furniture: Furniture = cutFurniture(session.plan.company, kits, library)) {
+    const { company, origin } = session.plan;
     const archetype = ARCHETYPES[company.archetype];
     this.materials = new InteriorMaterials(library, lightmap, archetype, BRIGHTNESS);
     this.group.name = `interior-${company.id}`;
@@ -109,36 +59,33 @@ export class InteriorView {
     for (const name of ["shell", "trim", "glass"] as const) {
       const baked = name === "shell";
       for (const [group, geometry] of partsOf(node([rooms], name), library, baked ? "uv1" : "occlusion")) {
-        const mesh = new Mesh(geometry, this.materials.get(group, baked));
+        const mesh = new Mesh(geometry, this.materials.get(group, baked ? "baked" : "single"));
         mesh.name = `${name}-${group}`;
         if (group === "glass") mesh.renderOrder = 2;
         this.group.add(mesh);
       }
     }
-    this.furnish(kits, library, { ...archetype.materials, ...layout.theme?.furniture }, placementsOf(layout), simplifier);
+    this.furnish(furniture);
     this.update();
   }
 
-  private furnish(kits: readonly Object3D[], library: MaterialLibrary, swap: Readonly<Record<string, string>>, placements: ReadonlyMap<string, Placement>, simplifier: Simplifier | null): void {
-    const pieces = new Map([...new Set([...placements.values()].map((p) => p.piece))].map((name) => [name, partsOf(node(kits, name), library, "occlusion", swap)]));
+  private furnish(furniture: Furniture): void {
+    const { placements, pieces, fixed } = furniture;
     const groups = new Set([...pieces.values()].flatMap((parts) => [...parts.keys()]));
-    // Only furniture from the layout gets a far version: the doors and the lift move, and are near whenever they matter.
-    const furniture = new Set([...placements.values()].filter((p) => p.floor !== null && !MOVING.has(p.piece)).map((p) => p.piece));
     for (const group of groups) {
       const geometries = [...pieces].flatMap(([name, parts]) => (parts.has(group) ? [[name, parts.get(group)!] as const] : []));
-      const farOf = new Map(geometries.map(([name, geometry]) => [name, simplifier && furniture.has(name) ? farVersion(geometry, simplifier) : "same"] as const));
-      const drawn = [...geometries.map(([, g]) => g), ...[...farOf.values()].filter((g): g is BufferGeometry => typeof g !== "string")];
+      const drawn = geometries.flatMap(([, near]) => [near, furniture.far.get(near)].filter((g): g is BufferGeometry => Boolean(g)));
       const users = [...placements].filter(([, p]) => pieces.get(p.piece)!.has(group));
       const sum = (count: (g: BufferGeometry) => number) => drawn.reduce((total, g) => total + count(g), 0);
-      const batch = new BatchedMesh(users.length, sum((g) => g.getAttribute("position").count), sum((g) => g.index!.count), this.materials.get(group, false));
+      const batch = new BatchedMesh(users.length, sum((g) => g.getAttribute("position").count), sum((g) => g.index!.count), this.materials.get(group, "batch"));
       batch.name = `furniture-${group}`;
       batch.sortObjects = false;
       batch.frustumCulled = false; // every piece is culled on its own
       if (group === "glass") batch.renderOrder = 1;
       const ids = new Map(geometries.map(([name, geometry]) => {
         const near = batch.addGeometry(geometry);
-        const far = farOf.get(name)!;
-        return [name, { near, far: far === "same" ? near : far === "none" ? null : batch.addGeometry(far) }] as const;
+        const far = furniture.far.get(geometry);
+        return [name, { near, far: far === undefined ? near : far && batch.addGeometry(far) }] as const;
       }));
       const tint = new Color();
       for (const [key, placement] of users) {
@@ -146,16 +93,15 @@ export class InteriorView {
         const id = batch.addInstance(near);
         batch.setMatrixAt(id, placement.matrix);
         batch.setColorAt(id, tint.setScalar(placement.light));
-        const at = furniture.has(placement.piece) ? new Vector3().setFromMatrixPosition(placement.matrix) : null;
+        const at = fixed.has(placement.piece) ? new Vector3().setFromMatrixPosition(placement.matrix) : null;
         const entry = this.placed.get(key) ?? { floor: placement.floor, instances: [], at, shown: true, far: false };
         entry.instances.push({ batch, id, near, far });
         this.placed.set(key, entry);
       }
       this.batches.push(batch);
       this.group.add(batch);
-      for (const far of farOf.values()) if (typeof far !== "string") far.dispose();
     }
-    for (const parts of pieces.values()) for (const geometry of parts.values()) geometry.dispose();
+    disposeFurniture(furniture);
   }
 
   /** Shows or hides a piece's parts, near or far, from its floor and its distance. */
@@ -245,40 +191,4 @@ export class InteriorView {
     for (const batch of this.batches) batch.dispose();
     this.materials.dispose();
   }
-}
-
-/** Pieces that move every frame: always drawn detailed. */
-const MOVING = new Set(["entrance-leaf", "room-leaf", "lift-cab", "lift-door", "coffee-cup"]);
-
-/** The one that brews: a building has one coffee machine that can be used. */
-const machineOf = (layout: InteriorLayout) => layout.items.find((i) => i.piece === "coffee-machine");
-
-/** Furniture from the layout, plus the moving parts every interior has. */
-function placementsOf(layout: InteriorLayout): Map<string, Placement> {
-  const placements = new Map<string, Placement>();
-  for (const item of layout.items) {
-    const floor = layout.floors.find((f) => f.id === item.floor)!;
-    placements.set(item.id, {
-      piece: item.piece,
-      floor: item.floor,
-      matrix: at(item.at[0], floor.y + (item.y ?? 0), item.at[1], ((item.rot ?? 0) * Math.PI) / 180).clone(),
-      light: roomAt(layout, item.floor, item.at[0], item.at[1])?.light ?? 1,
-    });
-  }
-  const moving = (key: string, piece: string, floor: string | null = null) => placements.set(key, { piece, floor, matrix: new Matrix4(), light: 1 });
-  moving("entrance-west", "entrance-leaf");
-  moving("entrance-east", "entrance-leaf");
-  for (const door of layout.doors) moving(door.id, "room-leaf", layout.walls.find((w) => w.id === door.wall)!.floor ?? null);
-  if (layout.lift) {
-    moving("cab", "lift-cab");
-    moving("cab-west", "lift-door");
-    moving("cab-east", "lift-door");
-    for (const floor of layout.floors) {
-      moving(`shaft-west-${floor.id}`, "lift-door");
-      moving(`shaft-east-${floor.id}`, "lift-door");
-    }
-  }
-  const machine = machineOf(layout);
-  if (machine) moving("cup", "coffee-cup", machine.floor);
-  return placements;
 }

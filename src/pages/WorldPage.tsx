@@ -4,7 +4,6 @@ import { BrandMark } from "@/components/layout/BrandMark";
 import { WorldInfoPanel } from "@/components/layout/WorldInfoPanel";
 import { readDeviceHints, resolveQuality } from "@/features/world/config/quality";
 import { WeatherBadge } from "@/features/world/climate/WeatherBadge";
-import { CityMap2D } from "@/features/world/components/CityMap2D";
 import { isRendererUnavailable, useWorldStore } from "@/features/world/store/worldStore";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { cn } from "@/lib/utils";
@@ -14,6 +13,8 @@ import { useT } from "@/i18n";
 
 // three.js, fiber and drei live behind this boundary (≈190 kB gzip): the 2D map never loads them.
 const World3D = lazy(() => import("@/features/world/World3D"));
+// The map without 3D is for devices without WebGL 2 (or by choice): the others do not wait for its city plan.
+const CityMap2D = lazy(() => import("@/features/world/components/CityMap2D").then((m) => ({ default: m.CityMap2D })));
 
 function WorldChunkFallback() {
   const t = useT();
@@ -61,7 +62,11 @@ export function WorldPage() {
       <main className="relative flex-1 overflow-hidden">
         {show3D ? (
           <ErrorBoundary
-            fallback={<CityMap2D />}
+            fallback={
+              <Suspense fallback={null}>
+                <CityMap2D />
+              </Suspense>
+            }
             onError={(error) => setRenderer("error", { error: `3D module failed to load: ${error.message}` })}
           >
             <Suspense fallback={<WorldChunkFallback />}>
@@ -69,7 +74,9 @@ export function WorldPage() {
             </Suspense>
           </ErrorBoundary>
         ) : (
-          <CityMap2D />
+          <Suspense fallback={null}>
+            <CityMap2D />
+          </Suspense>
         )}
 
         <div

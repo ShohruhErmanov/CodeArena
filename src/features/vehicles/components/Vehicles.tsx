@@ -1,8 +1,8 @@
 import { useFrame } from "@react-three/fiber";
-import { Suspense, use, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Group, Mesh, Quaternion, Vector3, type Object3D } from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { loadSimplifier } from "@/three/geometry/farVersion";
+import { farVersionInWorker } from "@/three/geometry/farVersion";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { EXTERNAL_ASSETS_BY_ID, externalAssetUrl } from "@/three/loaders/externalAssets";
 import type { QualityProfile } from "@/features/world/config/quality";
@@ -100,8 +100,6 @@ function poseModel(parts: Rigged, runtime: VehicleRuntime): void {
 
 function Vehicle({ runtime, url, castShadow, reach }: { runtime: VehicleRuntime; url: string; castShadow: boolean; reach: number }) {
   const { scene } = useManagedGLTF(url);
-  // Only a tier with a finite reach draws far cars and waits for the simplifier.
-  const simplifier = Number.isFinite(reach) ? use(loadSimplifier()) : null;
   const parts = useMemo(() => rig(runtime, scene, castShadow), [runtime, scene, castShadow]);
   const holder = useRef<Group>(null);
   const farRef = useRef<FarCar | null>(null);
@@ -126,15 +124,24 @@ function Vehicle({ runtime, url, castShadow, reach }: { runtime: VehicleRuntime;
     };
   }, [parts]);
 
-  useLayoutEffect(() => {
-    if (!simplifier) return;
-    const far = new FarCar(parts.root, simplifier);
-    farRef.current = far;
+  // Only a tier with a finite reach draws far cars. A worker makes them; until then, or without it, the car is drawn in full.
+  const hasFar = Number.isFinite(reach);
+  useEffect(() => {
+    if (!hasFar) return;
+    let left = false;
+    FarCar.make(parts.root, farVersionInWorker).then(
+      (far) => {
+        if (left) far.dispose();
+        else farRef.current = far;
+      },
+      (error: unknown) => console.warn("A far version of a car could not be made", error),
+    );
     return () => {
+      left = true;
+      farRef.current?.dispose();
       farRef.current = null;
-      far.dispose();
     };
-  }, [parts, simplifier]);
+  }, [parts, hasFar]);
 
   useFrame(({ camera }) => {
     poseModel(parts, runtime);

@@ -55,6 +55,9 @@ Its decoration, shops, suburb houses and trees are third-party models (`docs/3d/
 AI traffic with working lights (2026-12-25, `src/features/traffic/`, `docs/traffic/`, start with `AI_TRAFFIC_SYSTEM.md`; `asset:traffic-signals`, `asset:traffic-cars`): the lane graph
 is computed from `streets.ts` and `plan.ts`, the simulation runs in fixed steps without three.js or React, and one controller per junction feeds lenses, drivers, people,
 the player's red-light stop and the display. Its cars are light copies of five CC BY cars only: never add one with a non-commercial licence. F8 (dev or `?debug`) shows its inner life.
+Performance (2026-12-25, `docs/performance/`, start with `PERFORMANCE_FINAL_REPORT.md`): shaders are compiled beside the page by `ProgramGate` (`src/three/utils/programGate.ts`);
+call `prepareToShow` before showing something hidden with new materials. Heavy arithmetic goes through `workerClient` or `inSteps`. F9 (dev or `?debug`) shows the performance
+panel; `npm run perf:startup|perf:play|perf:memory|perf:session` measure a build served by `vite preview`. Compare builds by turns, with nothing else running.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`

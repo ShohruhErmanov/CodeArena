@@ -1,8 +1,11 @@
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { QUALITY_PROFILES } from "@/features/world/config/quality";
-import { loadSimplifier } from "@/three/geometry/farVersion";
-import { FarCar } from "./farCar";
+import { farVersion, loadSimplifier } from "@/three/geometry/farVersion";
+import { FarCar, type Simplify } from "./farCar";
+
+/** What the worker does in the app. */
+const simplify: Simplify = async (geometry, options) => farVersion(geometry, (await loadSimplifier())!, options);
 
 /** A toy car: a dense painted body and four wheels of another material, two of them in groups as the rig puts them. */
 function toyCar() {
@@ -25,9 +28,8 @@ function toyCar() {
 
 describe("far car", () => {
   it("is one simpler mesh per material, in the car's own frame", async () => {
-    const simplifier = (await loadSimplifier())!;
     const { root, body } = toyCar();
-    const far = new FarCar(root, simplifier);
+    const far = await FarCar.make(root, simplify);
     expect(far.group.children.map((m) => m.name).sort()).toEqual(["far-paint", "far-tyre"]);
     expect(far.triangles()).toBeLessThan((body.geometry.index!.count / 3) * 0.6);
     const tyres = far.group.children.find((m) => m.name === "far-tyre") as Mesh;
@@ -39,9 +41,8 @@ describe("far car", () => {
   });
 
   it("shows only when the car is parked and far, and gives the detailed parts back", async () => {
-    const simplifier = (await loadSimplifier())!;
     const { root, body } = toyCar();
-    const far = new FarCar(root, simplifier);
+    const far = await FarCar.make(root, simplify);
     const reach = QUALITY_PROFILES.low.carDetailReach;
     const near = new Vector3(40, 1.6, -10 + reach - 2);
     const away = new Vector3(40, 1.6, -10 + reach + 2);

@@ -1,9 +1,13 @@
+import { lazy, Suspense, use, useEffect, type ComponentProps } from "react";
 import { LoadingOverlay } from "@/components/layout/LoadingOverlay";
+import { audioContext } from "@/lib/audioOutput";
+import { mayDebug } from "@/lib/debugging";
 import { assetUrl, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { readDeviceHints, resolveQuality, type QualityProfile } from "./config/quality";
 import { WorldExperience } from "./components/WorldExperience";
 import { useTashkentLight } from "./hooks/useTashkentLight";
+import { prepareOpenLayout } from "./openworld/prepareLayout";
 import { useWorldStore } from "./store/worldStore";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { ExploreOverlay } from "@/features/character/components/ExploreOverlay";
@@ -12,6 +16,7 @@ import { useT } from "@/i18n";
 
 // This module is loaded lazily, only on devices with WebGL 2. Start the tower
 // download as soon as it arrives, in parallel with the Canvas start-up.
+void prepareOpenLayout();
 useManagedGLTF.preload(assetUrl(MODEL_ASSETS.developerTower));
 useManagedGLTF.preload(assetUrl(MODEL_ASSETS.landmarksFar));
 const { qualitySetting, auto } = useWorldStore.getState();
@@ -19,6 +24,14 @@ useManagedGLTF.preload(AVATAR_URLS[resolveQuality(qualitySetting, readDeviceHint
 useManagedGLTF.preload(assetUrl(MODEL_ASSETS.cityStreets));
 useManagedGLTF.preload(assetUrl(MODEL_ASSETS.buildingKit));
 useManagedGLTF.preload(assetUrl(MODEL_ASSETS.streetProps));
+
+const PerformancePanel = lazy(() => import("./debug/PerformancePanel"));
+
+/** The scene asks for the layout of the open world at once: wait for the worker that makes it, under the loading screen. */
+function PreparedWorld(props: ComponentProps<typeof WorldExperience>) {
+  use(prepareOpenLayout());
+  return <WorldExperience {...props} />;
+}
 
 /**
  * Everything that needs three.js: the Canvas, its loading overlay and the
@@ -28,14 +41,22 @@ useManagedGLTF.preload(assetUrl(MODEL_ASSETS.streetProps));
 export default function World3D({ profile, resolutionScale }: { profile: QualityProfile; resolutionScale: number }) {
   const t = useT();
   useTashkentLight();
+  useEffect(() => void audioContext(), []);
   const contextLost = useWorldStore((s) => s.rendererStatus === "context-lost");
   const exploring = useCameraStore((s) => s.mode === "explore");
   const ready = useWorldStore((s) => s.sceneReady);
   return (
     <>
-      <WorldExperience profile={profile} resolutionScale={resolutionScale} />
+      <Suspense fallback={null}>
+        <PreparedWorld profile={profile} resolutionScale={resolutionScale} />
+      </Suspense>
       <LoadingOverlay />
       {exploring && ready && <ExploreOverlay />}
+      {mayDebug && (
+        <Suspense fallback={null}>
+          <PerformancePanel />
+        </Suspense>
+      )}
       {contextLost && (
         <p
           role="alert"

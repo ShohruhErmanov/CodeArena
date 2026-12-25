@@ -1,3 +1,4 @@
+import { audioContext, restAudio, wakeAudio } from "@/lib/audioOutput";
 import type { CarMix } from "./mix";
 
 /**
@@ -147,25 +148,22 @@ export class CarSound {
   }
 
   wake(): void {
-    if (this.context.state === "suspended") void this.context.resume().catch(() => undefined);
+    wakeAudio(this);
   }
 
   /** Nothing is computed while no car is in use. */
   rest(): void {
-    if (this.context.state === "running") void this.context.suspend().catch(() => undefined);
+    restAudio(this);
   }
 
   dispose(): void {
     for (const source of this.sources) source.stop();
-    void this.context.close().catch(() => undefined);
+    this.master.disconnect();
+    restAudio(this);
   }
 }
 
 export function createCarSound(): CarSound | null {
-  if (typeof AudioContext === "undefined") return null;
-  try {
-    return new CarSound(new AudioContext());
-  } catch {
-    return null; // no sound device: the car drives silently
-  }
+  const context = audioContext();
+  return context && new CarSound(context); // without a sound device the car drives silently
 }

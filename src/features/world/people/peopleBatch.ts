@@ -2,6 +2,7 @@ import {
   BatchedMesh, BufferAttribute, BufferGeometry, Color, DataTexture, FloatType, InstancedMesh, Matrix4, MeshBasicMaterial, NearestFilter, Quaternion, RGBAFormat, SkinnedMesh,
   Vector3, type AnimationClip, type MeshStandardMaterial, type Object3D,
 } from "three";
+import { floatsOf, ownIndex } from "@/three/geometry/attributes";
 import { createContactShadowGeometry } from "../../character/visual/contactShadow";
 import { MODELS, type Look } from "./look";
 import type { Person } from "./person";
@@ -47,21 +48,19 @@ function readModel(scene: Object3D, name: string): BufferGeometry {
   const { position, color, skinIndex, skinWeight } = mesh.geometry.attributes;
   if (!position || !color || !skinIndex || !skinWeight || !mesh.geometry.index) throw new Error(`${name} is incomplete`);
   const { count } = position;
-  const points = new Float32Array(count * 3);
-  const tones = new Float32Array(count * 4);
+  const tones = floatsOf(color, 4);
   const joints = new Float32Array(count * 4);
   for (let i = 0; i < count; i += 1) {
-    points.set([position.getX(i), position.getY(i), position.getZ(i)], i * 3);
     // The colour slot travels in the alpha value (scripts/assets/build-people.mjs).
-    tones.set([color.getX(i), color.getY(i), color.getZ(i), Math.round(color.getW(i) * 255)], i * 4);
+    tones[i * 4 + 3] = Math.round(color.getW(i) * 255);
     const total = skinWeight.getX(i) + skinWeight.getY(i);
     joints.set([skinIndex.getX(i), skinIndex.getY(i), skinWeight.getX(i) / total, skinWeight.getY(i) / total], i * 4);
   }
   const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new BufferAttribute(points, 3));
+  geometry.setAttribute("position", new BufferAttribute(floatsOf(position, 3), 3));
   geometry.setAttribute("tone", new BufferAttribute(tones, 4));
   geometry.setAttribute("joints", new BufferAttribute(joints, 4));
-  geometry.setIndex(Array.from(mesh.geometry.index.array));
+  geometry.setIndex(ownIndex(mesh.geometry));
   return geometry;
 }
 

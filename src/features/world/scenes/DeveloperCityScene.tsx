@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useRef, type RefObject } from "react";
+import { lazy, Suspense, useMemo, useRef, type RefObject } from "react";
 import type { DirectionalLight, Group } from "three";
 import { SceneLighting } from "@/three/lighting/SceneLighting";
 import { currentLighting, useCityLight } from "@/three/lighting/lightingConfig";
@@ -14,9 +14,11 @@ import { ThirdPersonCamera } from "@/features/character/components/ThirdPersonCa
 import { getCharacterRuntime } from "@/features/character/runtimeStore";
 import type { QualityProfile } from "../config/quality";
 import { buildOpenWorld } from "../config/worldLayout";
+import { usePerformance } from "../debug/performanceStore";
 import { useWorldStore } from "../store/worldStore";
 import { AdaptiveQuality } from "../systems/AdaptiveQuality";
 import { CameraRig } from "../systems/CameraRig";
+import { BackgroundShaders } from "../systems/BackgroundShaders";
 import { DistrictStreaming } from "../systems/DistrictStreaming";
 import { SceneReadySignal } from "../systems/SceneReadySignal";
 import { BackendDistrict } from "../backend/BackendDistrict";
@@ -52,6 +54,8 @@ import { Interior } from "@/features/interiors/scene/Interior";
 import { InteriorDoor } from "@/features/interiors/scene/InteriorDoor";
 import { CompanyInteriors, InteriorSystem } from "@/features/company-interiors/components/InteriorScene";
 import { isInside } from "@/features/company-interiors/systems/interiorState";
+
+const PerformanceProbe = lazy(() => import("../debug/PerformanceProbe"));
 
 interface DeveloperCitySceneProps {
   profile: QualityProfile;
@@ -93,12 +97,14 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
   const computerId = useComputerStore((s) => s.computerId);
   const computer = inside && computerId ? computerById(computerId) : undefined;
   const activeWorld = inside ? interiorWorld(inside) : world;
+  const measuring = usePerformance((s) => s.on);
   const seated = useVehicleStore((s) => s.phase === "seated");
   // On Low it is the only shadow under the avatar; elsewhere it just darkens the contact point.
   const contactOpacity = profile.shadows ? 0.35 : 0.6;
 
   return (
     <>
+      <BackgroundShaders />
       <color attach="background" args={[atmosphere.fog.color]} />
       <fog attach="fog" args={[atmosphere.fog.color, atmosphere.fog.near, atmosphere.fog.far]} />
       {/* Hidden, not removed, while the player is in an office: it costs no drawing and is back at once. */}
@@ -199,6 +205,11 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
 
       <DistrictStreaming focusRef={exploring ? playerRef : { current: null }} reach={exploring ? profile.streamReach : Infinity} />
       <RendererStatsProbe onSample={setStats} />
+      {measuring && (
+        <Suspense fallback={null}>
+          <PerformanceProbe runtime={runtime} />
+        </Suspense>
+      )}
       <SceneReadySignal />
     </>
   );

@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useCallback, useLayoutEffect, useRef, type RefObject } from "react";
+import { Suspense, use, useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { Vector3, type Camera, type Group } from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import type { CharacterRuntime } from "@/features/character/runtime";
@@ -9,9 +9,10 @@ import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { SeeThrough } from "@/three/materials/seeThrough";
 import type { QualityProfile } from "../config/quality";
 import { visualGroundHeight } from "../config/worldLayout";
-import { createStrollers, endStroll, isOut, stepStrollers, type Strollers } from "./strollers";
+import { createStrollers, endStroll, isOut, loadLanes, stepStrollers, type Strollers } from "./strollers";
 import { useWorldStore } from "../store/worldStore";
 import { useCalendar } from "../climate/calendarStore";
+import { loadRoutes } from "./places";
 import { createCrowd, stepCrowd, type Crowd, type Viewer } from "./crowd";
 import type { Obstacle } from "./avoidance";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
@@ -53,6 +54,7 @@ function viewerOf(runtime: CharacterRuntime, camera: Camera | null, look: Vector
 
 function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
   const { scene, animations } = useManagedGLTF(assetUrl(MODEL_ASSETS.cityPeople));
+  use(loadRoutes());
   const setAssetState = useWorldStore((s) => s.setAssetState);
   const groupRef = useRef<Group>(null);
   const streetsRef = useRef<{ crowd: Crowd; strollers: Strollers; batch: PeopleBatch; seeThrough: SeeThrough; look: Vector3 } | null>(null);
@@ -79,6 +81,8 @@ function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
       batch.dispose();
     };
   }, [scene, animations, peopleCount, peopleDetailReach, shadows, runtime, world, season, setAssetState]);
+
+  useEffect(() => void loadLanes(), []);
 
   useFrame(({ camera }, delta) => {
     const streets = streetsRef.current;

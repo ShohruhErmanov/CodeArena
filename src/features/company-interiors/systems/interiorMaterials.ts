@@ -57,8 +57,10 @@ export class InteriorMaterials {
     this.ambient = { sky: new Color(...archetype.sky).multiplyScalar(brightness), bounce: new Color(...archetype.bounce).multiplyScalar(brightness) };
   }
 
-  get(group: SurfaceGroup, baked: boolean): MeshStandardMaterial {
-    const key = `${group}-${baked}`;
+  /** Batches have a material of their own: one that both kinds of mesh share would change its shader twice in every frame. */
+  get(group: SurfaceGroup, kind: "baked" | "single" | "batch"): MeshStandardMaterial {
+    const key = `${group}-${kind}`;
+    const baked = kind === "baked";
     let material = this.made.get(key);
     if (material) return material;
     const shared = this.library.surface(group);

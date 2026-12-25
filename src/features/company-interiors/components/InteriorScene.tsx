@@ -1,7 +1,7 @@
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Suspense, use, useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
-import { SRGBColorSpace, TextureLoader, type Group, type Texture, type Vector3 } from "three";
+import { Suspense, use, useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { SRGBColorSpace, type Group, type Texture, type Vector3 } from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import type { CharacterRuntime } from "@/features/character/runtime";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
@@ -9,13 +9,17 @@ import type { QualityProfile } from "@/features/world/config/quality";
 import { PeopleBatch } from "@/features/world/people/peopleBatch";
 import type { Person } from "@/features/world/people/person";
 import { assetUrl, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
+import { loadPicture } from "@/three/loaders/loadPicture";
+import { inSteps } from "@/lib/inSteps";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
+import { prepareToShow } from "@/three/utils/programGate";
 import { useMaterialLibrary } from "@/three/materials/useMaterialLibrary";
 import { companyInterior, type CompanyInterior } from "../data/companies";
 import { useInteriorStore } from "../store";
 import { createInteriorLoop, runInteriorFrame } from "../systems/interiorLoop";
 import { visibleFloors } from "../systems/floorsInView";
-import { loadSimplifier } from "@/three/geometry/farVersion";
+import { farVersionInWorker } from "@/three/geometry/farVersion";
+import { disposeFurniture, furnitureSteps, simplifyFurniture } from "../systems/furniture";
 import { getSession, stationById } from "../systems/interiorState";
 import { InteriorView } from "../systems/interiorView";
 import { isDetailed, markFurnished } from "../systems/presence";
@@ -41,9 +45,8 @@ function useLightmap(path: string): Texture {
   const url = assetUrl({ ...MODEL_ASSETS.officeKit, path });
   let promise = lightmaps.get(url);
   if (!promise) {
-    promise = new TextureLoader().loadAsync(url).then((loaded) => {
+    promise = loadPicture(url, { flipY: false }).then((loaded) => {
       loaded.colorSpace = SRGBColorSpace;
-      loaded.flipY = false;
       loaded.channel = 1;
       return loaded;
     });
@@ -68,19 +71,17 @@ function Rooms({ company, profile, runtime }: { company: CompanyInterior } & Omi
   const otherKit = useManagedGLTF(assetUrl(MODEL_ASSETS[second])).scene;
   const texture = useLightmap(profile.tier === "low" ? company.lightmap.pathLow : company.lightmap.path);
   const library = useMaterialLibrary(profile.surfaceDetail);
-  const simplifier = use(loadSimplifier());
   const invalidate = useThree((s) => s.invalidate);
   const get = useThree((s) => s.get);
   const groupRef = useRef<Group>(null);
   const viewRef = useRef<InteriorView | null>(null);
+  // A broken file is told to the error boundary, which offers to try again.
+  const [failure, setFailure] = useState<Error | null>(null);
+  if (failure) throw failure;
 
   useLayoutEffect(() => {
     const session = getSession();
     if (!session || session.plan.company !== company) return;
-    const view = new InteriorView(session, rooms, [kit, otherKit], library, { texture, scale: company.lightmap.scale }, simplifier);
-    view.group.visible = false;
-    groupRef.current?.add(view.group);
-    viewRef.current = view;
     let mounted = true;
     const ready = () => {
       if (!mounted) return;
@@ -88,18 +89,28 @@ function Rooms({ company, profile, runtime }: { company: CompanyInterior } & Omi
       useInteriorStore.getState().set({ load: "ready" });
       invalidate();
     };
-    // Prepare the shaders first, so that the rooms do not stall the frame they appear in.
-    const { gl, scene, camera } = get();
-    gl.compileAsync(view.group, camera, scene).then(ready, ready);
+    void (async () => {
+      const kits = [kit, otherKit];
+      const furniture = await inSteps(furnitureSteps(company, kits, library));
+      // Without the worker the furniture is simply detailed everywhere.
+      await simplifyFurniture(furniture, farVersionInWorker).catch((error: unknown) => console.warn("The furniture has no simpler versions", error));
+      if (!mounted) return disposeFurniture(furniture);
+      const view = new InteriorView(session, rooms, kits, library, { texture, scale: company.lightmap.scale }, furniture);
+      view.group.visible = false;
+      groupRef.current?.add(view.group);
+      viewRef.current = view;
+      // Shaders and pictures first, so that the rooms do not stall the frame they appear in.
+      prepareToShow(view.group, get()).then(ready, ready);
+    })().catch(setFailure);
     return () => {
       mounted = false;
       markFurnished(company.id, false);
+      viewRef.current?.dispose();
       viewRef.current = null;
-      view.dispose();
       const store = useInteriorStore.getState();
       if (store.companyId === company.id && store.load === "ready") store.set({ load: "loading" });
     };
-  }, [company, rooms, kit, otherKit, library, texture, simplifier, invalidate, get]);
+  }, [company, rooms, kit, otherKit, library, texture, invalidate, get]);
 
   useFrame(({ camera }) => {
     const view = viewRef.current;

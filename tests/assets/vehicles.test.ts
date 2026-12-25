@@ -3,7 +3,7 @@ import path from "node:path";
 import { Mesh, type Material } from "three";
 import { describe, expect, it } from "vitest";
 import { FarCar } from "../../src/features/vehicles/farCar";
-import { loadSimplifier } from "../../src/three/geometry/farVersion";
+import { farVersion, loadSimplifier } from "../../src/three/geometry/farVersion";
 import { parseGlb } from "./glb";
 import registry from "../../src/three/loaders/external-assets.json";
 
@@ -88,7 +88,7 @@ describe("far cars (Low)", () => {
       const { scene } = await parseGlb(path.resolve(import.meta.dirname, "../../public", lite.path));
       const materials = new Set<string>();
       scene.traverse((o) => void (o instanceof Mesh && materials.add((o.material as Material).uuid)));
-      const far = new FarCar(scene, simplifier!);
+      const far = await FarCar.make(scene, async (geometry, options) => farVersion(geometry, simplifier!, options));
       expect(far.group.children.length).toBeLessThanOrEqual(materials.size);
       expect(far.triangles()).toBeLessThan(lite.triangles / 3);
       if (process.env.LOD_REPORT) console.log(car.name, { lite: lite.triangles, far: far.triangles(), meshes: far.group.children.length, materials: materials.size });

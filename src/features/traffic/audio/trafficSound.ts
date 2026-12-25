@@ -3,6 +3,8 @@
  * used. A few voices follow the nearest cars, one quiet murmur stands for all the others, and short tones for a horn and
  * for the green light of a crossing.
  */
+import { audioContext, restAudio, wakeAudio } from "@/lib/audioOutput";
+
 export interface NearCar {
   /** Metres to the listener, and where it is: -1 left, 1 right. */
   distance: number;
@@ -140,24 +142,21 @@ export class TrafficSound {
   }
 
   wake(): void {
-    if (this.context.state === "suspended") void this.context.resume().catch(() => undefined);
+    wakeAudio(this);
   }
 
   rest(): void {
-    if (this.context.state === "running") void this.context.suspend().catch(() => undefined);
+    restAudio(this);
   }
 
   dispose(): void {
     for (const source of this.sources) source.stop();
-    void this.context.close().catch(() => undefined);
+    this.master.disconnect();
+    restAudio(this);
   }
 }
 
 export function createTrafficSound(voices: number): TrafficSound | null {
-  if (typeof AudioContext === "undefined") return null;
-  try {
-    return new TrafficSound(new AudioContext(), voices);
-  } catch {
-    return null; // no sound device
-  }
+  const context = audioContext();
+  return context && new TrafficSound(context, voices);
 }

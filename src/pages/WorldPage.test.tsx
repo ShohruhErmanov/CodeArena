@@ -27,12 +27,18 @@ afterEach(() => {
   act(() => root.unmount());
   useWorldStore.setState(initial, true);
 });
+/** Both views are chunks of their own. The check stays outside act(): when it fails inside, React does not finish its work. */
+const shows = (text: string) =>
+  vi.waitFor(async () => {
+    await act(async () => {});
+    expect(host.textContent).toContain(text);
+  }, 5000);
 const show = () => act(async () => root.render(<MemoryRouter><WorldPage /></MemoryRouter>));
 
 it("shows the map without loading anything 3D when the device has no WebGL 2", async () => {
   loads.webgl = false;
   await show();
-  expect(host.textContent).toContain("does not support WebGL 2");
+  await shows("does not support WebGL 2");
   expect(loads.world3D).toBe(0);
   expect(useWorldStore.getState().rendererStatus).toBe("unsupported");
 });
@@ -40,6 +46,6 @@ it("shows the map without loading anything 3D when the device has no WebGL 2", a
 it("loads the 3D city where WebGL 2 works", async () => {
   loads.webgl = true;
   await show();
-  await vi.waitFor(() => act(async () => expect(host.textContent).toContain("the 3D city")));
+  await shows("the 3D city");
   expect(loads.world3D).toBe(1);
 });
