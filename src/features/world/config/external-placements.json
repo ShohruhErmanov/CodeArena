@@ -20,6 +20,96 @@
       "yaw": -1.5707963267948966,
       "scale": 1,
       "solid": true
+    },
+    {
+      "asset": "chevrolet-tahoe-1dd788",
+      "district": "marketplace",
+      "x": -2.7,
+      "z": 46,
+      "y": 0.02,
+      "yaw": 0,
+      "scale": 1,
+      "solid": true
+    },
+    {
+      "asset": "chevrolet-damas-70f855",
+      "district": "marketplace",
+      "x": 2.7,
+      "z": 57,
+      "y": 0.02,
+      "yaw": 3.141592653589793,
+      "scale": 1,
+      "solid": true
+    },
+    {
+      "asset": "chevrolet-equinox-rs-5ce094",
+      "district": "company",
+      "x": 38,
+      "z": 69.8,
+      "y": 0.02,
+      "yaw": -1.5707963267948966,
+      "scale": 1,
+      "solid": true
+    },
+    {
+      "asset": "2025-chevrolet-traverse-lt-da39e6",
+      "district": "company",
+      "x": 70.8,
+      "z": 43,
+      "y": 0.02,
+      "yaw": 0,
+      "scale": 1,
+      "solid": true
+    },
+    {
+      "asset": "chevrolet-cobalt-ltz-2014-f91cbe",
+      "district": "competition",
+      "x": -44.1,
+      "z": 54,
+      "y": 0.02,
+      "yaw": 0,
+      "scale": 1,
+      "solid": true
+    },
+    {
+      "asset": "chevrolet-onix-bfd798",
+      "district": "learning",
+      "x": -54.9,
+      "z": -33,
+      "y": 0.02,
+      "yaw": 3.141592653589793,
+      "scale": 1,
+      "solid": true
+    },
+    {
+      "asset": "2024-chevrolet-captiva-premier-xl-e951a6",
+      "district": "tech",
+      "x": 77,
+      "z": -16,
+      "y": 0.02,
+      "yaw": 0,
+      "scale": 1,
+      "solid": true
+    },
+    {
+      "asset": "2022-chevrolet-tracker-rs-335t-43e737",
+      "district": "competition",
+      "x": -42,
+      "z": 23,
+      "y": 0.02,
+      "yaw": 3.141592653589793,
+      "scale": 1,
+      "solid": true
+    },
+    {
+      "asset": "2023-chevrolet-monza-dfda86",
+      "district": "backend",
+      "x": 2,
+      "z": -57,
+      "y": 0.02,
+      "yaw": 3.141592653589793,
+      "scale": 1,
+      "solid": true
     }
   ]
 }

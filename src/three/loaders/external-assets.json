@@ -263,6 +263,804 @@
       "sha256": "df7ad1577250a0d837e30fd2e5b453224a73ca79d33b328c19e0f579b8bae746"
     },
     {
+      "id": "2022-chevrolet-tracker-rs-335t-43e737",
+      "name": "2022 Chevrolet Tracker RS 335T",
+      "category": "vehicles",
+      "path": "assets/3d/external/vehicles/2022-chevrolet-tracker-rs-335t-43e737.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "43e7378889b34e9cabf23e6f386d4b87",
+        "url": "https://sketchfab.com/3d-models/2022-chevrolet-tracker-rs-335t-43e7378889b34e9cabf23e6f386d4b87",
+        "title": "2022 Chevrolet Tracker RS 335T",
+        "author": {
+          "username": "ddiaz-design",
+          "displayName": "Ddiaz Design",
+          "profileUrl": "https://sketchfab.com/ddiaz-design"
+        },
+        "license": {
+          "slug": "by-nc-sa",
+          "label": "CC Attribution-NonCommercial-ShareAlike",
+          "url": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+          "requirements": "Author must be credited. No commercial use. Modified versions must have the same license."
+        },
+        "retrievedAt": "2026-12-24T19:07:39.266Z"
+      },
+      "attribution": "\"2022 Chevrolet Tracker RS 335T\" by Ddiaz Design (https://sketchfab.com/ddiaz-design) on Sketchfab (https://sketchfab.com/3d-models/2022-chevrolet-tracker-rs-335t-43e7378889b34e9cabf23e6f386d4b87), licensed under CC Attribution-NonCommercial-ShareAlike (http://creativecommons.org/licenses/by-nc-sa/4.0/). Its author credits an earlier model at https://3dwarehouse.sketchup.com/user/u9da13335-caf8-472a-af19-c20647fd81cf/Gh%C3%B8st. Simplified, recoloured and rigged for real-time use by CodeArena; this adaptation is under the same licence.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/43e7378889b34e9cabf23e6f386d4b87/source.glb",
+        "bytes": 4507716,
+        "format": "glb",
+        "triangles": 103958,
+        "textures": {
+          "count": null,
+          "maxResolution": null
+        }
+      },
+      "status": "integrated",
+      "usedIn": [
+        "DeveloperCityScene/competition"
+      ],
+      "sha256": "bad7e59d16daba9b83a28f06844aa36066664cc5b24e9e8df0ffc1da91bd9ab4",
+      "licenseException": {
+        "slug": "by-nc-sa",
+        "reason": "The project owner asked for this model (chat, 2026-12-25) after being told its licence is CC BY-NC-SA: non-commercial use only, credit the author, and share derivatives under the same licence.",
+        "approvedBy": "project owner (Shohruh), in chat",
+        "approvedAt": "2026-12-24T19:07:39.266Z"
+      },
+      "optimized": {
+        "bytes": 1218720,
+        "triangles": 103958,
+        "materials": 7,
+        "primitives": 14,
+        "textures": [
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 2.103,
+          "depth": 4.35,
+          "height": 1.63
+        },
+        "decimated": null
+      },
+      "lite": {
+        "path": "assets/3d/external/vehicles/2022-chevrolet-tracker-rs-335t-43e737-lite.glb",
+        "bytes": 611748,
+        "triangles": 36628,
+        "ratio": 0.34,
+        "textures": [
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ]
+      },
+      "rig": {
+        "parts": {
+          "wheel_fl": {
+            "node": "Wheel_FL",
+            "pivot": [
+              0.7835,
+              0.3242,
+              1.2722
+            ],
+            "triangles": 3598,
+            "radius": 0.3242,
+            "width": 0.1967
+          },
+          "wheel_fr": {
+            "node": "Wheel_FR",
+            "pivot": [
+              -0.7836,
+              0.3242,
+              1.2722
+            ],
+            "triangles": 3597,
+            "radius": 0.3242,
+            "width": 0.1969
+          },
+          "wheel_rl": {
+            "node": "Wheel_RL",
+            "pivot": [
+              0.7835,
+              0.3242,
+              -1.3161
+            ],
+            "triangles": 3597,
+            "radius": 0.3242,
+            "width": 0.1967
+          },
+          "wheel_rr": {
+            "node": "Wheel_RR",
+            "pivot": [
+              -0.7835,
+              0.3242,
+              -1.3161
+            ],
+            "triangles": 3596,
+            "radius": 0.3242,
+            "width": 0.1967
+          },
+          "door": {
+            "node": "Door_Driver",
+            "pivot": [
+              0.87,
+              0.7,
+              0.7998
+            ],
+            "triangles": 9047,
+            "min": [
+              0.5872,
+              0.2968,
+              -0.3095
+            ],
+            "max": [
+              1.0517,
+              1.5282,
+              0.8308
+            ]
+          },
+          "steering": {
+            "node": "Steering_Wheel",
+            "pivot": [
+              0.3521,
+              1.0126,
+              0.3602
+            ],
+            "triangles": 2594,
+            "axis": [
+              0,
+              0.3773,
+              -0.9261
+            ],
+            "diameter": 0.3799
+          }
+        },
+        "probes": {
+          "seat": {
+            "z": 0.5883,
+            "hit": "Body"
+          },
+          "floor": {
+            "z": 0.9438,
+            "hit": "Body"
+          }
+        }
+      }
+    },
+    {
+      "id": "2023-chevrolet-monza-dfda86",
+      "name": "2023 Chevrolet Monza",
+      "category": "vehicles",
+      "path": "assets/3d/external/vehicles/2023-chevrolet-monza-dfda86.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "dfda867b4f3b4696819b3e55d04d6db4",
+        "url": "https://sketchfab.com/3d-models/2023-chevrolet-monza-dfda867b4f3b4696819b3e55d04d6db4",
+        "title": "2023 Chevrolet Monza",
+        "author": {
+          "username": "ddiaz-design",
+          "displayName": "Ddiaz Design",
+          "profileUrl": "https://sketchfab.com/ddiaz-design"
+        },
+        "license": {
+          "slug": "by-nc-sa",
+          "label": "CC Attribution-NonCommercial-ShareAlike",
+          "url": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+          "requirements": "Author must be credited. No commercial use. Modified versions must have the same license."
+        },
+        "retrievedAt": "2026-12-24T19:07:39.266Z"
+      },
+      "attribution": "\"2023 Chevrolet Monza\" by Ddiaz Design (https://sketchfab.com/ddiaz-design) on Sketchfab (https://sketchfab.com/3d-models/2023-chevrolet-monza-dfda867b4f3b4696819b3e55d04d6db4), licensed under CC Attribution-NonCommercial-ShareAlike (http://creativecommons.org/licenses/by-nc-sa/4.0/). Its author credits an earlier model at https://3dwarehouse.sketchup.com/user/3be4e08f-77c6-43af-8cc4-dc29a9d1f941/Arq-Vini-Boschetti. Simplified, recoloured and rigged for real-time use by CodeArena; this adaptation is under the same licence.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/dfda867b4f3b4696819b3e55d04d6db4/source.glb",
+        "bytes": 4431240,
+        "format": "glb",
+        "triangles": 104143,
+        "textures": {
+          "count": null,
+          "maxResolution": null
+        }
+      },
+      "status": "integrated",
+      "usedIn": [
+        "DeveloperCityScene/backend"
+      ],
+      "sha256": "45dd356e3498c07bd3509f312b582ff5c581c6031152d10545af326eb750e4bc",
+      "licenseException": {
+        "slug": "by-nc-sa",
+        "reason": "The project owner asked for this model (chat, 2026-12-25) after being told its licence is CC BY-NC-SA: non-commercial use only, credit the author, and share derivatives under the same licence.",
+        "approvedBy": "project owner (Shohruh), in chat",
+        "approvedAt": "2026-12-24T19:07:39.266Z"
+      },
+      "optimized": {
+        "bytes": 1188804,
+        "triangles": 104143,
+        "materials": 7,
+        "primitives": 14,
+        "textures": [
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 2.108,
+          "depth": 4.664,
+          "height": 1.48
+        },
+        "decimated": null
+      },
+      "lite": {
+        "path": "assets/3d/external/vehicles/2023-chevrolet-monza-dfda86-lite.glb",
+        "bytes": 595124,
+        "triangles": 36088,
+        "ratio": 0.34,
+        "textures": [
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ]
+      },
+      "rig": {
+        "parts": {
+          "wheel_fl": {
+            "node": "Wheel_FL",
+            "pivot": [
+              0.769,
+              0.319,
+              1.3462
+            ],
+            "triangles": 3598,
+            "radius": 0.319,
+            "width": 0.2028
+          },
+          "wheel_fr": {
+            "node": "Wheel_FR",
+            "pivot": [
+              -0.7687,
+              0.319,
+              1.3462
+            ],
+            "triangles": 3598,
+            "radius": 0.319,
+            "width": 0.2027
+          },
+          "wheel_rl": {
+            "node": "Wheel_RL",
+            "pivot": [
+              0.7705,
+              0.319,
+              -1.2996
+            ],
+            "triangles": 3598,
+            "radius": 0.319,
+            "width": 0.2028
+          },
+          "wheel_rr": {
+            "node": "Wheel_RR",
+            "pivot": [
+              -0.7702,
+              0.319,
+              -1.2996
+            ],
+            "triangles": 3597,
+            "radius": 0.319,
+            "width": 0.2028
+          },
+          "door": {
+            "node": "Door_Driver",
+            "pivot": [
+              0.86,
+              0.65,
+              0.8706
+            ],
+            "triangles": 8989,
+            "min": [
+              0.5936,
+              0.2829,
+              -0.2826
+            ],
+            "max": [
+              1.0542,
+              1.4144,
+              0.8852
+            ]
+          },
+          "steering": {
+            "node": "Steering_Wheel",
+            "pivot": [
+              0.3545,
+              0.9217,
+              0.4087
+            ],
+            "triangles": 2594,
+            "axis": [
+              0,
+              0.3345,
+              -0.9424
+            ],
+            "diameter": 0.3772
+          }
+        },
+        "probes": {
+          "seat": {
+            "z": 0.49,
+            "hit": "Body"
+          },
+          "floor": {
+            "z": 0.8638,
+            "hit": "Body"
+          }
+        }
+      }
+    },
+    {
+      "id": "2024-chevrolet-captiva-premier-xl-e951a6",
+      "name": "2024 Chevrolet Captiva Premier XL",
+      "category": "vehicles",
+      "path": "assets/3d/external/vehicles/2024-chevrolet-captiva-premier-xl-e951a6.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "e951a6fb3c8640cf9090cb7974d080ad",
+        "url": "https://sketchfab.com/3d-models/2024-chevrolet-captiva-premier-xl-e951a6fb3c8640cf9090cb7974d080ad",
+        "title": "2024 Chevrolet Captiva Premier XL",
+        "author": {
+          "username": "ddiaz-design",
+          "displayName": "Ddiaz Design",
+          "profileUrl": "https://sketchfab.com/ddiaz-design"
+        },
+        "license": {
+          "slug": "by-nc-sa",
+          "label": "CC Attribution-NonCommercial-ShareAlike",
+          "url": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+          "requirements": "Author must be credited. No commercial use. Modified versions must have the same license."
+        },
+        "retrievedAt": "2026-12-24T19:07:39.266Z"
+      },
+      "attribution": "\"2024 Chevrolet Captiva Premier XL\" by Ddiaz Design (https://sketchfab.com/ddiaz-design) on Sketchfab (https://sketchfab.com/3d-models/2024-chevrolet-captiva-premier-xl-e951a6fb3c8640cf9090cb7974d080ad), licensed under CC Attribution-NonCommercial-ShareAlike (http://creativecommons.org/licenses/by-nc-sa/4.0/). Its author credits an earlier model at https://vk.com/album-84830094_265110560. Simplified, recoloured and rigged for real-time use by CodeArena; this adaptation is under the same licence.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/e951a6fb3c8640cf9090cb7974d080ad/source.glb",
+        "bytes": 5724464,
+        "format": "glb",
+        "triangles": 104200,
+        "textures": {
+          "count": null,
+          "maxResolution": null
+        }
+      },
+      "status": "integrated",
+      "usedIn": [
+        "DeveloperCityScene/tech"
+      ],
+      "sha256": "2604db35c426008191a6ec48fd56266fd8c69b6c8e83704d2c78f89f7f584875",
+      "licenseException": {
+        "slug": "by-nc-sa",
+        "reason": "The project owner asked for this model (chat, 2026-12-25) after being told its licence is CC BY-NC-SA: non-commercial use only, credit the author, and share derivatives under the same licence.",
+        "approvedBy": "project owner (Shohruh), in chat",
+        "approvedAt": "2026-12-24T19:07:39.266Z"
+      },
+      "optimized": {
+        "bytes": 1185848,
+        "triangles": 104200,
+        "materials": 7,
+        "primitives": 14,
+        "textures": [
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 2.149,
+          "depth": 4.676,
+          "height": 1.76
+        },
+        "decimated": null
+      },
+      "lite": {
+        "path": "assets/3d/external/vehicles/2024-chevrolet-captiva-premier-xl-e951a6-lite.glb",
+        "bytes": 609552,
+        "triangles": 36380,
+        "ratio": 0.34,
+        "textures": [
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ]
+      },
+      "rig": {
+        "parts": {
+          "wheel_fl": {
+            "node": "Wheel_FL",
+            "pivot": [
+              0.7677,
+              0.3556,
+              1.3616
+            ],
+            "triangles": 3598,
+            "radius": 0.3556,
+            "width": 0.2239
+          },
+          "wheel_fr": {
+            "node": "Wheel_FR",
+            "pivot": [
+              -0.7676,
+              0.3556,
+              1.3616
+            ],
+            "triangles": 3597,
+            "radius": 0.3556,
+            "width": 0.2239
+          },
+          "wheel_rl": {
+            "node": "Wheel_RL",
+            "pivot": [
+              0.7677,
+              0.3556,
+              -1.4012
+            ],
+            "triangles": 3596,
+            "radius": 0.3556,
+            "width": 0.2239
+          },
+          "wheel_rr": {
+            "node": "Wheel_RR",
+            "pivot": [
+              -0.7676,
+              0.3556,
+              -1.4012
+            ],
+            "triangles": 3597,
+            "radius": 0.3556,
+            "width": 0.2239
+          },
+          "door": {
+            "node": "Door_Driver",
+            "pivot": [
+              0.8701,
+              0.8,
+              0.9182
+            ],
+            "triangles": 8981,
+            "min": [
+              0.6056,
+              0.2776,
+              -0.2111
+            ],
+            "max": [
+              1.0745,
+              1.6516,
+              0.9467
+            ]
+          },
+          "steering": {
+            "node": "Steering_Wheel",
+            "pivot": [
+              0.3561,
+              1.1313,
+              0.5369
+            ],
+            "triangles": 2594,
+            "axis": [
+              0,
+              0.456,
+              -0.89
+            ],
+            "diameter": 0.3904
+          }
+        },
+        "probes": {
+          "seat": {
+            "z": 0.683,
+            "hit": "Body"
+          },
+          "floor": {
+            "z": 0.91,
+            "hit": "Body"
+          }
+        }
+      }
+    },
+    {
+      "id": "2025-chevrolet-traverse-lt-da39e6",
+      "name": "2025 Chevrolet Traverse LT",
+      "category": "vehicles",
+      "path": "assets/3d/external/vehicles/2025-chevrolet-traverse-lt-da39e6.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "da39e686a2994a6ab6b914c87e12271a",
+        "url": "https://sketchfab.com/3d-models/2025-chevrolet-traverse-lt-da39e686a2994a6ab6b914c87e12271a",
+        "title": "2025 Chevrolet Traverse LT",
+        "author": {
+          "username": "twr422",
+          "displayName": "twr422",
+          "profileUrl": "https://sketchfab.com/twr422"
+        },
+        "license": {
+          "slug": "by",
+          "label": "CC Attribution",
+          "url": "http://creativecommons.org/licenses/by/4.0/",
+          "requirements": "Author must be credited. Commercial use is allowed."
+        },
+        "retrievedAt": "2026-12-24T18:15:29.424Z"
+      },
+      "attribution": "\"2025 Chevrolet Traverse LT\" by twr422 (https://sketchfab.com/twr422) on Sketchfab (https://sketchfab.com/3d-models/2025-chevrolet-traverse-lt-da39e686a2994a6ab6b914c87e12271a), licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Simplified, recoloured where noted and rigged for real-time use by CodeArena.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/da39e686a2994a6ab6b914c87e12271a/source.glb",
+        "bytes": 5244460,
+        "format": "glb",
+        "triangles": 110227,
+        "textures": {
+          "count": null,
+          "maxResolution": null
+        }
+      },
+      "status": "integrated",
+      "usedIn": [
+        "DeveloperCityScene/company"
+      ],
+      "optimized": {
+        "bytes": 1428592,
+        "triangles": 110213,
+        "materials": 6,
+        "primitives": 14,
+        "textures": [
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 2.263,
+          "depth": 5.195,
+          "height": 1.841
+        },
+        "decimated": null
+      },
+      "lite": {
+        "path": "assets/3d/external/vehicles/2025-chevrolet-traverse-lt-da39e6-lite.glb",
+        "bytes": 786476,
+        "triangles": 42112,
+        "ratio": 0.34,
+        "textures": [
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 40,
+            "height": 40,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ]
+      },
+      "rig": {
+        "parts": {
+          "wheel_fl": {
+            "node": "Wheel_FL",
+            "pivot": [
+              0.8542,
+              0.4073,
+              1.5774
+            ],
+            "triangles": 3594,
+            "radius": 0.4073,
+            "width": 0.2971
+          },
+          "wheel_fr": {
+            "node": "Wheel_FR",
+            "pivot": [
+              -0.8527,
+              0.4073,
+              1.5774
+            ],
+            "triangles": 3595,
+            "radius": 0.4073,
+            "width": 0.2971
+          },
+          "wheel_rl": {
+            "node": "Wheel_RL",
+            "pivot": [
+              0.8506,
+              0.4127,
+              -1.5025
+            ],
+            "triangles": 3596,
+            "radius": 0.4126,
+            "width": 0.301
+          },
+          "wheel_rr": {
+            "node": "Wheel_RR",
+            "pivot": [
+              -0.8491,
+              0.4127,
+              -1.5025
+            ],
+            "triangles": 3597,
+            "radius": 0.4126,
+            "width": 0.301
+          },
+          "door": {
+            "node": "Door_Driver",
+            "pivot": [
+              0.9408,
+              0.9,
+              1.0499
+            ],
+            "triangles": 8980,
+            "min": [
+              0.6557,
+              0.3608,
+              -0.1018
+            ],
+            "max": [
+              1.1313,
+              1.7219,
+              1.0878
+            ]
+          },
+          "steering": {
+            "node": "Steering_Wheel",
+            "pivot": [
+              0.399,
+              1.1384,
+              0.5942
+            ],
+            "triangles": 2597,
+            "axis": [
+              0.0031,
+              0.4062,
+              -0.9138
+            ],
+            "diameter": 0.3823
+          }
+        },
+        "probes": {
+          "seat": {
+            "z": 0.7218,
+            "hit": "Body"
+          },
+          "floor": {
+            "z": 0.9451,
+            "hit": "Body"
+          }
+        }
+      },
+      "sha256": "a8c063824536c9f26eb808ac7eac9ebf33f3dec8d87675e8df3e0121077814c4"
+    },
+    {
       "id": "3d-person-798ed3",
       "name": "3D person",
       "category": "characters",
@@ -464,6 +1262,1041 @@
           }
         ]
       }
+    },
+    {
+      "id": "chevrolet-cobalt-ltz-2014-f91cbe",
+      "name": "Chevrolet Cobalt LTZ 2014",
+      "category": "vehicles",
+      "path": "assets/3d/external/vehicles/chevrolet-cobalt-ltz-2014-f91cbe.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "f91cbef731444f939e263041400216ca",
+        "url": "https://sketchfab.com/3d-models/chevrolet-cobalt-ltz-2014-f91cbef731444f939e263041400216ca",
+        "title": "Chevrolet Cobalt LTZ 2014",
+        "author": {
+          "username": "qsardor57913",
+          "displayName": "Q.SARDOR",
+          "profileUrl": "https://sketchfab.com/qsardor57913"
+        },
+        "license": {
+          "slug": "by",
+          "label": "CC Attribution",
+          "url": "http://creativecommons.org/licenses/by/4.0/",
+          "requirements": "Author must be credited. Commercial use is allowed."
+        },
+        "retrievedAt": "2026-12-24T18:15:29.607Z"
+      },
+      "attribution": "\"Chevrolet Cobalt LTZ 2014\" by Q.SARDOR (https://sketchfab.com/qsardor57913) on Sketchfab (https://sketchfab.com/3d-models/chevrolet-cobalt-ltz-2014-f91cbef731444f939e263041400216ca), licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Simplified, recoloured where noted and rigged for real-time use by CodeArena.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/f91cbef731444f939e263041400216ca/source.glb",
+        "bytes": 3188688,
+        "format": "glb",
+        "triangles": 103991,
+        "textures": {
+          "count": null,
+          "maxResolution": null
+        }
+      },
+      "status": "integrated",
+      "usedIn": [
+        "DeveloperCityScene/competition"
+      ],
+      "optimized": {
+        "bytes": 928240,
+        "triangles": 103986,
+        "materials": 5,
+        "primitives": 12,
+        "textures": [
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 1.928,
+          "depth": 4.481,
+          "height": 1.54
+        },
+        "decimated": null
+      },
+      "lite": {
+        "path": "assets/3d/external/vehicles/chevrolet-cobalt-ltz-2014-f91cbe-lite.glb",
+        "bytes": 435416,
+        "triangles": 35453,
+        "ratio": 0.34,
+        "textures": [
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ]
+      },
+      "rig": {
+        "parts": {
+          "wheel_fl": {
+            "node": "Wheel_FL",
+            "pivot": [
+              0.753,
+              0.3224,
+              1.3671
+            ],
+            "triangles": 3598,
+            "radius": 0.3224,
+            "width": 0.2441
+          },
+          "wheel_fr": {
+            "node": "Wheel_FR",
+            "pivot": [
+              -0.7569,
+              0.3224,
+              1.3865
+            ],
+            "triangles": 3598,
+            "radius": 0.3224,
+            "width": 0.2183
+          },
+          "wheel_rl": {
+            "node": "Wheel_RL",
+            "pivot": [
+              0.7361,
+              0.3224,
+              -1.322
+            ],
+            "triangles": 3598,
+            "radius": 0.3224,
+            "width": 0.2442
+          },
+          "wheel_rr": {
+            "node": "Wheel_RR",
+            "pivot": [
+              -0.7587,
+              0.3224,
+              -1.3585
+            ],
+            "triangles": 3598,
+            "radius": 0.3224,
+            "width": 0.2183
+          },
+          "door": {
+            "node": "Door_Driver",
+            "pivot": [
+              0.8,
+              0.7,
+              0.94
+            ],
+            "triangles": 8998,
+            "min": [
+              0.5685,
+              0.2495,
+              -0.2205
+            ],
+            "max": [
+              0.9641,
+              1.3687,
+              0.9511
+            ]
+          },
+          "steering": {
+            "node": "Steering_Wheel",
+            "pivot": [
+              0.2895,
+              0.7901,
+              0.6757
+            ],
+            "triangles": 2598,
+            "axis": [
+              0.0007,
+              0.4365,
+              -0.8997
+            ],
+            "diameter": 0.381
+          }
+        },
+        "probes": {
+          "seat": {
+            "z": 0.3682,
+            "hit": "Body"
+          },
+          "floor": {
+            "z": 0.8783,
+            "hit": "Body"
+          }
+        }
+      },
+      "sha256": "d177eab2eb52c211600cdbd5f2023b306252f0b09dd23f35772e687ea02a5e9b"
+    },
+    {
+      "id": "chevrolet-damas-70f855",
+      "name": "Chevrolet Damas",
+      "category": "vehicles",
+      "path": "assets/3d/external/vehicles/chevrolet-damas-70f855.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "70f8556e4b3840e7b975f0e000b54757",
+        "url": "https://sketchfab.com/3d-models/chevrolet-damas-70f8556e4b3840e7b975f0e000b54757",
+        "title": "Chevrolet Damas",
+        "author": {
+          "username": "own.guest",
+          "displayName": "own.guest",
+          "profileUrl": "https://sketchfab.com/own.guest"
+        },
+        "license": {
+          "slug": "by",
+          "label": "CC Attribution",
+          "url": "http://creativecommons.org/licenses/by/4.0/",
+          "requirements": "Author must be credited. Commercial use is allowed."
+        },
+        "retrievedAt": "2026-12-24T18:15:29.748Z"
+      },
+      "attribution": "\"Chevrolet Damas\" by own.guest (https://sketchfab.com/own.guest) on Sketchfab (https://sketchfab.com/3d-models/chevrolet-damas-70f8556e4b3840e7b975f0e000b54757), licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Simplified, recoloured where noted and rigged for real-time use by CodeArena.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/70f8556e4b3840e7b975f0e000b54757/source.glb",
+        "bytes": 2382232,
+        "format": "glb",
+        "triangles": 82066,
+        "textures": {
+          "count": null,
+          "maxResolution": null
+        }
+      },
+      "status": "integrated",
+      "usedIn": [
+        "DeveloperCityScene/marketplace"
+      ],
+      "optimized": {
+        "bytes": 663108,
+        "triangles": 82066,
+        "materials": 7,
+        "primitives": 14,
+        "textures": [
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 1.62,
+          "depth": 3.467,
+          "height": 1.92
+        },
+        "decimated": null
+      },
+      "lite": {
+        "path": "assets/3d/external/vehicles/chevrolet-damas-70f855-lite.glb",
+        "bytes": 319236,
+        "triangles": 30036,
+        "ratio": 0.34,
+        "textures": [
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ]
+      },
+      "rig": {
+        "parts": {
+          "wheel_fl": {
+            "node": "Wheel_FL",
+            "pivot": [
+              0.6074,
+              0.2809,
+              0.8103
+            ],
+            "triangles": 3397,
+            "radius": 0.2809,
+            "width": 0.1676
+          },
+          "wheel_fr": {
+            "node": "Wheel_FR",
+            "pivot": [
+              -0.6073,
+              0.2809,
+              0.8103
+            ],
+            "triangles": 3397,
+            "radius": 0.2809,
+            "width": 0.1676
+          },
+          "wheel_rl": {
+            "node": "Wheel_RL",
+            "pivot": [
+              0.6074,
+              0.2809,
+              -1.049
+            ],
+            "triangles": 3397,
+            "radius": 0.2809,
+            "width": 0.1676
+          },
+          "wheel_rr": {
+            "node": "Wheel_RR",
+            "pivot": [
+              -0.6073,
+              0.2809,
+              -1.049
+            ],
+            "triangles": 3397,
+            "radius": 0.2809,
+            "width": 0.1676
+          },
+          "door": {
+            "node": "Door_Driver",
+            "pivot": [
+              0.68,
+              0.8,
+              1.33
+            ],
+            "triangles": 3889,
+            "min": [
+              0.5267,
+              0.3561,
+              0.3463
+            ],
+            "max": [
+              0.8102,
+              1.6456,
+              1.3705
+            ]
+          },
+          "steering": {
+            "node": "Steering_Wheel",
+            "pivot": [
+              0.329,
+              1.0975,
+              1.0341
+            ],
+            "triangles": 2600,
+            "axis": [
+              0.0005,
+              0.7617,
+              -0.6479
+            ],
+            "diameter": 0.3993
+          }
+        },
+        "probes": {
+          "seat": {
+            "z": 0.9427,
+            "hit": "Body"
+          },
+          "floor": {
+            "z": 0.8894,
+            "hit": "Body"
+          }
+        }
+      },
+      "sha256": "e877fc5aff294b0d85f926dad0d6bd4cbad5d6b0ac39b45b996fd447230ddb3d"
+    },
+    {
+      "id": "chevrolet-equinox-rs-5ce094",
+      "name": "Chevrolet Equinox RS",
+      "category": "vehicles",
+      "path": "assets/3d/external/vehicles/chevrolet-equinox-rs-5ce094.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "5ce0949b13264256a96c912e393a41de",
+        "url": "https://sketchfab.com/3d-models/chevrolet-equinox-rs-5ce0949b13264256a96c912e393a41de",
+        "title": "Chevrolet Equinox RS",
+        "author": {
+          "username": "ItsDiyor",
+          "displayName": "ItsDiyor",
+          "profileUrl": "https://sketchfab.com/ItsDiyor"
+        },
+        "license": {
+          "slug": "by",
+          "label": "CC Attribution",
+          "url": "http://creativecommons.org/licenses/by/4.0/",
+          "requirements": "Author must be credited. Commercial use is allowed."
+        },
+        "retrievedAt": "2026-12-24T18:15:30.632Z"
+      },
+      "attribution": "\"Chevrolet Equinox RS\" by ItsDiyor (https://sketchfab.com/ItsDiyor) on Sketchfab (https://sketchfab.com/3d-models/chevrolet-equinox-rs-5ce0949b13264256a96c912e393a41de), licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Simplified, recoloured where noted and rigged for real-time use by CodeArena.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/5ce0949b13264256a96c912e393a41de/source.glb",
+        "bytes": 3673248,
+        "format": "glb",
+        "triangles": 103301,
+        "textures": {
+          "count": null,
+          "maxResolution": null
+        }
+      },
+      "status": "integrated",
+      "usedIn": [
+        "DeveloperCityScene/company"
+      ],
+      "sha256": "4bff6fe3d603f2fff2b7fe5f4324fdb1f0e2e232b61fe93bda710f6882a4ccdd",
+      "optimized": {
+        "bytes": 1056148,
+        "triangles": 103301,
+        "materials": 7,
+        "primitives": 14,
+        "textures": [
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 2.13,
+          "depth": 4.61,
+          "height": 1.73
+        },
+        "decimated": null
+      },
+      "lite": {
+        "path": "assets/3d/external/vehicles/chevrolet-equinox-rs-5ce094-lite.glb",
+        "bytes": 569192,
+        "triangles": 40974,
+        "ratio": 0.37,
+        "textures": [
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ]
+      },
+      "rig": {
+        "parts": {
+          "wheel_fl": {
+            "node": "Wheel_FL",
+            "pivot": [
+              0.7341,
+              0.3714,
+              1.3513
+            ],
+            "triangles": 3593,
+            "radius": 0.3714,
+            "width": 0.236
+          },
+          "wheel_fr": {
+            "node": "Wheel_FR",
+            "pivot": [
+              -0.7358,
+              0.3714,
+              1.3513
+            ],
+            "triangles": 3594,
+            "radius": 0.3714,
+            "width": 0.236
+          },
+          "wheel_rl": {
+            "node": "Wheel_RL",
+            "pivot": [
+              0.7341,
+              0.3714,
+              -1.3303
+            ],
+            "triangles": 3594,
+            "radius": 0.3714,
+            "width": 0.236
+          },
+          "wheel_rr": {
+            "node": "Wheel_RR",
+            "pivot": [
+              -0.7358,
+              0.3714,
+              -1.3303
+            ],
+            "triangles": 3595,
+            "radius": 0.3714,
+            "width": 0.236
+          },
+          "door": {
+            "node": "Door_Driver",
+            "pivot": [
+              0.8791,
+              0.8,
+              0.87
+            ],
+            "triangles": 8988,
+            "min": [
+              0.5825,
+              0.4241,
+              -0.2237
+            ],
+            "max": [
+              1.065,
+              1.5891,
+              0.935
+            ]
+          },
+          "steering": {
+            "node": "Steering_Wheel",
+            "pivot": [
+              0.3265,
+              1.0797,
+              0.4878
+            ],
+            "triangles": 1328,
+            "axis": [
+              0.0011,
+              0.4896,
+              -0.872
+            ],
+            "diameter": 0.4152
+          }
+        },
+        "probes": {
+          "seat": {
+            "z": 0.7593,
+            "hit": "Body"
+          },
+          "floor": {
+            "z": 0.9866,
+            "hit": "Body"
+          }
+        }
+      }
+    },
+    {
+      "id": "chevrolet-onix-bfd798",
+      "name": "Chevrolet Onix",
+      "category": "vehicles",
+      "path": "assets/3d/external/vehicles/chevrolet-onix-bfd798.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "bfd798c2695847b28ab681d42abc7056",
+        "url": "https://sketchfab.com/3d-models/chevrolet-onix-bfd798c2695847b28ab681d42abc7056",
+        "title": "chevrolet onix",
+        "author": {
+          "username": "uzbek_supra",
+          "displayName": "uzb_rx7",
+          "profileUrl": "https://sketchfab.com/uzbek_supra"
+        },
+        "license": {
+          "slug": "by",
+          "label": "CC Attribution",
+          "url": "http://creativecommons.org/licenses/by/4.0/",
+          "requirements": "Author must be credited. Commercial use is allowed."
+        },
+        "retrievedAt": "2026-12-24T18:15:30.843Z"
+      },
+      "attribution": "\"chevrolet onix\" by uzb_rx7 (https://sketchfab.com/uzbek_supra) on Sketchfab (https://sketchfab.com/3d-models/chevrolet-onix-bfd798c2695847b28ab681d42abc7056), licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Simplified, recoloured where noted and rigged for real-time use by CodeArena.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/bfd798c2695847b28ab681d42abc7056/source.glb",
+        "bytes": 3626528,
+        "format": "glb",
+        "triangles": 107861,
+        "textures": {
+          "count": null,
+          "maxResolution": null
+        }
+      },
+      "status": "integrated",
+      "usedIn": [
+        "DeveloperCityScene/learning"
+      ],
+      "optimized": {
+        "bytes": 1052040,
+        "triangles": 107853,
+        "materials": 6,
+        "primitives": 13,
+        "textures": [
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 2.053,
+          "depth": 4.471,
+          "height": 1.695
+        },
+        "decimated": null
+      },
+      "lite": {
+        "path": "assets/3d/external/vehicles/chevrolet-onix-bfd798-lite.glb",
+        "bytes": 538192,
+        "triangles": 38637,
+        "ratio": 0.34,
+        "textures": [
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          }
+        ]
+      },
+      "rig": {
+        "parts": {
+          "wheel_fl": {
+            "node": "Wheel_FL",
+            "pivot": [
+              0.7567,
+              0.3147,
+              1.369
+            ],
+            "triangles": 3598,
+            "radius": 0.3147,
+            "width": 0.2309
+          },
+          "wheel_fr": {
+            "node": "Wheel_FR",
+            "pivot": [
+              -0.7401,
+              0.3147,
+              1.3879
+            ],
+            "triangles": 3598,
+            "radius": 0.3147,
+            "width": 0.2309
+          },
+          "wheel_rl": {
+            "node": "Wheel_RL",
+            "pivot": [
+              0.7567,
+              0.3147,
+              -1.2008
+            ],
+            "triangles": 3598,
+            "radius": 0.3147,
+            "width": 0.2309
+          },
+          "wheel_rr": {
+            "node": "Wheel_RR",
+            "pivot": [
+              -0.7974,
+              0.3147,
+              -1.2043
+            ],
+            "triangles": 3598,
+            "radius": 0.3147,
+            "width": 0.2309
+          },
+          "door": {
+            "node": "Door_Driver",
+            "pivot": [
+              0.823,
+              0.6,
+              0.9498
+            ],
+            "triangles": 8992,
+            "min": [
+              0.5584,
+              0.2461,
+              -0.1454
+            ],
+            "max": [
+              1.0267,
+              1.4306,
+              1.0151
+            ]
+          },
+          "steering": {
+            "node": "Steering_Wheel",
+            "pivot": [
+              0.3731,
+              0.8814,
+              0.5394
+            ],
+            "triangles": 2595,
+            "axis": [
+              -0.0011,
+              0.2124,
+              -0.9772
+            ],
+            "diameter": 0.3554
+          }
+        },
+        "probes": {
+          "seat": {
+            "z": 0.4631,
+            "hit": "Body"
+          },
+          "floor": {
+            "z": 0.9055,
+            "hit": "Body"
+          }
+        }
+      },
+      "sha256": "3521d35a1382e455366033e5ad14bf6d1449bba4310a866c17f2016800f08415"
+    },
+    {
+      "id": "chevrolet-tahoe-1dd788",
+      "name": "Chevrolet Tahoe",
+      "category": "vehicles",
+      "path": "assets/3d/external/vehicles/chevrolet-tahoe-1dd788.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "1dd78851ba384230a8d21385be473f3b",
+        "url": "https://sketchfab.com/3d-models/tahoe-chevrolet-1dd78851ba384230a8d21385be473f3b",
+        "title": "tahoe, chevrolet",
+        "author": {
+          "username": "brayaj691",
+          "displayName": "🫪",
+          "profileUrl": "https://sketchfab.com/brayaj691"
+        },
+        "license": {
+          "slug": "by",
+          "label": "CC Attribution",
+          "url": "http://creativecommons.org/licenses/by/4.0/",
+          "requirements": "Author must be credited. Commercial use is allowed."
+        },
+        "retrievedAt": "2026-12-24T18:15:30.928Z"
+      },
+      "attribution": "\"tahoe, chevrolet\" by 🫪 (https://sketchfab.com/brayaj691) on Sketchfab (https://sketchfab.com/3d-models/tahoe-chevrolet-1dd78851ba384230a8d21385be473f3b), licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Simplified, recoloured where noted and rigged for real-time use by CodeArena.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/1dd78851ba384230a8d21385be473f3b/source.glb",
+        "bytes": 4382832,
+        "format": "glb",
+        "triangles": 103905,
+        "textures": {
+          "count": null,
+          "maxResolution": null
+        }
+      },
+      "status": "integrated",
+      "usedIn": [
+        "DeveloperCityScene/marketplace"
+      ],
+      "optimized": {
+        "bytes": 1470672,
+        "triangles": 103905,
+        "materials": 11,
+        "primitives": 27,
+        "textures": [
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 1024,
+            "height": 1024,
+            "format": "image/webp"
+          },
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 1024,
+            "height": 1024,
+            "format": "image/webp"
+          },
+          {
+            "width": 1024,
+            "height": 1024,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 256,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 2.487,
+          "depth": 5.193,
+          "height": 1.95
+        },
+        "decimated": null
+      },
+      "lite": {
+        "path": "assets/3d/external/vehicles/chevrolet-tahoe-1dd788-lite.glb",
+        "bytes": 752736,
+        "triangles": 36494,
+        "ratio": 0.34,
+        "textures": [
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 32,
+            "height": 32,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 16,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 256,
+            "format": "image/webp"
+          }
+        ]
+      },
+      "rig": {
+        "parts": {
+          "wheel_fl": {
+            "node": "Wheel_FL",
+            "pivot": [
+              0.8944,
+              0.4066,
+              1.5861
+            ],
+            "triangles": 4200,
+            "radius": 0.4054,
+            "width": 0.2942
+          },
+          "wheel_fr": {
+            "node": "Wheel_FR",
+            "pivot": [
+              -0.8944,
+              0.4066,
+              1.5861
+            ],
+            "triangles": 4200,
+            "radius": 0.4054,
+            "width": 0.2942
+          },
+          "wheel_rl": {
+            "node": "Wheel_RL",
+            "pivot": [
+              0.8421,
+              0.4054,
+              -1.3947
+            ],
+            "triangles": 4200,
+            "radius": 0.4054,
+            "width": 0.2942
+          },
+          "wheel_rr": {
+            "node": "Wheel_RR",
+            "pivot": [
+              -0.8421,
+              0.4054,
+              -1.3947
+            ],
+            "triangles": 4200,
+            "radius": 0.4054,
+            "width": 0.2942
+          },
+          "door": {
+            "node": "Door_Driver",
+            "pivot": [
+              0.95,
+              0.9,
+              1
+            ],
+            "triangles": 5443,
+            "min": [
+              0.6662,
+              0.4264,
+              -0.1663
+            ],
+            "max": [
+              1.2436,
+              1.8611,
+              1.0501
+            ]
+          },
+          "steering": {
+            "node": "Steering_Wheel",
+            "pivot": [
+              0.4128,
+              1.211,
+              0.6672
+            ],
+            "triangles": 1684,
+            "axis": [
+              0.0004,
+              0.3131,
+              -0.9497
+            ],
+            "diameter": 0.4251
+          }
+        },
+        "probes": {
+          "seat": {
+            "z": 0.8677,
+            "hit": "Body"
+          },
+          "floor": {
+            "z": 0.5838,
+            "hit": "Body"
+          }
+        }
+      },
+      "sha256": "16d2c32fd99695c129d6e112e8a407a8ef80b7c9b95220b0acfee20b1f2e5690"
     },
     {
       "id": "midnight-black-chevrolet-gentra-in-a-sho-c2ada6",

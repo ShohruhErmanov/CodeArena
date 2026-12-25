@@ -4,6 +4,7 @@ import type { Season } from "../climate/season";
 import { createLook, GESTURE_SECONDS, STRIDE } from "./look";
 import type { Gesture, Person } from "./person";
 import type { Place } from "./place";
+import type { RoadRules } from "./roadRules";
 import { getPlaces, routeTo } from "./places";
 import { BODY_RADIUS, getWalkMap, type WalkMap } from "./walkMap";
 
@@ -304,7 +305,7 @@ function tryTalk(crowd: Crowd, p: Person, viewer: Viewer): void {
     if (Math.cos(p.heading - other.heading) > 0.2) continue;
     const x = (p.x + other.x) / 2;
     const z = (p.z + other.z) / 2;
-    const isFree = crowd.map.roomAt(x, z) >= talk.room && Math.hypot(x - viewer.x, z - viewer.z) > 2;
+    const isFree = !crowd.map.isCrossing(x, z) && crowd.map.roomAt(x, z) >= talk.room && Math.hypot(x - viewer.x, z - viewer.z) > 2;
     const alone = crowd.people.every((o) => o === p || o === other || !isOutside(o) || Math.hypot(o.x - x, o.z - z) > 2.2);
     if (!isFree || !alone || crowd.random() > talk.chance) {
       p.reserved = other.reserved = 6;
@@ -618,7 +619,22 @@ export function animate(p: Person, fromX: number, fromZ: number, dt: number): vo
 
 const obstacles: Obstacle[] = [];
 
-function step(crowd: Crowd, viewer: Viewer, dt: number, moving: readonly Obstacle[]): void {
+/** At the kerb: stands until the light or a gap in the traffic lets this person cross. */
+function mindTraffic(p: Person, rules: RoadRules): void {
+  if (usesDoor(p)) return;
+  if (rules.mayGoOn(p.x, p.z, wanted.vx, wanted.vz, p.cruise)) return;
+  wanted.vx = wanted.vz = 0;
+  // One firm step, so that nobody slides over the kerb.
+  p.vx *= 0.5;
+  p.vz *= 0.5;
+  // Waiting is not being stuck.
+  p.markX = p.x;
+  p.markZ = p.z;
+  p.markAge = 0;
+}
+
+function step(crowd: Crowd, viewer: Viewer, dt: number, moving: readonly Obstacle[], rules: RoadRules | null): void {
+  rules?.begin();
   const from = crowd.people.map((p) => ({ x: p.x, z: p.z }));
   for (const p of crowd.people) {
     if (p.activity !== "talk") p.reserved = Math.max(0, p.reserved - dt);
@@ -639,6 +655,7 @@ function step(crowd: Crowd, viewer: Viewer, dt: number, moving: readonly Obstacl
       }
       avoid(p, wanted, obstacles, crowd.map);
     }
+    if (rules) mindTraffic(p, rules);
     move(crowd, p, dt);
     if (!p.leader && distanceBetween(p, viewer) > CROWD.forget && p.activity !== "fade" && !usesDoor(p)) dismiss(p);
   }
@@ -659,11 +676,11 @@ function step(crowd: Crowd, viewer: Viewer, dt: number, moving: readonly Obstacl
  * Moves everybody on by `delta` seconds, in steps short enough to stay stable after a slow frame. `moving` are things
  * that go where the walk map cannot know, such as the drivable cars: people step out of their way.
  */
-export function stepCrowd(crowd: Crowd, viewer: Viewer, delta: number, moving: readonly Obstacle[] = []): void {
+export function stepCrowd(crowd: Crowd, viewer: Viewer, delta: number, moving: readonly Obstacle[] = [], rules: RoadRules | null = null): void {
   if (distanceBetween(crowd.seenFrom, viewer) > CROWD.travel) welcome(crowd, viewer);
   crowd.seenFrom.x = viewer.x;
   crowd.seenFrom.z = viewer.z;
   const total = Math.min(delta, MAX_DELTA);
   const steps = Math.ceil(total / STEP);
-  for (let i = 0; i < steps; i += 1) step(crowd, viewer, total / steps, moving);
+  for (let i = 0; i < steps; i += 1) step(crowd, viewer, total / steps, moving, rules);
 }

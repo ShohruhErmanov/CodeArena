@@ -1,0 +1,31 @@
+{
+  "uid": "da39e686a2994a6ab6b914c87e12271a",
+  "name": "2025 Chevrolet Traverse LT",
+  "viewerUrl": "https://sketchfab.com/3d-models/2025-chevrolet-traverse-lt-da39e686a2994a6ab6b914c87e12271a",
+  "user": {
+    "username": "twr422",
+    "displayName": "twr422",
+    "profileUrl": "https://sketchfab.com/twr422"
+  },
+  "license": {
+    "slug": "by",
+    "label": "CC Attribution",
+    "url": "http://creativecommons.org/licenses/by/4.0/"
+  },
+  "faceCount": 2140985,
+  "vertexCount": 1184149,
+  "tags": [
+    "chevrolet",
+    "traverse",
+    "pbr",
+    "car",
+    "free-car",
+    "chevrolet-traverse"
+  ],
+  "categories": [
+    "Cars & Vehicles"
+  ],
+  "retrievedAt": "2026-12-24T18:15:29.424Z",
+  "archiveSha256": "dc0e7670ff0cb883e362ec4b29e42a6fc0ad821caea0297ee39fd40e9ed1435e",
+  "providedBy": "The project owner downloaded the author's source archive (2025-chevrolet-traverse-lt.zip, holding LT.glb) from Sketchfab; it is kept unchanged as source.zip. source.glb is CodeArena's working copy, made from it by scripts/blender/condense_vehicle.py and condense.json."
+}

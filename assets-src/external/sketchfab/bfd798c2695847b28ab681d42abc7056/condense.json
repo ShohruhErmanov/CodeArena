@@ -1,0 +1,121 @@
+{
+ "$comment": "Chevrolet Onix sedan. The author put bright placeholder colours on the paint and modelled only the driver's seat: the paint is restated and that seat is mirrored for the passenger.",
+ "height": 1.695,
+ "yaw": 180,
+ "palette": {
+  "paint": [
+   "#e7e9eb",
+   0.3,
+   0.28,
+   1 ]
+ },
+ "remove": [],
+ "wheels": [
+  "/wheel(\\.\\d+)?\\|"
+ ],
+ "cuts": [
+  {
+   "re": "instance_1$|onix_90_1\\.007$",
+   "node": "Door_Driver",
+   "planes": [ [ "y", 0.145 ] ],
+   "box": [ [ 0.5, -1.12, 0.2 ], [ 1.1, 0.145, 1.6 ] ]
+  }
+ ],
+ "door": [
+  {
+   "re": "group_17\\.001|instance_2\\||group_11\\.001|group_16\\|",
+   "box": [ [ 0.5, -1.2, 0.2 ], [ 1.1, 0.16, 1.6 ] ]
+  },
+  {
+   "re": "onix_90_22\\.001\\|onix_90_8",
+   "box": [ [ 0.5, -0.6, 0.9 ], [ 0.9, 0, 1.5 ] ]
+  }
+ ],
+ "steering": [
+  {
+   "re": "onix_90_(3|4|5)\\|",
+   "box": [ [ 0.15, -0.59, 0.7 ], [ 0.6, -0.45, 1.1 ] ],
+   "max": 0.42
+  }
+ ],
+ "mirror": [
+  {
+   "re": "group_1[2-5]$",
+   "node": "Body",
+   "why": "the author modelled only the driver's seat"
+  }
+ ],
+ "roles": [
+  [
+   "jamshid|frontbump\\.4",
+   "plate" ],
+  [
+   "group_1[2-5]\\||onix_90_15",
+   "seat" ],
+  [
+   "right front light|onix_90_23(\\.001)?\\|",
+   "lamp_head" ],
+  [
+   "right rear light",
+   "lamp_tail" ],
+  [
+   "onix_90_1\\.3$",
+   "lamp_turn" ],
+  [
+   { "re": "onix_90_22(\\.001)?\\|glass"
+   },
+   "glass_clear" ],
+  [
+   "group_0|onix_90_22",
+   "glass" ],
+  [
+   "primary",
+   "paint" ],
+  [
+   "group_1\\||group_2\\|",
+   "chrome" ],
+  [
+   "90_4\\.1",
+   "gold" ],
+  [
+   "wheel\\.(2|006|010|014)$",
+   "tyre" ],
+  [
+   "wheel\\.(0|004|008|012)$",
+   "rim" ],
+  [
+   "group_5\\.0|group_6",
+   "red" ],
+  [
+   "onix_90_8|onix_90_14",
+   "screen" ],
+  [
+   "onix_90_3\\||onix_90_5\\|",
+   "dash" ],
+  [
+   "onix_90_4\\.0|instance_2\\.[12]",
+   "trim" ],
+  [
+   "jamshid|frontbump",
+   "gloss" ],
+  [
+   "wheel\\.(1|005|009|013)$",
+   "gloss" ],
+  [
+   "wheel\\.(3|007|011|015)$",
+   "brake" ]
+ ],
+ "hinge": [
+  0.82,
+  -0.95,
+  0.6
+ ],
+ "probes": {
+  "seat": [
+   0.36,
+   -0.25 ],
+  "floor": [
+   0.36,
+   -0.85 ]
+ }
+}

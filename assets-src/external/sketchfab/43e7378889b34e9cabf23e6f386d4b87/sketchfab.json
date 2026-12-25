@@ -1,0 +1,36 @@
+{
+  "uid": "43e7378889b34e9cabf23e6f386d4b87",
+  "name": "2022 Chevrolet Tracker RS 335T",
+  "viewerUrl": "https://sketchfab.com/3d-models/2022-chevrolet-tracker-rs-335t-43e7378889b34e9cabf23e6f386d4b87",
+  "user": {
+    "username": "ddiaz-design",
+    "displayName": "Ddiaz Design",
+    "profileUrl": "https://sketchfab.com/ddiaz-design"
+  },
+  "license": {
+    "slug": "by-nc-sa",
+    "label": "CC Attribution-NonCommercial-ShareAlike",
+    "url": "http://creativecommons.org/licenses/by-nc-sa/4.0/"
+  },
+  "faceCount": 411338,
+  "vertexCount": 242545,
+  "tags": [
+    "suv",
+    "chevrolet",
+    "china",
+    "tracker",
+    "RS",
+    "configurator",
+    "chevrolet-tracker",
+    "tracker-rs",
+    "chevrolet-tracker-rs",
+    "335t"
+  ],
+  "categories": [
+    "Cars & Vehicles"
+  ],
+  "retrievedAt": "2026-12-24T19:07:39.266Z",
+  "archiveSha256": "b9bf6861047ba0193b18f9defbdb48f69fa4a00f960bb0b3a3229196c9ccdfdc",
+  "basedOn": "https://3dwarehouse.sketchup.com/user/u9da13335-caf8-472a-af19-c20647fd81cf/Gh%C3%B8st",
+  "providedBy": "The project owner downloaded the author's source archive (2022-chevrolet-tracker-rs-335t.zip, holding FINAL_MODEL_RS.fbx) from Sketchfab; it is kept unchanged as source.zip. source.glb is CodeArena's working copy, made from it by scripts/blender/condense_vehicle.py and condense.json."
+}

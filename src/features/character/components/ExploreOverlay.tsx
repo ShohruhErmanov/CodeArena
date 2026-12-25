@@ -8,6 +8,7 @@ import { useInteractionStore } from "@/features/locations/interactions/interacti
 import { TouchControls } from "../input/TouchControls";
 import { useIsTouchDevice } from "../input/useIsTouchDevice";
 import { useKeyboardInput } from "../input/useKeyboardInput";
+import { TrafficHud } from "@/features/traffic/components/TrafficHud";
 import { VehicleOverlay } from "@/features/vehicles/components/VehicleOverlay";
 import { useVehicleStore } from "@/features/vehicles/store";
 import { InteriorOverlay } from "@/features/company-interiors/components/InteriorOverlay";
@@ -36,6 +37,7 @@ export function ExploreOverlay() {
       {onFoot && walking && !atCar && !atEntrance && <InteractionPrompt touch={touch} />}
       {touch && onFoot && walking && !atEntrance && <TouchControls />}
       <VehicleOverlay touch={touch} />
+      <TrafficHud touch={touch} />
       <InteriorTransition />
       <InteriorOverlay touch={touch} />
       <LocationPanel />

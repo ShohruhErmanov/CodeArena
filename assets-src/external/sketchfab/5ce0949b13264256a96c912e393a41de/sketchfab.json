@@ -1,0 +1,22 @@
+{
+  "uid": "5ce0949b13264256a96c912e393a41de",
+  "name": "Chevrolet Equinox RS",
+  "viewerUrl": "https://sketchfab.com/3d-models/chevrolet-equinox-rs-5ce0949b13264256a96c912e393a41de",
+  "user": {
+    "username": "ItsDiyor",
+    "displayName": "ItsDiyor",
+    "profileUrl": "https://sketchfab.com/ItsDiyor"
+  },
+  "license": {
+    "slug": "by",
+    "label": "CC Attribution",
+    "url": "http://creativecommons.org/licenses/by/4.0/"
+  },
+  "faceCount": 1670901,
+  "vertexCount": 846612,
+  "tags": [],
+  "categories": [],
+  "retrievedAt": "2026-12-24T18:15:30.632Z",
+  "archiveSha256": "60de98dacaa0fc46edf2494eef0394e95d40b4583b654e3e9184a9bf8f625de0",
+  "providedBy": "The project owner downloaded the author's source archive (chevrolet-equinox-rs.zip, holding Untitled.glb) from Sketchfab; it is kept unchanged as source.zip. source.glb is CodeArena's working copy, made from it by scripts/blender/condense_vehicle.py and condense.json."
+}

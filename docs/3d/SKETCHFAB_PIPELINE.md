@@ -40,6 +40,7 @@ Prefer `codearena_optimize_model`, then `codearena_inspect_blender_scene` with `
 | Optimiser | `scripts/assets/optimize-external.mjs`: dedup, prune (single-colour textures become factors), weld, textures to WebP at most 1024 px (2048 allowed), meshopt; `--lite-ratio` also writes `<id>-lite.glb` (meshoptimizer simplify, half-size textures) |
 | Orchestrator | `npm run asset:external -- <id> [--height=<m>] [--max-faces=<n>] [--texture-size=1024] [--yaw=<deg>] [--lite-ratio=<r>] [--rig]` |
 | Drivable cars | `--rig` runs `scripts/blender/prepare_vehicle.py` with the original's `rig.json`: separate wheel, door and steering-wheel nodes with real pivots, seat and floor probes, recorded as the registry's `rig` (see [VEHICLES.md](VEHICLES.md)) |
+| Very detailed cars | `scripts/blender/condense_vehicle.py` with `condense.json`: sorts an author's file into nodes and materials and simplifies it before `--rig` (see [BLENDER_PREPARATION.md](../vehicles/BLENDER_PREPARATION.md)) |
 | Tiers | High draws the main file; Low and Medium draw the lite copy when the registry lists one (`lite`) |
 | Placement data | `src/features/world/config/external-placements.json` (`ExternalPlacement` in `externalPlacements.ts`) |
 | Rendering | `src/three/external/ExternalProps.tsx`: one InstancedMesh per mesh of a model, the file's own materials, shared GLB through `useManagedGLTF`; `ExternalPlacements.tsx` streams each group with its district |
@@ -52,7 +53,8 @@ Prefer `codearena_optimize_model`, then `codearena_inspect_blender_scene` with `
   NonCommercial, NoDerivatives, store licences and paid models never, with one recorded way out: when the project
   owner explicitly accepts one model's licence, its registry entry carries `licenseException` (slug, reason, who,
   when). The licence is still recorded as the author published it and shown on `/credits`; the exception covers
-  only that slug on that entry. Current exception: the 2019 Chevrolet Malibu Premier (CC BY-NC-SA, see
+  only that slug on that entry. Current exceptions (CC BY-NC-SA): Captiva 2024, Tracker 2022, Monza 2023
+  (see the [audit](../vehicles/VEHICLE_ASSET_AUDIT.md)) and the 2019 Chevrolet Malibu Premier (CC BY-NC-SA, see
   [VEHICLES.md](VEHICLES.md)).
 - A model the owner downloaded from Sketchfab by hand is recorded the same way as a pipeline download: fresh model
   data and licence from the API, the original under `assets-src/external/sketchfab/<uid>/` (the archive as

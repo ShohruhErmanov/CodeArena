@@ -1,4 +1,4 @@
-export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "seasons" | "openWorldDecor" | "officeKit" | "venueKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
+export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "trafficSignals" | "trafficCars" | "seasons" | "openWorldDecor" | "officeKit" | "venueKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
 /** The nine buildings with a Blender-made facade and rooms behind their door. */
 export type LandmarkAssetId =
   | "developerTower"
@@ -163,6 +163,21 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     path: "assets/3d/characters/city-people.glb",
     maxBytes: 460_000,
     maxTriangles: 33_300,
+  },
+  // Traffic lights and road signs, and the cars of the city's traffic (src/features/traffic).
+  trafficSignals: {
+    id: "trafficSignals",
+    label: "Traffic lights",
+    path: "assets/3d/traffic/traffic-signals.glb",
+    maxBytes: 60_000,
+    maxTriangles: 2_400,
+  },
+  trafficCars: {
+    id: "trafficCars",
+    label: "Traffic",
+    path: "assets/3d/traffic/traffic-cars.glb",
+    maxBytes: 920_000,
+    maxTriangles: 63_000,
   },
   // Trees, flowers and New Year decorations (src/features/world/climate/seasonal).
   openWorldDecor: {

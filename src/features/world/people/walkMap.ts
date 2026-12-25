@@ -211,6 +211,11 @@ export class WalkMap {
     return kind !== SOLID && kind !== ROAD;
   }
 
+  /** On a crossing: people do not stop there. */
+  isCrossing(x: number, z: number): boolean {
+    return this.kinds[cellOf(z) * SIZE + cellOf(x)] === CROSSING;
+  }
+
   isRoad(x: number, z: number): boolean {
     return this.kindAt(x, z) === ROAD;
   }

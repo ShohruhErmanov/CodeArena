@@ -54,4 +54,5 @@ Drawing, collision, map and pedestrians all read the same plan, so a road cannot
   most trees, lamps and benches are ready-made models (`OPEN_WORLD_DECOR.md`).
 - The 2D fallback page (no WebGL) shows only the old city. The normal map shows everything.
 - Only the old city has buildings that can be entered.
-- Traffic lights do not change, and there is no other traffic than the player's cars.
+- Traffic, working lights and signs are the job of `src/features/traffic/` (`docs/traffic/`). It reads the roads from `plan.ts`; the
+  `Traffic_Light` props of `layout.ts` only keep their places and colliders.

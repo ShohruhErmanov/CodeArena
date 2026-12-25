@@ -13,6 +13,8 @@ import { bakePoses, poseRow, type Poses } from "./poses";
 export interface Figure extends Pick<Person, "look" | "x" | "z" | "heading" | "gait" | "moving" | "idle" | "gesture" | "gestureTime" | "gestureWeight" | "opacity"> {
   /** On a chair: `true` needs `seated` in the options, a clip that is blended over "Sit" needs `seats`. */
   seated?: boolean | SeatedAct;
+  /** Height of the feet, for somebody who does not stand on the ground (in a car). */
+  y?: number;
 }
 
 export interface PeopleBatchOptions {
@@ -142,8 +144,8 @@ export class PeopleBatch {
         this.contact.setMatrixAt(i, this.matrix.makeScale(0, 0, 0));
         return;
       }
-      const ground = groundAt(p.x, p.z);
-      const last = this.heights[i]!;
+      const ground = p.y ?? groundAt(p.x, p.z);
+      const last = p.y ?? this.heights[i]!;
       const height = Number.isNaN(last) ? ground : last + (ground - last) * Math.min(1, delta * STEP_RATE);
       this.heights[i] = height;
       this.position.set(p.x, height, p.z);

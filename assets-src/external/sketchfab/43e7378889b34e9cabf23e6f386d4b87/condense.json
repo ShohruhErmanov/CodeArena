@@ -1,0 +1,275 @@
+{
+ "$comment": "2022 Chevrolet Tracker RS. Its textures are occlusion masks, not colours, so the colours are restated by material. Printed dashboard icons are left out.",
+ "height": 1.63,
+ "yaw": 0,
+ "palette": {
+  "paint": [
+   "#b3400c",
+   0.5,
+   0.27,
+   1
+  ],
+  "seat": [
+   "#1d1e21",
+   0,
+   0.6,
+   1
+  ],
+  "seat2": [
+   "#7c1216",
+   0,
+   0.6,
+   1
+  ],
+  "liner": [
+   "#3a3b3f",
+   0,
+   0.92,
+   1
+  ]
+ },
+ "remove": [
+  "Dash_Emiss|Dash_Light_On|Dash_Red_Emiss|Door_White1"
+ ],
+ "wheels": [
+  "^(Rim_C1|Rim_Chrome|RimBl|tire)/",
+  "\\|Disk$"
+ ],
+ "door": [
+  {
+   "re": "^(?!(Leather_Seats|Seat|Red_St|Roof|Floor|Dash|Rim|tire|chassis|CarP_N|EXT_Metal|/))(?!.*(A5ECB131|E4DFEE07|968CF6ED))",
+   "box": [
+    [
+     0.6,
+     -0.835,
+     0.28
+    ],
+    [
+     1.1,
+     0.3,
+     1.56
+    ]
+   ],
+   "max": 1.25
+  },
+  {
+   "re": "Red_St",
+   "box": [
+    [
+     0.64,
+     -0.6,
+     0.7
+    ],
+    [
+     0.78,
+     0.2,
+     1.05
+    ]
+   ]
+  }
+ ],
+ "steering": [
+  {
+   "re": "^(?!Seat|Leather_Seats|Door)",
+   "box": [
+    [
+     0.15,
+     -0.53,
+     0.82
+    ],
+    [
+     0.57,
+     -0.25,
+     1.2
+    ]
+   ],
+   "max": 0.42
+  }
+ ],
+ "roles": [
+  [
+   {
+    "re": "Light_glaass",
+    "box": [
+     [
+      -2,
+      -3,
+      0
+     ],
+     [
+      2,
+      0,
+      2
+     ]
+    ]
+   },
+   "lamp_head"
+  ],
+  [
+   "Light_glaass",
+   "lamp_tail"
+  ],
+  [
+   {
+    "re": "EXT_L_Glass",
+    "box": [
+     [
+      0.88,
+      -1,
+      0.9
+     ],
+     [
+      1.2,
+      0,
+      1.4
+     ]
+    ],
+    "sym": true
+   },
+   "lamp_turn"
+  ],
+  [
+   {
+    "re": "Light_Glass1",
+    "box": [
+     [
+      0.5,
+      1,
+      0.8
+     ],
+     [
+      1,
+      2.3,
+      1.3
+     ]
+    ],
+    "sym": true
+   },
+   "lamp_reverse"
+  ],
+  [
+   "Red_glass",
+   "glass_red"
+  ],
+  [
+   "Light_Glass1|EXT_L_Glass",
+   "glass_clear"
+  ],
+  [
+   "\\|(Windows|D_windows|Roof_glass|Glass_N)",
+   "glass"
+  ],
+  [
+   "mirrors",
+   "mirror"
+  ],
+  [
+   "Light_Chorme|Light_Blask_PLS/[^|]*\\|Chrome",
+   "reflector"
+  ],
+  [
+   "Light_BlasckP|Light_Plastic_R|Glass_surr|EXT_Black_Metal|Rim_Black",
+   "gloss"
+  ],
+  [
+   "CarPaint",
+   "paint"
+  ],
+  [
+   "Car_P_Normal|Rim_C2",
+   "trim"
+  ],
+  [
+   "RimChrome",
+   "rim"
+  ],
+  [
+   "\\|Tire",
+   "tyre"
+  ],
+  [
+   "\\|Disk",
+   "brake"
+  ],
+  [
+   "EXT_Red_Metal",
+   "red"
+  ],
+  [
+   "Red_Leather|Door_Leather1",
+   "seat2"
+  ],
+  [
+   "Stitch",
+   "stitch"
+  ],
+  [
+   "Seat_Red",
+   "red"
+  ],
+  [
+   "Seats_Leaather",
+   "seat"
+  ],
+  [
+   "belt|Seats_Metal|Chassis",
+   "under"
+  ],
+  [
+   "Dash_Leather1",
+   "wheel_grip"
+  ],
+  [
+   "Display|black_Screen",
+   "screen"
+  ],
+  [
+   "Dash_Chrome|Dash_Pattern|Door_Chrome|Door_Metal|Roof_Chrome|Seat_Chrome|Ext_Metal",
+   "trim"
+  ],
+  [
+   "Plate1",
+   "plate"
+  ],
+  [
+   "EXT_Chrome|Chrome_N",
+   "chrome"
+  ],
+  [
+   "\\|rubber|EXT_rubber",
+   "rubber"
+  ],
+  [
+   "Dash_|Door_",
+   "dash"
+  ],
+  [
+   "Roof_N_Normal",
+   "dash"
+  ],
+  [
+   "Roof_",
+   "liner"
+  ],
+  [
+   "Floor_",
+   "carpet"
+  ]
+ ],
+ "hinge": [
+  0.87,
+  -0.8,
+  0.7
+ ],
+ "probes": {
+  "seat": [
+   0.36,
+   0.06
+  ],
+  "floor": [
+   0.36,
+   -0.58
+  ]
+ },
+ "steering_fit": "rim"
+}

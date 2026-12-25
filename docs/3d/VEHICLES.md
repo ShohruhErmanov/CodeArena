@@ -1,5 +1,8 @@
 # Vehicles: two Sketchfab cars in the Company district (2026-12-20)
 
+> Since 2026-12-24 there are more cars (twelve on 2026-12-25), with lights, sound, new entry and exit and new controls. The current description is
+> in [docs/vehicles/](../vehicles/VEHICLE_ARCHITECTURE.md). This page keeps the history of the first two cars.
+
 Two cars the project owner downloaded from Sketchfab were added to the city through the external-asset pipeline
 ([SKETCHFAB_PIPELINE.md](SKETCHFAB_PIPELINE.md)). Both are parked on the north kerb of the `company-south` street,
 facing west as right-hand traffic parks there. The project's own folder rule wins over the brief's

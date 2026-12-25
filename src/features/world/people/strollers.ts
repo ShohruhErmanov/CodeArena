@@ -4,10 +4,11 @@ import { CITY_EDGE, ROADS, type RoadSpec } from "../openworld/plan";
 import { halfWidths, openGroundAt, SEGMENTS, surfaceKindAt } from "../openworld/terrain";
 import { animate, clearStreets, CROWD, type Crowd, type Viewer } from "./crowd";
 import type { Person } from "./person";
+import type { RoadRules } from "./roadRules";
 
 /**
  * The same pedestrians in the open world. Its pavements and park paths are long simple lines, so people there follow a line
- * to its end instead of finding their way on the old city's map. Nobody steps onto a road.
+ * to its end instead of finding their way on the old city's map. Roads are crossed at the painted crossings only.
  */
 export interface Lane {
   /** Points about 1.5 m apart, free of roads and of anything solid. */
@@ -59,11 +60,56 @@ function layLanes(): Lane[] {
 let cached: Lane[] | null = null;
 export const openLanes = (): readonly Lane[] => (cached ??= layLanes());
 
+/** A way over a crossing, from the end of one line to a place on another. */
+interface Link {
+  points: readonly Point[];
+  to: { lane: Lane; at: number; way: 1 | -1 };
+}
+type Point = readonly [number, number];
+
+/** Metres from the end of a line to a crossing that people walk to. */
+const NEAR_CROSSING = 7.5;
+
+function layLinks(crossings: RoadRules["crossings"]): Map<Lane, { start: Link[]; end: Link[] }> {
+  const world: CollisionWorld = { colliders: openLayout().colliders, walkables: [], bounds: { minX: -1e4, maxX: 1e4, minZ: -1e4, maxZ: 1e4 } };
+  const lanes = openLanes();
+  const links = new Map(lanes.map((lane) => [lane, { start: [] as Link[], end: [] as Link[] }]));
+  const ends = lanes.flatMap((lane) => [
+    { lane, end: "start" as const, at: 0, way: 1 as const, p: lane.points[0]! },
+    { lane, end: "end" as const, at: lane.points.length - 1, way: -1 as const, p: lane.points.at(-1)! },
+  ]);
+  const isWalkable = (a: Point, b: Point) => {
+    const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.4);
+    for (let i = 0; i <= steps; i += 1) {
+      const [x, z] = [a[0] + ((b[0] - a[0]) * i) / steps, a[1] + ((b[1] - a[1]) * i) / steps];
+      const kind = surfaceKindAt(x, z);
+      if (kind === null || kind === "road" || resolveCircle(world, x, z, BODY, openGroundAt(x, z), 0.35).collided) return false;
+    }
+    return true;
+  };
+  for (const crossing of crossings) {
+    const [a, b] = crossing.ends.map((kerb) => ends.filter((e) => Math.hypot(e.p[0] - kerb[0], e.p[1] - kerb[1]) < NEAR_CROSSING && isWalkable(e.p, kerb))) as [typeof ends, typeof ends];
+    for (const [from, to, kerbs] of [[a, b, crossing.ends], [b, a, [crossing.ends[1], crossing.ends[0]]]] as const) {
+      for (const one of from) for (const two of to) if (one.lane !== two.lane) links.get(one.lane)![one.end].push({ points: [...kerbs, two.p], to: { lane: two.lane, at: two.at, way: two.way } });
+    }
+  }
+  return links;
+}
+const linkCache = new WeakMap<RoadRules["crossings"], ReturnType<typeof layLinks>>();
+function linksOf(rules: RoadRules): ReturnType<typeof layLinks> {
+  let links = linkCache.get(rules.crossings);
+  if (!links) linkCache.set(rules.crossings, (links = layLinks(rules.crossings)));
+  return links;
+}
+export const openLinks = (rules: RoadRules): ReadonlyMap<Lane, { start: readonly Link[]; end: readonly Link[] }> => linksOf(rules);
+
 interface Walk {
   lane: Lane;
   /** Position along the lane, in points, and the way it is walked. */
   at: number;
   way: 1 | -1;
+  /** On the way over a crossing: the next of its points. */
+  link?: { over: Link; next: number };
 }
 export interface Strollers {
   active: boolean;
@@ -90,20 +136,44 @@ function appear(crowd: Crowd, strollers: Strollers, near: readonly { lane: Lane;
   Object.assign(p, { x, z, activity: "walk", opacity: atOnce ? 1 : 0 });
 }
 
-function follow(p: Person, walk: Walk, viewer: Viewer, dt: number): boolean {
-  const { points } = walk.lane;
-  const next = points[Math.floor(walk.at) + walk.way];
+/** The next point of the way: along the line, or at its end over a crossing to another one. */
+function aimOf(walk: Walk, random: () => number, rules: RoadRules | null): Point | null {
+  if (walk.link) return walk.link.over.points[walk.link.next]!;
+  const next = walk.lane.points[Math.floor(walk.at) + walk.way];
+  if (next || !rules) return next ?? null;
+  const links = linksOf(rules).get(walk.lane)![walk.way > 0 ? "end" : "start"];
+  const over = links[Math.floor(random() * links.length)];
+  if (!over) return null;
+  walk.link = { over, next: 0 };
+  return over.points[0]!;
+}
+
+function arriveAt(walk: Walk): void {
+  if (!walk.link) walk.at = Math.floor(walk.at) + walk.way;
+  else if (walk.link.next < walk.link.over.points.length - 1) walk.link.next += 1;
+  else {
+    Object.assign(walk, walk.link.over.to);
+    delete walk.link;
+  }
+}
+
+function follow(crowd: Crowd, p: Person, walk: Walk, viewer: Viewer, dt: number, rules: RoadRules | null): boolean {
+  const next = aimOf(walk, crowd.random, rules);
   if (!next) return false;
   const [dx, dz] = [next[0] - p.x, next[1] - p.z];
   const distance = Math.hypot(dx, dz);
   if (distance < 0.4) {
-    walk.at = Math.floor(walk.at) + walk.way;
+    arriveAt(walk);
+    rules?.mayGoOn(p.x, p.z, p.vx, p.vz, p.cruise);
     return true;
   }
   // Waits for a player who stands in the way.
   const [px, pz] = [viewer.x - p.x, viewer.z - p.z];
   const blocked = Math.hypot(px, pz) < 1.1 && px * dx + pz * dz > 0;
-  const speed = blocked ? 0 : p.cruise;
+  const goes = rules?.mayGoOn(p.x, p.z, dx, dz, p.cruise) ?? true;
+  // Behind somebody who waits at the kerb.
+  const queues = crowd.people.some((o) => o !== p && o.activity === "walk" && o.pace < 0.25 && Math.hypot(o.x - p.x, o.z - p.z) < 0.75 && (o.x - p.x) * dx + (o.z - p.z) * dz > 0.3 * distance && Math.cos(o.heading - p.heading) > 0.3);
+  const speed = blocked || !goes || queues ? 0 : p.cruise;
   const k = Math.min(1, dt * 5);
   p.vx += ((dx / distance) * speed - p.vx) * k;
   p.vz += ((dz / distance) * speed - p.vz) * k;
@@ -113,9 +183,10 @@ function follow(p: Person, walk: Walk, viewer: Viewer, dt: number): boolean {
 }
 
 /** One frame in the open world. The first one takes the people over from the old city's streets. */
-export function stepStrollers(crowd: Crowd, strollers: Strollers, viewer: Viewer, delta: number): void {
+export function stepStrollers(crowd: Crowd, strollers: Strollers, viewer: Viewer, delta: number, rules: RoadRules | null = null): void {
   const dt = Math.min(delta, 0.15);
   if (dt <= 0) return;
+  rules?.begin();
   const travelled = Math.hypot(viewer.x - strollers.seenFrom.x, viewer.z - strollers.seenFrom.z) > CROWD.travel * 2;
   strollers.seenFrom = { x: viewer.x, z: viewer.z };
   const fresh = !strollers.active || travelled;
@@ -142,7 +213,7 @@ export function stepStrollers(crowd: Crowd, strollers: Strollers, viewer: Viewer
       continue;
     }
     const [fromX, fromZ] = [p.x, p.z];
-    if (p.activity === "walk" && (!follow(p, walk, viewer, dt) || Math.hypot(p.x - viewer.x, p.z - viewer.z) > CROWD.forget)) p.activity = "fade";
+    if (p.activity === "walk" && (!follow(crowd, p, walk, viewer, dt, rules) || Math.hypot(p.x - viewer.x, p.z - viewer.z) > CROWD.forget)) p.activity = "fade";
     animate(p, fromX, fromZ, dt);
     if (p.activity === "fade" && p.opacity <= 0) {
       strollers.walks.delete(p);

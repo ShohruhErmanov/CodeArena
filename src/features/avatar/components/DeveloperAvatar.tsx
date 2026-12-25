@@ -8,7 +8,8 @@ import { useInteriorStore } from "@/features/interiors/interiorStore";
 import { cameraFadeOpacity } from "@/features/character/visual/cameraFade";
 import type { AvatarDetail } from "../assets";
 import { AvatarAnimator } from "../animations/AvatarAnimator";
-import { applyDriverPose, findDriverBones, type DriverBones } from "@/features/vehicles/avatar/driverPose";
+import { applyDriverPose, findDriverBones, releaseHands, showHead, type DriverBones } from "@/features/vehicles/avatar/driverPose";
+import { useVehicleStore } from "@/features/vehicles/store";
 import { useDressedAvatar } from "../model/useDressedAvatar";
 
 interface DeveloperAvatarProps {
@@ -126,6 +127,7 @@ export function DeveloperAvatar({ runtime, detail, castShadow, animate, reducedM
       stepBodyLean(lean.current, { speed, yaw: c.yaw, grounded: c.grounded }, dt);
     }
     applyLean(model, lean.current);
+    if (!driving && bones.current) releaseHands(bones.current);
 
     // An office has other lights and so needs its own shaders: prepare them while its door is still dark.
     const { insideId, phase } = useInteriorStore.getState();
@@ -137,7 +139,11 @@ export function DeveloperAvatar({ runtime, detail, castShadow, animate, reducedM
       warmUpIn.current -= dt;
       if (warmUpIn.current <= 0 && opacity.current === 1) warmUpDissolve(gl, scene, camera, model, materials);
     }
-    const nextOpacity = cameraFadeOpacity(headDistance(model, camera));
+    const near = cameraFadeOpacity(headDistance(model, camera));
+    // The cockpit camera looks out of the driver's eyes: only the head goes, so the arms stay on the steering wheel.
+    const firstPerson = driving !== null && near < 1 && useVehicleStore.getState().camera === "cockpit";
+    if (bones.current) showHead(bones.current, !firstPerson);
+    const nextOpacity = firstPerson ? 1 : near;
     if (nextOpacity !== opacity.current) {
       opacity.current = nextOpacity;
       setOpacity(materials, nextOpacity);

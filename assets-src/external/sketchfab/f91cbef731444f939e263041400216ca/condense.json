@@ -1,0 +1,112 @@
+{
+ "$comment": "Chevrolet Cobalt LTZ. The file stacks four complete wheels on every corner; the outermost one is kept.",
+ "height": 1.54,
+ "yaw": 180,
+ "palette": {
+  "paint": [
+   "#15171a",
+   0.6,
+   0.24,
+   1 ],
+  "seat": [
+   "#3a3b3f",
+   0,
+   0.8,
+   1 ]
+ },
+ "remove": [
+  "/roda(\\.(001|003|005|006|007|009|010|011|013|014|015))?_",
+  "lamp(_01|_02)?_bump",
+  "lanterna1_",
+  "lanternaa",
+  "bump_front_ok\\.004_glass",
+  "fara_escape"
+ ],
+ "wheels": [
+  "/roda\\.(002|004|008|012)_(roda|escape)"
+ ],
+ "door": [
+  "^door_lf_ok/"
+ ],
+ "steering": [
+  "^steering_ok/"
+ ],
+ "roles": [
+  [
+   "front light",
+   "lamp_head" ],
+  [
+   "fara_fara",
+   "glass_clear" ],
+  [
+   "ascende_escape",
+   "lamp_reverse" ],
+  [
+   "ascende|rear light|luzdefreio",
+   "lamp_tail" ],
+  [
+   "lanterna_glass",
+   "glass_red" ],
+  [
+   "_glass_0",
+   "glass" ],
+  [
+   "primary",
+   "paint" ],
+  [
+   "roda\\.\\d+_escape|roda\\.\\d+_bump",
+   "brake" ],
+  [
+   "roda\\.\\d+_roda\\.0(09|17|33|49)_",
+   "tyre" ],
+  [
+   "roda",
+   "rim" ],
+  [
+   "steering_ok_steering",
+   "wheel_grip" ],
+  [
+   "steering",
+   "trim" ],
+  [
+   "bancos_interior|bancos_painel",
+   "trim" ],
+  [
+   "bancos",
+   "seat" ],
+  [
+   "painel_painel\\.[15]|painel\\.1",
+   "trim" ],
+  [
+   "painel_interior_0",
+   "screen" ],
+  [
+   "painel|pedais",
+   "dash" ],
+  [
+   "interior_interior",
+   "carpet" ],
+  [
+   "interior_1",
+   "liner" ],
+  [
+   "escape_escape|escape|freio",
+   "chrome" ],
+  [
+   "bump_front_ok\\.001",
+   "plate" ]
+ ],
+ "hinge": [
+  0.8,
+  -0.94,
+  0.7
+ ],
+ "probes": {
+  "seat": [
+   0.29,
+   -0.2 ],
+  "floor": [
+   0.29,
+   -0.85 ]
+ }
+}

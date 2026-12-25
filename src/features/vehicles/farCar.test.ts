@@ -60,9 +60,10 @@ describe("far car", () => {
     expect([far.group.parent, body.visible]).toEqual([null, true]);
   });
 
-  it("are used on Low only", () => {
+  it("are used on every tier, further out the better the tier", () => {
     expect(Number.isFinite(QUALITY_PROFILES.low.carDetailReach)).toBe(true);
-    expect(QUALITY_PROFILES.medium.carDetailReach).toBe(Infinity);
-    expect(QUALITY_PROFILES.high.carDetailReach).toBe(Infinity);
+    expect(QUALITY_PROFILES.medium.carDetailReach).toBeGreaterThan(QUALITY_PROFILES.low.carDetailReach);
+    expect(QUALITY_PROFILES.high.carDetailReach).toBeGreaterThan(QUALITY_PROFILES.medium.carDetailReach);
+    expect(Number.isFinite(QUALITY_PROFILES.high.carDetailReach)).toBe(true);
   });
 });

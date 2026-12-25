@@ -1,0 +1,38 @@
+{
+  "uid": "e951a6fb3c8640cf9090cb7974d080ad",
+  "name": "2024 Chevrolet Captiva Premier XL",
+  "viewerUrl": "https://sketchfab.com/3d-models/2024-chevrolet-captiva-premier-xl-e951a6fb3c8640cf9090cb7974d080ad",
+  "user": {
+    "username": "ddiaz-design",
+    "displayName": "Ddiaz Design",
+    "profileUrl": "https://sketchfab.com/ddiaz-design"
+  },
+  "license": {
+    "slug": "by-nc-sa",
+    "label": "CC Attribution-NonCommercial-ShareAlike",
+    "url": "http://creativecommons.org/licenses/by-nc-sa/4.0/"
+  },
+  "faceCount": 603333,
+  "vertexCount": 332206,
+  "tags": [
+    "chevrolet",
+    "xl",
+    "premier",
+    "configurator",
+    "2024",
+    "captiva",
+    "captiva-premier",
+    "chevrolet-captiva",
+    "premier-xl",
+    "chevrolet-captiva-premier",
+    "chevrolet-captiva-xl",
+    "captiva-xl"
+  ],
+  "categories": [
+    "Cars & Vehicles"
+  ],
+  "retrievedAt": "2026-12-24T19:07:39.266Z",
+  "archiveSha256": "44518fe8e3917aad4c104faf3bbf490e11dcb0e3d13716b5b42f2ac09ab06f0c",
+  "basedOn": "https://vk.com/album-84830094_265110560",
+  "providedBy": "The project owner downloaded the author's source archive (2024-chevrolet-captiva-premier-xl.zip, holding FINAL_MODEL_24XL.fbx) from Sketchfab; it is kept unchanged as source.zip. source.glb is CodeArena's working copy, made from it by scripts/blender/condense_vehicle.py and condense.json."
+}

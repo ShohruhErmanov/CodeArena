@@ -33,8 +33,20 @@ function triangles(json: Gltf): number {
 const cars = registry.assets.filter((a) => "rig" in a && a.rig);
 
 describe("drivable car models", () => {
-  it("exist for both cars", () => {
-    expect(cars.map((c) => c.id).sort()).toEqual(["2019-chevrolet-malibu-premier-507a77", "midnight-black-chevrolet-gentra-in-a-sho-c2ada6"]);
+  it("exist for all eleven cars", () => {
+    expect(cars.map((c) => c.id).sort()).toEqual([
+      "2019-chevrolet-malibu-premier-507a77",
+      "2022-chevrolet-tracker-rs-335t-43e737",
+      "2023-chevrolet-monza-dfda86",
+      "2024-chevrolet-captiva-premier-xl-e951a6",
+      "2025-chevrolet-traverse-lt-da39e6",
+      "chevrolet-cobalt-ltz-2014-f91cbe",
+      "chevrolet-damas-70f855",
+      "chevrolet-equinox-rs-5ce094",
+      "chevrolet-onix-bfd798",
+      "chevrolet-tahoe-1dd788",
+      "midnight-black-chevrolet-gentra-in-a-sho-c2ada6",
+    ]);
   });
 
   for (const car of cars) {

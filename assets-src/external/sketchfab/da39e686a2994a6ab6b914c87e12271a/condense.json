@@ -1,0 +1,152 @@
+{
+ "$comment": "2024 Chevrolet Traverse LT. The file stacks its LT, Z71 and RS trims at the same place: identical copies are dropped. Decals have no transparency, so they are left out.",
+ "height": 1.84,
+ "yaw": 0,
+ "palette": {
+  "paint": [
+   "#5d6166",
+   0.75,
+   0.3,
+   1 ],
+  "seat": [
+   "#25262a",
+   0,
+   0.6,
+   1 ],
+  "seat2": [
+   "#6a5f55",
+   0,
+   0.7,
+   1 ]
+ },
+ "remove": [
+  "DECALS",
+  "STICHES",
+  "^DOOR_.._HINGE",
+  "BALANCER",
+  "EXT_CAMERA",
+  "INT_SEAT_ISOFIX",
+  {
+   "re": "NUT|BUTTON",
+   "max_tris": 1
+  }
+ ],
+ "wheels": [
+  "^WHEELS[^|]*\\|(?!EXT_CALIPER)"
+ ],
+ "door": [
+  "^DOOR_FL(\\.\\d+)?/"
+ ],
+ "steering": [
+  {
+   "re": "STEERING",
+   "box": [ [ 0.2, -0.69, 0.95 ], [ 0.62, -0.5, 1.36 ] ],
+   "max": 0.42
+  },
+  {
+   "re": "STRUCT",
+   "box": [ [ 0.24, -0.62, 1 ], [ 0.58, -0.5, 1.3 ] ],
+   "max": 0.36
+  }
+ ],
+ "roles": [
+  [
+   "HEADLIGHT_GLOW|DRL_GLOW",
+   "lamp_head" ],
+  [
+   "STOPLAMP|TAILLIGHT_(GLASS_RED|GLASS_REFLECTOR|GLOW)|RED_REFLECTOR",
+   "lamp_tail" ],
+  [
+   "ORVM_GLOW|GLASS_ORANGE|CHROME_ORANGE|SIDE_REFLECTOR",
+   "lamp_turn" ],
+  [
+   "HEADLIGHT_GLASS|STRIPS_PATTERN",
+   "glass_clear" ],
+  [
+   "TAILLIGHT_GLASS",
+   "glass_red" ],
+  [
+   "HEADLIGHT_CHROME",
+   "reflector" ],
+  [
+   "MIRROR|ORVM_GLASS",
+   "mirror" ],
+  [
+   "WINDOWS_GLASS|INT_GLASS",
+   "glass" ],
+  [
+   "COLORBODY",
+   "paint" ],
+  [
+   "TYRE",
+   "tyre" ],
+  [
+   "ALLOY_BLACK",
+   "gloss" ],
+  [
+   "ALLOY_METAL_BLACK",
+   "under" ],
+  [
+   "ALLOY",
+   "rim" ],
+  [
+   "DISC|CALIPER",
+   "brake" ],
+  [
+   "GOLD",
+   "gold" ],
+  [
+   "INFOSCREEN|SPEEDOMETER",
+   "screen" ],
+  [
+   "STEERING",
+   "wheel_grip" ],
+  [
+   "SEAT_LEATHER / FABRIC\\.|SEAT_PATTERN|DOORS_LEATHER",
+   "seat2" ],
+  [
+   "SEAT",
+   "seat" ],
+  [
+   "DASH|CONSOLE",
+   "dash" ],
+  [
+   "INT_ROOF|PLASTIC_ROOF|PILLAR",
+   "liner" ],
+  [
+   "CARPATE|MATS",
+   "carpet" ],
+  [
+   "CHROME_MAT|BUMPER_SILVER",
+   "trim" ],
+  [
+   "CHROME|BUMPER_SILVER|METAL_SILVER",
+   "chrome" ],
+  [
+   "PIANO|LOGO_CHANGE",
+   "gloss" ],
+  [
+   "GAPFILL|MUD",
+   "under" ],
+  [
+   "RUBBER",
+   "rubber" ]
+ ],
+ "hinge": [
+  0.94,
+  -1.05,
+  0.9
+ ],
+ "probes": {
+  "seat": [
+   0.41,
+   -0.1 ],
+  "floor": [
+   0.41,
+   -0.85 ]
+ },
+ "budgets": {
+  "Body": 84000,
+  "Door_Driver": 9000
+ }
+}

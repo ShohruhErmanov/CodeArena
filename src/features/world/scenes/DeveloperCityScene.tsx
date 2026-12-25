@@ -37,6 +37,8 @@ import { Landmarks } from "../districts/Landmarks";
 import { FrontendCity } from "@/features/frontend-city/components/FrontendCity";
 import { ExternalPlacements } from "../components/ExternalPlacements";
 import { Vehicles } from "@/features/vehicles/components/Vehicles";
+import { Traffic } from "@/features/traffic/components/Traffic";
+import { VehicleAudio } from "@/features/vehicles/components/VehicleAudio";
 import { VehicleSystem } from "@/features/vehicles/components/VehicleSystem";
 import { VehicleCamera } from "@/features/vehicles/components/VehicleCamera";
 import { useVehicleStore } from "@/features/vehicles/store";
@@ -135,6 +137,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
         <SeasonalCity profile={profile} />
         <ExternalPlacements profile={profile} />
         <Vehicles profile={profile} />
+        <Traffic profile={profile} runtime={runtime} world={world} live={exploring && !reducedMotion} />
         <CompanyInteriors profile={profile} runtime={runtime} reducedMotion={reducedMotion} />
         <DistrictLabels />
         {exploring && <FollowLight targetRef={playerRef} />}
@@ -164,6 +167,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
       {exploring ? (
         <>
           <VehicleSystem runtime={runtime} world={world} nodeRef={playerRef} />
+          <VehicleAudio />
           <InteriorSystem runtime={runtime} nodeRef={playerRef} />
           <CharacterSystem runtime={runtime} world={activeWorld} nodeRef={playerRef} />
           <ContactShadow world={activeWorld} targetRef={playerRef} opacity={contactOpacity} />

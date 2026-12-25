@@ -6,8 +6,10 @@ import { loadSimplifier } from "@/three/geometry/farVersion";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { EXTERNAL_ASSETS_BY_ID, externalAssetUrl } from "@/three/loaders/externalAssets";
 import type { QualityProfile } from "@/features/world/config/quality";
+import { nightShare } from "@/three/lighting/lightingConfig";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import type { Vec3 } from "../config/vehicles";
+import { LampSet } from "../lights/lampSet";
 import { getVehicleRuntimes, SWAY_PIVOT, type VehicleRuntime } from "../runtime";
 import { FarCar } from "../farCar";
 import { doorEase } from "../state/vehicleMachine";
@@ -15,7 +17,9 @@ import { useVehicleStore } from "../store";
 
 interface Rigged {
   root: Group;
+  /** Turns and moves on the springs; `sprung` inside it carries the body in the car frame. */
   body: Group;
+  sprung: Group;
   door: Group | null;
   steering: Group | null;
   wheels: Array<{ steer: Group; spin: Group; front: boolean }>;
@@ -70,7 +74,7 @@ function rig(runtime: VehicleRuntime, scene: Object3D, castShadow: boolean): Rig
   });
   // Whatever is left (the body and any part the rig did not name) rides on the sprung body.
   for (const child of [...model.children]) body.add(child);
-  return { root, body: sway, door, steering, wheels };
+  return { root, body: sway, sprung: body, door, steering, wheels };
 }
 
 const axis = new Vector3();
@@ -81,6 +85,7 @@ function poseModel(parts: Rigged, runtime: VehicleRuntime): void {
   const { view: state, spec, door } = runtime;
   parts.root.position.set(state.x, state.y, state.z);
   parts.root.rotation.set(state.incline, state.yaw, state.bank, "YXZ");
+  parts.body.position.y = SWAY_PIVOT[1] + state.heave;
   parts.body.rotation.set(state.pitch, 0, state.roll);
   for (const w of parts.wheels) {
     w.steer.rotation.set(0, w.front ? state.steer : 0, 0);
@@ -95,11 +100,22 @@ function poseModel(parts: Rigged, runtime: VehicleRuntime): void {
 
 function Vehicle({ runtime, url, castShadow, reach }: { runtime: VehicleRuntime; url: string; castShadow: boolean; reach: number }) {
   const { scene } = useManagedGLTF(url);
-  // Only tiers that draw far cars wait for the simplifier.
+  // Only a tier with a finite reach draws far cars and waits for the simplifier.
   const simplifier = Number.isFinite(reach) ? use(loadSimplifier()) : null;
   const parts = useMemo(() => rig(runtime, scene, castShadow), [runtime, scene, castShadow]);
   const holder = useRef<Group>(null);
   const farRef = useRef<FarCar | null>(null);
+  const lampsRef = useRef<LampSet | null>(null);
+
+  // Before the far version is made, so it shares the lamps' own materials and shines with them.
+  useLayoutEffect(() => {
+    const lamps = new LampSet(parts.root, parts.sprung, runtime.spec);
+    lampsRef.current = lamps;
+    return () => {
+      lampsRef.current = null;
+      lamps.dispose();
+    };
+  }, [parts, runtime]);
 
   useLayoutEffect(() => {
     const host = holder.current;
@@ -122,15 +138,18 @@ function Vehicle({ runtime, url, castShadow, reach }: { runtime: VehicleRuntime;
 
   useFrame(({ camera }) => {
     poseModel(parts, runtime);
-    farRef.current?.update(camera.position, reach, useVehicleStore.getState().vehicleId === runtime.id);
+    const store = useVehicleStore.getState();
+    const mine = store.vehicleId === runtime.id;
+    lampsRef.current?.show(runtime.lamps, nightShare(), mine && store.camera === "cockpit");
+    farRef.current?.update(camera.position, reach, mine);
   });
 
   return <group ref={holder} />;
 }
 
 /**
- * The drivable cars. High draws the full models, Low and Medium their lite copies (same parts); on Low a parked car
- * beyond `carDetailReach` is drawn as one simplified mesh per material. A car streams with the district it stands in,
+ * The drivable cars. High draws the full models, Low and Medium their lite copies (same parts); a parked
+ * car beyond `carDetailReach` is drawn as one simplified mesh per material. A car streams with the district it stands in,
  * and is always drawn, in full, while someone is in it.
  */
 export function Vehicles({ profile }: { profile: QualityProfile }) {

@@ -17,6 +17,7 @@ import type { Obstacle } from "./avoidance";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
 import { getVehicleRuntimes } from "@/features/vehicles/runtime";
 import { PeopleBatch } from "./peopleBatch";
+import { getTraffic } from "@/features/traffic/runtime";
 
 const SEED = 20261221;
 
@@ -84,10 +85,11 @@ function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
     // Nobody sees the street from inside an office: its windows show a picture.
     if (!streets || useInteriorStore.getState().insideId) return;
     const viewer = viewerOf(runtime, camera, streets.look);
-    if (isOut(streets.strollers, viewer)) stepStrollers(streets.crowd, streets.strollers, viewer, delta);
+    const rules = getTraffic()?.rules ?? null;
+    if (isOut(streets.strollers, viewer)) stepStrollers(streets.crowd, streets.strollers, viewer, delta, rules);
     else {
       endStroll(streets.crowd, streets.strollers);
-      stepCrowd(streets.crowd, viewer, delta, carObstacles());
+      stepCrowd(streets.crowd, viewer, delta, carObstacles(), rules);
     }
     streets.batch.update(streets.crowd.people, camera.position, delta);
     streets.seeThrough.update(camera, playerRef.current?.position ?? null);

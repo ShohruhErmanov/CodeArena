@@ -2,7 +2,9 @@ import { Euler, Matrix4, Quaternion, Vector3 } from "three";
 import type { CylinderCollider } from "@/features/character/physics/collision";
 import { EXTERNAL_PLACEMENTS } from "@/features/world/config/externalPlacements";
 import { VEHICLES, type Vec3, type VehicleSpec } from "./config/vehicles";
+import { createEngine, type EngineState } from "./physics/engine";
 import { createVehicleState, footprint, type VehicleState } from "./physics/vehiclePhysics";
+import { createLevels, createLights, type LampLevels, type LightState } from "./state/lights";
 import { createDoor, createDriverMachine, createDriverPose, type DoorState, type DriverMachine, type DriverPose } from "./state/vehicleMachine";
 
 /**
@@ -17,6 +19,7 @@ export interface VehicleView {
   yaw: number;
   pitch: number;
   roll: number;
+  heave: number;
   incline: number;
   bank: number;
   spin: number;
@@ -31,6 +34,12 @@ export interface VehicleRuntime {
   prev: VehicleView;
   view: VehicleView;
   door: DoorState;
+  /** Switches and present brightness of the lamps; what the engine is doing. */
+  lights: LightState;
+  lamps: LampLevels;
+  engine: EngineState;
+  /** Held down by the driver this frame. */
+  horn: boolean;
   /** Where it was parked at load, and the last pose that touched nothing (for R: reset). */
   parked: { x: number; z: number; yaw: number; y: number };
   lastSafe: { x: number; z: number; yaw: number };
@@ -52,9 +61,6 @@ export function requestVehicleEntry(id: string): void {
   driver.request = id;
 }
 
-/** Of the colliders, above the ground under the car. */
-const HEIGHT = 1.45;
-
 export const colliderPrefix = (id: string) => `vehicle-${id}-`;
 
 export function getVehicleRuntimes(): VehicleRuntime[] {
@@ -74,6 +80,10 @@ export function getVehicleRuntimes(): VehicleRuntime[] {
       prev: snapshot(state, blankView()),
       view: snapshot(state, blankView()),
       door: createDoor(),
+      lights: createLights(),
+      lamps: createLevels(),
+      engine: createEngine(),
+      horn: false,
       parked: { x: placement.x, z: placement.z, yaw, y },
       lastSafe: { x: placement.x, z: placement.z, yaw },
       colliders: offsets.map((_, i) => ({
@@ -82,7 +92,7 @@ export function getVehicleRuntimes(): VehicleRuntime[] {
         x: placement.x,
         z: placement.z,
         radius,
-        height: HEIGHT,
+        height: spec.height,
         seeThrough: true,
         moves: true,
       })),
@@ -94,7 +104,7 @@ export function getVehicleRuntimes(): VehicleRuntime[] {
 }
 
 function blankView(): VehicleView {
-  return { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, incline: 0, bank: 0, spin: 0, steer: 0 };
+  return { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, heave: 0, incline: 0, bank: 0, spin: 0, steer: 0 };
 }
 
 export function snapshot(state: VehicleView, out: VehicleView): VehicleView {
@@ -104,6 +114,7 @@ export function snapshot(state: VehicleView, out: VehicleView): VehicleView {
   out.yaw = state.yaw;
   out.pitch = state.pitch;
   out.roll = state.roll;
+  out.heave = state.heave;
   out.incline = state.incline;
   out.bank = state.bank;
   out.spin = state.spin;
@@ -130,6 +141,7 @@ export function interpolateView(v: VehicleRuntime, alpha: number): void {
   o.yaw = lerpAngle(p.yaw, s.yaw, a);
   o.pitch = p.pitch + (s.pitch - p.pitch) * a;
   o.roll = p.roll + (s.roll - p.roll) * a;
+  o.heave = p.heave + (s.heave - p.heave) * a;
   o.incline = p.incline + (s.incline - p.incline) * a;
   o.bank = p.bank + (s.bank - p.bank) * a;
   o.spin = lerpAngle(p.spin, s.spin, a);
@@ -153,7 +165,7 @@ export function syncColliders(v: VehicleRuntime): void {
     const c = v.colliders[i]!;
     c.x = v.state.x + fx * o;
     c.z = v.state.z + fz * o;
-    c.height = v.state.y + HEIGHT;
+    c.height = v.state.y + v.spec.height;
   });
 }
 
@@ -176,10 +188,10 @@ export function carRootMatrix(state: VehicleView, out: Matrix4): Matrix4 {
   return out.compose(pos.set(state.x, state.y, state.z), quat, one);
 }
 
-/** Car body: the root with pitch and roll about the sway pivot (what the seat, door and steering wheel ride on). */
+/** Car body: the root moved on its springs, with pitch and roll about the sway pivot (what the seat, door and steering wheel ride on). */
 export function carBodyMatrix(state: VehicleView, out: Matrix4): Matrix4 {
   carRootMatrix(state, out);
-  pivot.makeTranslation(SWAY_PIVOT[0], SWAY_PIVOT[1], SWAY_PIVOT[2]);
+  pivot.makeTranslation(SWAY_PIVOT[0], SWAY_PIVOT[1] + state.heave, SWAY_PIVOT[2]);
   unpivot.makeTranslation(-SWAY_PIVOT[0], -SWAY_PIVOT[1], -SWAY_PIVOT[2]);
   sway.makeRotationFromEuler(euler.set(state.pitch, 0, state.roll, "XYZ"));
   return out.multiply(pivot).multiply(sway).multiply(unpivot);

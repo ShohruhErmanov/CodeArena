@@ -1,9 +1,10 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera, CircleParking, DoorOpen, RotateCcw } from "lucide-react";
+import { ArrowBigLeft, ArrowBigRight, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera, CircleParking, DoorOpen, Keyboard, Lightbulb, RotateCcw, Sun, TriangleAlert, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { capturePointer } from "@/lib/pointer";
 import { holdVirtualKey, requestInteract, pressKey, releaseKey } from "@/features/character/input/inputStore";
 import { useT } from "@/i18n";
+import { useVehicleSound } from "../audio/soundStore";
 import { useVehicleStore } from "../store";
 
 const panel = "rounded-xl border border-line bg-surface/90 shadow-[0_20px_50px_-20px_rgb(2_6_18/0.9)] backdrop-blur-md";
@@ -34,36 +35,116 @@ function DoorPrompt({ touch }: { touch: boolean }) {
   );
 }
 
-/** Speed, gear, handbrake and camera; the key hints on wide screens. Updated about ten times a second. */
+const TELLTALE = "size-4 transition-colors";
+const DARK = "text-muted/35";
+
+/** The dashboard's warning lights: turn signals, headlights, hazard, cabin light and sound. */
+function Telltales() {
+  const t = useT();
+  const headlights = useVehicleStore((s) => s.headlights);
+  const indicator = useVehicleStore((s) => s.indicator);
+  const cabin = useVehicleStore((s) => s.cabinLight);
+  const sound = useVehicleSound((s) => s.on);
+  const signals = (side: "left" | "right") => indicator === side || indicator === "hazard";
+  const Speaker = sound ? Volume2 : VolumeX;
+  const lit = [
+    headlights && t("vehicles.hud.lights.headlights"),
+    indicator !== "off" && t(`vehicles.hud.lights.${indicator}`),
+    cabin && t("vehicles.hud.lights.cabin"),
+    !sound && t("vehicles.hud.lights.muted"),
+  ].filter(Boolean);
+  return (
+    <div role="img" aria-label={`${t("vehicles.hud.lights.label")}: ${lit.join(", ") || t("vehicles.hud.lights.none")}`} className="mt-2 flex items-center gap-2.5">
+      <ArrowBigLeft className={cn(TELLTALE, signals("left") ? "fill-current text-success motion-safe:animate-pulse" : DARK)} />
+      <Sun className={cn(TELLTALE, headlights ? "text-primary" : DARK)} />
+      <TriangleAlert className={cn(TELLTALE, indicator === "hazard" ? "text-danger motion-safe:animate-pulse" : DARK)} />
+      <Lightbulb className={cn(TELLTALE, cabin ? "text-amber-200" : DARK)} />
+      <Speaker className={cn(TELLTALE, sound ? "text-muted" : DARK)} />
+      <ArrowBigRight className={cn(TELLTALE, signals("right") ? "fill-current text-success motion-safe:animate-pulse" : DARK)} />
+    </div>
+  );
+}
+
+/** The key hints stay up this long after getting in, then only the "?" button brings them back. */
+const HINTS_SECONDS = 9;
+
+function KeyHints() {
+  const t = useT();
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setOpen(false), HINTS_SECONDS * 1000);
+    return () => clearTimeout(timer);
+  }, []);
+  const keys: Array<[string, string]> = [
+    ["W / S", t("vehicles.hud.keys.drive")],
+    ["A / D", t("vehicles.hud.keys.steer")],
+    ["Space", t("vehicles.hud.keys.handbrake")],
+    ["C", t("vehicles.hud.keys.camera")],
+    ["L", t("vehicles.hud.keys.headlights")],
+    ["Z / X", t("vehicles.hud.keys.indicators")],
+    ["V", t("vehicles.hud.keys.hazard")],
+    ["I", t("vehicles.hud.keys.cabin")],
+    ["H", t("vehicles.hud.keys.horn")],
+    ["M", t("vehicles.hud.keys.sound")],
+    ["R", t("vehicles.hud.keys.reset")],
+    ["E", t("vehicles.hud.keys.exit")],
+  ];
+  return (
+    <div className="hidden items-end gap-2 lg:flex">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={t("vehicles.hud.keys.toggle")}
+        title={t("vehicles.hud.keys.toggle")}
+        // The game listens to the keyboard: a focused button would also react to Space.
+        onKeyDown={(event) => event.code === "Space" && event.preventDefault()}
+        onClick={(event) => {
+          setOpen((now) => !now);
+          event.currentTarget.blur();
+        }}
+        className={cn(panel, "pointer-events-auto flex size-9 shrink-0 items-center justify-center text-muted hover:text-foreground [&_svg]:size-4")}
+      >
+        <Keyboard aria-hidden="true" />
+      </button>
+      {open && (
+        <ul className={cn(panel, "grid grid-cols-2 gap-x-4 gap-y-1 px-4 py-2 text-xs text-muted 2xl:grid-cols-3")}>
+          {keys.map(([key, label]) => (
+            <li key={key} className="flex items-center gap-2 whitespace-nowrap">
+              <kbd className="rounded border border-line-strong bg-background px-1.5 font-sans text-[11px] text-foreground">{key}</kbd>
+              {label}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Speed, gear, lights, handbrake and camera, in the corner so that the car stays in view; the key hints on wide screens. Updated about ten times a second. */
 function DrivingHud({ touch }: { touch: boolean }) {
   const t = useT();
   const phase = useVehicleStore((s) => s.phase);
   const name = useVehicleStore((s) => s.vehicleName);
   const speed = useVehicleStore((s) => s.speedKmh);
   const gear = useVehicleStore((s) => s.gear);
+  const forwardGear = useVehicleStore((s) => s.forwardGear);
+  const status = useVehicleStore((s) => s.status);
   const handbrake = useVehicleStore((s) => s.handbrake);
   const camera = useVehicleStore((s) => s.camera);
   if (phase !== "seated" || !name) return null;
-  const keys: Array<[string, string]> = [
-    ["W / S", t("vehicles.hud.keys.drive")],
-    ["A / D", t("vehicles.hud.keys.steer")],
-    ["Space", t("vehicles.hud.keys.handbrake")],
-    ["C", t("vehicles.hud.keys.camera")],
-    ["R", t("vehicles.hud.keys.reset")],
-    ["E", t("vehicles.hud.keys.exit")],
-  ];
   return (
     <section
       aria-label={t("vehicles.hud.label", { name })}
-      className={cn("pointer-events-none absolute z-20", touch ? "top-20 left-1/2 -translate-x-1/2" : "bottom-4 left-20")}
+      className={cn("pointer-events-none absolute z-20", touch ? "portrait:top-20 portrait:left-1/2 portrait:-translate-x-1/2 landscape:top-3 landscape:max-md:right-3 landscape:md:left-3" : "bottom-4 left-20 flex items-end gap-2")}
     >
-      <div className={cn(panel, "flex items-end gap-5 px-5 py-3")}>
+      <div className={cn(panel, "flex shrink-0 items-end gap-4 px-4 py-3")}>
         <div>
           <p className="text-[11px] font-medium tracking-[0.2em] text-muted uppercase">{name}</p>
           <p className="font-display text-4xl leading-none font-semibold tabular-nums" aria-label={`${t("vehicles.hud.speed")}: ${speed} ${t("vehicles.hud.unit")}`}>
             {speed}
             <span className="ml-1 text-sm font-normal text-muted">{t("vehicles.hud.unit")}</span>
           </p>
+          <Telltales />
         </div>
         <div className="flex gap-1" aria-label={`${t("vehicles.hud.gear")}: ${t(`vehicles.hud.gears.${gear}`)}`}>
           {(["R", "N", "D"] as const).map((g) => (
@@ -73,10 +154,12 @@ function DrivingHud({ touch }: { touch: boolean }) {
               className={cn("rounded px-1.5 py-0.5 font-mono text-sm", g === gear ? "bg-primary/30 text-foreground" : "text-muted/60")}
             >
               {g}
+              {g === "D" && gear === "D" && <sub className="ml-0.5 text-[10px]">{forwardGear}</sub>}
             </span>
           ))}
         </div>
         <div className="flex flex-col gap-1 text-xs text-muted">
+          <span className={cn(status === "braking" && "text-danger", status === "reversing" && "text-accent")}>{t(`vehicles.hud.status.${status}`)}</span>
           <span className={cn("flex items-center gap-1", handbrake && "text-accent")}>
             <CircleParking aria-hidden="true" className="size-3.5" />
             {handbrake ? t("vehicles.hud.handbrake") : ""}
@@ -87,16 +170,7 @@ function DrivingHud({ touch }: { touch: boolean }) {
           </span>
         </div>
       </div>
-      {!touch && (
-        <ul className={cn(panel, "mt-2 hidden gap-x-4 gap-y-1 px-4 py-2 text-xs text-muted lg:grid lg:grid-cols-3")}>
-          {keys.map(([key, label]) => (
-            <li key={key} className="flex items-center gap-2">
-              <kbd className="rounded border border-line-strong bg-background px-1.5 font-sans text-[11px] text-foreground">{key}</kbd>
-              {label}
-            </li>
-          ))}
-        </ul>
-      )}
+      {!touch && <KeyHints />}
     </section>
   );
 }
@@ -160,7 +234,7 @@ function TapButton({ code, label, children }: { code: string; label: string; chi
   );
 }
 
-/** Touch driving: steering on the left, pedals and handbrake on the right, camera / reset / get out on top. */
+/** Touch driving: steering on the left, pedals and handbrake on the right, camera, lights, reset and get out down the right side, or along the bottom of a phone held sideways (the district button owns the top). */
 function DrivingTouch() {
   const t = useT();
   const phase = useVehicleStore((s) => s.phase);
@@ -173,9 +247,15 @@ function DrivingTouch() {
   if (phase !== "seated") return null;
   return (
     <>
-      <div className="pointer-events-auto absolute top-4 right-4 z-20 flex gap-2">
+      <div className="pointer-events-auto absolute z-20 flex gap-2 portrait:top-48 portrait:right-4 portrait:flex-col landscape:bottom-4 landscape:left-1/2 landscape:-translate-x-1/2">
         <TapButton code="KeyC" label={t("vehicles.touch.camera")}>
           <Camera aria-hidden="true" />
+        </TapButton>
+        <TapButton code="KeyL" label={t("vehicles.touch.headlights")}>
+          <Sun aria-hidden="true" />
+        </TapButton>
+        <TapButton code="KeyV" label={t("vehicles.touch.hazard")}>
+          <TriangleAlert aria-hidden="true" />
         </TapButton>
         <TapButton code="KeyR" label={t("vehicles.touch.reset")}>
           <RotateCcw aria-hidden="true" />

@@ -27,5 +27,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts", "src/**/*.test.tsx", "tests/**/*.test.ts"],
+    // The first test of a file that needs the open world lays it out first: about five seconds on a busy computer.
+    testTimeout: 20_000,
   },
 });

@@ -1,0 +1,30 @@
+{
+  "uid": "bfd798c2695847b28ab681d42abc7056",
+  "name": "chevrolet onix",
+  "viewerUrl": "https://sketchfab.com/3d-models/chevrolet-onix-bfd798c2695847b28ab681d42abc7056",
+  "user": {
+    "username": "uzbek_supra",
+    "displayName": "uzb_rx7",
+    "profileUrl": "https://sketchfab.com/uzbek_supra"
+  },
+  "license": {
+    "slug": "by",
+    "label": "CC Attribution",
+    "url": "http://creativecommons.org/licenses/by/4.0/"
+  },
+  "faceCount": 310219,
+  "vertexCount": 166100,
+  "tags": [
+    "chevrolet",
+    "GM",
+    "ONIX",
+    "uzbekistan",
+    "ltz"
+  ],
+  "categories": [
+    "Cars & Vehicles"
+  ],
+  "retrievedAt": "2026-12-24T18:15:30.843Z",
+  "archiveSha256": "b4bc5e0e55dd66038e483818861f9c132942acea552cd19c22e60f635d9f1658",
+  "providedBy": "The project owner downloaded the author's source archive (chevrolet-onix.zip, holding onix.fbx) from Sketchfab; it is kept unchanged as source.zip. source.glb is CodeArena's working copy, made from it by scripts/blender/condense_vehicle.py and condense.json."
+}

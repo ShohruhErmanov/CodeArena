@@ -1,0 +1,223 @@
+{
+ "$comment": "2023 Chevrolet Monza. Its textures are occlusion masks, not colours, so the colours are restated by material. Printed dashboard icons are left out.",
+ "height": 1.48,
+ "yaw": 0,
+ "palette": {
+  "paint": [
+   "#1f4f7d",
+   0.55,
+   0.26,
+   1
+  ],
+  "seat": [
+   "#222327",
+   0,
+   0.62,
+   1
+  ],
+  "seat2": [
+   "#6b4a35",
+   0,
+   0.62,
+   1
+  ]
+ },
+ "remove": [
+  "Int_white1|Door_emiss1|Int_red_emiss|Roof_White1"
+ ],
+ "wheels": [
+  "^wheels/[^|]*\\|(?!Metal_RIM)"
+ ],
+ "door": [
+  {
+   "re": "^(CarPaint/Monza\\.12[239]|EXT_rubber/Monza\\.125|EXT_Plastic/Monza\\.1(26|16|18)|CarPaint_3/|group1/|door|normal/|N/Monza\\.132|Windows/|emiss1/|mirrors/|EXT_Chrome/|costuras/)",
+   "box": [
+    [
+     0.6,
+     -0.9,
+     0.25
+    ],
+    [
+     1.1,
+     0.3,
+     1.45
+    ]
+   ],
+   "max": 1.25
+  }
+ ],
+ "steering": [
+  {
+   "re": "^(?!.*(seat|door))",
+   "box": [
+    [
+     0.15,
+     -0.555,
+     0.74
+    ],
+    [
+     0.57,
+     -0.32,
+     1.12
+    ]
+   ],
+   "max": 0.42
+  }
+ ],
+ "roles": [
+  [
+   {
+    "re": "light1",
+    "box": [
+     [
+      -2,
+      0,
+      0
+     ],
+     [
+      2,
+      3,
+      2
+     ]
+    ]
+   },
+   "lamp_reverse"
+  ],
+  [
+   "\\|light1|Monza\\.006\\|",
+   "lamp_head"
+  ],
+  [
+   "\\|emiss$",
+   "lamp_tail"
+  ],
+  [
+   "emiss2",
+   "lamp_turn"
+  ],
+  [
+   "Monza\\.050\\|",
+   "lamp_reverse"
+  ],
+  [
+   "Monza\\.021\\||red_glass",
+   "glass_red"
+  ],
+  [
+   "glass_light|glass_N|glass_int",
+   "glass_clear"
+  ],
+  [
+   "\\|(windows|D_glass)",
+   "glass"
+  ],
+  [
+   "\\|mirror",
+   "mirror"
+  ],
+  [
+   "^(R_Light|FLight)/[^|]*\\|(Chome|Chrome_N)",
+   "reflector"
+  ],
+  [
+   "glass_surr|Plastic_Shione|Blakc_rim|INT_MAT|^R_Light",
+   "gloss"
+  ],
+  [
+   "CarPaint|EXT_CP_N|Ext_Color_plas",
+   "paint"
+  ],
+  [
+   "tire_AO",
+   "tyre"
+  ],
+  [
+   "Metal_RIM",
+   "brake"
+  ],
+  [
+   "Rim_Chrome",
+   "rim"
+  ],
+  [
+   "GOLD",
+   "gold"
+  ],
+  [
+   "plate$",
+   "plate"
+  ],
+  [
+   "roof_Red",
+   "red"
+  ],
+  [
+   "costuras",
+   "stitch"
+  ],
+  [
+   "Leather_Color|LLeather_Color",
+   "seat2"
+  ],
+  [
+   "Seat_leather|\\|Seat_N",
+   "seat"
+  ],
+  [
+   "Int_L_Soft",
+   "wheel_grip"
+  ],
+  [
+   "Int_Scren|\\|IP|\\|LP",
+   "screen"
+  ],
+  [
+   "Int_Chrome|Int_blu|Door_blu|brushed_plas|Door_Chrome|Door_Metal|Ext_metal",
+   "trim"
+  ],
+  [
+   "Chome|Chrome_N",
+   "chrome"
+  ],
+  [
+   "Ext_Rubber",
+   "rubber"
+  ],
+  [
+   "\\|Chassis|seatB|Seat_Metal",
+   "under"
+  ],
+  [
+   "Int_chassis|Roof_Fabric",
+   "carpet"
+  ],
+  [
+   "Roof_Plastic",
+   "dash"
+  ],
+  [
+   "\\|ROOF|Roof_C",
+   "liner"
+  ],
+  [
+   "\\|Int_|Leather_N|Door_|Normal_L",
+   "dash"
+  ]
+ ],
+ "hinge": [
+  0.86,
+  -0.87,
+  0.65
+ ],
+ "probes": {
+  "seat": [
+   0.36,
+   0.02
+  ],
+  "floor": [
+   0.36,
+   -0.62
+  ]
+ },
+ "steering_fit": "rim"
+}

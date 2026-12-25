@@ -32,10 +32,11 @@ export function createDriverMachine(): DriverMachine {
 }
 
 /** Tries to start getting into a car; returns why not, or null when the entry began. */
-export function beginEnter(m: DriverMachine, vehicleId: string, opts: { occupied: boolean; grounded: boolean }): Refusal | null {
+export function beginEnter(m: DriverMachine, vehicleId: string, opts: { occupied: boolean; grounded: boolean; clear?: boolean }): Refusal | null {
   if (m.phase !== "onFoot") return "busy";
   if (opts.occupied) return "occupied";
   if (!opts.grounded) return "airborne";
+  if (opts.clear === false) return "blocked";
   m.phase = "entering";
   m.vehicleId = vehicleId;
   m.time = 0;
@@ -129,6 +130,12 @@ export interface DriverPose {
   outerLeft: number;
   pushRight: number;
   innerLeft: number;
+  /** Left hand on top of the open door and right hand on the steering wheel, steadying the body on its way in or out. */
+  brace: number;
+  support: number;
+  /** Where the eyes go, radians from straight ahead of the body: left positive, down positive. */
+  gazeYaw: number;
+  gazePitch: number;
   /** Ducking under the roof line, and leaning out toward the door to reach it. */
   duck: number;
   lean: number;
@@ -152,6 +159,8 @@ export const HIPS_ABOVE_ROOT = 1.019;
 /** Root positions that matter, derived from the car's measured seat and door. */
 export function anchors(spec: VehicleSpec) {
   const seated: Vec3 = [spec.hip[0] - 0.01, spec.hip[1] - HIPS_ABOVE_ROOT, spec.hip[2] + 0.014];
+  // Shifting in the seat: a little up and forward before settling back.
+  const risen: Vec3 = [seated[0], seated[1] + 0.03, seated[2] + 0.04];
   // Behind the door's rear edge, outside its swing: the door never passes through the person.
   const outside: Vec3 = spec.doorside;
   // A step closer to the opening, still outside the swing, to reach the handle of the open door when closing it.
@@ -161,47 +170,49 @@ export function anchors(spec: VehicleSpec) {
   // In the opening, between the open door and the body.
   const sill: Vec3 = [spec.door.pivot[0] + 0.12, 0, spec.hip[2] - 0.12];
   const half: Vec3 = [(seated[0] + sill[0]) / 2 + 0.08, (seated[1] + sill[1]) / 2 + 0.1, spec.hip[2] - 0.04];
-  return { seated, outside, reach, pull, sill, half };
+  return { seated, risen, outside, reach, pull, sill, half };
 }
 
 const FACE_CAR = -Math.PI / 2; // facing the car's side (toward -X of the car)
-const ZERO: Channels = { yaw: 0, sit: 0, legLeft: 0, legRight: 0, hands: 0, door: 0, outerLeft: 0, pushRight: 0, innerLeft: 0, duck: 0, lean: 0 };
+const ZERO: Channels = { yaw: 0, sit: 0, legLeft: 0, legRight: 0, hands: 0, door: 0, outerLeft: 0, pushRight: 0, innerLeft: 0, brace: 0, support: 0, gazeYaw: 0, gazePitch: 0, duck: 0, lean: 0 };
 const key = (t: number, root: Vec3, c: Partial<Channels>): Key => ({ ...ZERO, ...c, t, root });
 
 /**
  * Getting in: left hand pulls the door open by its outer handle, lets go and steps back before it swings past;
- * step into the opening, right
- * leg in, sit down ducking under the roof, left leg in; reach out to the door's pull grip as the door comes back,
- * pull it shut; hands to the wheel.
+ * step into the opening with the left hand on the door and the right one on the steering wheel, right leg in, sit
+ * down ducking under the roof, left leg in, shift back into the seat; look round to the door, reach out to its pull
+ * grip and pull it shut; both hands to the wheel, eyes to the road.
  */
 export function enterTimeline(spec: VehicleSpec): Timeline {
-  const { seated, outside, pull, sill, half } = anchors(spec);
+  const { seated, risen, outside, pull, sill, half } = anchors(spec);
   const stand = { yaw: FACE_CAR };
   const seat = { sit: 1, legLeft: 1, legRight: 1 };
   const keys: Key[] = [
-    key(0, outside, { ...stand }),
-    key(0.4, pull, { ...stand, outerLeft: 1 }),
-    key(0.8, pull, { ...stand, outerLeft: 1, door: 0.2 }),
-    key(0.95, outside, { ...stand, door: 0.3 }),
-    key(1.3, outside, { ...stand, door: 0.85 }),
-    key(1.5, outside, { yaw: FACE_CAR + 0.6, door: 1 }),
-    key(2.0, sill, { yaw: -0.45, sit: 0.05, legRight: 0.15, duck: 0.3, door: 1 }),
-    key(2.6, half, { yaw: -0.25, sit: 0.55, legRight: 1, duck: 1, door: 1 }),
-    key(3.2, seated, { yaw: -0.05, sit: 1, legLeft: 0.55, legRight: 1, duck: 0.5, door: 1 }),
-    key(3.55, seated, { ...seat, door: 1 }),
-    // Lean out and reach for the open door first; it moves only once the hand is on it.
-    key(3.9, seated, { ...seat, door: 1, innerLeft: 0.75, lean: 1 }),
-    key(4.25, seated, { ...seat, door: 0.55, innerLeft: 1, lean: 0.8 }),
-    key(4.65, seated, { ...seat, door: 0.2, innerLeft: 1, lean: 0.35 }),
-    key(4.77, seated, { ...seat, door: 0 }),
-    key(5.2, seated, { ...seat, hands: 1 }),
+    key(0, outside, { ...stand, gazePitch: 0.2 }),
+    key(0.4, pull, { ...stand, outerLeft: 1, gazePitch: 0.35 }),
+    key(0.8, pull, { ...stand, outerLeft: 1, door: 0.2, gazePitch: 0.3 }),
+    key(0.95, outside, { ...stand, door: 0.3, gazePitch: 0.2 }),
+    key(1.3, outside, { ...stand, door: 0.85, gazePitch: 0.25 }),
+    key(1.5, outside, { yaw: FACE_CAR + 0.6, door: 1, brace: 0.5, gazeYaw: -0.3, gazePitch: 0.35 }),
+    key(2.0, sill, { yaw: -0.45, sit: 0.05, legRight: 0.15, duck: 0.3, door: 1, brace: 1, support: 0.6, gazeYaw: -0.3, gazePitch: 0.35 }),
+    key(2.6, half, { yaw: -0.25, sit: 0.55, legRight: 1, duck: 1, door: 1, brace: 0.9, support: 1, gazePitch: 0.2 }),
+    key(3.15, seated, { yaw: -0.05, sit: 1, legLeft: 0.55, legRight: 1, duck: 0.5, door: 1, brace: 0.3, support: 1, gazeYaw: 0.35, gazePitch: 0.3 }),
+    // Both feet in: lift off the cushion a little and settle back into it, looking ahead.
+    key(3.45, risen, { ...seat, door: 1, support: 1, duck: 0.1, gazePitch: 0.05 }),
+    key(3.7, seated, { ...seat, door: 1, support: 0.9 }),
+    // Look round, lean out and reach for the open door first; it moves only once the hand is on it.
+    key(4.05, seated, { ...seat, door: 1, innerLeft: 0.75, lean: 1, support: 0.6, gazeYaw: 0.7, gazePitch: 0.15 }),
+    key(4.4, seated, { ...seat, door: 0.55, innerLeft: 1, lean: 0.8, support: 0.6, gazeYaw: 0.6, gazePitch: 0.15 }),
+    key(4.8, seated, { ...seat, door: 0.2, innerLeft: 1, lean: 0.35, support: 0.8, gazeYaw: 0.35, gazePitch: 0.1 }),
+    key(4.92, seated, { ...seat, door: 0, support: 0.9, gazeYaw: 0.2 }),
+    key(5.4, seated, { ...seat, hands: 1 }),
   ];
-  return { keys, duration: 5.2 };
+  return { keys, duration: 5.4 };
 }
 
 /**
- * Getting out: left hand pushes the door open from inside and lets it swing; left leg out, stand up through the
- * opening, walk round the end of the open door to its outer side, put the right hand on the window frame and walk
+ * Getting out: a look at the mirror, the left hand pushes the door open from inside and lets it swing; left leg out,
+ * stand up through the opening with one hand on the door and one on the steering wheel, walk round the end of the open door to its outer side, put the right hand on the window frame and walk
  * the door shut along its arc, letting it go for the last stretch.
  */
 export function exitTimeline(spec: VehicleSpec): Timeline {
@@ -223,13 +234,13 @@ export function exitTimeline(spec: VehicleSpec): Timeline {
   const behind = arc(open * 0.55); // past the door's end, inside its arc no longer
   const keys: Key[] = [
     key(0, seated, { ...seat, hands: 1 }),
-    key(0.35, seated, { ...seat, innerLeft: 1, lean: 0.3 }),
-    key(0.85, seated, { ...seat, innerLeft: 1, lean: 0.6, door: 0.55 }),
-    key(1.05, seated, { ...seat, lean: 0.2, door: 0.9 }),
-    key(1.3, seated, { yaw: -0.2, sit: 1, legLeft: 0.6, legRight: 1, duck: 0.3, door: 1 }),
-    key(1.8, seated, { yaw: -0.35, sit: 1, legRight: 1, duck: 0.6, door: 1 }),
-    key(2.4, half, { yaw: -0.4, sit: 0.5, legRight: 0.6, duck: 1, door: 1 }),
-    key(2.95, sill, { yaw: -0.5, duck: 0.2, door: 1 }),
+    key(0.35, seated, { ...seat, innerLeft: 1, lean: 0.3, support: 1, gazeYaw: 0.75, gazePitch: 0.05 }),
+    key(0.85, seated, { ...seat, innerLeft: 1, lean: 0.6, door: 0.55, support: 0.8, gazeYaw: 0.7, gazePitch: 0.1 }),
+    key(1.05, seated, { ...seat, lean: 0.2, door: 0.9, support: 1, gazeYaw: 0.6, gazePitch: 0.2 }),
+    key(1.3, seated, { yaw: -0.2, sit: 1, legLeft: 0.6, legRight: 1, duck: 0.3, door: 1, support: 1, brace: 0.4, gazeYaw: 0.6, gazePitch: 0.4 }),
+    key(1.8, seated, { yaw: -0.35, sit: 1, legRight: 1, duck: 0.6, door: 1, support: 1, brace: 0.9, gazeYaw: 0.5, gazePitch: 0.4 }),
+    key(2.4, half, { yaw: -0.4, sit: 0.5, legRight: 0.6, duck: 1, door: 1, support: 0.7, brace: 1, gazeYaw: 0.4, gazePitch: 0.2 }),
+    key(2.95, sill, { yaw: -0.5, duck: 0.2, door: 1, brace: 0.8, gazeYaw: 0.4 }),
     key(3.45, behind, { yaw: 0.6, door: 1 }),
   ];
   // Round the end of the door to its outer side, reach the frame, then walk it shut.

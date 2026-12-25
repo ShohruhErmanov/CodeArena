@@ -1,0 +1,28 @@
+{
+  "uid": "1dd78851ba384230a8d21385be473f3b",
+  "name": "tahoe, chevrolet",
+  "viewerUrl": "https://sketchfab.com/3d-models/tahoe-chevrolet-1dd78851ba384230a8d21385be473f3b",
+  "user": {
+    "username": "brayaj691",
+    "displayName": "🫪",
+    "profileUrl": "https://sketchfab.com/brayaj691"
+  },
+  "license": {
+    "slug": "by",
+    "label": "CC Attribution",
+    "url": "http://creativecommons.org/licenses/by/4.0/"
+  },
+  "faceCount": 167955,
+  "vertexCount": 96558,
+  "tags": [
+    "chevrolet",
+    "tahoe"
+  ],
+  "categories": [
+    "Cars & Vehicles",
+    "People"
+  ],
+  "retrievedAt": "2026-12-24T18:15:30.928Z",
+  "archiveSha256": "2081c1f487a79aaddce28b45a47ada2285b1f2aca44f5bff7456023847737d52",
+  "providedBy": "The project owner downloaded the author's source archive (tahoe-chevrolet.zip, holding tahoe.glb) from Sketchfab; it is kept unchanged as source.zip. source.glb is CodeArena's working copy, made from it by scripts/blender/condense_vehicle.py and condense.json."
+}

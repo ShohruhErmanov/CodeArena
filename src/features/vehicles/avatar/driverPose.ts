@@ -1,4 +1,4 @@
-import { Quaternion, Vector3, type Bone, type Object3D } from "three";
+import { Matrix4, Quaternion, Vector3, type Bone, type Object3D } from "three";
 
 /**
  * Procedural driver posture applied on top of the avatar's clips (the characters have Idle, Walk, Run, Jump and
@@ -12,6 +12,14 @@ export interface LimbGoal {
   /** Direction the knee or elbow should bend toward. */
   pole: Vector3;
   weight: number;
+}
+
+/** How a hand is held: turned (0…1) so that its fingers and palm face these world directions, fingers curled (0…1). */
+export interface HandPose {
+  turn: number;
+  curl: number;
+  fingers: Vector3;
+  palm: Vector3;
 }
 
 export interface DriverPoseFrame {
@@ -28,11 +36,14 @@ export interface DriverPoseFrame {
   legRight: LimbGoal;
   armLeft: LimbGoal;
   armRight: LimbGoal;
+  handLeft: HandPose;
+  handRight: HandPose;
 }
 
 export function createPoseFrame(): DriverPoseFrame {
   const goal = (): LimbGoal => ({ target: new Vector3(), pole: new Vector3(0, 0, 1), weight: 0 });
-  return { lean: 0, roll: 0, duck: 0, sit: 0, headYaw: 0, headPitch: 0, legLeft: goal(), legRight: goal(), armLeft: goal(), armRight: goal() };
+  const hand = (): HandPose => ({ turn: 0, curl: 0, fingers: new Vector3(0, 0, 1), palm: new Vector3(0, -1, 0) });
+  return { lean: 0, roll: 0, duck: 0, sit: 0, headYaw: 0, headPitch: 0, legLeft: goal(), legRight: goal(), armLeft: goal(), armRight: goal(), handLeft: hand(), handRight: hand() };
 }
 
 export interface DriverBones {
@@ -54,9 +65,40 @@ export interface DriverBones {
   upperArmR: Bone;
   lowerArmR: Bone;
   handR: Bone;
+  /** Null for a rig without finger bones (the v3 avatar has mittens): its hands are placed, not turned. */
+  fingersL: HandRig | null;
+  fingersR: HandRig | null;
 }
 
-type BoneKey = Exclude<keyof DriverBones, "root">;
+/** The knuckles of a Ready Player Me hand and the pose they rest in. In the hand bone's own frame +Y is along the fingers and +Z out of the palm. */
+interface HandRig {
+  rest: Quaternion;
+  knuckles: ReadonlyArray<{ bone: Bone; rest: Quaternion; curl: number }>;
+  posed: boolean;
+}
+
+/** Bend of the three joints of a finger around something as thick as a steering wheel's rim, radians beyond rest. */
+const FINGER_CURL = [0.55, 0.95, 0.7] as const;
+
+function findHand(root: Object3D, hand: Bone, side: "Left" | "Right"): HandRig | null {
+  const knuckles: Array<HandRig["knuckles"][number]> = [];
+  for (const finger of ["Index", "Middle", "Ring", "Pinky"]) {
+    for (const [joint, curl] of FINGER_CURL.entries()) {
+      const bone = root.getObjectByName(`${side}Hand${finger}${joint + 1}`) as Bone | undefined;
+      if (!bone?.isBone) return null;
+      knuckles.push({ bone, rest: bone.quaternion.clone(), curl });
+    }
+  }
+  return { rest: hand.quaternion.clone(), knuckles, posed: false };
+}
+
+/** Shows the head, or shrinks it to nothing for a camera that looks out of its eyes. The rest of the body stays. */
+export function showHead(bones: DriverBones, shown: boolean): void {
+  const scale = shown ? 1 : 0.001;
+  if (bones.head.scale.x !== scale) bones.head.scale.setScalar(scale);
+}
+
+type BoneKey = Exclude<keyof DriverBones, "root" | "fingersL" | "fingersR">;
 
 /**
  * Bone names per rig, first match wins: the v3 rig (three.js strips dots: "upper_arm.L" becomes "upper_armL") and the
@@ -88,6 +130,8 @@ export function findDriverBones(root: Object3D): DriverBones | null {
     if (!bone) return null;
     found[key] = bone;
   }
+  found.fingersL = findHand(root, found.handL, "Left");
+  found.fingersR = findHand(root, found.handR, "Right");
   return found;
 }
 
@@ -177,6 +221,27 @@ export function solveTwoBone(upper: Bone, lower: Bone, end: Bone, goal: LimbGoal
   aim(lower, c.sub(b), t.sub(b), goal.weight);
 }
 
+const basis = new Matrix4();
+
+/** Turns the hand and closes its fingers. Clips leave these bones nearly still, so the pose starts from rest and goes back to it. */
+function poseHand(hand: Bone, rig: HandRig | null, pose: HandPose): void {
+  if (!rig) return;
+  const active = pose.turn > 0 || pose.curl > 0;
+  if (!active && !rig.posed) return;
+  rig.posed = active;
+  hand.quaternion.copy(rig.rest);
+  if (pose.turn > 0 && hand.parent) {
+    to.copy(pose.fingers).normalize();
+    from.copy(pose.palm).addScaledVector(to, -pose.palm.dot(to)).normalize();
+    n.crossVectors(to, from);
+    qa.setFromRotationMatrix(basis.makeBasis(n, to, from));
+    hand.parent.getWorldQuaternion(qb);
+    hand.quaternion.slerp(qa.premultiply(qb.invert()), pose.turn);
+  }
+  for (const k of rig.knuckles) k.bone.quaternion.copy(k.rest).multiply(q.setFromAxisAngle(X, k.curl * pose.curl));
+  hand.updateWorldMatrix(false, true);
+}
+
 /**
  * Applies the frame after the animation mixer has posed the skeleton. `blend` (0…1) scales the whole override,
  * so getting out can fade back to the clips.
@@ -196,6 +261,16 @@ export function applyDriverPose(bones: DriverBones, frame: DriverPoseFrame): voi
   solveTwoBone(bones.thighR, bones.shinR, bones.footR, frame.legRight);
   solveTwoBone(bones.upperArmL, bones.lowerArmL, bones.handL, frame.armLeft);
   solveTwoBone(bones.upperArmR, bones.lowerArmR, bones.handR, frame.armRight);
+  poseHand(bones.handL, bones.fingersL, frame.handLeft);
+  poseHand(bones.handR, bones.fingersR, frame.handRight);
 }
+
+/** Lets go of whatever the hands held, once the driver is back on foot. */
+export function releaseHands(bones: DriverBones): void {
+  poseHand(bones.handL, bones.fingersL, OPEN_HAND);
+  poseHand(bones.handR, bones.fingersR, OPEN_HAND);
+}
+
+const OPEN_HAND: HandPose = { turn: 0, curl: 0, fingers: new Vector3(0, 0, 1), palm: new Vector3(0, -1, 0) };
 
 export const POSE_AXES = { X, Y, Z } as const;
