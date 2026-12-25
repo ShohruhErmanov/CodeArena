@@ -11,7 +11,12 @@ import { hasInterior } from "@/features/interiors/plans";
 import { useInteractionStore } from "../interactions/interactionStore";
 import { LessonPanel } from "@/features/frontend-city/components/LessonPanel";
 import { useSelectionStore } from "@/features/frontend-city/selectionStore";
+<<<<<<< HEAD
 import { LOCATIONS_BY_ID, type AnyLocation } from "../registry/locations";
+=======
+import { LOCATIONS_BY_ID, type InteractiveLocation } from "../registry/locations";
+import { useInteriorStore as useCompanyInteriorStore } from "@/features/company-interiors/store";
+>>>>>>> 74db20a755568e59735a68931d967d908f061ea5
 import { InteriorRetry } from "@/features/company-interiors/components/InteriorRetry";
 import { PracticePanel } from "./PracticePanel";
 import { useT } from "@/i18n";
@@ -111,6 +116,7 @@ export function LocationPanel() {
   const titleId = useId();
   const dialog = useRef<HTMLDivElement>(null);
   const location = openId ? LOCATIONS_BY_ID.get(openId) : undefined;
+  const indoors = useCompanyInteriorStore((s) => s.phase === "inside");
 
   useEffect(() => {
     if (!location) return;
@@ -180,7 +186,7 @@ export function LocationPanel() {
                 </Button>
               )}
               <Button variant="secondary" onClick={close}>
-                {insideId ? t("world.interior.backToOffice") : t("world.panel.backToCity")}
+                {insideId ? t("world.interior.backToOffice") : t(indoors ? "interiors.panel.back" : "world.panel.backToCity")}
               </Button>
             </div>
           </>

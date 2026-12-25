@@ -31,7 +31,7 @@ export interface InteriorSession {
   /** West and east leaf of the entrance. */
   entrance: { west: Swing; east: Swing };
   doors: RoomDoor[];
-  lift: Lift;
+  lift: Lift | null;
   stations: Station[];
   passage: Passage | null;
   /** Coffee: seconds since the button was pressed, or null. */
@@ -55,14 +55,19 @@ export function createSession(id: string): InteriorSession | null {
   const place = ([x, z]: Point): Point => [x + origin[0], z + origin[1]];
   const doors = plan.doors.map((d) => new RoomDoor(d, origin));
   const ground = layout.floors[0]!;
+  const { lift } = layout;
   const stations: Station[] = [
     ...layout.interactions.map((object): Station => ({ id: `${id}:${object.id}`, kind: object.kind, point: place(object.at), radius: object.radius, floorId: object.floor, object })),
     ...doors.map((door): Station => ({ id: `${id}:${door.plan.spec.id}`, kind: "door", point: place(door.plan.middle), radius: 1.15, floorId: door.plan.floor.id, door })),
     { id: `${id}:exit`, kind: "exit", point: place([0, layout.entrance.z - 1]), radius: 1.5, floorId: ground.id },
-    ...layout.floors.map((f): Station => ({ id: `${id}:lift-${f.id}`, kind: "lift-call", point: place([layout.lift.center[0], layout.lift.lobbyZ]), radius: 1.1, floorId: f.id })),
-    ...layout.floors.map((f): Station => ({ id: `${id}:cab-${f.id}`, kind: "lift-cab", point: place(layout.lift.center), radius: 0.95, floorId: f.id })),
+    ...(lift
+      ? layout.floors.flatMap((f): Station[] => [
+          { id: `${id}:lift-${f.id}`, kind: "lift-call", point: place([lift.center[0], lift.lobbyZ]), radius: 1.1, floorId: f.id },
+          { id: `${id}:cab-${f.id}`, kind: "lift-cab", point: place(lift.center), radius: 0.95, floorId: f.id },
+        ])
+      : []),
   ];
-  return { plan, doors, lift: new Lift(plan), entrance: { west: createSwing(), east: createSwing() }, stations, passage: null, brew: null, calm: 0 };
+  return { plan, doors, lift: lift ? new Lift(plan) : null, entrance: { west: createSwing(), east: createSwing() }, stations, passage: null, brew: null, calm: 0 };
 }
 
 export function setSession(next: InteriorSession | null): void {
@@ -130,15 +135,27 @@ export function cameraRules(): CameraRules {
 }
 
 const inCab = (s: InteriorSession, x: number, z: number): boolean => {
-  const { center, cab, frontZ } = s.plan.layout.lift;
+  const { lift } = s.plan.layout;
+  if (!lift) return false;
+  const { center, cab, frontZ } = lift;
   const [ox, oz] = s.plan.origin;
   return Math.abs(x - ox - center[0]) < cab[0] / 2 && z - oz < frontZ && z - oz > center[1] - cab[1] / 2;
 };
 
 /** Somebody in the travelling cab moves exactly with its floor. */
 export function carriedHeight(c: { x: number; y: number; z: number }): number | null {
-  if (!isInside() || session!.lift.phase !== "moving" || !inCab(session!, c.x, c.z)) return null;
-  return session!.lift.y;
+  const lift = isInside() ? session!.lift : null;
+  return lift?.phase === "moving" && inCab(session!, c.x, c.z) ? lift.y : null;
+}
+
+/**
+ * Puts a rider on the cab floor before the controller steps. Without it a fast lift (the tower's) or a slow frame moves the
+ * floor further than the controller looks for ground, and the rider drops into the shaft. Returns the height, or null.
+ */
+export function carryRider(c: { x: number; y: number; z: number; vy: number; grounded: boolean }): number | null {
+  const lifted = carriedHeight(c);
+  if (lifted !== null) Object.assign(c, { y: lifted, vy: 0, grounded: true });
+  return lifted;
 }
 
 const NOTHING: Station[] = [];
@@ -148,15 +165,15 @@ export function stationsFor(c: { x: number; y: number; z: number }): readonly St
   if (!isInside()) return NOTHING;
   const s = session!;
   const floor = floorAtHeight(s.plan.layout, c.y);
-  if (s.lift.phase === "moving" || Math.abs(c.y - floor.y) > 0.5) return NOTHING;
   const riding = inCab(s, c.x, c.z);
+  if ((riding && s.lift!.phase === "moving") || Math.abs(c.y - floor.y) > 0.5) return NOTHING;
   return s.stations.filter((station) => {
     if (station.floorId !== floor.id) return false;
     if (station.kind === "lift-cab") return riding;
     if (riding) return false;
     // Nothing to do at an open door, or at the lift when it is already waiting here.
     if (station.kind === "door") return isShut(station.door!.swing);
-    if (station.kind === "lift-call") return !(s.lift.floor === floor && s.lift.doors > 0.5);
+    if (station.kind === "lift-call") return s.lift!.phase !== "moving" && !(s.lift!.floor === floor && s.lift!.doors > 0.5);
     if (station.kind === "coffee") return s.brew === null;
     return true;
   });

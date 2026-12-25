@@ -260,8 +260,10 @@ export const CAMPUS_SOLIDS: readonly Solid3[] = COURTYARDS.flatMap((yard) =>
     }),
 );
 
-/** The buildings' own footprints, for the checks that nothing leans on them. */
-export const BUILDING_RECTS: readonly Rect[] = BACKEND_BUILDINGS.map((b) => {
-  const [w, d] = footprintOf(b);
-  return { minX: b.x - w / 2, maxX: b.x + w / 2, minZ: b.z - d / 2, maxZ: b.z + d / 2 };
-});
+const rectOf = (x: number, z: number, [w, d]: readonly [number, number]): Rect => ({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+
+/** The buildings' own footprints, for the checks that nothing leans on them. The Node.js Building is a landmark, not a piece. */
+export const BUILDING_RECTS: readonly Rect[] = [
+  rectOf(NODEJS_TOWER.center[0], NODEJS_TOWER.center[1], NODEJS_TOWER.size),
+  ...BACKEND_BUILDINGS.map((b) => rectOf(b.x, b.z, footprintOf(b))),
+];

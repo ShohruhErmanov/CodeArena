@@ -110,7 +110,7 @@ export const BUILDINGS: readonly Building[] = [
     center: NODEJS_TOWER.center,
     size: NODEJS_TOWER.size,
     height: NODEJS_TOWER.height,
-    assetId: "backendDistrict",
+    assetId: "nodejsBuilding",
   },
   {
     id: "expressjs-building",

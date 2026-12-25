@@ -1,0 +1,298 @@
+{
+ "$comment": "Chevrolet Equinox RS. The author's front and rear doors are one shell and the whole cabin is another, so the driver's door (skin, glass, trim and door card) is cut out at the B-pillar line. Hidden seals, springs, lamp LEDs and mirror reflectors (a third of the triangles) are dropped. The windows are two sheets, so each is half as dark.",
+ "height": 1.73,
+ "yaw": 0,
+ "palette": {
+  "paint": [
+   "#e0a300",
+   0.35,
+   0.3,
+   1
+  ],
+  "seat": [
+   "#2f3034",
+   0,
+   0.62,
+   1
+  ],
+  "glass": [
+   "#0b1114",
+   0,
+   0.05,
+   0.21
+  ]
+ },
+ "remove": [
+  "interior_seals",
+  "signal_reflector\\|",
+  "_spring",
+  "_shock",
+  "rotor_inner",
+  "_led_",
+  "\\|transparent",
+  "clipping",
+  "suspension",
+  "swaybar",
+  "drive_?train",
+  "spring_cover"
+ ],
+ "wheels": [
+  "(front|rear)_(rim|rotor_outer(_inner)?|bolts|emblem|center_cap|tire)\\|"
+ ],
+ "cuts": [
+  {
+   "re": "/right_(doors|door_trim|window_frame)$",
+   "node": "Door_Driver",
+   "planes": [
+    [
+     "y",
+     0.155
+    ]
+   ],
+   "box": [
+    [
+     0.5,
+     -1,
+     0.3
+    ],
+    [
+     1.1,
+     0.155,
+     1.7
+    ]
+   ]
+  },
+  {
+   "re": "/interior_shell$",
+   "node": "Door_Driver",
+   "planes": [
+    [
+     "y",
+     -0.84
+    ],
+    [
+     "y",
+     0.12
+    ],
+    [
+     "x",
+     0.62
+    ],
+    [
+     "z",
+     0.53
+    ],
+    [
+     "z",
+     1.17
+    ]
+   ],
+   "box": [
+    [
+     0.62,
+     -0.84,
+     0.53
+    ],
+    [
+     0.86,
+     0.12,
+     1.17
+    ]
+   ]
+  }
+ ],
+ "door": [
+  "grp-right_wing_mirror/",
+  {
+   "re": "right_front_(door_handle|window)|emblem_equinox_right_door"
+  }
+ ],
+ "steering": [
+  {
+   "re": "interior_shell",
+   "box": [
+    [
+     0.12,
+     -0.74,
+     0.9
+    ],
+    [
+     0.54,
+     -0.38,
+     1.3
+    ]
+   ],
+   "max": 0.43
+  }
+ ],
+ "regions": [
+  {
+   "re": "/interior_shell$",
+   "box": [
+    [
+     -0.67,
+     -0.42,
+     0.6
+    ],
+    [
+     0.67,
+     1.6,
+     1.49
+    ]
+   ],
+   "role": "seat"
+  },
+  {
+   "re": "/interior_shell$",
+   "box": [
+    [
+     -0.9,
+     -0.6,
+     1.35
+    ],
+    [
+     0.9,
+     2.3,
+     1.8
+    ]
+   ],
+   "role": "liner"
+  },
+  {
+   "re": "/interior_shell$",
+   "box": [
+    [
+     -0.9,
+     -1.3,
+     0.3
+    ],
+    [
+     0.9,
+     2.3,
+     0.6
+    ]
+   ],
+   "role": "carpet"
+  },
+  {
+   "re": "/interior_shell$",
+   "box": [
+    [
+     -0.9,
+     -1.3,
+     0.6
+    ],
+    [
+     0.9,
+     -0.42,
+     1.3
+    ]
+   ],
+   "role": "dash"
+  }
+ ],
+ "roles": [
+  [
+   {
+    "re": "interior_shell",
+    "box": [
+     [
+      0.12,
+      -0.74,
+      0.9
+     ],
+     [
+      0.54,
+      -0.38,
+      1.3
+     ]
+    ],
+    "max": 0.43
+   },
+   "wheel_grip"
+  ],
+  [
+   "headlight_reflector|foglight_reflector",
+   "lamp_head"
+  ],
+  [
+   "tail_light_signal|colored_orange",
+   "lamp_turn"
+  ],
+  [
+   "cover_inner",
+   "lamp_reverse"
+  ],
+  [
+   "tail_light_cover|colored_red",
+   "lamp_tail"
+  ],
+  [
+   "clear_headlights",
+   "glass_clear"
+  ],
+  [
+   "tinted",
+   "glass"
+  ],
+  [
+   "mirror_reflective",
+   "mirror"
+  ],
+  [
+   "paint-glossy_primary",
+   "paint"
+  ],
+  [
+   "tread",
+   "tyre"
+  ],
+  [
+   "rim_primary|_bolts|center_cap",
+   "rim"
+  ],
+  [
+   "brakes",
+   "brake"
+  ],
+  [
+   "license-plate_logo|metal_white",
+   "plate"
+  ],
+  [
+   "gold",
+   "gold"
+  ],
+  [
+   "metal_red",
+   "red"
+  ],
+  [
+   "chrome",
+   "chrome"
+  ],
+  [
+   "undercarriage|frame\\|powder",
+   "under"
+  ],
+  [
+   "interior",
+   "plastic"
+  ]
+ ],
+ "hinge": [
+  0.88,
+  -0.87,
+  0.8
+ ],
+ "probes": {
+  "seat": [
+   0.33,
+   -0.1
+  ],
+  "floor": [
+   0.33,
+   -0.75
+  ]
+ }
+}

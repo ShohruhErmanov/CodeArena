@@ -1,0 +1,39 @@
+{
+  "uid": "70f8556e4b3840e7b975f0e000b54757",
+  "name": "Chevrolet Damas",
+  "viewerUrl": "https://sketchfab.com/3d-models/chevrolet-damas-70f8556e4b3840e7b975f0e000b54757",
+  "user": {
+    "username": "own.guest",
+    "displayName": "own.guest",
+    "profileUrl": "https://sketchfab.com/own.guest"
+  },
+  "license": {
+    "slug": "by",
+    "label": "CC Attribution",
+    "url": "http://creativecommons.org/licenses/by/4.0/"
+  },
+  "faceCount": 134656,
+  "vertexCount": 68411,
+  "tags": [
+    "chevrolet",
+    "bus",
+    "obj",
+    "sceneryobject",
+    "game-asset",
+    "game-model",
+    "unity",
+    "asset",
+    "blender",
+    "vehicle",
+    "gameasset",
+    "car",
+    "download"
+  ],
+  "categories": [
+    "Cars & Vehicles",
+    "Science & Technology"
+  ],
+  "retrievedAt": "2026-12-24T18:15:29.748Z",
+  "archiveSha256": "45650f0a8e3912155a34f6f6f0cb4bfd2b8a6d73886e54ba7cae66d3a99a9f59",
+  "providedBy": "The project owner downloaded the author's source archive (chevrolet-damas.zip, holding damas mk2.obj) from Sketchfab; it is kept unchanged as source.zip. source.glb is CodeArena's working copy, made from it by scripts/blender/condense_vehicle.py and condense.json."
+}

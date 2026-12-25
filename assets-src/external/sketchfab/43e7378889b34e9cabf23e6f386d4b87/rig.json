@@ -1,0 +1,53 @@
+{
+  "$comment": "Written by scripts/blender/condense_vehicle.py from condense.json; metres in the car frame (driver +X, front -Y, Z up).",
+  "height": 1.6297,
+  "yaw": 0,
+  "parts": {
+    "wheel_fl": {
+      "objects": [
+        "Wheel_FL"
+      ]
+    },
+    "wheel_fr": {
+      "objects": [
+        "Wheel_FR"
+      ]
+    },
+    "wheel_rl": {
+      "objects": [
+        "Wheel_RL"
+      ]
+    },
+    "wheel_rr": {
+      "objects": [
+        "Wheel_RR"
+      ]
+    },
+    "door": {
+      "objects": [
+        "Door_Driver"
+      ],
+      "hinge": [
+        0.87,
+        -0.7998,
+        0.7
+      ]
+    },
+    "steering": {
+      "objects": [
+        "Steering_Wheel"
+      ],
+      "fit": "rim"
+    }
+  },
+  "probes": {
+    "seat": [
+      0.36,
+      0.0602
+    ],
+    "floor": [
+      0.36,
+      -0.5798
+    ]
+  }
+}

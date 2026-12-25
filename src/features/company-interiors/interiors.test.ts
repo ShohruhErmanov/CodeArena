@@ -17,7 +17,7 @@ import { useInteriorStore } from "./store";
 import { createSwing, isShut, OPEN_ANGLE, PASSABLE, stepSwing } from "./systems/doors";
 import { activateStation, createInteriorLoop, cupReady, leaveAtOnce, requestLiftFloor, runInteriorFrame } from "./systems/interiorLoop";
 import { cutRect, floorAtHeight, planInterior, roomAt } from "./systems/interiorPlan";
-import { carriedHeight, controllerConfig, getSession, isInside, playerWorld, requestEntry, setPendingEntry, setSession, stationById, stationsFor } from "./systems/interiorState";
+import { carryRider, controllerConfig, getSession, isInside, playerWorld, requestEntry, setPendingEntry, setSession, stationById, stationsFor } from "./systems/interiorState";
 
 const DT = 1 / 60;
 const HQ = BUILDINGS.find((b) => b.id === "company-hq")!.center;
@@ -35,8 +35,7 @@ function frame(input: { x: number; y: number; sprint?: boolean } = { x: 0, y: 0 
   runInteriorFrame(loop, runtime, null, DT);
   const { phase } = useInteriorStore.getState();
   if (phase === "entering" || phase === "leaving") return;
-  const lifted = carriedHeight(runtime.character);
-  if (lifted !== null) Object.assign(runtime.character, { y: lifted, vy: 0, grounded: true });
+  carryRider(runtime.character);
   stepCharacter(runtime.character, { sprint: false, ...input, jumpPressed: false }, yaw, DT, playerWorld(city), controllerConfig());
 }
 const run = (seconds: number) => {
@@ -239,7 +238,9 @@ describe("entrance", () => {
     expect(requestEntry("company-hq")).toBe(false);
     useInteriorStore.getState().retry();
     expect(useInteriorStore.getState()).toMatchObject({ load: "loading", attempt: 1 });
+    // Another building with rooms, but those are not loaded; and one without any.
     expect(requestEntry("developer-tower")).toBe(false);
+    expect(requestEntry("frontend-lesson-1")).toBe(false);
   });
 
   it("goes out to the pavement in front of the door, free to walk in the city", () => {
@@ -268,6 +269,9 @@ describe("entrance", () => {
     frame();
     expect(getSession()).not.toBeNull(); // still near enough to be kept
     Object.assign(runtime.character, { x: -60, z: -20 });
+    frame();
+    expect(useInteriorStore.getState()).toMatchObject({ companyId: "learning-academy", load: "loading" }); // the next building takes over
+    Object.assign(runtime.character, { x: -130, z: 0 });
     frame();
     expect(getSession()).toBeNull();
     expect(useInteriorStore.getState()).toMatchObject({ companyId: null, load: "none" });
@@ -302,12 +306,12 @@ describe("inside", () => {
     expect(requestLiftFloor("executive")).toBe(true);
     let last = local().y;
     let travelled = 0;
-    for (let i = 0; i < 20 / DT && getSession()!.lift.floor.id !== "executive"; i += 1) {
+    for (let i = 0; i < 20 / DT && getSession()!.lift!.floor.id !== "executive"; i += 1) {
       frame();
       const { y } = local();
       expect(Math.abs(y - last)).toBeLessThan(0.05); // a ride, not a jump
-      if (getSession()!.lift.phase === "moving") {
-        expect(y).toBeCloseTo(getSession()!.lift.y, 1);
+      if (getSession()!.lift!.phase === "moving") {
+        expect(y).toBeCloseTo(getSession()!.lift!.y, 1);
         expect(stationsFor(runtime.character)).toHaveLength(0);
         expect(requestLiftFloor("lobby")).toBe(false);
         travelled += 1;
@@ -321,10 +325,36 @@ describe("inside", () => {
     expect(requestLiftFloor("nowhere")).toBe(false);
   });
 
+  it("carries the rider of the fast tower lift to the top, even at ten frames a second", () => {
+    const tower = COMPANY_INTERIORS.find((c) => c.id === "developer-tower")!;
+    const origin = BUILDINGS.find((b) => b.id === "developer-tower")!.center;
+    const lift = tower.layout.lift!;
+    const top = tower.layout.floors.at(-1)!;
+    Object.assign(runtime.character, { x: origin[0], z: origin[1] + 12 });
+    frame();
+    useInteriorStore.getState().set({ load: "ready" });
+    expect(requestEntry("developer-tower")).toBe(true);
+    for (let i = 0; i < 15 / DT && useInteriorStore.getState().phase !== "inside"; i += 1) frame();
+    const s = getSession()!;
+    expect(s.plan.company.id).toBe("developer-tower");
+    // Stand in the cab with the doors shut, then go up in frames of 0.1 s, as on a slow phone.
+    Object.assign(runtime.character, { x: origin[0] + lift.center[0], z: origin[1] + lift.center[1], y: tower.layout.floors[0]!.y, vy: 0, grounded: true });
+    expect(requestLiftFloor(top.id)).toBe(true);
+    const slow = 0.1;
+    for (let i = 0; i < 40 / slow && !(s.lift!.floor === top && s.lift!.phase !== "moving" && s.lift!.phase !== "closing"); i += 1) {
+      runInteriorFrame(loop, runtime, null, slow);
+      carryRider(runtime.character);
+      for (let k = 0; k < slow / DT; k += 1) stepCharacter(runtime.character, { x: 0, y: 0, sprint: false, jumpPressed: false }, 0, DT, playerWorld(city), controllerConfig());
+      expect(runtime.character.y).toBeGreaterThan(tower.layout.floors[0]!.y - 0.05); // never into the pit below the lobby
+    }
+    expect(s.lift!.floor).toBe(top);
+    expect(runtime.character.y).toBeCloseTo(top.y, 1);
+  });
+
   it("keeps the shaft shut where the cab is not", () => {
     enter();
     const { world } = getSession()!.plan;
-    const at = [layout.lift.center[0] + HQ[0], layout.lift.frontZ + HQ[1]] as const;
+    const at = [layout.lift!.center[0] + HQ[0], layout.lift!.frontZ + HQ[1]] as const;
     expect(resolveCircle(world, at[0], at[1], 0.24, 4.2, 0.4).collided).toBe(true);
     expect(resolveCircle(world, at[0], at[1], 0.24, 9.16, 0.4).collided).toBe(true);
   });

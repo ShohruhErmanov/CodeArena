@@ -51,6 +51,14 @@
     "CA_Fabric": { "color": "#6c7a90", "roughness": 0.93, "metalness": 0 },
     "CA_Plastic": { "color": "#20242c", "roughness": 0.48, "metalness": 0 },
     "CA_Chrome": { "color": "#cdd2da", "roughness": 0.2, "metalness": 1 },
-    "CA_OfficeGlass": { "color": "#cfe6ef", "roughness": 0.08, "metalness": 0, "opacity": 0.16 }
+    "CA_OfficeGlass": { "color": "#cfe6ef", "roughness": 0.08, "metalness": 0, "opacity": 0.16 },
+    "CA_CarpetIndigo": { "color": "#46507f", "roughness": 0.96, "metalness": 0, "surface": "asphalt", "normalScale": 0.5 },
+    "CA_CarpetMoss": { "color": "#55735f", "roughness": 0.96, "metalness": 0, "surface": "asphalt", "normalScale": 0.5 },
+    "CA_CarpetSand": { "color": "#a8957c", "roughness": 0.96, "metalness": 0, "surface": "asphalt", "normalScale": 0.5 },
+    "CA_CarpetGraphite": { "color": "#434a56", "roughness": 0.96, "metalness": 0, "surface": "asphalt", "normalScale": 0.5 },
+    "CA_WallNight": { "color": "#333c52", "roughness": 0.84, "metalness": 0 },
+    "CA_WallWarm": { "color": "#ecdfca", "roughness": 0.86, "metalness": 0 },
+    "CA_FabricMoss": { "color": "#66854f", "roughness": 0.93, "metalness": 0 },
+    "CA_FabricPlum": { "color": "#6d4f94", "roughness": 0.93, "metalness": 0 }
   }
 }

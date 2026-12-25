@@ -6,9 +6,9 @@ import { MODEL_ASSETS } from "../../src/three/loaders/assetRegistry";
 describe("Arcade delivery", () => {
   const models = Object.values(MODEL_ASSETS).filter((model) => model.path.startsWith("assets/3d/arcade/"));
 
-  it("registers eight landmarks, six settings and both instanced kits once", () => {
-    expect(models).toHaveLength(16);
-    expect(new Set(models.map((model) => model.path)).size).toBe(16);
+  it("registers nine landmarks, six settings and both instanced kits once", () => {
+    expect(models).toHaveLength(17);
+    expect(new Set(models.map((model) => model.path)).size).toBe(17);
   });
 
   it.each(models)("$id stays self-contained and within its original limits", (model) => {

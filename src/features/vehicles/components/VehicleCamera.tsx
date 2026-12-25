@@ -9,6 +9,9 @@ import { useVehicleStore } from "../store";
 
 /** Chase camera around the car: further and higher than the walking camera. */
 const CHASE: FollowCameraConfig = { pivotHeight: 1.25, minDistance: 3.5, maxDistance: 13, minPitch: -0.05, maxPitch: 0.9, clearance: 0.35 };
+const CHASE_TALL: FollowCameraConfig = { ...CHASE, pivotHeight: 1.6 };
+/** Cars longer than this sedan are watched from proportionally further away, taller ones from higher up. */
+const CHASE_LENGTH = 4.6;
 const ORBIT_SPEED = 0.005;
 
 const body = new Matrix4();
@@ -18,7 +21,10 @@ const desiredLook = new Vector3();
 const dir = new Vector3();
 
 /** The cabin is closer than the city camera's near plane: lower it (and widen the view) only in the cockpit. */
-const COCKPIT_LENS = { near: 0.05, fov: 58 };
+const COCKPIT_LENS = { near: 0.05, fov: 64 };
+
+/** The driver looks a little down: the road stays in the upper half, the wheel and the hands in the lower. */
+const COCKPIT_PITCH = -0.25;
 
 function setLens(camera: Camera, lens: { near: number; fov: number }): void {
   const c = camera as PerspectiveCamera;
@@ -120,7 +126,7 @@ export function VehicleCamera({ world, reducedMotion }: { world: CollisionWorld;
       // The player character's eyes sit 0.70 m above its hips, about 0.66 m reclined in the seat.
       toWorld(body, [spec.hip[0], spec.hip[1] + 0.66, spec.hip[2] - 0.05], desired);
       const yaw = view.yaw + o.look;
-      dir.set(Math.sin(yaw), -0.16, Math.cos(yaw));
+      dir.set(Math.sin(yaw), COCKPIT_PITCH, Math.cos(yaw));
       desiredLook.copy(desired).add(dir);
       if (!o.dragging) o.look *= 1 - dampFactor(1.5, dt);
       // Subtle road shake with speed (smooth, not per-frame noise), a jolt on impact; none with reduced motion.
@@ -142,7 +148,7 @@ export function VehicleCamera({ world, reducedMotion }: { world: CollisionWorld;
     } else {
       // Chase: behind the car unless the player is orbiting; drifts back behind once moving.
       if (!o.dragging && Math.abs(state.speed) > 1.5) o.yaw *= 1 - dampFactor(1.2, dt);
-      const result = computeFollowCamera([view.x, view.y, view.z], view.yaw + Math.PI + o.yaw, o.pitch, o.distance, world, CHASE);
+      const result = computeFollowCamera([view.x, view.y, view.z], view.yaw + Math.PI + o.yaw, o.pitch, o.distance * Math.max(0.9, spec.length / CHASE_LENGTH), world, spec.height > 1.6 ? CHASE_TALL : CHASE);
       desired.set(...result.position);
       desiredLook.set(...result.target);
       rate = result.obstructed ? 20 : 6;

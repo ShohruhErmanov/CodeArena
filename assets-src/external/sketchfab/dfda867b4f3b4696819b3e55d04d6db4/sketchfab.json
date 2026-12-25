@@ -1,0 +1,32 @@
+{
+  "uid": "dfda867b4f3b4696819b3e55d04d6db4",
+  "name": "2023 Chevrolet Monza",
+  "viewerUrl": "https://sketchfab.com/3d-models/2023-chevrolet-monza-dfda867b4f3b4696819b3e55d04d6db4",
+  "user": {
+    "username": "ddiaz-design",
+    "displayName": "Ddiaz Design",
+    "profileUrl": "https://sketchfab.com/ddiaz-design"
+  },
+  "license": {
+    "slug": "by-nc-sa",
+    "label": "CC Attribution-NonCommercial-ShareAlike",
+    "url": "http://creativecommons.org/licenses/by-nc-sa/4.0/"
+  },
+  "faceCount": 411856,
+  "vertexCount": 241805,
+  "tags": [
+    "chevrolet",
+    "china",
+    "monza",
+    "2023",
+    "chevrolet-monza",
+    "confirgurator"
+  ],
+  "categories": [
+    "Cars & Vehicles"
+  ],
+  "retrievedAt": "2026-12-24T19:07:39.266Z",
+  "archiveSha256": "d922e4fdbd4e2e2b9bf7eddbed2fe417b267380eb19518087600ee5a65735efb",
+  "basedOn": "https://3dwarehouse.sketchup.com/user/3be4e08f-77c6-43af-8cc4-dc29a9d1f941/Arq-Vini-Boschetti",
+  "providedBy": "The project owner downloaded the author's source archive (2023-chevrolet-monza.zip, holding FINAL_MODEL_Monza23.fbx) from Sketchfab; it is kept unchanged as source.zip. source.glb is CodeArena's working copy, made from it by scripts/blender/condense_vehicle.py and condense.json."
+}

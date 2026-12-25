@@ -71,7 +71,6 @@ const FURNITURE_REACH: Partial<Record<PropPiece, number>> = {
   Planter: 82,
   Plaza_Lamp: 110,
   Street_Light: 130,
-  Traffic_Light: 90,
 };
 
 function furnitureDraw(profile: QualityProfile, seeThrough: SeeThrough): KitDrawOptions {
@@ -115,7 +114,9 @@ export function CityBuildings({ profile }: CityPartProps) {
 /** Low keeps every solid piece, so colliders always match what is drawn, but uses lighter trees and no loose plants. */
 function furnitureFor(tier: QualityProfile["tier"]): readonly KitPlacement[] {
   const beyond = FAR[tier].tree;
-  const drawn: readonly KitPlacement[] = tier === "low" ? CITY_PROPS.filter((p) => p.piece !== "Grass" && p.piece !== "Bush") : CITY_PROPS;
+  // The traffic draws its own lights at these places (src/features/traffic/signals/placement.ts); their solids stay here.
+  const standing = CITY_PROPS.filter((p) => p.piece !== "Traffic_Light");
+  const drawn: readonly KitPlacement[] = tier === "low" ? standing.filter((p) => p.piece !== "Grass" && p.piece !== "Bush") : standing;
   return drawn.map((p) => {
     if (p.piece === "Plaza_Tree") return { ...p, far: { piece: "Plaza_Tree_Lite", beyond } };
     if (p.piece !== "Street_Tree") return p;

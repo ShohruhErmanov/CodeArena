@@ -1,0 +1,83 @@
+{
+  "$comment": "Written by scripts/interiors/layouts.mjs; do not edit by hand. developer-marketplace: metres, building frame, x east, z south, y up.",
+  "buildingId": "developer-marketplace",
+  "floors": [
+    {"id":"market-hall","level":1,"y":0.14,"ceiling":5.35,"rect":[-7.1,-5,7.1,5],"facade":{"north":"glass","south":"glass","west":"glass","east":"glass"},"finish":"CA_Terrazzo"}
+  ],
+  "rooms": [
+    {"id":"project-gallery","floor":"market-hall","rect":[-7.1,-5,-3.2,5],"light":1,"finish":"CA_Oak"},
+    {"id":"presentation-corner","floor":"market-hall","rect":[3.2,-5,7.1,0.4],"light":1,"finish":"CA_Carpet"},
+    {"id":"cafe","floor":"market-hall","rect":[3.2,0.4,7.1,5],"light":1,"finish":"CA_Oak"},
+    {"id":"market-square","floor":"market-hall","rect":[-3.2,-5,3.2,5],"light":1}
+  ],
+  "entrance": {"z":5.2,"width":2.6,"leaf":1.2,"height":2.86,"outside":[0.6,8.2],"inside":[0.3,2.9]},
+  "apron": [
+    {"rect":[-2.6,5.1000000000000005,2.6,6.4],"y":0.12}
+  ],
+  "theme": {"rooms":{"CA_Wall":"CA_WallWarm","CA_Carpet":"CA_CarpetSand"},"furniture":{"CA_CanvasTeal":"CA_CanvasWarm","CA_Fabric":"CA_Canvas"}},
+  "walls": [
+    {"id":"market-sign","floor":"market-hall","kind":"timber","from":[-1.35,-0.75],"to":[1.35,-0.75]}
+  ],
+  "doors": [],
+  "columns": [],
+  "platforms": [],
+  "labels": [
+    {"text":"MARKETPLACE","floor":"market-hall","at":[0,-0.68],"y":3.1,"size":0.34},
+    {"text":"MARKETPLACE","floor":"market-hall","at":[0,-0.82],"y":3.1,"size":0.34,"rot":180}
+  ],
+  "items": [
+    {"id":"entrance-mat-1","piece":"entrance-mat","floor":"market-hall","at":[0,3.9]},
+    {"id":"counter-1","piece":"counter","floor":"market-hall","at":[0,0.2]},
+    {"id":"counter-2","piece":"counter","floor":"market-hall","at":[0,-1.7],"rot":180},
+    {"id":"plant-tall-1","piece":"plant-tall","floor":"market-hall","at":[-1.85,-0.7]},
+    {"id":"plant-tall-2","piece":"plant-tall","floor":"market-hall","at":[1.85,-0.7],"rot":60},
+    {"id":"stall-1","piece":"stall","floor":"market-hall","at":[-1.7,-4.1]},
+    {"id":"stall-2","piece":"stall","floor":"market-hall","at":[1.7,-4.1]},
+    {"id":"info-kiosk-1","piece":"info-kiosk","floor":"market-hall","at":[2.2,2.9],"rot":-60},
+    {"id":"plinth-1","piece":"plinth","floor":"market-hall","at":[-6.4,-3.9],"rot":90},
+    {"id":"plinth-2","piece":"plinth","floor":"market-hall","at":[-6.4,-2.3],"rot":90},
+    {"id":"plinth-3","piece":"plinth","floor":"market-hall","at":[-6.4,-0.7],"rot":90},
+    {"id":"plinth-4","piece":"plinth","floor":"market-hall","at":[-6.4,0.9],"rot":90},
+    {"id":"plinth-5","piece":"plinth","floor":"market-hall","at":[-4.4,-3.1],"rot":90},
+    {"id":"plinth-6","piece":"plinth","floor":"market-hall","at":[-4.4,-1.5],"rot":90},
+    {"id":"plinth-7","piece":"plinth","floor":"market-hall","at":[-4.4,0.1],"rot":90},
+    {"id":"bench-1","piece":"bench","floor":"market-hall","at":[-4.4,2.2],"rot":90},
+    {"id":"planter-box-1","piece":"planter-box","floor":"market-hall","at":[-6.6,3.4],"rot":90},
+    {"id":"easel-screen-1","piece":"easel-screen","floor":"market-hall","at":[-5.6,4.3],"rot":160},
+    {"id":"projection-wall-1","piece":"projection-wall","floor":"market-hall","at":[5.2,-4.85],"y":2},
+    {"id":"seat-row-1","piece":"seat-row","floor":"market-hall","at":[5.3,-2.3],"rot":180},
+    {"id":"seat-row-2","piece":"seat-row","floor":"market-hall","at":[5.3,-1.3],"rot":180},
+    {"id":"lectern-1","piece":"lectern","floor":"market-hall","at":[3.8,-3.9]},
+    {"id":"kitchenette-1","piece":"kitchenette","floor":"market-hall","at":[6.75,1.9],"rot":-90},
+    {"id":"coffee-machine-1","piece":"coffee-machine","floor":"market-hall","at":[6.72,2.6],"rot":-90,"y":0.92},
+    {"id":"cafe-table-1","piece":"cafe-table","floor":"market-hall","at":[4.3,1.6],"rot":90},
+    {"id":"cafe-chair-1","piece":"cafe-chair","floor":"market-hall","at":[4.3,2.38],"rot":180},
+    {"id":"cafe-chair-2","piece":"cafe-chair","floor":"market-hall","at":[4.3,0.82]},
+    {"id":"cafe-table-2","piece":"cafe-table","floor":"market-hall","at":[4.3,3.9]},
+    {"id":"cafe-chair-3","piece":"cafe-chair","floor":"market-hall","at":[3.52,3.9],"rot":90},
+    {"id":"cafe-chair-4","piece":"cafe-chair","floor":"market-hall","at":[5.08,3.9],"rot":270},
+    {"id":"goods-shelf-1","piece":"goods-shelf","floor":"market-hall","at":[3.4,-0.4],"rot":90},
+    {"id":"light-truss-1","piece":"light-truss","floor":"market-hall","at":[0,1.6],"y":5.11},
+    {"id":"light-truss-2","piece":"light-truss","floor":"market-hall","at":[-5.3,-1.6],"rot":90,"y":5.11},
+    {"id":"linear-pendant-1","piece":"linear-pendant","floor":"market-hall","at":[0,-0.7],"rot":90,"y":4.61},
+    {"id":"pendant-1","piece":"pendant","floor":"market-hall","at":[4.3,1.6],"y":5.21},
+    {"id":"pendant-2","piece":"pendant","floor":"market-hall","at":[4.3,3.9],"y":5.21},
+    {"id":"hanging-planter-1","piece":"hanging-planter","floor":"market-hall","at":[-3.2,0],"rot":90,"y":5.21},
+    {"id":"hanging-planter-2","piece":"hanging-planter","floor":"market-hall","at":[3,3],"rot":90,"y":5.21},
+    {"id":"hanging-planter-3","piece":"hanging-planter","floor":"market-hall","at":[-3.2,3],"rot":90,"y":5.21}
+  ],
+  "staff": [
+    {"id":"receptionist","role":"host","floor":"market-hall","at":[0.5,-0.35],"rot":0,"pose":"stand","model":"Woman_Dress"},
+    {"id":"curator","role":"curator","floor":"market-hall","at":[-5.5,-4.2],"rot":40,"pose":"stand","model":"Man_Casual"},
+    {"id":"host","role":"host","floor":"market-hall","at":[1.7,-4.75],"rot":0,"pose":"stand","model":"Woman_Casual"}
+  ],
+  "interactions": [
+    {"id":"reception","kind":"reception","floor":"market-hall","at":[0,1.15],"radius":1.4,"look":[0.5,-0.35],"staff":"receptionist"},
+    {"id":"directory","kind":"directory","floor":"market-hall","at":[1.6,3.3],"radius":0.9,"look":[2.2,2.9]},
+    {"id":"project-plinths","kind":"projects","floor":"market-hall","at":[-5.4,-1.5],"radius":1.2,"look":[-6.4,-2.3]},
+    {"id":"stall","kind":"exhibit","floor":"market-hall","at":[1.7,-2.95],"radius":1,"look":[1.7,-4.1]},
+    {"id":"presentation","kind":"stage","floor":"market-hall","at":[4.2,-3.1],"radius":0.9,"look":[5.2,-4.8]},
+    {"id":"coffee","kind":"coffee","floor":"market-hall","at":[5.95,2.6],"radius":0.9,"look":[6.7,2.6]},
+    {"id":"talk-curator","kind":"staff","floor":"market-hall","at":[-5.4,-3.3],"radius":1,"look":[-5.5,-4.2],"staff":"curator"}
+  ]
+}

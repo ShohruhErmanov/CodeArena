@@ -6,8 +6,8 @@ import { useInteractionStore } from "@/features/locations/interactions/interacti
 import { useSessionStore } from "@/features/session/sessionStore";
 import { createPoseFrame, type DriverPoseFrame } from "@/features/vehicles/avatar/driverPose";
 import { surfaceLiftAt } from "@/features/world/config/worldLayout";
-import { BUILDINGS } from "@/features/world/config/buildings";
-import { COMPANY_INTERIORS, STREAM_IN, STREAM_OUT } from "../data/companies";
+import { BUILDINGS_BY_ID } from "@/features/world/config/buildings";
+import { COMPANY_INTERIORS, STREAM_IN, STREAM_OUT, STREAM_SWITCH } from "../data/companies";
 import { useInteriorStore } from "../store";
 import { isShut, OPEN_ANGLE, stepSwing } from "./doors";
 import { floorAtHeight, roomAt } from "./interiorPlan";
@@ -31,26 +31,34 @@ function angleDelta(a: number, b: number): number {
   return d - Math.PI;
 }
 
-/** Loads the rooms of the building the player comes near and lets them go again far from it. */
+/** From a point to the walls of a building on the ground, metres. */
+function distanceTo(id: string, x: number, z: number): number {
+  const b = BUILDINGS_BY_ID.get(id);
+  if (!b) return Infinity;
+  return Math.hypot(Math.max(0, Math.abs(x - b.center[0]) - b.size[0] / 2), Math.max(0, Math.abs(z - b.center[1]) - b.size[1] / 2));
+}
+
+/** Keeps the rooms of the nearest building loaded: one interior at a time, and none far from all of them. */
 function stream(x: number, z: number): void {
   const store = useInteriorStore.getState();
   if (store.phase !== "outside") return;
-  const distance = (id: string) => {
-    const b = BUILDINGS.find((building) => building.id === id);
-    return b ? Math.hypot(x - b.center[0], z - b.center[1]) : Infinity;
-  };
+  let nearest: string | null = null;
+  let near = STREAM_IN;
+  for (const { id } of COMPANY_INTERIORS) {
+    const d = distanceTo(id, x, z);
+    if (d < near) [nearest, near] = [id, d];
+  }
   if (store.companyId) {
-    if (distance(store.companyId) <= STREAM_OUT) return;
+    const d = distanceTo(store.companyId, x, z);
+    if (nearest === store.companyId || (d <= STREAM_OUT && (!nearest || near > d - STREAM_SWITCH))) return;
     setSession(null);
     setPendingEntry(null);
     store.set({ companyId: null, load: "none", floorId: null, roomId: null, lift: null });
-    return;
   }
-  const next = COMPANY_INTERIORS.find((c) => distance(c.id) < STREAM_IN);
-  if (!next) return;
-  const session = createSession(next.id);
+  const session = nearest ? createSession(nearest) : null;
+  if (!session) return;
   setSession(session);
-  if (session) store.set({ companyId: next.id, load: "loading" });
+  store.set({ companyId: nearest, load: "loading" });
 }
 
 function begin(session: InteriorSession, direction: Direction): void {
@@ -65,7 +73,9 @@ export function leaveAtOnce(runtime: CharacterRuntime): void {
   if (!s || useInteriorStore.getState().phase === "outside") return;
   const { outside } = s.plan.layout.entrance;
   const c = runtime.character;
-  Object.assign(c, { x: s.plan.origin[0] + outside[0], z: s.plan.origin[1] + outside[1] + 0.4, y: 0, vx: 0, vy: 0, vz: 0, yaw: 0, grounded: true });
+  const x = s.plan.origin[0] + outside[0];
+  const z = s.plan.origin[1] + outside[1] + 0.4;
+  Object.assign(c, { x, z, y: surfaceLiftAt(x, z), vx: 0, vy: 0, vz: 0, yaw: 0, grounded: true });
   s.passage = null;
   recordVehiclePose(runtime, null);
   useInteractionStore.getState().close();
@@ -178,7 +188,7 @@ export function activateStation(id: string, runtime: CharacterRuntime): void {
       else station.door!.push(c.x - s.plan.origin[0], c.z - s.plan.origin[1]);
       return;
     case "lift-call":
-      s.lift.request(station.floorId);
+      s.lift?.request(station.floorId);
       return;
     case "coffee":
       s.brew = 0;
@@ -189,7 +199,7 @@ export function activateStation(id: string, runtime: CharacterRuntime): void {
   }
 }
 
-export const requestLiftFloor = (floorId: string): boolean => getSession()?.lift.request(floorId) ?? false;
+export const requestLiftFloor = (floorId: string): boolean => getSession()?.lift?.request(floorId) ?? false;
 
 /**
  * One frame of the interiors, before the character and the cameras: loading near a building, going through its entrance,
@@ -237,8 +247,10 @@ export function runInteriorFrame(loop: InteriorLoop, runtime: CharacterRuntime, 
   for (const door of s.doors) door.step(dt, inside && door.plan.floor === floor ? { x, z } : null);
   if (inside) recordVehiclePose(runtime, reachForDoor(loop, s, runtime) ? loop.pose : null);
 
-  const { center, frontZ } = s.plan.layout.lift;
-  s.lift.step(dt, inside && floor === s.lift.floor && Math.abs(x - center[0]) < 0.8 && Math.abs(z - frontZ) < 0.42);
+  if (s.lift) {
+    const { center, frontZ } = s.plan.layout.lift!;
+    s.lift.step(dt, inside && floor === s.lift.floor && Math.abs(x - center[0]) < 0.8 && Math.abs(z - frontZ) < 0.42);
+  }
   if (s.brew !== null) {
     const before = s.brew;
     s.brew += dt;
@@ -249,7 +261,7 @@ export function runInteriorFrame(loop: InteriorLoop, runtime: CharacterRuntime, 
     store.set({
       floorId: floor.id,
       roomId: roomAt(s.plan.layout, floor.id, x, z)?.id ?? null,
-      lift: { phase: s.lift.phase, floorId: s.lift.floor.id, inside: inCab(s, c.x, c.z) },
+      lift: s.lift && { phase: s.lift.phase, floorId: s.lift.floor.id, inside: inCab(s, c.x, c.z) },
     });
   }
 }

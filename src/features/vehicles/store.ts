@@ -1,8 +1,10 @@
 import { create } from "zustand";
 import type { DistrictId } from "@/features/world/config/districts";
+import type { Indicator } from "./state/lights";
 import type { DriverPhase, Refusal, VehicleCameraMode } from "./state/vehicleMachine";
 
 export type Gear = "D" | "R" | "N";
+export type DriveStatus = "ready" | "driving" | "braking" | "reversing";
 
 /**
  * Low-frequency vehicle facts for React (prompt, HUD, camera choice, which districts hold a car).
@@ -18,7 +20,13 @@ interface VehicleUiState {
   camera: VehicleCameraMode;
   speedKmh: number;
   gear: Gear;
+  /** Gear the automatic gearbox is in while in D, from 1. */
+  forwardGear: number;
+  status: DriveStatus;
   handbrake: boolean;
+  headlights: boolean;
+  indicator: Indicator;
+  cabinLight: boolean;
   /** Latest refusal to show ("moving", "blocked"…), with a counter so the same notice can show again. */
   notice: { reason: Refusal; serial: number } | null;
   /** District each car stands in (null outside every district), for streaming its model. */
@@ -41,7 +49,12 @@ export const useVehicleStore = create<VehicleUiState>()((set, get) => ({
   camera: "thirdPerson",
   speedKmh: 0,
   gear: "N",
+  forwardGear: 1,
+  status: "ready",
   handbrake: false,
+  headlights: false,
+  indicator: "off",
+  cabinLight: false,
   notice: null,
   districts: {},
   fleet: 0,

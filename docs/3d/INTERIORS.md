@@ -1,11 +1,16 @@
 # Walkable interiors: the two Backend offices
 
 Added 2026-12-22. The Node.js Building and the Express.js Building of the Backend District can be entered. Code:
-`src/features/interiors/`. No other building has an interior.
+`src/features/interiors/`. The rooms of the nine registry buildings, the Node.js Building's reception among them, are another
+system: `src/features/company-interiors/`, `COMPANY_INTERIOR_IMPLEMENTATION.md`.
+
+Since 2026-12-24 the Node.js Building has both. Its door leads into the rooms of its Blender model; the team office described
+here is entered from there: reception, "About this building", "Enter the office". The way out of the office ends on the street
+in front of the door. If the model's rooms cannot be loaded, **E** at the door enters this office directly.
 
 ## For the player
 
-- At the door: **E** (or the hand button) enters the office. A click on the Express.js Building still opens its panel,
+- At the Express.js Building's door: **E** (or the hand button) enters the office. A click on the Express.js Building still opens its panel,
   which links to the practice and has an "Enter the office" button.
 - Inside: **E** at any computer sits down at it and starts the building's practice, without another question; **E** at the
   entrance leads out to the building's door.

@@ -6,8 +6,12 @@ import { districtAt } from "@/features/world/config/districts";
 import { areaAt } from "@/features/world/openworld/areas";
 import { visualGroundHeight } from "@/features/world/config/worldLayout";
 import { useDistrictStore } from "@/features/world/store/districtStore";
+import { nightShare } from "@/three/lighting/lightingConfig";
+import { toggleVehicleSound } from "../audio/soundStore";
+import { obeyRedLight } from "@/features/traffic/player/redLight";
 import { createPoseFrame, type DriverPoseFrame } from "../avatar/driverPose";
-import { IDLE_INPUT, stepVehicle, worldFor, type VehicleInput } from "../physics/vehiclePhysics";
+import { stepEngine } from "../physics/engine";
+import { IDLE_INPUT, PARKED_INPUT, REVERSE_DELAY, stepVehicle, worldFor, type VehicleInput } from "../physics/vehiclePhysics";
 import {
   carBodyMatrix,
   carRootMatrix,
@@ -33,7 +37,8 @@ import {
   sampleTimeline,
   type Timeline,
 } from "../state/vehicleMachine";
-import { useVehicleStore } from "../store";
+import { lampLevels, stepLights, switchLights } from "../state/lights";
+import { useVehicleStore, type DriveStatus } from "../store";
 
 /** Fixed simulation step, the same rate as the character controller. */
 const STEP = 1 / 60;
@@ -62,6 +67,40 @@ function carLocal(v: VehicleRuntime, x: number, z: number): { x: number; z: numb
   const s = Math.sin(v.state.yaw);
   // Inverse of the heading rotation: world → car frame.
   return { x: dx * c - dz * s, z: dx * s + dz * c };
+}
+
+/**
+ * Lamps and engine of every car: a car left with its hazard lights on keeps flashing. Only the driven car has an
+ * engine running and feels its pedals.
+ */
+function runCar(car: VehicleRuntime, input: VehicleInput, driven: boolean, dt: number): void {
+  const { state } = car;
+  const throttle = driven ? input.throttle : 0;
+  car.engine.running = driven;
+  stepEngine(car.engine, state.speed, throttle, car.spec.tuning, dt);
+  stepLights(car.lights, state.steer, dt);
+  const reversing = driven && (state.speed < -0.05 || state.brakeHold >= REVERSE_DELAY);
+  const braking = driven && ((throttle < 0 && !reversing) || (throttle > 0 && state.speed < -0.3));
+  lampLevels(car.lights, { braking, reversing, door: car.door.amount }, car.lamps);
+}
+
+/** Night drives start with the headlights on; the driver may switch them off. */
+function startCar(car: VehicleRuntime): void {
+  if (nightShare() > 0.5) car.lights.headlights = true;
+}
+
+/** Out of the car: engine, headlights and turn signal off. Hazard and cabin lights stay as they were left. */
+function stopCar(car: VehicleRuntime): void {
+  car.engine.running = false;
+  car.horn = false;
+  car.lights.headlights = false;
+  if (car.lights.indicator !== "hazard") car.lights.indicator = "off";
+}
+
+function statusOf(car: VehicleRuntime): DriveStatus {
+  if (car.lamps.reverse > 0) return "reversing";
+  if (car.lamps.brake > 0 && Math.abs(car.state.speed) > 0.3) return "braking";
+  return Math.abs(car.state.speed) > 0.3 ? "driving" : "ready";
 }
 
 /** The driver's-door spot in the world, at ground level. */
@@ -115,7 +154,11 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
   const c = runtime.character;
   const cars = getVehicleRuntimes();
   const store = useVehicleStore.getState();
+<<<<<<< HEAD
   if (node) node.visible = true;
+=======
+  for (const car of cars) runCar(car, loop.input, m.phase === "seated" && car.id === m.vehicleId, dt);
+>>>>>>> 74db20a755568e59735a68931d967d908f061ea5
 
   // ── On foot: prompt and entry request ──────────────────────────────────────────────────────
   if (m.phase === "onFoot") {
@@ -136,7 +179,7 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
       const car = getVehicle(driver.request);
       driver.request = null;
       if (car && nearest?.id === car.id) {
-        const refusal = beginEnter(m, car.id, { occupied: false, grounded: c.grounded });
+        const refusal = beginEnter(m, car.id, { occupied: false, grounded: c.grounded, clear: doorClear(car, collisionWorld) });
         if (refusal) store.notify(refusal);
         else {
           loop.approaching = true;
@@ -153,7 +196,7 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
   driver.request = null;
 
   const car = getVehicle(m.vehicleId);
-      if (!car) {
+  if (!car) {
     m.phase = "onFoot";
     m.vehicleId = null;
     store.set({ phase: "onFoot", vehicleId: null, vehicleName: null });
@@ -206,14 +249,22 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
     loop.input.throttle = drive.throttle;
     loop.input.steer = drive.steer;
     loop.input.handbrake = drive.handbrake;
+    // A layer over the pedals: at a red light the car brakes before the line, whatever the driver presses.
+    obeyRedLight(state, spec.length, loop.input);
     if (drive.cameraPressed) store.set({ camera: nextCameraMode(store.camera, spec.cockpit) });
     if (drive.resetPressed) resetCar(car);
+    car.horn = drive.horn;
+    for (const command of drive.commands) {
+      if (command === "sound") toggleVehicleSound();
+      else switchLights(car.lights, command);
+    }
     if (drive.interactPressed) {
-      const clear = exitClear(car, collisionWorld);
+      const clear = doorClear(car, collisionWorld);
       const refusal = beginExit(m, { speed: state.speed, clear });
       if (refusal) store.notify(refusal);
       else {
         loop.timeline = exitTimeline(spec);
+        stopCar(car);
         store.set({ phase: "exiting" });
       }
     }
@@ -243,15 +294,25 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
     if (loop.hudTimer <= 0) {
       loop.hudTimer = 0.1;
       const kmh = Math.round(Math.abs(state.speed) * 3.6);
-      store.set({ speedKmh: kmh, gear: state.speed > 0.3 ? "D" : state.speed < -0.3 ? "R" : "N", handbrake: loop.input.handbrake });
+      const { headlights, indicator, cabin } = car.lights;
+      store.set({
+        speedKmh: kmh,
+        gear: state.speed > 0.3 ? "D" : car.lamps.reverse > 0 ? "R" : "N",
+        forwardGear: car.engine.gear,
+        status: statusOf(car),
+        handbrake: loop.input.handbrake,
+        headlights,
+        indicator,
+        cabinLight: cabin,
+      });
       const district = districtAt(state.x, state.z);
       store.setDistrict(car.id, district);
       useDistrictStore.getState().setCurrent(district, areaAt(state.x, state.z));
     }
   } else {
     loop.accumulator = 0;
-    // Parked while getting in or out: let the body settle.
-    stepVehicle(state, IDLE_INPUT, spec, dt, worldFor(collisionWorld, colliderPrefix(car.id)), (x, z) => visualGroundHeight(collisionWorld, x, z) + 0.02);
+    // Parked while getting in or out: the handbrake holds the car, the body settles.
+    stepVehicle(state, PARKED_INPUT, spec, dt, worldFor(collisionWorld, colliderPrefix(car.id)), (x, z) => visualGroundHeight(collisionWorld, x, z) + 0.02);
     snapshot(state, car.prev);
     snapshot(state, car.view);
     syncColliders(car);
@@ -265,6 +326,7 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
     sampleTimeline(tl, phase === "seated" || phase === "onFoot" ? tl.duration : m.time, pose);
     followDoor(car.door, pose.door);
     if (phase === "seated") {
+      startCar(car);
       store.set({ phase: "seated", camera: "thirdPerson" });
     } else if (phase === "onFoot") {
       finishExit(car, runtime, collisionWorld);
@@ -313,11 +375,18 @@ function lerpAngle(a: number, b: number, t: number): number {
   return a + angleDelta(a, b) * t;
 }
 
-/** The spot beside the driver's door must be free of walls and other cars to get out there. */
-function exitClear(car: VehicleRuntime, collisionWorld: CollisionWorld): boolean {
+/** Room for the edge of the open door, metres. */
+const DOOR_EDGE = 0.12;
+
+/** The spot beside the driver's door, and the place the door swings to, must be free of walls and other cars. */
+export function doorClear(car: VehicleRuntime, collisionWorld: CollisionWorld): boolean {
+  const others = worldFor(collisionWorld, colliderPrefix(car.id));
+  const free = (radius: number) => !resolveCircle(others, w.x, w.z, radius, terrainAt(collisionWorld, w.x, w.z), 0.35).collided;
   doorsideWorld(car, w);
-  const r = resolveCircle(worldFor(collisionWorld, colliderPrefix(car.id)), w.x, w.z, CHARACTER_RADIUS, terrainAt(collisionWorld, w.x, w.z), 0.35);
-  return !r.collided;
+  if (!free(CHARACTER_RADIUS)) return false;
+  carRootMatrix(car.state, rootMatrix);
+  doorPointWorld(car.spec, car.spec.door.pushPoint, 1, rootMatrix, w);
+  return free(DOOR_EDGE);
 }
 
 function finishExit(car: VehicleRuntime, runtime: CharacterRuntime, collisionWorld: CollisionWorld): void {
@@ -346,7 +415,7 @@ function resetCar(car: VehicleRuntime): void {
   s.speed = 0;
   s.steer = 0;
   s.yawRate = 0;
-  s.pitch = s.pitchRate = s.roll = s.rollRate = 0;
+  s.pitch = s.pitchRate = s.roll = s.rollRate = s.heave = s.heaveRate = s.climb = 0;
   snapshot(s, car.prev);
   snapshot(s, car.view);
   syncColliders(car);
@@ -366,8 +435,9 @@ function writePoseFrame(f: DriverPoseFrame, car: VehicleRuntime, pose: typeof dr
   f.lean = driving ? Math.max(-0.12, Math.min(0.12, -state.longAccel * 0.012)) : 0;
   // Lean out toward the door (the body's left, negative roll) to reach it from the seat.
   f.roll = (driving ? Math.max(-0.1, Math.min(0.1, state.latAccel * 0.012)) : 0) - pose.lean * 0.42;
-  f.headYaw = driving ? Math.max(-0.45, Math.min(0.45, state.steer * 0.7 + input.steer * 0.08)) : 0;
-  f.headPitch = driving ? Math.max(-0.08, Math.min(0.08, state.longAccel * 0.006)) : 0;
+  // Eyes: on the handle, the seat and the door while getting in or out; into the bend while driving.
+  f.headYaw = pose.gazeYaw + (driving ? Math.max(-0.45, Math.min(0.45, state.steer * 0.7 + input.steer * 0.08)) : 0);
+  f.headPitch = pose.gazePitch + (driving ? Math.max(-0.08, Math.min(0.08, state.longAccel * 0.006)) : 0);
 
   // Legs: from the ground outside (with a lift over the sill) to the pedals.
   const legGoal = (g: DriverPoseFrame["legLeft"], amount: number, pedal: readonly number[], outsideZ: number) => {
@@ -380,20 +450,36 @@ function writePoseFrame(f: DriverPoseFrame, car: VehicleRuntime, pose: typeof dr
   legGoal(f.legLeft, pose.legLeft, spec.pedals.left, spec.hip[2] + 0.12);
   legGoal(f.legRight, pose.legRight, spec.pedals.right, spec.hip[2] - 0.15);
 
-  // Arms: the right hand reaches the handle; both hands hold the wheel at a quarter to three, turning with it.
+  // Arms: both hands hold the wheel at ten to two (in view of the cockpit camera), turning with it.
   const s = spec.steering;
   const a = offset.set(s.axis[0], s.axis[1], s.axis[2]).normalize();
   const wheelTurn = Math.max(-1.1, Math.min(1.1, state.steer * spec.tuning.steeringRatio));
-  const grip = (g: DriverPoseFrame["armLeft"], side: number) => {
-    // A rim point: across the wheel (car +X for the left hand), turned with the wheel about its axis.
-    target.set(side, 0, 0).addScaledVector(a, -a.x * side).normalize().multiplyScalar(s.radius * 0.95);
-    target.applyQuaternion(quat.setFromAxisAngle(a, wheelTurn)).add(v.set(s.pivot[0], s.pivot[1], s.pivot[2]));
+  const grip = (g: DriverPoseFrame["armLeft"], hand: DriverPoseFrame["handLeft"], side: number, busy: number) => {
+    // Straight out from the wheel's centre (car +X for the left hand), turned with the wheel about its axis.
+    radial.set(side, 0, 0).addScaledVector(a, -a.x * side).normalize();
+    radial.applyQuaternion(quat.setFromAxisAngle(a, wheelTurn - side * GRIP_RAISE));
+    // The palm lies on the rim from outside and behind, the fingers point ahead over it and close around it.
+    hand.palm.copy(radial).multiplyScalar(-Math.cos(GRIP_TILT)).addScaledVector(a, -Math.sin(GRIP_TILT));
+    hand.fingers.copy(radial).multiplyScalar(Math.sin(GRIP_TILT)).addScaledVector(a, -Math.cos(GRIP_TILT));
+    // The arm places the wrist: back along the hand from the rim.
+    target.set(s.pivot[0], s.pivot[1], s.pivot[2]).addScaledVector(radial, s.radius - RIM_THICKNESS);
+    target.addScaledVector(hand.fingers, -PALM_REACH).addScaledVector(hand.palm, -PALM_DEPTH);
     toWorld(body, [target.x, target.y, target.z], g.target);
+    hand.palm.transformDirection(body);
+    hand.fingers.transformDirection(body);
     g.pole.set(side * 0.6, -1, -0.3).transformDirection(body);
     g.weight = pose.hands;
+    hand.turn = pose.hands * (1 - busy);
+    hand.curl = Math.max(hand.turn, busy * 0.8);
   };
-  grip(f.armLeft, 1);
-  grip(f.armRight, -1);
+  grip(f.armLeft, f.handLeft, 1, Math.max(pose.outerLeft, pose.brace, pose.innerLeft));
+  grip(f.armRight, f.handRight, -1, pose.support);
+  // Getting in or out, the right hand holds the near upper rim of the wheel to steady the body.
+  if (pose.support > f.armRight.weight) {
+    toWorld(body, [s.pivot[0] + s.radius * 0.35, s.pivot[1] + s.radius * 0.8, s.pivot[2] + s.radius * 0.25], f.armRight.target);
+    f.armRight.pole.set(-0.6, -1, -0.3).transformDirection(body);
+    f.armRight.weight = pose.support;
+  }
 
   // Hands on the door: the target rides on the door as it swings, so the door moves with the hand.
   const doorHand = (g: DriverPoseFrame["armLeft"], point: readonly number[], weight: number, pole: readonly [number, number, number]) => {
@@ -403,10 +489,20 @@ function writePoseFrame(f: DriverPoseFrame, car: VehicleRuntime, pose: typeof dr
     g.weight = weight;
   };
   doorHand(f.armLeft, spec.door.outerHandle, pose.outerLeft, [0.4, -1, -0.4]);
+  doorHand(f.armLeft, spec.door.brace, pose.brace, [0.5, -1, -0.4]);
   doorHand(f.armLeft, spec.door.innerGrip, pose.innerLeft, [0.6, -1, -0.2]);
   doorHand(f.armRight, spec.door.pushPoint, pose.pushRight, [-0.5, -0.6, -0.4]);
 }
 
+/** How far above the wheel's centre line the hands hold the rim, radians. */
+const GRIP_RAISE = 0.5;
+/** The palm rests this far round the rim toward the driver (0: exactly from outside), radians. */
+const GRIP_TILT = 0.6;
+/** Half the rim's thickness, then the player's hand: wrist to the middle of the palm, and the depth of the palm with half a rim. */
+const RIM_THICKNESS = 0.015;
+const PALM_REACH = 0.085;
+const PALM_DEPTH = 0.035;
+const radial = new Vector3();
 const doorPoint = new Vector3();
 
 /** A point on the driver's door (door frame, hinge-relative) in the world, with the door open by `amount`. */

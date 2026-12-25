@@ -175,6 +175,35 @@ describe("vehicle physics", () => {
     expect(Math.abs(Math.abs(car.view.yaw) - Math.PI)).toBeLessThan(1e-9);
   });
 
+  it("rides over a kerb on its springs: a jolt that settles, never past the bump stops", () => {
+    const kerb = (_x: number, z: number) => (z > 8 ? 0.12 : 0);
+    const s = createVehicleState(0, 0, 0);
+    s.speed = 6;
+    let jolt = 0;
+    let step = 0;
+    for (let t = 0; t < 4; t += STEP) {
+      const before = s.y;
+      stepVehicle(s, { throttle: 0.2, steer: 0, handbrake: false }, spec, STEP, open, kerb);
+      step = Math.max(step, s.y - before);
+      jolt = Math.max(jolt, Math.abs(s.heave));
+    }
+    expect(s.y).toBeCloseTo(0.12, 5);
+    expect(step).toBeLessThan(0.1);
+    expect(jolt).toBeGreaterThan(0.02);
+    expect(jolt).toBeLessThanOrEqual(spec.tuning.suspension.travel);
+    s.speed = 0;
+    for (let t = 0; t < 3; t += STEP) stepVehicle(s, { throttle: 0, steer: 0, handbrake: false }, spec, STEP, open, kerb);
+    expect(Math.abs(s.heave)).toBeLessThan(0.001);
+  });
+
+  it("keeps its height on a steady slope and its wheels on the ground", () => {
+    const hill = (_x: number, z: number) => z * 0.1;
+    const s = createVehicleState(0, 0, 0);
+    for (let t = 0; t < 6; t += STEP) stepVehicle(s, { throttle: 1, steer: 0, handbrake: false }, spec, STEP, open, hill);
+    expect(s.y).toBeCloseTo(hill(0, s.z), 3);
+    expect(Math.abs(s.heave)).toBeLessThan(0.05);
+  });
+
   it("describes the footprint as circles inside the car's length", () => {
     const { radius, offsets } = footprint(spec);
     expect(radius * 2).toBeLessThanOrEqual(spec.width);

@@ -15,6 +15,7 @@ import { navigation } from "./navigation";
 import { practice } from "./practice";
 import { projects } from "./projects";
 import { skills } from "./skills";
+import { traffic } from "./traffic";
 import { vehicles } from "./vehicles";
 import { world } from "./world";
 
@@ -22,7 +23,11 @@ import { world } from "./world";
  * One file per area, each holding en/uz/ru side by side. Add a namespace here and the
  * typed `t()` keys (and the uz/ru completeness checks) follow automatically.
  */
+<<<<<<< HEAD
 const NAMESPACES = { admin, auth, authoring, common, content, credits, developer, economy, frontendCity, garage, interiors, mentor, navigation, practice, projects, skills, vehicles, world } as const;
+=======
+const NAMESPACES = { admin, auth, authoring, common, content, credits, developer, frontendCity, interiors, mentor, practice, projects, skills, traffic, vehicles, world } as const;
+>>>>>>> 74db20a755568e59735a68931d967d908f061ea5
 
 type Namespaces = typeof NAMESPACES;
 export type Messages = { [N in keyof Namespaces]: Namespaces[N]["en"] };

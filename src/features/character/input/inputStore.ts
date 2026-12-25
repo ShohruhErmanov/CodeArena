@@ -5,7 +5,14 @@ import { createStore } from "zustand/vanilla";
  * path: the simulation reads `getState()` inside useFrame, so key and joystick
  * events never trigger React renders.
  */
+<<<<<<< HEAD
 export type InputAction = "forward" | "back" | "left" | "right" | "sprint" | "jump" | "interact" | "camera" | "reset" | "zoomIn" | "zoomOut";
+=======
+export type InputAction = "forward" | "back" | "left" | "right" | "sprint" | "jump" | "interact" | "camera" | "reset" | "horn" | DriveCommand;
+/** Switches of a car, one press each; they do nothing on foot. */
+export type DriveCommand = "headlights" | "indicateLeft" | "indicateRight" | "hazard" | "cabinLight" | "sound";
+const DRIVE_COMMANDS: ReadonlySet<string> = new Set<DriveCommand>(["headlights", "indicateLeft", "indicateRight", "hazard", "cabinLight", "sound"]);
+>>>>>>> 74db20a755568e59735a68931d967d908f061ea5
 
 export const KEY_BINDINGS: Readonly<Record<string, InputAction>> = {
   KeyW: "forward",
@@ -23,11 +30,21 @@ export const KEY_BINDINGS: Readonly<Record<string, InputAction>> = {
   // C: the next camera view, on foot and in a car. In a car R puts the car back on its last clear spot (Space is the handbrake).
   KeyC: "camera",
   KeyR: "reset",
+<<<<<<< HEAD
   // The keys with + and −, wherever Shift is.
   Equal: "zoomIn",
   NumpadAdd: "zoomIn",
   Minus: "zoomOut",
   NumpadSubtract: "zoomOut",
+=======
+  KeyL: "headlights",
+  KeyZ: "indicateLeft",
+  KeyX: "indicateRight",
+  KeyV: "hazard",
+  KeyI: "cabinLight",
+  KeyM: "sound",
+  KeyH: "horn",
+>>>>>>> 74db20a755568e59735a68931d967d908f061ea5
 };
 
 export interface InputState {
@@ -42,11 +59,18 @@ export interface InputState {
   pendingInteract: boolean;
   pendingCamera: boolean;
   pendingReset: boolean;
+<<<<<<< HEAD
   /** Presses of the zoom keys, positive: away from the player. Only the walking camera reads them. */
   pendingZoom: number;
+=======
+  /** Switches pressed since the last read, in order. */
+  pendingDrive: readonly DriveCommand[];
+>>>>>>> 74db20a755568e59735a68931d967d908f061ea5
   /** False while a dialog is open: all movement input is ignored. */
   enabled: boolean;
 }
+
+const NO_COMMANDS: readonly DriveCommand[] = Object.freeze([]);
 
 const initialState: InputState = {
   keys: new Set(),
@@ -56,7 +80,11 @@ const initialState: InputState = {
   pendingInteract: false,
   pendingCamera: false,
   pendingReset: false,
+<<<<<<< HEAD
   pendingZoom: 0,
+=======
+  pendingDrive: NO_COMMANDS,
+>>>>>>> 74db20a755568e59735a68931d967d908f061ea5
   enabled: true,
 };
 
@@ -77,7 +105,11 @@ export function pressKey(code: string): void {
     pendingInteract: state.pendingInteract || (action === "interact" && state.enabled),
     pendingCamera: state.pendingCamera || (action === "camera" && state.enabled),
     pendingReset: state.pendingReset || (action === "reset" && state.enabled),
+<<<<<<< HEAD
     pendingZoom: state.enabled ? state.pendingZoom + zoomDirection(action) : 0,
+=======
+    pendingDrive: DRIVE_COMMANDS.has(action) && state.enabled ? [...state.pendingDrive, action as DriveCommand] : state.pendingDrive,
+>>>>>>> 74db20a755568e59735a68931d967d908f061ea5
   });
 }
 
@@ -89,9 +121,17 @@ export function releaseKey(code: string): void {
   inputStore.setState({ keys });
 }
 
+const NOTHING_PENDING = { pendingJump: false, pendingInteract: false, pendingCamera: false, pendingReset: false, pendingDrive: NO_COMMANDS } as const;
+
+const anyPending = (s: InputState) => s.pendingJump || s.pendingInteract || s.pendingCamera || s.pendingReset || s.pendingDrive.length > 0;
+
 /** Drops every held key and stick deflection (window blur, tab hidden, dialog opened). */
 export function releaseAll(): void {
+<<<<<<< HEAD
   inputStore.setState({ keys: new Set(), joystick: { x: 0, y: 0 }, pendingJump: false, pendingInteract: false, pendingCamera: false, pendingReset: false, pendingZoom: 0 });
+=======
+  inputStore.setState({ keys: new Set(), joystick: { x: 0, y: 0 }, ...NOTHING_PENDING });
+>>>>>>> 74db20a755568e59735a68931d967d908f061ea5
 }
 
 export function setJoystick(x: number, y: number): void {
@@ -152,8 +192,13 @@ export function consumeMovement(): MovementSnapshot {
     jumpPressed: state.pendingJump,
     interactPressed: state.pendingInteract,
   };
+<<<<<<< HEAD
   if (state.pendingJump || state.pendingInteract || state.pendingReset) {
     inputStore.setState({ pendingJump: false, pendingInteract: false, pendingReset: false });
+=======
+  if (anyPending(state)) {
+    inputStore.setState({ ...NOTHING_PENDING });
+>>>>>>> 74db20a755568e59735a68931d967d908f061ea5
   }
   return snapshot;
 }
@@ -183,6 +228,9 @@ export interface DrivingSnapshot {
   interactPressed: boolean;
   cameraPressed: boolean;
   resetPressed: boolean;
+  /** Held, like a real one. */
+  horn: boolean;
+  commands: readonly DriveCommand[];
 }
 
 /**
@@ -191,7 +239,7 @@ export interface DrivingSnapshot {
  */
 export function consumeDriving(): DrivingSnapshot {
   const state = inputStore.getState();
-  if (!state.enabled) return { throttle: 0, steer: 0, handbrake: false, interactPressed: false, cameraPressed: false, resetPressed: false };
+  if (!state.enabled) return { throttle: 0, steer: 0, handbrake: false, interactPressed: false, cameraPressed: false, resetPressed: false, horn: false, commands: NO_COMMANDS };
   const { keys, joystick } = state;
   const clamp = (v: number) => Math.max(-1, Math.min(1, v));
   const snapshot: DrivingSnapshot = {
@@ -201,9 +249,11 @@ export function consumeDriving(): DrivingSnapshot {
     interactPressed: state.pendingInteract,
     cameraPressed: state.pendingCamera,
     resetPressed: state.pendingReset,
+    horn: isHeld(keys, "horn"),
+    commands: state.pendingDrive,
   };
-  if (state.pendingJump || state.pendingInteract || state.pendingCamera || state.pendingReset) {
-    inputStore.setState({ pendingJump: false, pendingInteract: false, pendingCamera: false, pendingReset: false });
+  if (anyPending(state)) {
+    inputStore.setState({ ...NOTHING_PENDING });
   }
   return snapshot;
 }

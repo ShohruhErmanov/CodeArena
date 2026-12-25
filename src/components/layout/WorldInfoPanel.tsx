@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { useIsTouchDevice } from "@/features/character/input/useIsTouchDevice";
 import { BUILDINGS } from "@/features/world/config/buildings";
+import { DENSITIES, useTrafficDensity } from "@/features/traffic/store";
 import { DISTRICT_ORDER, DISTRICTS } from "@/features/world/config/districts";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import { useWorldStore, type AssetState } from "@/features/world/store/worldStore";
@@ -45,6 +46,33 @@ function Hint({ icon, children }: { icon: ReactNode; children: ReactNode }) {
       </span>
       <span>{children}</span>
     </p>
+  );
+}
+
+/** How much traffic drives around the player. */
+function TrafficDensityChoice() {
+  const t = useT();
+  const density = useTrafficDensity((s) => s.density);
+  return (
+    <div role="group" aria-label={t("traffic.density")} className="mt-3">
+      <h2 aria-hidden="true" className="mb-1.5 font-semibold">{t("traffic.density")}</h2>
+      <div className="grid grid-cols-3 gap-1.5 text-xs">
+        {DENSITIES.map((d) => (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={d === density}
+            onClick={() => useTrafficDensity.setState({ density: d })}
+            className={cn(
+              "rounded-md border px-2 py-1.5 leading-tight transition-colors",
+              d === density ? "border-primary/80 bg-primary/25" : "border-white/15 bg-white/5 hover:border-white/35 hover:bg-white/10",
+            )}
+          >
+            {t(`traffic.densities.${d}`)}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -237,6 +265,7 @@ export function WorldInfoPanel() {
                     </li>
                   ))}
                 </ul>
+                <TrafficDensityChoice />
               </>
             ) : (
               in3D && (

@@ -38,6 +38,8 @@ import { Landmarks } from "../districts/Landmarks";
 import { FrontendCity } from "@/features/frontend-city/components/FrontendCity";
 import { ExternalPlacements } from "../components/ExternalPlacements";
 import { Vehicles } from "@/features/vehicles/components/Vehicles";
+import { Traffic } from "@/features/traffic/components/Traffic";
+import { VehicleAudio } from "@/features/vehicles/components/VehicleAudio";
 import { VehicleSystem } from "@/features/vehicles/components/VehicleSystem";
 import { VehicleCamera } from "@/features/vehicles/components/VehicleCamera";
 import { useVehicleStore } from "@/features/vehicles/store";
@@ -53,6 +55,7 @@ import { interiorWorld } from "@/features/interiors/room";
 import { Interior } from "@/features/interiors/scene/Interior";
 import { InteriorDoor } from "@/features/interiors/scene/InteriorDoor";
 import { CompanyInteriors, InteriorSystem } from "@/features/company-interiors/components/InteriorScene";
+import { isInside } from "@/features/company-interiors/systems/interiorState";
 
 interface DeveloperCitySceneProps {
   profile: QualityProfile;
@@ -138,6 +141,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
         <SeasonalCity profile={profile} />
         <ExternalPlacements profile={profile} />
         <Vehicles profile={profile} />
+        <Traffic profile={profile} runtime={runtime} world={world} live={exploring && !reducedMotion} />
         <CompanyInteriors profile={profile} runtime={runtime} reducedMotion={reducedMotion} />
         <DistrictLabels />
         {exploring && <RouteGuide world={world} />}
@@ -170,6 +174,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
         <>
           <OwnedCar world={world} />
           <VehicleSystem runtime={runtime} world={world} nodeRef={playerRef} />
+          <VehicleAudio />
           <InteriorSystem runtime={runtime} nodeRef={playerRef} />
           <CharacterSystem runtime={runtime} world={activeWorld} nodeRef={playerRef} />
           <ContactShadow world={activeWorld} targetRef={playerRef} opacity={contactOpacity} />
@@ -188,6 +193,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
               offset={sunOffset}
               extent={EXPLORE_SHADOW_EXTENT}
               restoreExtent={TOUR_SHADOW_EXTENT}
+              still={profile.liveIndoorShadows ? undefined : isInside}
             />
           )}
         </>

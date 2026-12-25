@@ -1,13 +1,18 @@
 import { EventEmitter } from "node:events";
-import type { ChildProcessWithoutNullStreams } from "node:child_process";
+import { spawnSync, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../../src/config/env.js";
+import { EXPRESS_HARNESS_SOURCE } from "../../src/modules/practice/express/express-harness.js";
+import { JS_HARNESS_SOURCE } from "../../src/modules/practice/javascript/js-harness.js";
+import { NODE_HARNESS_SOURCE } from "../../src/modules/practice/node/node-harness.js";
+import { REACT_HARNESS_SOURCE } from "../../src/modules/practice/react/react-harness.js";
 import {
   CONTAINER_LIMIT_SECONDS,
   CONTAINER_PREFIX,
   DockerCodeRunner,
   dockerRunArgs,
   EXIT_GRACE_MS,
+  harnessArgs,
   ORPHAN_AGE_MS,
   staleContainerIds,
   type RunJob,
@@ -73,6 +78,22 @@ describe("docker run command", () => {
     expect(args.slice(image + 1, image + 6)).toEqual(["timeout", "-s", "KILL", String(CONTAINER_LIMIT_SECONDS), "node"]);
     expect(CONTAINER_LIMIT_SECONDS).toBeGreaterThan(15);
   });
+});
+
+describe("harness on the command line", () => {
+  it("runs exactly the given module", () => {
+    const harness = 'import path from "node:path";\nconst text = "ʻ ${x} \\\\n";\nconsole.log(path.posix.join("a", "b"), text, await Promise.resolve(1));';
+    const { stdout, status } = spawnSync(process.execPath, harnessArgs(harness), { encoding: "utf8" });
+    expect([status, stdout.trim()]).toEqual([0, 'a/b ʻ ${x} \\n 1']);
+  });
+
+  it.each([["Node.js", NODE_HARNESS_SOURCE], ["Express.js", EXPRESS_HARNESS_SOURCE], ["React", REACT_HARNESS_SOURCE], ["JavaScript", JS_HARNESS_SOURCE]])(
+    "leaves room for the rest of a Windows command line around the %s harness",
+    (_, harness) => {
+      const mounts = Array.from({ length: 80 }, (_, i) => ({ source: `D:\\projects\\codearena\\backend\\node_modules\\package-${i}`, target: `/opt/judge/node_modules/package-${i}` }));
+      expect(dockerRunArgs("codearena-judge-abc", "judge-image", { harness, mounts }).join(" ").length).toBeLessThan(32_000);
+    },
+  );
 });
 
 describe("DockerCodeRunner slot lifecycle", () => {

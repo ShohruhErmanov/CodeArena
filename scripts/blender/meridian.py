@@ -45,14 +45,6 @@ def ring(k, name, x, y, h, r, w, d, mat, wave=0, count=36):
 
 
 def plaza(k):
-    # Etched, smoked entrance leaves behind the existing transom and handles.
-    for s in SIDES:
-        k.box("Smoked door",(.717*s,-9.28,.64),(1.4,.04,2.3),GLASS)
-        k.box("Kick plate",(.717*s,-9.38,.64),(1.36,.07,.15),SILVER)
-        for i in SIDES:
-            strip(k,"Angle bracket",(.49*s,-9.33,1.92+i*.27),(.88*s,-9.33,1.92),.035,.046,LIGHT)
-    k.box("Header",(0,-9.36,3.02),(2.85,.17,.79),DARK)
-    k.box("Threshold",(0,-9.46,3.03),(2.8,.04,.06),CYAN)
     for p in ds.L["districts"]["central-plaza"]["items"]:
         if p["type"] != "wayfinder":
             continue
@@ -344,7 +336,7 @@ def roads(folder):
     publish(folder,"city-streets",[deck,detail,quay])
 
 
-CENTRES = [(0,0),(56,52),(90,56),(60,88),(-58,56),(-60,-58),(58,-56),(0,-84)]
+CENTRES = [(0,0),(56,52),(90,56),(60,88),(-58,56),(-60,-58),(58,-56),(0,-84),(19,97)]
 
 
 def originals():

@@ -38,7 +38,7 @@ function posedFor(bones: readonly Bone[], pose: () => void, read: () => void): v
   });
 }
 
-const isSeated = (name: ClipName | SeatedClip): name is SeatedClip => (SEATED_CLIPS as readonly string[]).includes(name);
+const isSeated = (name: ClipName | SeatedClip): name is SeatedClip => name === "Drive" || (SEATED_CLIPS as readonly string[]).includes(name);
 /** The clip of the file a baked clip is made from. */
 const sourceOf = (name: ClipName | SeatedClip): ClipName => (isSeated(name) ? "Idle" : name);
 
@@ -57,7 +57,7 @@ function rememberPose(scene: Object3D): () => void {
 /** Plays every clip once and writes the skeletons into a texture, so the GPU can pose each person on its own. */
 export function bakePoses(scene: Object3D, animations: readonly AnimationClip[], seated: boolean | SeatHeights = false): Poses {
   const seats = typeof seated === "object" ? seated : null;
-  const names: readonly (ClipName | SeatedClip)[] = seats ? [...CLIP_NAMES, ...SEATED_CLIPS] : CLIP_NAMES;
+  const names: readonly (ClipName | SeatedClip)[] = seats ? [...CLIP_NAMES, ...SEATED_CLIPS, ...(seats.wheel ? (["Drive"] as const) : [])] : CLIP_NAMES;
   const skeletons = RIGS.map((rig) => {
     let found: SkinnedMesh | null = null;
     scene.traverse((object) => {

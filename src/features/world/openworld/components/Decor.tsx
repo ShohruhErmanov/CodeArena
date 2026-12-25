@@ -21,7 +21,8 @@ interface DecorProps {
 function decorItems(): DecorItem[] {
   const { blocks, decor, furniture, plants } = openLayout();
   const buildings = blocks.flatMap((b): DecorItem[] => (b.model ? [{ piece: b.model, x: b.x, y: b.y, z: b.z, yaw: b.yaw, scale: b.modelScale ?? 1 }] : []));
-  return [...buildings, ...decor.items, ...furniture, ...plants];
+  // Working lights are drawn by the traffic, on the same places.
+  return [...buildings, ...decor.items, ...furniture.filter((f) => f.piece !== "traffic-light"), ...plants];
 }
 
 export function Decor({ profile, followRef }: DecorProps) {

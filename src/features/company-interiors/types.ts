@@ -4,14 +4,24 @@
  * Coordinates are metres in the building's own frame: x east, z south, y up from the pavement; `rot` in degrees, 0 = facing south.
  */
 export type Point = readonly [x: number, z: number];
+/** minX, minZ, maxX, maxZ. */
+export type RectSpec = readonly [number, number, number, number];
 
 export interface FloorSpec {
   id: string;
   level: number;
   y: number;
   ceiling: number;
-  /** Half the width of the (square) floor. */
-  half: number;
+  /** The floor plan: half the width of a square one, a rectangle, or the radius of a round one. */
+  half?: number;
+  rect?: RectSpec;
+  round?: number;
+  /** Porch of a round floor, south of the circle, up to the entrance. */
+  porch?: RectSpec;
+  /** Openings in this floor (and in the ceiling below it) besides stairs and lift: one looks down into the storey below. */
+  voids?: readonly RectSpec[];
+  /** What closes the storey seen from inside (Blender only): glass in frames, a wall with windows, or a wall. */
+  facade?: Partial<Record<"north" | "south" | "west" | "east" | "ring", "glass" | "windows" | "solid">>;
   finish: string;
 }
 
@@ -19,7 +29,7 @@ export interface RoomSpec {
   id: string;
   floor: string;
   /** minX, minZ, maxX, maxZ. The first room that contains a point owns it. */
-  rect: readonly [number, number, number, number];
+  rect: RectSpec;
   /** Brightness of the furniture, 1 = the lobby. */
   light: number;
   finish?: string;
@@ -60,7 +70,7 @@ export interface ItemSpec {
   y?: number;
 }
 
-export type StaffRole = "receptionist" | "developer" | "teamLead" | "projectManager" | "ceo";
+export type StaffRole = "receptionist" | "developer" | "teamLead" | "projectManager" | "ceo" | "instructor" | "librarian" | "engineer" | "researcher" | "maintainer" | "host" | "curator";
 
 export interface StaffSpec {
   id: string;
@@ -72,7 +82,70 @@ export interface StaffSpec {
   model: string;
 }
 
-export type ObjectKind = "reception" | "directory" | "coffee" | "servers" | "computer" | "roadmap" | "bookshelf" | "projects" | "career" | "staff";
+/** A square or round post from floor to ceiling. */
+export interface ColumnSpec {
+  floor: string;
+  at: Point;
+  size: number;
+  round?: boolean;
+}
+
+/** A raised part of a floor: a stage or a step of the stands. Up to 0.4 m one can step onto it. */
+export interface PlatformSpec {
+  id: string;
+  floor: string;
+  rect: RectSpec;
+  height: number;
+  finish: string;
+}
+
+/** Letters on a wall; the wall is behind them. `y` above the floor. Drawn by Blender only. */
+export interface LabelSpec {
+  text: string;
+  floor: string;
+  at: Point;
+  y: number;
+  size: number;
+  rot?: number;
+  material?: string;
+}
+
+export interface StairsSpec {
+  x: readonly [number, number, number];
+  z: readonly [number, number, number];
+  flights: { from: string; to: string; steps: number }[];
+}
+
+export interface LiftSpec {
+  id: string;
+  center: Point;
+  shaft: Point;
+  cab: readonly [number, number, number];
+  door: number;
+  frontZ: number;
+  lobbyZ: number;
+  /** Back wall of the shaft, and the top speed in m/s (default 1.7). */
+  back: number;
+  /** The same on the top floor, where the outer wall may stand further out. */
+  topBack?: number;
+  speed?: number;
+}
+
+export type ObjectKind =
+  | "reception"
+  | "directory"
+  | "coffee"
+  | "servers"
+  | "computer"
+  | "roadmap"
+  | "bookshelf"
+  | "projects"
+  | "career"
+  | "staff"
+  | "skills"
+  | "exhibit"
+  | "stage"
+  | "view";
 
 export interface ObjectSpec {
   id: string;
@@ -89,8 +162,17 @@ export interface InteriorLayout {
   floors: FloorSpec[];
   rooms: RoomSpec[];
   entrance: { z: number; width: number; leaf: number; height: number; outside: Point; inside: Point };
-  stairs: { x: readonly [number, number, number]; z: readonly [number, number, number]; flights: { from: string; to: string; steps: number }[] };
-  lift: { id: string; center: Point; shaft: Point; cab: readonly [number, number, number]; door: number; frontZ: number; lobbyZ: number };
+  /** Paving in front of the door, above the ground of the city. */
+  apron: { rect: RectSpec; y: number }[];
+  /** How many storeys show through the glass from the street (default 1). */
+  seen?: number;
+  /** The colours of this building: library materials of its rooms (Blender) and of the shared furniture replaced by others. */
+  theme?: { rooms?: Readonly<Record<string, string>>; furniture?: Readonly<Record<string, string>> };
+  stairs?: StairsSpec;
+  lift?: LiftSpec;
+  columns?: ColumnSpec[];
+  platforms?: PlatformSpec[];
+  labels?: LabelSpec[];
   walls: WallSpec[];
   doors: DoorSpec[];
   items: ItemSpec[];

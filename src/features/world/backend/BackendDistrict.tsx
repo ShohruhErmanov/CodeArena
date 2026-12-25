@@ -32,9 +32,10 @@ import { useBackendMaterials } from "./useBackendMaterials";
 
 /** Beyond this distance from the district the lamps, trees and equipment are not drawn, metres. Buildings always are. */
 const PROP_REACH: Record<QualityProfile["tier"], number> = { low: 70, medium: 130, high: Infinity };
+/** The lit traces, in the green of Node.js. */
 const NODE_GREEN = "#7fd65a";
 const EXPRESS_PINK = "#ff9ecb";
-const [NODEJS, EXPRESS] = [BACKEND_BUILDINGS[0]!, BACKEND_BUILDINGS[1]!];
+const EXPRESS = BACKEND_BUILDINGS.find((b) => b.buildingId === "expressjs-building")!;
 
 /** Distance from the camera to the nearest point of the district on the ground. */
 function distanceToDistrict(x: number, z: number): number {
@@ -158,7 +159,8 @@ function PiecesFallback() {
 }
 
 /**
- * The Backend District: its paving, its towers with the Node.js and Express.js Buildings, its campus, its lamps, trees and equipment.
+ * The Backend District: its paving, its towers with the Express.js Building, its campus, its lamps, trees and equipment.
+ * The Node.js Building is a landmark like the others (districts/Landmarks.tsx).
  * Always present, like the rest of the skyline; only the small things are left out with distance.
  */
 export function BackendDistrict({ profile }: { profile: QualityProfile }) {
@@ -184,7 +186,6 @@ export function BackendDistrict({ profile }: { profile: QualityProfile }) {
           <BackendGate shadows={profile.shadows} />
         </Suspense>
       </ErrorBoundary>
-      <BuildingSigns building={NODEJS} text="Node.js" color={NODE_GREEN} door={{ y: 6.2, size: 1.5 }} top={{ y: NODEJS.height - 4, size: 2.6 }} />
       <BuildingSigns building={EXPRESS} text="Express.js" color={EXPRESS_PINK} door={{ y: 4.4, size: 1.4 }} top={{ y: EXPRESS.height - 4, size: 1.5 }} />
       <ExpressBuildingClick />
     </group>

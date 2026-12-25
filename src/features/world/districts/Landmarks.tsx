@@ -180,7 +180,7 @@ function Landmark({ building, profile, views }: PartProps & { building: Landmark
   );
 }
 
-/** The eight Blender-made buildings with a door: detailed near the camera, one shared low-cost model beyond. */
+/** The nine Blender-made buildings with a door: detailed near the camera, one shared low-cost model beyond. */
 export function Landmarks({ profile }: { profile: QualityProfile }) {
   const setAssetState = useWorldStore((s) => s.setAssetState);
   const viewsRef = useRef<LandmarkViews>(new LandmarkViews());

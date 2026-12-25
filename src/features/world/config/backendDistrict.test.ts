@@ -45,13 +45,13 @@ describe("Backend District", () => {
 
   it("paves the plots for walking and keeps the towers' roofs for the birds", () => {
     for (const r of BACKEND_PAVING) expect(surfaceAt((r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2)).toBe("walk");
-    expect(BACKEND_ROOFS.length).toBe(BACKEND_BUILDINGS.length - 2);
+    expect(BACKEND_ROOFS.length).toBe(BACKEND_BUILDINGS.length - 1);
   });
 
   it("makes the Node.js Building the door to the Backend practice", () => {
     const tower = getBuilding("nodejs-building");
     expect(tower.height).toBeGreaterThan(40);
-    expect(tower.assetId).toBe("backendDistrict");
+    expect(tower.assetId).toBe("nodejsBuilding");
     const door = LOCATIONS_BY_ID.get("nodejs-building")!;
     expect(door).toMatchObject({ panel: "practice", practiceTrack: "BACKEND", districtId: "backend", buildingId: "nodejs-building" });
     expect(door.point[1]).toBeGreaterThan(tower.center[1] + tower.size[1] / 2);

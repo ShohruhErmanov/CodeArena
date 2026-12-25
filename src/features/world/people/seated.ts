@@ -3,9 +3,9 @@ import { solveTwoBone, type LimbGoal } from "../../vehicles/avatar/driverPose";
 
 /**
  * Sit: hands on the keyboard and the mouse, reading. Type: both hands on the keys. Discuss: at a table, talking with
- * one hand. The characters have no such clips, so their standing clip is bent into a chair (breathing stays in it).
+ * one hand. Drive: both hands at a steering wheel, legs forward. The characters have no such clips, so their standing clip is bent into a chair (breathing stays in it).
  */
-export type SeatedClip = "Sit" | "Type" | "Discuss";
+export type SeatedClip = "Sit" | "Type" | "Discuss" | "Drive";
 export const SEATED_CLIPS: readonly SeatedClip[] = ["Sit", "Type", "Discuss"];
 
 /** What somebody on a chair does: the clip that is blended over "Sit", and its share. */
@@ -19,6 +19,8 @@ export interface SeatHeights {
   seat: number;
   desk: number;
   table: number;
+  /** Middle of a steering wheel, ahead of the hips and above the floor: "Drive" is made too. */
+  wheel?: { height: number; ahead: number; radius: number };
 }
 
 /** Where the fingers are, ahead of the middle of the hips, metres: people are seated this far from their keyboard. */
@@ -27,6 +29,7 @@ export const KEYBOARD_REACH = 0.58;
 const HAND = 0.13;
 const HIP_ABOVE_SEAT = 0.1;
 const FEET_AHEAD = 0.4;
+const PEDALS_AHEAD = 0.72;
 const TURN = Math.PI * 2;
 
 const X = new Vector3(1, 0, 0);
@@ -53,7 +56,7 @@ interface Hands {
 }
 
 /** Wrists in the body's frame. `at` runs from 0 to 1 over the clip; whole numbers of cycles keep the loop seamless. */
-function handsAt(clip: SeatedClip, at: number, { desk, table }: SeatHeights): Hands {
+function handsAt(clip: SeatedClip, at: number, { desk, table, wheel }: SeatHeights): Hands {
   const wave = (cycles: number, phase = 0) => Math.sin((at * cycles + phase) * TURN);
   const ahead = KEYBOARD_REACH - HAND;
   if (clip === "Type") {
@@ -62,6 +65,13 @@ function handsAt(clip: SeatedClip, at: number, { desk, table }: SeatHeights): Ha
       left: new Vector3(0.1 + 0.012 * wave(2), desk + 0.055 + tap(4, 0), ahead + 0.01 * wave(1)),
       right: new Vector3(-0.1 + 0.014 * wave(3, 0.3), desk + 0.055 + tap(3, 0.25), ahead + 0.01 * wave(2, 0.4)),
     };
+  }
+  if (clip === "Drive") {
+    const { height, ahead: away, radius } = wheel!;
+    // At ten to two, with the small corrections every driver makes.
+    const turn = 0.05 * wave(1) + 0.03 * wave(3, 0.2);
+    const hold = (side: 1 | -1) => new Vector3(side * radius * 0.95, height + 0.05 + side * radius * turn, away - 0.1);
+    return { left: hold(1), right: hold(-1) };
   }
   if (clip === "Sit") {
     return { left: new Vector3(0.12, desk + 0.05, ahead - 0.03), right: new Vector3(-0.27 + 0.01 * wave(1), desk + 0.05, ahead + 0.012 * wave(1, 0.2)) };
@@ -72,7 +82,7 @@ function handsAt(clip: SeatedClip, at: number, { desk, table }: SeatHeights): Ha
   };
 }
 
-const LEAN: Record<SeatedClip, number> = { Sit: 0.2, Type: 0.26, Discuss: 0.12 };
+const LEAN: Record<SeatedClip, number> = { Sit: 0.2, Type: 0.26, Discuss: 0.12, Drive: -0.16 };
 
 /** Bends a rig that stands in a frame of its standing clip into a chair. */
 export function sitDown(bones: readonly Bone[], clip: SeatedClip, at: number, heights: SeatHeights): void {
@@ -104,7 +114,7 @@ export function sitDown(bones: readonly Bone[], clip: SeatedClip, at: number, he
   sides.forEach(({ side, out }, i) => {
     const foot = bone(`Foot${side}`);
     const ground = foot.getWorldPosition(new Vector3());
-    const leg: LimbGoal = { target: new Vector3(out * 0.13, ground.y, FEET_AHEAD), pole: new Vector3(0, 1, 0.6), weight: 1 };
+    const leg: LimbGoal = { target: new Vector3(out * 0.13, ground.y, clip === "Drive" ? PEDALS_AHEAD : FEET_AHEAD), pole: new Vector3(0, 1, 0.6), weight: 1 };
     solveTwoBone(bone(`UpperLeg${side}`), bone(`LowerLeg${side}`), ankles[i]!, leg);
     moveTo(foot, ankles[i]!.getWorldPosition(new Vector3()));
 

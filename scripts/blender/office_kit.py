@@ -820,11 +820,28 @@ def export(objects, path):
     return ca.report(objects, path)
 
 
+def graphics_card():
+    """Turns on the graphics card for Cycles, many times faster than the processor. False without one."""
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    for kind in ("OPTIX", "CUDA", "HIP", "METAL", "ONEAPI"):
+        try:
+            prefs.compute_device_type = kind
+        except TypeError:
+            continue
+        prefs.get_devices()
+        cards = [d for d in prefs.devices if d.type == kind]
+        for d in prefs.devices:
+            d.use = d in cards
+        if cards:
+            return True
+    return False
+
+
 def cycles(samples):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.samples = samples
-    scene.cycles.device = "CPU"
+    scene.cycles.device = "GPU" if graphics_card() else "CPU"
     if not scene.world:
         scene.world = bpy.data.worlds.new("World")
     return scene
@@ -832,7 +849,7 @@ def cycles(samples):
 
 def main():
     glb, blend = sys.argv[sys.argv.index("--") + 1:][:2]
-    ca.new_scene("CodeArena | office kit")
+    ca.new_scene("CodeArena | furniture kit")
     objects = build()
     bpy.context.view_layer.update()
     ca.save_blend(blend)

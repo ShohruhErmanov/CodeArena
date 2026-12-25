@@ -1,21 +1,31 @@
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, use, useLayoutEffect, useMemo, useRef } from "react";
 import { Group, Mesh, Quaternion, Vector3, type Object3D } from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { loadSimplifier } from "@/three/geometry/farVersion";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { EXTERNAL_ASSETS_BY_ID, externalAssetUrl } from "@/three/loaders/externalAssets";
 import { assetUrl, MODEL_ASSETS, type OwnedCarAssetId } from "@/three/loaders/assetRegistry";
 import type { QualityProfile } from "@/features/world/config/quality";
+import { nightShare } from "@/three/lighting/lightingConfig";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import type { Vec3 } from "../config/vehicles";
+<<<<<<< HEAD
 import { paintModel } from "../paint";
 import { getVehicleRuntimes, OWNED_ID, SWAY_PIVOT, type VehicleRuntime } from "../runtime";
+=======
+import { LampSet } from "../lights/lampSet";
+import { getVehicleRuntimes, SWAY_PIVOT, type VehicleRuntime } from "../runtime";
+import { FarCar } from "../farCar";
+>>>>>>> 74db20a755568e59735a68931d967d908f061ea5
 import { doorEase } from "../state/vehicleMachine";
 import { useVehicleStore } from "../store";
 
 interface Rigged {
   root: Group;
+  /** Turns and moves on the springs; `sprung` inside it carries the body in the car frame. */
   body: Group;
+  sprung: Group;
   door: Group | null;
   steering: Group | null;
   wheels: Array<{ steer: Group; spin: Group; front: boolean }>;
@@ -70,7 +80,7 @@ function rig(runtime: VehicleRuntime, scene: Object3D, castShadow: boolean): Rig
   });
   // Whatever is left (the body and any part the rig did not name) rides on the sprung body.
   for (const child of [...model.children]) body.add(child);
-  return { root, body: sway, door, steering, wheels };
+  return { root, body: sway, sprung: body, door, steering, wheels };
 }
 
 const axis = new Vector3();
@@ -81,6 +91,7 @@ function poseModel(parts: Rigged, runtime: VehicleRuntime): void {
   const { view: state, spec, door } = runtime;
   parts.root.position.set(state.x, state.y, state.z);
   parts.root.rotation.set(state.incline, state.yaw, state.bank, "YXZ");
+  parts.body.position.y = SWAY_PIVOT[1] + state.heave;
   parts.body.rotation.set(state.pitch, 0, state.roll);
   for (const w of parts.wheels) {
     w.steer.rotation.set(0, w.front ? state.steer : 0, 0);
@@ -93,12 +104,29 @@ function poseModel(parts: Rigged, runtime: VehicleRuntime): void {
   }
 }
 
-function Vehicle({ runtime, url, castShadow }: { runtime: VehicleRuntime; url: string; castShadow: boolean }) {
+function Vehicle({ runtime, url, castShadow, reach }: { runtime: VehicleRuntime; url: string; castShadow: boolean; reach: number }) {
   const { scene } = useManagedGLTF(url);
+  // Only a tier with a finite reach draws far cars and waits for the simplifier.
+  const simplifier = Number.isFinite(reach) ? use(loadSimplifier()) : null;
   const parts = useMemo(() => rig(runtime, scene, castShadow), [runtime, scene, castShadow]);
   const paint = useVehicleStore((s) => (runtime.id === OWNED_ID ? s.ownedPaint : null));
   const holder = useRef<Group>(null);
+<<<<<<< HEAD
   useLayoutEffect(() => paintModel(parts.root, paint), [parts, paint]);
+=======
+  const farRef = useRef<FarCar | null>(null);
+  const lampsRef = useRef<LampSet | null>(null);
+
+  // Before the far version is made, so it shares the lamps' own materials and shines with them.
+  useLayoutEffect(() => {
+    const lamps = new LampSet(parts.root, parts.sprung, runtime.spec);
+    lampsRef.current = lamps;
+    return () => {
+      lampsRef.current = null;
+      lamps.dispose();
+    };
+  }, [parts, runtime]);
+>>>>>>> 74db20a755568e59735a68931d967d908f061ea5
 
   useLayoutEffect(() => {
     const host = holder.current;
@@ -109,7 +137,23 @@ function Vehicle({ runtime, url, castShadow }: { runtime: VehicleRuntime; url: s
     };
   }, [parts]);
 
-  useFrame(() => poseModel(parts, runtime));
+  useLayoutEffect(() => {
+    if (!simplifier) return;
+    const far = new FarCar(parts.root, simplifier);
+    farRef.current = far;
+    return () => {
+      farRef.current = null;
+      far.dispose();
+    };
+  }, [parts, simplifier]);
+
+  useFrame(({ camera }) => {
+    poseModel(parts, runtime);
+    const store = useVehicleStore.getState();
+    const mine = store.vehicleId === runtime.id;
+    lampsRef.current?.show(runtime.lamps, nightShare(), mine && store.camera === "cockpit");
+    farRef.current?.update(camera.position, reach, mine);
+  });
 
   return <group ref={holder} />;
 }
@@ -122,8 +166,9 @@ function modelUrl({ spec }: VehicleRuntime, variant: "full" | "lite"): string | 
 }
 
 /**
- * The drivable cars. High draws the full models, Low and Medium their lite copies (same parts). A car streams
- * with the district it stands in, and is always drawn while someone is in it.
+ * The drivable cars. High draws the full models, Low and Medium their lite copies (same parts); a parked
+ * car beyond `carDetailReach` is drawn as one simplified mesh per material. A car streams with the district it stands in,
+ * and is always drawn, in full, while someone is in it.
  */
 export function Vehicles({ profile }: { profile: QualityProfile }) {
   const runtimes = getVehicleRuntimes();
@@ -145,7 +190,7 @@ export function Vehicles({ profile }: { profile: QualityProfile }) {
         return (
           <ErrorBoundary key={`${runtime.id}:${url}`} fallback={null}>
             <Suspense fallback={null}>
-              <Vehicle runtime={runtime} url={url} castShadow={castShadow} />
+              <Vehicle runtime={runtime} url={url} castShadow={castShadow} reach={profile.carDetailReach} />
             </Suspense>
           </ErrorBoundary>
         );

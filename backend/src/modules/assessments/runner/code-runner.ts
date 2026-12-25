@@ -1,5 +1,6 @@
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { Inject, Injectable, Logger, type OnApplicationBootstrap } from "@nestjs/common";
 import { APP_CONFIG, type AppConfig } from "../../../config/env.js";
 import { HARNESS_SOURCE } from "./harness.js";
@@ -110,6 +111,17 @@ const isolationFlags = ({ memoryMb, cpus }: SandboxLimits): string[] => [
 ];
 
 /**
+ * The arguments that make Node run a harness. It travels compressed: a whole command line may have 32,767 characters on
+ * Windows, and the Node.js harness alone is about that long. What runs, and where, is the same as with the plain source.
+ */
+export function harnessArgs(harness: string): string[] {
+  const packed = gzipSync(harness, { level: 9 }).toString("base64");
+  const start = `const { gunzipSync } = await import("node:zlib");
+await import("data:text/javascript;base64," + gunzipSync(Buffer.from("${packed}", "base64")).toString("base64"));`;
+  return ["--input-type=module", "-e", start];
+}
+
+/**
  * The full `docker run` command line. `--init` puts a minimal init at PID 1, so
  * the in-container `timeout -s KILL` can kill the harness: a process that is
  * itself PID 1 ignores signals from inside its container. The in-container limit
@@ -122,7 +134,7 @@ export function dockerRunArgs(name: string, image: string, program: Pick<Program
     ...(program.mounts ?? []).flatMap(({ source, target }) => ["--mount", `type=bind,source=${source},target=${target},readonly`]),
     image,
     "timeout", "-s", "KILL", String(CONTAINER_LIMIT_SECONDS),
-    "node", "--input-type=module", "-e", program.harness,
+    "node", ...harnessArgs(program.harness),
   ];
 }
 

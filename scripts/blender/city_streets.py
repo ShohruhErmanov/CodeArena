@@ -322,22 +322,14 @@ def details(kit):
 
 
 def entrance(kit):
-    """Lit doorway and canopy on the tower's south face, inside the tower's own collision box."""
+    """Stone portal and canopy on the tower's south face. The glass and the doors in it belong to the tower (landmark_buildings.portal)."""
     floor = 0.6  # top of the tower's plinth
     def box(name, x, z, y, w, d, h, mat, bevel=0.0):
         kit.box(name, (x, -z, y), (w, d, h), mat, bevel=bevel)
     for sx in (-1, 1):
         box("Portal pier", sx * 3.35, 9.2, floor, 0.8, 1.5, 3.75, "CA_Stone", 0.03)
     box("Portal head", 0, 9.2, floor + 3.35, 5.9, 1.5, 0.4, "CA_Stone", 0.03)
-    box("Lobby glow", 0, 8.74, floor, 5.9, 0.06, 3.35, "CA_WindowLit")
-    box("Reception", 0, 8.9, floor, 2.0, 0.2, 1.05, "CA_Wood", 0.02)
     box("Lobby floor", 0, 9.2, floor, 5.9, 1.5, 0.02, "CA_Stone")
-    for x in (-2.9, -1.45, 0, 1.45, 2.9):
-        box("Door frame", x, 9.35, floor, 0.09, 0.12, 3.35, "CA_Paint")
-    for y in (2.35, 3.26):
-        box("Transom", 0, 9.35, floor + y, 5.9, 0.12, 0.09, "CA_Paint")
-    for x in (-0.22, 0.22):
-        kit.tube("Handle", (x, -9.5, floor + 0.75), (x, -9.5, floor + 1.55), 0.025, "CA_Metal", sides=8)
     box("Step", 0, 10.14, DECK, 6.4, 0.3, 0.15, "CA_Stone", 0.02)
     # Canopy: pale slab, timber soffit, warm lines that lead to the doors.
     box("Canopy", 0, 11.75, 4.32, 8.6, 4.5, 0.22, "CA_Facade", 0.04)

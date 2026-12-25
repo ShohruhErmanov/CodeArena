@@ -56,8 +56,8 @@ function WhereAmI({ touch }: { touch: boolean }) {
   const session = getSession();
   if (!companyId || !floorId || !session) return null;
   const floors = session.plan.layout.floors;
-  const target = session.lift.target;
-  const riding = lift?.inside && lift.phase === "moving";
+  const target = session.lift?.target;
+  const riding = target && lift?.inside && lift.phase === "moving";
   return (
     <section
       aria-label={t("interiors.where", { floor: floorLabel(t, floorId), room: roomLabel(t, roomId ?? "street") })}
@@ -65,7 +65,7 @@ function WhereAmI({ touch }: { touch: boolean }) {
     >
       <p className="text-[11px] font-medium text-muted">{placeText(t, companyId, "name", companyId)}</p>
       <p className="font-display text-lg leading-tight font-semibold">{riding ? t("interiors.lift.moving", { floor: floorLabel(t, target.id) }) : roomLabel(t, roomId ?? "street")}</p>
-      <ol className="mt-1.5 flex gap-1.5 text-xs" aria-hidden="true">
+      <ol className="mt-1.5 flex gap-1.5 text-xs" aria-hidden="true" hidden={floors.length < 2}>
         {floors.map((f) => (
           <li key={f.id} className={`flex items-center gap-1 rounded px-1.5 py-0.5 ${f.id === floorId ? "bg-primary/30 text-foreground" : "text-muted"}`}>
             {f.id === floorId && <MapPin className="size-3" />}

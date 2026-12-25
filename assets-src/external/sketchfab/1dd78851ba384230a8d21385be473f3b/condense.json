@@ -1,0 +1,128 @@
+{
+ "$comment": "Chevrolet Tahoe. Two notes about the author's file: only the front passenger door is separate, so its mirrored copy becomes the driver's door and the fused door skin under it is removed; the paint's own texture is missing, so the paint colour is ours.",
+ "height": 1.95,
+ "yaw": 180,
+ "palette": {
+  "paint": [
+   "#1b2a3d",
+   0.6,
+   0.26,
+   1 ]
+ },
+ "remove": [
+  "vehglass_inner",
+  "vehglass_8_blick",
+  "gt_mesh",
+  "und1",
+  "generic_detail2",
+  {
+   "re": "script_rt_dials",
+   "max": 0.001
+  }
+ ],
+ "wheels": [
+  "Tahoe_Wheel",
+  "wheel_.._tire"
+ ],
+ "steering": [
+  {
+   "re": "Body\\.018"
+  },
+  {
+   "re": "Body\\.012",
+   "box": [ [ 0.2, -0.71, 1.05 ], [ 0.63, -0.55, 1.42 ] ],
+   "max": 0.42
+  }
+ ],
+ "mirror": [
+  {
+   "re": "Tahoe_Body\\.0(28|29|30|31|32|33|34|35)$",
+   "node": "Door_Driver",
+   "replaces": "^(Chevrolet_Tahoe/Tahoe_Body|Tahoe_Body/Tahoe_Body\\.0(01|02|03|07|09|10|12|15|17|20|22|25))$",
+   "tolerance": 0.014,
+   "why": "the author separated only the passenger's door",
+   "skip_box": [ [ -1.01, -0.97, 0.835 ], [ -0.97, -0.7, 0.885 ] ]
+  }
+ ],
+ "roles": [
+  [
+   { "re": "lightsemissive", "box": [ [ 0, -2.6, 0.8 ], [ 1.1, -2, 1.2 ] ], "sym": true
+   },
+   "lamp_head" ],
+  [
+   { "re": "lightsemissive", "box": [ [ 0, -2.6, 0.3 ], [ 1.1, -2, 0.6 ] ], "sym": true
+   },
+   "lamp_head" ],
+  [
+   { "re": "lightsemissive|detail2_6_light", "box": [ [ 0, 2, 1.06 ], [ 1.1, 2.7, 1.15 ] ], "sym": true
+   },
+   "lamp_reverse" ],
+  [
+   { "re": "lightsemissive|detail2_6_light|lightsemissive_5", "box": [ [ 0, 2, 0.8 ], [ 1.1, 2.7, 1.9 ] ], "sym": true
+   },
+   "lamp_tail" ],
+  [
+   "detail2_6_light",
+   "reflector" ],
+  [
+   "zad_glass",
+   "glass_clear" ],
+  [
+   "vehglass",
+   "glass" ],
+  [
+   "paint1",
+   "paint" ],
+  [
+   "chrome",
+   "chrome" ],
+  [
+   "hrom",
+   "rim" ],
+  [
+   "t_brake",
+   "brake" ],
+  [
+   "darkwood",
+   "trim" ],
+  [
+   "leather1|leather2",
+   "seat" ],
+  [
+   "leather3",
+   "wheel_grip" ],
+  [
+   "black",
+   "plastic" ],
+  [
+   "licenseplate",
+   "plate" ],
+  [
+   "badges|bodyt|interior1|rims1|tyre|dials",
+   "keep" ]
+ ],
+ "hinge": [
+  0.95,
+  -1,
+  0.9
+ ],
+ "probes": {
+  "seat": [
+   0.41,
+   -0.1 ],
+  "floor": [
+   0.55,
+   -0.75 ]
+ },
+ "budgets": {
+  "Body": 80000,
+  "Door_Driver": 6000,
+  "Wheel": 4200
+ },
+ "door": [
+  {
+   "re": "Tahoe_Body\\.007",
+   "box": [ [ 0.97, -0.97, 0.835 ], [ 1.01, -0.7, 0.885 ] ]
+  }
+ ]
+}

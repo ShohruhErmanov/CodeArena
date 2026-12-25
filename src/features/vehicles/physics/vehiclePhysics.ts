@@ -8,7 +8,8 @@ import type { VehicleSpec, VehicleTuning } from "../config/vehicles";
  *   range shrinks to what the tyres hold, and the wheel turns more slowly at speed and returns to centre,
  * - longitudinal: engine pull fading toward top speed, progressive service brake, reverse only from a standstill,
  *   rolling resistance and air drag, a handbrake that also lets the rear step out a little,
- * - body: pitch and roll from the accelerations through a damped spring (suspension feel),
+ * - body: pitch and roll from the accelerations, and up and down with the ground, through the car's own springs and
+ *   dampers (suspension feel); the wheels follow the ground, the body follows the wheels,
  * - collisions: the footprint as three circles along the car, pushed out of the world's colliders with the
  *   character's own resolveCircle; a hit kills most of the speed instead of passing through.
  */
@@ -32,6 +33,12 @@ export interface VehicleState {
   pitchRate: number;
   roll: number;
   rollRate: number;
+  /** Body above (+) or below (−) its rest height on the springs, metres, and its rate. */
+  heave: number;
+  heaveRate: number;
+  /** How fast the ground under the car rises, m/s (the last step's), and metres driven (for the road's roughness). */
+  climb: number;
+  travelled: number;
   /** Lie of the ground under the wheels, radians: nose down positive, left side up positive. */
   incline: number;
   bank: number;
@@ -56,9 +63,11 @@ export interface VehicleInput {
 }
 
 export const IDLE_INPUT: VehicleInput = Object.freeze({ throttle: 0, steer: 0, handbrake: false });
+/** Nobody at the wheel: a car that was still creeping when its driver got out stops at once. */
+export const PARKED_INPUT: VehicleInput = Object.freeze({ throttle: 0, steer: 0, handbrake: true });
 
 export function createVehicleState(x: number, z: number, yaw: number, y = 0): VehicleState {
-  return { x, z, yaw, y, speed: 0, steer: 0, yawRate: 0, spin: 0, pitch: 0, pitchRate: 0, roll: 0, rollRate: 0, incline: 0, bank: 0, longAccel: 0, latAccel: 0, sinceImpact: Infinity, impact: 0, brakeHold: 0 };
+  return { x, z, yaw, y, speed: 0, steer: 0, yawRate: 0, spin: 0, pitch: 0, pitchRate: 0, roll: 0, rollRate: 0, heave: 0, heaveRate: 0, climb: 0, travelled: 0, incline: 0, bank: 0, longAccel: 0, latAccel: 0, sinceImpact: Infinity, impact: 0, brakeHold: 0 };
 }
 
 /**
@@ -174,7 +183,8 @@ export function stepVehicle(
   }
 
   state.spin = (state.spin + (state.speed / spec.wheelRadius) * dt) % (Math.PI * 2);
-  state.y = groundAt(state.x, state.z);
+  const { suspension } = t;
+  followGround(state, groundAt(state.x, state.z), suspension, dt);
   followSlope(state, spec, world, dt);
 
   // Body sway: smoothed accelerations drive a damped spring.
@@ -182,8 +192,7 @@ export function stepVehicle(
   const k = 1 - Math.exp(-dt * 8);
   state.longAccel += (a - state.longAccel) * k;
   state.latAccel += (lateral - state.latAccel) * k;
-  const stiffness = 90;
-  const damping = 11;
+  const { stiffness, damping } = suspension;
   const pitchTarget = -state.longAccel * t.pitchPerG; // braking (negative a) dips the nose (positive pitch)
   const rollTarget = state.latAccel * t.rollPerG;
   state.pitchRate += ((pitchTarget - state.pitch) * stiffness - state.pitchRate * damping) * dt;
@@ -191,6 +200,40 @@ export function stepVehicle(
   state.rollRate += ((rollTarget - state.roll) * stiffness - state.rollRate * damping) * dt;
   state.roll += state.rollRate * dt;
   return { collided };
+}
+
+/** A jump of the ground larger than this is a new place (reset, parking), not a bump. */
+const TELEPORT = 0.6;
+/** Vertical push of an ordinary road's unevenness at full effect, m/s². */
+const ROAD_ROUGHNESS = 0.9;
+
+/**
+ * Wheels climb a kerb over a few steps instead of at once; the body, on its springs, comes after: it feels the change of
+ * the climbing rate, so a kerb or the foot of a hill jolts it and a steady slope does not.
+ */
+function followGround(state: VehicleState, ground: number, suspension: VehicleTuning["suspension"], dt: number): void {
+  const gap = ground - state.y;
+  if (Math.abs(gap) > TELEPORT) {
+    state.y = ground;
+    state.heave = state.heaveRate = state.climb = 0;
+    return;
+  }
+  const speed = Math.abs(state.speed);
+  const reach = (1.2 + speed * 0.6) * dt;
+  const rise = Math.max(-reach, Math.min(reach, gap));
+  state.y += rise;
+  const climb = rise / dt;
+  state.heaveRate -= climb - state.climb;
+  state.climb = climb;
+  state.travelled += state.speed * dt;
+  const at = state.travelled;
+  const rough = ROAD_ROUGHNESS * Math.min(1, speed / 14) * (Math.sin(at * 1.3) + 0.6 * Math.sin(at * 3.1 + 1) + 0.3 * Math.sin(at * 6.7 + 2));
+  state.heaveRate += (rough - state.heave * suspension.stiffness - state.heaveRate * suspension.damping) * dt;
+  state.heave += state.heaveRate * dt;
+  if (Math.abs(state.heave) > suspension.travel) {
+    state.heave = Math.sign(state.heave) * suspension.travel; // on the bump stop
+    state.heaveRate = 0;
+  }
 }
 
 /** Tilts the car with the terrain, softly enough that a kerb does not jerk it. The old city is flat: no tilt there. */

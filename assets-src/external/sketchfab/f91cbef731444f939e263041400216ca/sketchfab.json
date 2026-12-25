@@ -1,0 +1,48 @@
+{
+  "uid": "f91cbef731444f939e263041400216ca",
+  "name": "Chevrolet Cobalt LTZ 2014",
+  "viewerUrl": "https://sketchfab.com/3d-models/chevrolet-cobalt-ltz-2014-f91cbef731444f939e263041400216ca",
+  "user": {
+    "username": "qsardor57913",
+    "displayName": "Q.SARDOR",
+    "profileUrl": "https://sketchfab.com/qsardor57913"
+  },
+  "license": {
+    "slug": "by",
+    "label": "CC Attribution",
+    "url": "http://creativecommons.org/licenses/by/4.0/"
+  },
+  "faceCount": 1045425,
+  "vertexCount": 539698,
+  "tags": [
+    "automobile",
+    "transportation",
+    "sedan",
+    "chevrolet",
+    "chevy",
+    "gta",
+    "detailed",
+    "vr",
+    "ar",
+    "gamedev",
+    "hq",
+    "mods",
+    "2014",
+    "realistic",
+    "sa",
+    "cobalt",
+    "asset",
+    "game",
+    "3d",
+    "vehicle",
+    "model",
+    "car",
+    "qsardor"
+  ],
+  "categories": [
+    "Cars & Vehicles"
+  ],
+  "retrievedAt": "2026-12-24T18:15:29.607Z",
+  "archiveSha256": "cd78526bbb05aaf97d23a7fcc43e6d055c67aabbed31d07005f526671040bf15",
+  "providedBy": "The project owner downloaded the author's source archive (chevrolet-cobalt-ltz-2014.zip, holding ltz.fbx) from Sketchfab; it is kept unchanged as source.zip. source.glb is CodeArena's working copy, made from it by scripts/blender/condense_vehicle.py and condense.json."
+}

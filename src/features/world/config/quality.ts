@@ -29,6 +29,18 @@ export interface QualityProfile {
   peopleCount: number;
   /** Up to this distance from the camera they are drawn in detail, metres. */
   peopleDetailReach: number;
+  /** Cars of the city's traffic around the player at normal density. */
+  trafficCount: number;
+  /** Up to this distance they are drawn with cabin and driver, metres. */
+  trafficDetailReach: number;
+  /** Traffic lights and signs farther away are not drawn, metres. */
+  signalReach: number;
+  /** Inside a building, furniture farther from the camera than this is drawn in its simpler far version, metres. */
+  furnitureDetailReach: number;
+  /** Inside a building the sun shadows keep moving (true) or stay as they were at the door (false, no shadow pass). */
+  liveIndoorShadows: boolean;
+  /** A parked car farther from the camera than this is drawn as one simplified mesh per material, metres. */
+  carDetailReach: number;
 }
 
 export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
@@ -47,6 +59,12 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     perchingBirdCount: 34,
     peopleCount: 22,
     peopleDetailReach: 12,
+    trafficCount: 16,
+    trafficDetailReach: 16,
+    signalReach: 130,
+    furnitureDetailReach: 4,
+    liveIndoorShadows: false,
+    carDetailReach: 12,
   },
   medium: {
     tier: "medium",
@@ -63,6 +81,12 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     perchingBirdCount: 60,
     peopleCount: 32,
     peopleDetailReach: 22,
+    trafficCount: 28,
+    trafficDetailReach: 28,
+    signalReach: 190,
+    furnitureDetailReach: 12,
+    liveIndoorShadows: false,
+    carDetailReach: 25,
   },
   high: {
     tier: "high",
@@ -79,6 +103,12 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     perchingBirdCount: 90,
     peopleCount: 44,
     peopleDetailReach: 32,
+    trafficCount: 44,
+    trafficDetailReach: 42,
+    signalReach: 260,
+    furnitureDetailReach: Infinity,
+    liveIndoorShadows: true,
+    carDetailReach: 35,
   },
 };
 

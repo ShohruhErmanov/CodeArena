@@ -292,6 +292,26 @@ def set_origin(obj, point):
     obj.location = point
 
 
+def rim_points(pts, middle, sectors=48):
+    """The outermost point of each sector seen from the driver's seat, without those off the rim's plane: paddles,
+    stalks and a deep hub would otherwise tilt the fitted axis ("fit": "rim" in rig.json)."""
+    outer = {}
+    for p in pts:
+        across, up = p.x - middle.x, p.z - middle.z
+        key = int((math.atan2(up, across) + math.pi) / (2 * math.pi) * sectors) % sectors
+        reach = math.hypot(across, up)
+        if key not in outer or reach > outer[key][0]:
+            outer[key] = (reach, p)
+    ring = [p for _, p in outer.values()]
+    # The rim leans only fore and aft, so depth is a straight line of height; its median slope ignores the outliers.
+    slopes = sorted((a.y - b.y) / (a.z - b.z) for i, a in enumerate(ring) for b in ring[i + 1:] if abs(a.z - b.z) > 0.08)
+    slope = slopes[len(slopes) // 2]
+    offsets = sorted(p.y - slope * p.z for p in ring)
+    offset = offsets[len(offsets) // 2]
+    # Points put back on that plane, spaced evenly: their mean is the rim's centre.
+    return [Vector((p.x, slope * p.z + offset, p.z)) for p in ring]
+
+
 report = {}
 for key, part in parts.items():
     lo_, hi_ = bounds([part])
@@ -305,6 +325,8 @@ for key, part in parts.items():
         report[key] = {"pivot": list(hinge), "min": list(lo_), "max": list(hi_)}
     elif key == "steering":
         pts = [part.matrix_world @ v.co for v in part.data.vertices]
+        if rig["parts"]["steering"].get("fit") == "rim":
+            pts = rim_points(pts, (lo_ + hi_) / 2)
         centre = sum(pts, Vector()) / len(pts)
         # Spin axis: the direction of least spread of the rim (smallest eigenvector of the covariance).
         cov = [[sum((p[i] - centre[i]) * (p[j] - centre[j]) for p in pts) / len(pts) for j in range(3)] for i in range(3)]

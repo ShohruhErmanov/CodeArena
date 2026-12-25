@@ -1,0 +1,7 @@
+{
+  "note": "Metres in the model frame: x to the right of the driver who looks at the light, y up, z towards that driver. Read by scripts/blender/traffic_signals.py and by the app.",
+  "lens": 0.105,
+  "post": { "x": 0, "z": 0.235, "red": 3.27, "yellow": 2.95, "green": 2.63 },
+  "mast": { "x": -3.3, "z": 0.235, "red": 5.95, "yellow": 5.63, "green": 5.31 },
+  "walk": { "x": 0, "z": 0.2, "red": 2.6, "green": 2.32, "count": 2.04 }
+}

@@ -19,11 +19,13 @@
     { "id": "executive-lounge", "floor": "executive", "rect": [-7.2, -7.2, 7.2, 7.2], "light": 1 }
   ],
   "entrance": { "z": 6.9, "width": 2.6, "leaf": 1.2, "height": 2.86, "outside": [0.6, 9.9], "inside": [0.3, 2.9] },
+  "apron": [ { "rect": [-8, 6.85, 8, 8], "y": 0.3 } ],
+  "seen": 2,
   "stairs": {
     "x": [-6.75, -5.4, -4], "z": [-6.75, -5.2, -1.6],
     "flights": [ { "from": "lobby", "to": "workspace", "steps": 11 }, { "from": "workspace", "to": "executive", "steps": 14 } ]
   },
-  "lift": { "id": "main-lift", "center": [-2.84, -5.72], "shaft": [1.9, 1.94], "cab": [1.66, 1.6, 2.4], "door": 1.04, "frontZ": -4.7, "lobbyZ": -3.9 },
+  "lift": { "id": "main-lift", "center": [-2.84, -5.72], "shaft": [1.9, 1.94], "cab": [1.66, 1.6, 2.4], "door": 1.04, "frontZ": -4.7, "lobbyZ": -3.9, "back": -6.78, "topBack": -6.7 },
   "walls": [
     { "id": "stair-east", "core": true, "kind": "timber", "from": [-3.92, -6.78], "to": [-3.92, -1.6], "y": [0.36, 12.5] },
     { "id": "stair-spine", "core": true, "kind": "timber", "from": [-5.4, -5.2], "to": [-5.4, -1.6], "y": [0.36, 10.2] },
