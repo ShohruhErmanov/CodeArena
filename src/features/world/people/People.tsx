@@ -18,6 +18,7 @@ import type { Obstacle } from "./avoidance";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
 import { getVehicleRuntimes } from "@/features/vehicles/runtime";
 import { PeopleBatch } from "./peopleBatch";
+import { presentPeople } from "./present";
 import { getTraffic } from "@/features/traffic/runtime";
 
 const SEED = 20261221;
@@ -75,8 +76,10 @@ function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
     });
     groupRef.current?.add(batch.mesh, batch.contact);
     streetsRef.current = { crowd, strollers: createStrollers(), batch, seeThrough, look };
+    presentPeople.list = crowd.people;
     setAssetState("cityPeople", { status: "loaded" });
     return () => {
+      presentPeople.list = [];
       streetsRef.current = null;
       batch.dispose();
     };

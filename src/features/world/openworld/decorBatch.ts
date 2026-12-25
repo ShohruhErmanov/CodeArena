@@ -11,7 +11,7 @@ const GROWS = /^(tree-|flower-|hedge|reeds)/;
 export const grows = (piece: DecorPiece): boolean => GROWS.test(piece);
 
 /** 0 by day, 1 at night: lit windows, lamps and signs. */
-const uNight = { value: 0 };
+export const uNight = { value: 0 };
 export function setNight(share: number): void {
   uNight.value = share;
 }

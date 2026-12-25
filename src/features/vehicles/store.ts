@@ -31,6 +31,10 @@ interface VehicleUiState {
   notice: { reason: Refusal; serial: number } | null;
   /** District each car stands in (null outside every district), for streaming its model. */
   districts: Record<string, DistrictId | null>;
+  /** Grows when the player's own car comes into the world or leaves it. */
+  fleet: number;
+  /** Colour of the player's own car from the auto service; null: as it was sold. */
+  ownedPaint: string | null;
   set: (patch: Partial<Omit<VehicleUiState, "set" | "notify" | "setDistrict">>) => void;
   notify: (reason: Refusal) => void;
   setDistrict: (id: string, district: DistrictId | null) => void;
@@ -53,6 +57,8 @@ export const useVehicleStore = create<VehicleUiState>()((set, get) => ({
   cabinLight: false,
   notice: null,
   districts: {},
+  fleet: 0,
+  ownedPaint: null,
   set: (patch) => {
     const state = get();
     const changed = (Object.keys(patch) as Array<keyof typeof patch>).some((k) => {

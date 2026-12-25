@@ -30,13 +30,15 @@ export type Vec3 = readonly [number, number, number];
 export type VehicleCode = "gentra" | "malibu" | "tahoe" | "traverse" | "equinox" | "onix" | "cobalt" | "damas" | "captiva" | "tracker" | "monza";
 
 export interface VehicleSpec {
-  /** Registry id of the model (src/three/loaders/external-assets.json). */
+  /** Registry id of the model: external-assets.json, or `car:<code>` in assetRegistry.ts for a car of a dealership. */
   assetId: string;
   /** Short stable code and display name. */
-  code: VehicleCode;
+  code: string;
   name: string;
   /** False when the model has no cabin to look out of (the Gentra is one closed shell). */
   cockpit: boolean;
+  /** True when the doors are part of the body: the driver disappears into the car instead of opening one. */
+  sealed?: boolean;
   /** Footprint for collisions: length and width (m), from the measured size. */
   length: number;
   width: number;
@@ -62,6 +64,9 @@ export interface VehicleSpec {
   tuning: VehicleTuning;
 }
 
+/** A car that stands in the city from the start. */
+type CitySpec = VehicleSpec & { code: VehicleCode };
+
 type Rig = NonNullable<ExternalAsset["rig"]>;
 
 function part(rig: Rig, key: string) {
@@ -75,7 +80,7 @@ const vec = (v: readonly number[] | undefined, fallback: Vec3): Vec3 => (v && v.
 /** Builds a spec from the registry entry; returns null when the asset is missing or has no rig (not drivable). */
 function fromRig(
   assetId: string,
-  code: VehicleSpec["code"],
+  code: VehicleCode,
   name: string,
   extra: {
     cockpit: boolean;
@@ -91,7 +96,7 @@ function fromRig(
     lamps: LampSides;
     tuning: VehicleTuning;
   },
-): VehicleSpec | null {
+): CitySpec | null {
   const asset = EXTERNAL_ASSETS_BY_ID.get(assetId);
   const rig = asset?.rig;
   if (!asset?.optimized || !rig) return null;
@@ -154,7 +159,7 @@ function fromRig(
   };
 }
 
-export const VEHICLES: readonly VehicleSpec[] = [
+export const VEHICLES: readonly CitySpec[] = [
   fromRig("midnight-black-chevrolet-gentra-in-a-sho-c2ada6", "gentra", "Gentra", {
     // One closed AI-made shell: no seat or steering wheel to measure, so typical sedan values stand in.
     cockpit: false,
@@ -271,7 +276,7 @@ export const VEHICLES: readonly VehicleSpec[] = [
     lamps: { head: [[0.62, 0.74, 2.15]], tail: [[0.6, 0.92, -2.24]], centreBrake: [0, 1.37, -1.3], reverse: [[0.5, 0.88, -2.26]], turn: [[0.77, 0.75, 1.94], [0.72, 0.9, -2.14], [0.95, 1.05, 0.74]], cabin: [0, 1.33, 0.1] },
     tuning: MONZA_TUNING,
   }),
-].filter((v): v is VehicleSpec => v !== null);
+].filter((v): v is CitySpec => v !== null);
 
 export const VEHICLES_BY_ASSET: ReadonlyMap<string, VehicleSpec> = new Map(VEHICLES.map((v) => [v.assetId, v]));
 

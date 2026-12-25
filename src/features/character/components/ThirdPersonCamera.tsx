@@ -4,6 +4,8 @@ import { Vector3, type Group } from "three";
 import { cameraRules, playerWorld } from "@/features/company-interiors/systems/interiorState";
 import { clampPitch, computeFollowCamera, dampFactor } from "../camera/followCamera";
 import { useCameraStore } from "../camera/cameraStore";
+import { CLOSE, easeDistance, followRate, nextView, settled, wheelSteps, zoomed, zoomLimits, ZOOM, ZoomKeys } from "../camera/zoom";
+import { consumeCamera } from "../input/inputStore";
 import { capturePointer, releasePointer } from "@/lib/pointer";
 import { groundHeightAt, type CollisionWorld } from "../physics/collision";
 import { orbitCamera, recordCameraCanvas, recordCameraDistance, setCameraNear, type CharacterRuntime } from "../runtime";
@@ -17,11 +19,16 @@ interface ThirdPersonCameraProps {
 }
 
 const ORBIT_SPEED = 0.0055; // radians per pixel
-const PINCH_SPEED = 0.02; // metres per pixel of pinch change
+/** Two fingers closer than this say nothing exact about a pinch, pixels. */
+const PINCH_MIN = 24;
+
+/** What the player may choose where they are now. */
+const limitsIn = (world: CollisionWorld) => zoomLimits(cameraRules().config, world.indoor?.cameraReach);
 
 /**
  * Follow camera:
- * - mouse/touch drag orbits (yaw/pitch), wheel or pinch zooms (persisted distance),
+ * - mouse/touch drag orbits (yaw/pitch),
+ * - wheel, pinch, the + and − keys or buttons and C choose the distance (persisted); the camera eases there,
  * - smooth exponential follow; snaps in faster when a building blocks the view,
  * - never below the ground or inside a building (ray test in computeFollowCamera).
  * The first frame starts from wherever the camera already is, so switching from
@@ -34,11 +41,22 @@ export function ThirdPersonCamera({ runtime, world, targetRef, reducedMotion }: 
   const lookAt = useRef<Vector3 | null>(null);
   const lastWorld = useRef(world);
   const desired = useRef(new Vector3());
+  const aim = useRef(new Vector3());
+  const zoom = useRef({ distance: useCameraStore.getState().followDistance, sinceStart: 0, keys: new ZoomKeys() });
+  const worldRef = useRef(world);
   const feet = useRef<[number, number, number]>([0, 0, 0]);
+
+  useEffect(() => {
+    worldRef.current = world;
+  }, [world]);
+
+  // Keys pressed while a car or a computer had the camera were not meant for this one.
+  useEffect(() => void consumeCamera(), []);
 
   useEffect(() => {
     const pointers = new Map<number, { x: number; y: number }>();
     let pinchDistance = 0;
+    let lastWheel = -Infinity;
     const previousTouchAction = element.style.getPropertyValue("touch-action");
     element.style.setProperty("touch-action", "none"); // the game area handles its own gestures; the page does not scroll from here
 
@@ -64,7 +82,8 @@ export function ThirdPersonCamera({ runtime, world, targetRef, reducedMotion }: 
         const [a, b] = [...pointers.values()];
         const distance = Math.hypot(a!.x - b!.x, a!.y - b!.y);
         const store = useCameraStore.getState();
-        store.setFollowDistance(store.followDistance - (distance - pinchDistance) * PINCH_SPEED);
+        const spread = Math.max(PINCH_MIN, pinchDistance) / Math.max(PINCH_MIN, distance);
+        store.setFollowDistance(zoomed(store.followDistance, Math.log(spread) / Math.log(ZOOM.step), limitsIn(worldRef.current)));
         pinchDistance = distance;
       }
     };
@@ -75,7 +94,8 @@ export function ThirdPersonCamera({ runtime, world, targetRef, reducedMotion }: 
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const store = useCameraStore.getState();
-      store.setFollowDistance(store.followDistance * (1 + Math.sign(event.deltaY) * 0.1));
+      store.setFollowDistance(zoomed(store.followDistance, wheelSteps(event, event.timeStamp - lastWheel), limitsIn(worldRef.current)));
+      lastWheel = event.timeStamp;
     };
     const onContextMenu = (event: Event) => event.preventDefault();
 
@@ -106,9 +126,18 @@ export function ThirdPersonCamera({ runtime, world, targetRef, reducedMotion }: 
 
     const { config, pullIn, near } = cameraRules();
     const surroundings = playerWorld(world);
-    // A practice office (the only world with `indoor` passed in here) sets a near plane of its own while it is shown.
-    if (!world.indoor) setCameraNear(camera, near);
-    const result = computeFollowCamera(feet.current, runtime.cameraYaw, runtime.cameraPitch, useCameraStore.getState().followDistance, surroundings, config);
+
+    const z = zoom.current;
+    const keys = consumeCamera();
+    const steps = z.keys.steps(keys.zoomPresses, keys.zoomHeld, dt);
+    const store = useCameraStore.getState();
+    const limits = zoomLimits(config, world.indoor?.cameraReach);
+    if (keys.nextView) store.setFollowDistance(nextView(store.followDistance, limits));
+    else if (steps !== 0) store.setFollowDistance(zoomed(store.followDistance, steps, limits));
+    z.distance = easeDistance(z.distance, Math.min(limits.max, useCameraStore.getState().followDistance), dt, reducedMotion);
+    z.sinceStart += dt;
+
+    const result = computeFollowCamera(feet.current, runtime.cameraYaw, runtime.cameraPitch, z.distance, surroundings, config);
     recordCameraDistance(runtime, result.distance);
     desired.current.set(...result.position);
     if (!lookAt.current && recordCameraCanvas(runtime, element)) camera.position.copy(desired.current);
@@ -120,19 +149,23 @@ export function ThirdPersonCamera({ runtime, world, targetRef, reducedMotion }: 
     lastWorld.current = world;
 
     // Pull in fast when obstructed (never show the inside of a wall); otherwise ease.
-    const followRate = reducedMotion ? 30 : result.obstructed ? pullIn : Math.min(pullIn, 10);
-    camera.position.lerp(desired.current, dampFactor(followRate, dt));
+    const rate = Math.min(pullIn, settled(followRate(result.distance), z.sinceStart));
+    camera.position.lerp(desired.current, dampFactor(reducedMotion ? 30 : result.obstructed ? pullIn : rate, dt));
     // The eased position can lag below the clamped target while descending: re-clamp to the terrain.
     const floor = groundHeightAt(surroundings, camera.position.x, camera.position.z, result.target[1]) + config.clearance;
     if (camera.position.y < floor) camera.position.setY(floor);
 
+    // A practice office (the only world with `indoor` passed in here) sets a near plane of its own while it is shown.
+    if (!world.indoor) setCameraNear(camera, camera.position.distanceTo(aim.current.set(...result.target)) < CLOSE.distance ? Math.min(near, CLOSE.near) : near);
+
     if (!lookAt.current) {
       lookAt.current = new Vector3(...result.target);
     } else {
-      lookAt.current.x += (result.target[0] - lookAt.current.x) * dampFactor(18, dt);
-      lookAt.current.z += (result.target[2] - lookAt.current.z) * dampFactor(18, dt);
-      // Softer vertically so jumps do not jolt the view.
-      lookAt.current.y += (result.target[1] - lookAt.current.y) * dampFactor(reducedMotion ? 18 : 7, dt);
+      const turn = dampFactor(Math.max(18, rate), dt);
+      lookAt.current.x += (result.target[0] - lookAt.current.x) * turn;
+      lookAt.current.z += (result.target[2] - lookAt.current.z) * turn;
+      // Softer vertically so jumps do not jolt the view; from close by a lagging aim would do that itself.
+      lookAt.current.y += (result.target[1] - lookAt.current.y) * dampFactor(reducedMotion ? 18 : Math.max(7, rate * 0.7), dt);
     }
     camera.lookAt(lookAt.current);
   });

@@ -47,7 +47,9 @@ export class BirdBatch {
   }
 
   update(birds: readonly Bird[]): void {
-    birds.forEach((bird, index) => {
+    let index = 0;
+    for (const bird of birds) {
+      if (bird.hidden) continue;
       this.position.set(bird.x, bird.y, bird.z);
       // Nose up when climbing; the inner wing drops in a turn.
       this.angles.set(-Math.atan2(bird.climb, bird.speed), bird.heading, -bird.bank);
@@ -55,7 +57,9 @@ export class BirdBatch {
       this.mesh.setMatrixAt(index, this.matrix);
       wingWeights(this.weights, bird.flapPhase, bird.flapEffort);
       this.mesh.setMorphAt(index, this.pose);
-    });
+      index += 1;
+    }
+    this.mesh.count = index;
     this.mesh.instanceMatrix.needsUpdate = true;
     if (this.mesh.morphTexture) this.mesh.morphTexture.needsUpdate = true;
   }

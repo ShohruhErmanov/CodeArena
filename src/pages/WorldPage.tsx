@@ -3,6 +3,9 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { BrandMark } from "@/components/layout/BrandMark";
 import { WorldInfoPanel } from "@/components/layout/WorldInfoPanel";
 import { readDeviceHints, resolveQuality } from "@/features/world/config/quality";
+import { JoinButton } from "@/components/layout/JoinButton";
+import { MoneyChip } from "@/features/economy/components/MoneyChip";
+import { useJobsStore } from "@/features/economy/jobs";
 import { WeatherBadge } from "@/features/world/climate/WeatherBadge";
 import { isRendererUnavailable, useWorldStore } from "@/features/world/store/worldStore";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
@@ -15,6 +18,18 @@ import { useT } from "@/i18n";
 const World3D = lazy(() => import("@/features/world/World3D"));
 // The map without 3D is for devices without WebGL 2 (or by choice): the others do not wait for its city plan.
 const CityMap2D = lazy(() => import("@/features/world/components/CityMap2D").then((m) => ({ default: m.CityMap2D })));
+
+const JobTracker = lazy(() => import("@/features/economy/components/JobTracker"));
+
+/** The running shift, and its result; its module comes only when there is one. */
+function CurrentJob() {
+  const shift = useJobsStore((s) => s.shift);
+  return shift && (
+    <Suspense fallback={null}>
+      <JobTracker shift={shift} />
+    </Suspense>
+  );
+}
 
 function WorldChunkFallback() {
   const t = useT();
@@ -86,8 +101,12 @@ export function WorldPage() {
             exploring ? "top-3 left-3" : "bottom-4 left-[4.75rem]",
           )}
         >
+          {/* A phone has it in the corner opposite the panel; held sideways, in the middle, where the directions leave room. */}
+          <MoneyChip className="max-md:fixed max-md:top-3 max-md:right-3 max-md:[@media(max-height:32rem)]:right-1/2 max-md:[@media(max-height:32rem)]:translate-x-1/2" />
+          <JoinButton className="max-md:fixed max-md:top-3 max-md:right-3 max-md:[@media(max-height:32rem)]:right-1/2 max-md:[@media(max-height:32rem)]:translate-x-1/2" />
           <WorldInfoPanel />
           <WeatherBadge />
+          <CurrentJob />
         </div>
       </main>
     </>

@@ -1,3 +1,4 @@
+import { speedFactor } from "@/features/economy/effects";
 import type { CollisionWorld } from "@/features/character/physics/collision";
 import { DEFAULT_CONTROLLER_CONFIG, type ControllerConfig } from "@/features/character/controllers/characterController";
 import { DEFAULT_FOLLOW_CAMERA, type FollowCameraConfig } from "@/features/character/camera/followCamera";
@@ -104,7 +105,17 @@ export function playerWorld(city: CollisionWorld): CollisionWorld {
 
 /** Between desks and chairs people walk slower and need less room than on the street. */
 const INDOOR_CONTROLLER: ControllerConfig = { ...DEFAULT_CONTROLLER_CONFIG, walkSpeed: 1.45, runSpeed: 3, radius: 0.24 };
-export const controllerConfig = (): ControllerConfig => (isInside() ? INDOOR_CONTROLLER : DEFAULT_CONTROLLER_CONFIG);
+/** On the street coffee and good shoes make quicker; made anew only when that changes. */
+let street = { factor: 1, config: DEFAULT_CONTROLLER_CONFIG };
+function streetController(): ControllerConfig {
+  const factor = speedFactor();
+  if (factor !== street.factor) {
+    const { walkSpeed, runSpeed } = DEFAULT_CONTROLLER_CONFIG;
+    street = { factor, config: { ...DEFAULT_CONTROLLER_CONFIG, walkSpeed: walkSpeed * factor, runSpeed: runSpeed * factor } };
+  }
+  return street.config;
+}
+export const controllerConfig = (): ControllerConfig => (isInside() ? INDOOR_CONTROLLER : streetController());
 
 export interface CameraRules {
   config: FollowCameraConfig;

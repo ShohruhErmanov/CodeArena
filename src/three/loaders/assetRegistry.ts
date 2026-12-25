@@ -1,4 +1,4 @@
-export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "trafficSignals" | "trafficCars" | "seasons" | "openWorldDecor" | "officeKit" | "venueKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
+export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "perchingBirds" | "cityPeople" | "trafficSignals" | "trafficCars" | "seasons" | "openWorldDecor" | "dealerships" | OwnedCarAssetId | "officeKit" | "venueKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
 /** The nine buildings with a Blender-made facade and rooms behind their door. */
 export type LandmarkAssetId =
   | "developerTower"
@@ -23,6 +23,10 @@ export type InteriorAssetId =
   | "nodejsBuildingInterior";
 export type SettingAssetId = "settingPlaza" | "settingTech" | "settingLearning" | "settingCompetition" | "settingCompany" | "settingMarketplace";
 
+/** The cars of the dealerships, one file each, with wheels that turn (the codes of the API's catalogue). */
+export type OwnedCarCode = "bmw-x5" | "bmw-m2" | "bmw-m3-e36" | "mercedes-amg-gt" | "mercedes-300-sl" | "mercedes-g-class";
+export type OwnedCarAssetId = `car:${OwnedCarCode}`;
+
 export interface ModelAsset {
   id: AssetId;
   label: string;
@@ -31,6 +35,13 @@ export interface ModelAsset {
   /** Upper bound checked by tests/assets: keeps the asset budget honest. */
   maxBytes: number;
   maxTriangles: number;
+}
+
+/** Third-party CC BY models: assets-src/third-party/dealerships/sources.json. Loaded for a preview, or for a car that is out. */
+function ownedCar<Code extends OwnedCarCode>(code: Code, label: string) {
+  const id = `car:${code}` as const;
+  const asset: ModelAsset = { id, label, path: `assets/3d/vehicles/${code}.glb`, maxBytes: 230_000, maxTriangles: 13_100 };
+  return { [id]: asset } as { [K in typeof id]: ModelAsset };
 }
 
 /** Arcade keeps Meridian's district pivots and Ground/Setting node contract. */
@@ -156,6 +167,14 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     maxBytes: 60_000,
     maxTriangles: 600,
   },
+  // Pigeon, crow and gull, each standing and flying: scripts/assets/build-perching-birds.mjs.
+  perchingBirds: {
+    id: "perchingBirds",
+    label: "Perching birds",
+    path: "assets/3d/environment/perching-birds.glb",
+    maxBytes: 90_000,
+    maxTriangles: 3_400,
+  },
   // Ten characters, each near by and from afar, on two rigs. Third-party models: assets-src/third-party/README.md.
   cityPeople: {
     id: "cityPeople",
@@ -187,6 +206,14 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     maxBytes: 1_500_000,
     maxTriangles: 80_000,
   },
+  // Two car dealerships, loaded only near one of them (src/features/world/openworld/dealerships).
+  dealerships: {
+    id: "dealerships",
+    label: "Car dealerships",
+    path: "assets/3d/districts/dealerships.glb",
+    maxBytes: 1_500_000,
+    maxTriangles: 118_000,
+  },
   seasons: {
     id: "seasons",
     label: "Seasons",
@@ -194,6 +221,12 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     maxBytes: 330_000,
     maxTriangles: 21_500,
   },
+  ...ownedCar("bmw-x5", "BMW X5"),
+  ...ownedCar("bmw-m2", "BMW M2"),
+  ...ownedCar("bmw-m3-e36", "BMW M3 (E36)"),
+  ...ownedCar("mercedes-amg-gt", "Mercedes-AMG GT"),
+  ...ownedCar("mercedes-300-sl", "Mercedes-Benz 300 SL"),
+  ...ownedCar("mercedes-g-class", "Mercedes-Benz G-Class"),
   // Loaded only near a building with rooms (src/features/company-interiors).
   officeKit: {
     id: "officeKit",

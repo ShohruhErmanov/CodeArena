@@ -320,6 +320,16 @@ const STEPS = {
       console.log(`  to ${tier} (shows ${shown})`, JSON.stringify({ worst: Math.round(Math.max(0, ...later.map(([, ms]) => ms))), ...blocking(tasks, from) }));
     }
   },
+  // To both car dealerships: from afar, before the glass, and between the cars on show.
+  dealer: async (page) => {
+    for (const [name, spots] of [["bmw", [[42, 430, Math.PI], [42, 404, Math.PI], [42, 378, Math.PI]]], ["mercedes", [[415, -325, -Math.PI / 2], [398, -325, -Math.PI / 2], [373, -325, -Math.PI / 2]]]]) {
+      for (const [i, [x, z, yaw]] of spots.entries()) {
+        await place(page, x, z, yaw);
+        await sleep(3000);
+        if (options.shots) writeFileSync(`${options.shots}/${name}-${i}.jpg`, Buffer.from((await page.send("Page.captureScreenshot", { format: "jpeg", quality: 60 })).data, "base64"));
+      }
+    }
+  },
   openWorld: async (page) => {
     for (const [x, z] of [[0, 220], [300, 0], [-300, 60], [0, -260]]) {
       await place(page, x, z);

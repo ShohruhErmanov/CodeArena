@@ -15,9 +15,12 @@ import { AuthModule } from "./modules/auth/auth.module.js";
 import { CareerModule } from "./modules/career/career.module.js";
 import { SkillsModule } from "./modules/skills/skills.module.js";
 import { DeveloperProfileModule } from "./modules/developer-profile/developer-profile.module.js";
+import { EconomyModule } from "./modules/economy/economy.module.js";
 import { HealthController } from "./modules/health/health.controller.js";
+import { JobsModule } from "./modules/jobs/jobs.module.js";
 import { PracticeModule } from "./modules/practice/practice.module.js";
 import { ProjectsModule } from "./modules/projects/projects.module.js";
+import { VehiclesModule } from "./modules/vehicles/vehicles.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 
 const config = loadConfig();
@@ -44,6 +47,9 @@ class ConfigModule {}
     SkillsModule,
     ProjectsModule,
     PracticeModule,
+    VehiclesModule,
+    EconomyModule,
+    JobsModule,
     AdminModule,
   ],
   controllers: [HealthController],

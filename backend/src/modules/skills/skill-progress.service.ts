@@ -1,7 +1,9 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import type { Prisma, SkillEventType, SkillLevel } from "../../generated/prisma/client.js";
 import { ApiError } from "../../common/http/api-error.js";
+import { EDUCATION_REWARDS } from "../../config/economy.js";
 import { AuditService } from "../audit/audit.service.js";
+import { WalletService } from "../economy/wallet.service.js";
 import { LEVEL_NAMES, levelRank } from "./domain/levels.js";
 
 type Tx = Prisma.TransactionClient;
@@ -25,7 +27,10 @@ export interface SkillEventInput {
  */
 @Injectable()
 export class SkillProgressService {
-  constructor(private readonly audit: AuditService) {}
+  constructor(
+    private readonly audit: AuditService,
+    private readonly wallets: WalletService,
+  ) {}
 
   recordEvent(tx: Tx, event: SkillEventInput): Promise<unknown> {
     return tx.skillProgressEvent.create({
@@ -91,6 +96,15 @@ export class SkillProgressService {
       },
       tx,
     );
+    const skill = await tx.skill.findUniqueOrThrow({ where: { id: input.skillId }, select: { code: true, name: true } });
+    await this.wallets.earn(tx, "EDUCATION_REWARD", {
+      userId: input.userId,
+      amount: EDUCATION_REWARDS.skillLevel[input.level],
+      source: "SKILL_LEVEL",
+      code: skill.code,
+      description: `${skill.name}: ${LEVEL_NAMES[input.level]}`,
+      key: `skill:${input.skillId}:${input.level}:${input.userId}`,
+    });
     return "granted";
   }
 }

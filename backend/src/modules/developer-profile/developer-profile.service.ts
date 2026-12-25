@@ -12,6 +12,7 @@ const PROFILE_SELECT = {
   headline: true,
   avatar: true,
   xp: true,
+  xpSpent: true,
   rep: true,
   createdAt: true,
   rank: { select: { code: true, level: true, title: true } },
@@ -27,7 +28,9 @@ function toView(row: ProfileRow) {
     headline: row.headline,
     avatar: readAvatar(row.avatar),
     rank: row.rank,
+    /** Everything ever earned (ranks count this) and what is left of it to pay with. */
     xp: row.xp,
+    xpBalance: row.xp - row.xpSpent,
     rep: row.rep,
     role: row.user.role,
     memberSince: row.createdAt,

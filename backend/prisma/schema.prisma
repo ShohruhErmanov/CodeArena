@@ -1,5 +1,5 @@
 // CodeArena database schema (Phase 3). Grown slice by slice; see docs/phase-3/DATABASE_SCHEMA.md.
-// Integers only for XP, REP and (later) CA Coins. No real-money values anywhere.
+// Integers only for XP, REP and CA Coins. No real-money values anywhere.
 
 generator client {
   provider               = "prisma-client"
@@ -65,6 +65,12 @@ model User {
   practiceCompletions   PracticeCompletion[]
   practiceChecklist     PracticeChecklistMark[]
   xpLedger              XpLedgerEntry[]
+  xpSpendings           XpSpending[]
+  vehicles              OwnedVehicle[]
+  wallet                Wallet?
+  coinTransactions      CoinTransaction[]
+  productPurchases      ProductPurchase[]
+  jobShifts             JobShift[]
 
   @@map("users")
 }
@@ -148,6 +154,9 @@ model DeveloperProfile {
   rankId         Int      @map("rank_id")
   /// Changed only by server-side services (CHECK xp >= 0, rep >= 0 in the migration).
   xp             Int      @default(0)
+  /// XP paid for purchases: cached sum of xp_spendings (CHECK 0 <= xp_spent <= xp). The balance is xp - xp_spent;
+  /// xp itself is everything ever earned, which ranks are measured by.
+  xpSpent        Int      @default(0) @map("xp_spent")
   rep            Int      @default(0)
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -217,6 +226,10 @@ enum AuditAction {
   PROJECT_SUBMISSION_WITHDRAWN
   PROJECT_REVIEW_DECIDED
   PRACTICE_CHALLENGE_COMPLETED
+  VEHICLE_PURCHASED
+  VEHICLE_REPAINTED
+  PRODUCT_PURCHASED
+  JOB_SHIFT_COMPLETED
 }
 
 /// Append-only (UPDATE/DELETE rejected by a trigger, see the migration).
@@ -760,6 +773,208 @@ model XpLedgerEntry {
   @@unique([userId, source, sourceId])
   @@index([userId, createdAt])
   @@map("xp_ledger")
+}
+
+/// What XP was paid for. One payment per (source, source id).
+enum XpSpendSource {
+  VEHICLE_PURCHASE
+}
+
+/// Append-only record of every XP payment (trigger in migration), the counterpart of xp_ledger.
+model XpSpending {
+  id        BigInt        @id @default(autoincrement())
+  userId    String        @map("user_id") @db.Uuid
+  /// Positive integer (CHECK in migration).
+  amount    Int
+  source    XpSpendSource
+  /// What was bought, e.g. an owned vehicle's id.
+  sourceId  String        @map("source_id") @db.VarChar(64)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([source, sourceId])
+  @@index([userId, createdAt])
+  @@map("xp_spendings")
+}
+
+// ───────────────────────────── Economy: CA Coins ─────────────────────────────
+
+/// One per account, opened once with the starting balance. Changed only by WalletService, always together with a
+/// coin_transactions row. CHECK: nothing below 0, and balance = opening_balance + total_earned - total_spent.
+model Wallet {
+  userId         String   @id @map("user_id") @db.Uuid
+  balance        Int
+  openingBalance Int      @map("opening_balance")
+  totalEarned    Int      @default(0) @map("total_earned")
+  totalSpent     Int      @default(0) @map("total_spent")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("wallets")
+}
+
+enum CoinTransactionType {
+  INITIAL_BALANCE
+  /// Paid shifts at a workplace (office, shop).
+  SALARY
+  EDUCATION_REWARD
+  /// Paid orders (deliveries, taxi rides).
+  JOB_REWARD
+  PURCHASE
+  SERVICE_PAYMENT
+  OTHER_REWARD
+}
+
+/// Append-only record of every change of a wallet (trigger in migration).
+model CoinTransaction {
+  id             BigInt              @id @default(autoincrement())
+  userId         String              @map("user_id") @db.Uuid
+  type           CoinTransactionType
+  /// Signed: payments are negative, everything else positive (CHECK in migration).
+  amount         Int
+  /// The wallet right after this transaction.
+  balanceAfter   Int                 @map("balance_after")
+  /// What it was for, in English: a challenge title, a car, a job.
+  description    String              @db.VarChar(200)
+  /// Kind of thing and its stable code, by which clients word it in their language.
+  source         String              @db.VarChar(32)
+  code           String              @db.VarChar(80)
+  /// One reward or payment, one key: a repeated request changes nothing.
+  idempotencyKey String              @unique @map("idempotency_key") @db.VarChar(160)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, id])
+  @@map("coin_transactions")
+}
+
+/// What was bought in the city's shops (catalogue: src/config/economy.ts).
+model ProductPurchase {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  productCode String    @map("product_code") @db.VarChar(40)
+  price       Int
+  /// Chosen by the client for each wish to buy: the same one again is the same purchase.
+  requestId   String    @map("request_id") @db.Uuid
+  /// Until when it works. Null: it is kept for good (one of each per owner, partial unique index in migration).
+  activeUntil DateTime? @map("active_until") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, requestId])
+  @@index([userId, productCode])
+  @@map("product_purchases")
+}
+
+enum JobShiftStatus {
+  ACTIVE
+  COMPLETED
+  FAILED
+  QUIT
+}
+
+/// One piece of work: its plan and pay are fixed by the server when it starts. One ACTIVE per user (partial unique index).
+model JobShift {
+  id         String         @id @default(uuid()) @db.Uuid
+  userId     String         @map("user_id") @db.Uuid
+  jobCode    String         @map("job_code") @db.VarChar(40)
+  status     JobShiftStatus @default(ACTIVE)
+  /// Stops, or tasks with their answers. Answers never leave the server.
+  plan       Json
+  /// Steps done so far.
+  step       Int            @default(0)
+  mistakes   Int            @default(0)
+  /// Pay without mistakes; what was really paid is in coin_transactions and `paid`.
+  reward     Int
+  paid       Int?
+  startedAt  DateTime       @default(now()) @map("started_at") @db.Timestamptz(3)
+  /// When the last step was done: the next one cannot follow faster than it can be reached.
+  stepAt     DateTime       @default(now()) @map("step_at") @db.Timestamptz(3)
+  expiresAt  DateTime       @map("expires_at") @db.Timestamptz(3)
+  finishedAt DateTime?      @map("finished_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, jobCode, startedAt])
+  @@map("job_shifts")
+}
+
+// ───────────────────────────── Vehicles ─────────────────────────────
+
+enum VehicleBrand {
+  MERCEDES_BENZ
+  BMW
+}
+
+enum VehicleCategory {
+  SEDAN
+  COUPE
+  SUV
+  SPORTS
+  CLASSIC
+}
+
+enum Currency {
+  XP
+  COINS
+}
+
+/// GARAGED: stored, nowhere in the world. ACTIVE: stands in the world at its position.
+enum VehicleStatus {
+  GARAGED
+  ACTIVE
+}
+
+/// What the dealerships sell (prisma/seed-data/vehicles.ts). The code names the 3D model in the client.
+model VehicleModel {
+  code        String          @id @db.VarChar(40)
+  brand       VehicleBrand
+  name        String          @db.VarChar(60)
+  category    VehicleCategory
+  /// Price in XP (CHECK > 0 in migration).
+  priceXp     Int             @map("price_xp")
+  /// Price in CA Coins (CHECK > 0 in migration).
+  priceCoins  Int             @map("price_coins")
+  isAvailable Boolean         @default(true) @map("is_available")
+  sortOrder   Int             @default(0) @map("sort_order")
+
+  owned OwnedVehicle[]
+
+  @@map("vehicle_models")
+}
+
+/// A bought vehicle. Owner, model, plate, price and date never change and rows are never deleted (trigger in migration);
+/// at most one vehicle of an owner is ACTIVE (partial unique index in migration).
+model OwnedVehicle {
+  id            String        @id @default(uuid()) @db.Uuid
+  ownerId       String        @map("owner_id") @db.Uuid
+  modelCode     String        @map("model_code") @db.VarChar(40)
+  /// Number plate: the identifier people see.
+  plate         String        @unique @db.VarChar(12)
+  purchasePrice Int           @map("purchase_price")
+  /// What purchase_price is in.
+  paidWith      Currency      @default(XP) @map("paid_with")
+  /// Colour from the auto service; null: as it was sold.
+  paint         String?       @db.VarChar(20)
+  purchasedAt   DateTime      @default(now()) @map("purchased_at") @db.Timestamptz(3)
+  status        VehicleStatus @default(GARAGED)
+  /// Place in the world, metres and radians; only while ACTIVE (CHECK in migration).
+  x             Float?
+  z             Float?
+  yaw           Float?
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner User         @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  model VehicleModel @relation(fields: [modelCode], references: [code], onDelete: Restrict)
+
+  @@unique([ownerId, modelCode])
+  @@index([modelCode])
+  @@map("owned_vehicles")
 }
 
 // ───────────────────────────── Practice challenges (HTML, CSS, JavaScript) ─────────────────────────────

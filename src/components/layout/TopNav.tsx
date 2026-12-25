@@ -3,6 +3,7 @@ import { UserRound } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router";
 import { buttonVariants } from "@/components/ui/button";
 import { areaPath } from "@/features/practice/area/areas";
+import { MoneyChip } from "@/features/economy/components/MoneyChip";
 import { useLastArea } from "@/features/practice/area/lastArea";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { isReviewer } from "@/features/skills/api";
@@ -104,6 +105,7 @@ export function TopNav() {
       <PageLinks />
 
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+        <MoneyChip />
         <LanguageSwitcher />
         <AccountArea />
       </div>

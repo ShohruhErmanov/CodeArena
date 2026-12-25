@@ -5,6 +5,7 @@ import { writePracticeContent } from "./practice-seed.js";
 import { PRACTICE_CHALLENGES, PRACTICE_LESSONS, PRACTICE_MATERIALS, validatePracticeContent } from "./seed-data/practice/index.js";
 import { RANKS } from "./seed-data/ranks.js";
 import { ASSESSMENTS, CATEGORIES, LEVEL_RULES } from "./seed-data/skills.js";
+import { writeVehicleModels } from "./vehicle-seed.js";
 import { TECHNOLOGIES } from "./seed-data/technologies.js";
 import { normalizeTechnologyCode } from "../src/modules/projects/domain/validation.js";
 import { questionRows, validatePractical, validateQuestion } from "../src/modules/skills/domain/content.js";
@@ -46,6 +47,7 @@ async function main(): Promise<void> {
     await seedSkills(prisma);
     await seedTechnologies(prisma);
     await seedPractice(prisma);
+    await writeVehicleModels(prisma);
   } finally {
     await prisma.$disconnect();
   }

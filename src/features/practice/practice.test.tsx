@@ -92,6 +92,7 @@ const outcome = (over: Partial<SubmissionOutcome>): SubmissionOutcome => ({
     { id: "title", label: "Has a title", passed: true },
   ],
   xpAwarded: 10,
+  coinsAwarded: 120,
   firstCompletion: true,
   alreadyCompleted: false,
   completion: { completedAt: "2026-12-01T10:00:00Z", xpAwarded: 10 },
@@ -635,7 +636,7 @@ describe("success dialog", () => {
     await click("Check");
     expect(host.querySelector("dialog")!.open).toBe(true);
     expect(dialogText()).toContain("Awesome! Every requirement is met!");
-    expect([...host.querySelectorAll("dialog dd")].map((d) => d.textContent)).toEqual(["2 / 2", "+35", "1,235"]);
+    expect([...host.querySelectorAll("dialog dd")].map((d) => d.textContent)).toEqual(["2 / 2", "+35", "+120", "1,235"]);
     await closeDialog();
     expect(host.querySelector("dialog")).toBeNull();
     expect(document.activeElement?.textContent).toContain("Check");

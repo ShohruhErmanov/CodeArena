@@ -35,7 +35,7 @@ The script starts a fresh headless Chrome with an empty profile and needs no ext
 | Option | Meaning |
 |---|---|
 | `--tier=high\|medium\|low` | Graphics profile, chosen through the device hints Auto reads |
-| `--steps=stand,look,run,travel,junction,openWorld,enter,drive,sky,quality` | Parts of `play` |
+| `--steps=stand,look,run,travel,junction,openWorld,dealer,seat,enter,drive,sky,quality` | Parts of `play` |
 | `--cpu=4 --mbit=20` | Slower processor and network |
 | `--width --height --dpr --mobile` | Phone-sized window with touch. Emulation, not a phone |
 | `--profile --tasks=5` | What the longest tasks were busy with |

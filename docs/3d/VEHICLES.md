@@ -208,6 +208,25 @@ Seat: hips on the measured cushion, 17° recline, moved toward the wheel; the he
 the Malibu's measured inner roof of 1.425 m (it used to stick out through the glass roof), and both hands still hold
 the rim (mean 2 cm from the 9 and 3 o'clock points).
 
+## Cars of the dealerships (2026-12-24)
+
+The six cars sold by the dealerships (`DEALERSHIPS.md`) drive with the same physics, states and cameras. `config/ownedCars.ts` works out
+each specification from `ownedCarRigs.json`, which `npm run asset:owned-cars` writes together with the models. At most one is in the world,
+under the id `owned` (`setOwnedCar`), and `authorize` asks the server before anybody gets in. Their doors and cabin are part of the
+body (`sealed`): the driver reaches for the handle and is not drawn while in the car, and there is no cockpit camera.
+
+## On the screen (2026-12-25)
+
+The mini-map is the main thing at the bottom, so a car adds as little as it can (`VehicleOverlay.tsx`):
+
+- on foot: only `<name> [E] Get in` at the driver's door; seated: the speed, bottom right (on phones above the pedals);
+  `R` and the handbrake sign only while they apply. Getting out has no button on a computer: E, as before;
+- the keys E, C, R and Space are shown for six seconds after getting in, then never cover the road;
+- a click on the mini-map opens the full map, also at the wheel; the garage is reached from there or from a dealership's staff;
+- phones keep every control: steering left, pedals right, camera / reset / get out above the pedals.
+
+Where prompts and corner buttons may stand is decided in `src/features/world/map/corner.ts`, for all of them.
+
 ## Verification
 
 - Unit tests: physics (smooth acceleration, progressive braking, delayed reverse, coasting to rest, grip-limited steering,

@@ -10,7 +10,8 @@
 | Enter building | E (or click "Enter" on the prompt) | Hand button (appears near a building) |
 | Close panel | Esc, close button, or click outside | Close button or tap outside |
 | Look around | Drag with any mouse button | Drag on the 3D view |
-| Zoom | Mouse wheel (2.5–14 m, persisted) | Pinch |
+| Zoom | Mouse wheel, `+` / `-` (hold to go on), 1.2–12 m, persisted | `+` / `−` buttons, pinch |
+| Camera view | C: close (2 m), standard (4 m), far (8 m) | – |
 | Fast travel | "Travel" list in the info panel | Same |
 
 Keys typed into inputs, textareas, selects or contenteditable elements are ignored, as are Ctrl/Cmd/Alt shortcuts. Every held key and the joystick are released on window blur and when the tab is hidden. Movement is disabled while a location panel is open.
@@ -56,9 +57,11 @@ Velocity approaches its target along the difference vector, so diagonal input ac
 
 ## Camera (`camera/followCamera.ts`, `components/ThirdPersonCamera.tsx`)
 
-- Pivot 1.55 m above the feet. Pitch is clamped to −0.15…1.15 rad; distance to 2.5…14 m.
-- A ray from the pivot to the desired position, tested against the colliders' volumes, pulls the camera in front of buildings. It's then clamped above the ground plus 0.35 m.
-- Follow rate is 10/s normally, 28/s when obstructed (so it never shows a wall's inside), and 30/s under reduced motion. The look target eases more slowly vertically, so jumps don't jolt the view.
+- Pivot 1.55 m above the feet. Pitch is clamped to −0.15…1.15 rad; distance to 1.2…12 m (`DEFAULT_FOLLOW_CAMERA`), starting at 4 m.
+- Everything else about the zoom is in `camera/zoom.ts` (`ZOOM`: start, views, step, repeat, easing). Input only changes the wanted `followDistance` in `cameraStore`; `ThirdPersonCamera` eases to it per frame. Rooms have lower limits (`cameraReach`, `INDOOR`).
+- Cars are separate: `VehicleCamera` keeps its own distance and limits, and what is pressed there never reaches the walking camera. After getting out the walking distance is the one chosen before.
+- A ray from the pivot to the desired position, tested against the colliders' volumes, pulls the camera in front of buildings. It's then clamped above the ground plus 0.35 m. Outdoors 0.2 m of that gap (`padding`) also counts sideways, so a view along a wall does not cut into it. Below 2.2 m the near plane goes from 0.5 to 0.25 m.
+- Follow rate is 10/s from 4 m on and rises to 28/s close up (the lag behind a runner must shrink with the distance), 28/s when obstructed (so it never shows a wall's inside), and 30/s under reduced motion. The look target eases more slowly vertically, so jumps don't jolt the view.
 - When the camera takes over from tour mode, it starts from the current camera pose, so the switch eases instead of cutting.
 
 ## Drawn motion (`visual/`, `components/ContactShadow.tsx`)
@@ -71,7 +74,7 @@ These change only what is drawn. The simulation, collision and speeds never read
 | Paving height | `drawnHeight` in `world/config/worldLayout.ts` | Avenues (0.12 m) and Tech walkways (0.05 m) are not in the collision ground, so the avatar is drawn on top of them. New thin paving must be added to `surfaceLiftAt` |
 | Body lean | `bodyLean.ts`, applied in `DeveloperAvatar` | Up to 4° forward or back on starts and stops, up to 6.3° into turns. Off in the air and under reduced motion |
 | Contact shadow | `contactShadow.ts`, `ContactShadow` | Soft disc on the ground, one draw call, no texture. The only avatar shadow on Low. Shrinks in strength with height |
-| Camera dissolve | `cameraFade.ts`, applied in `DeveloperAvatar` | When a wall pushes the camera closer than 1.5 m to the head, the avatar dissolves and is gone at 0.85 m. Its shader is compiled 1.5 s after the avatar starts |
+| Camera dissolve | `cameraFade.ts`, applied in `DeveloperAvatar` | When a wall pushes the camera closer than 0.9 m to the head, the avatar dissolves and is gone at 0.65 m. Its shader is compiled 1.5 s after the avatar starts |
 
 In tour mode the avatar cuts to the standing pose.
 

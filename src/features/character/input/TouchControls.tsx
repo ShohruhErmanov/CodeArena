@@ -1,9 +1,9 @@
-import { ArrowBigUpDash, Hand, Zap } from "lucide-react";
+import { ArrowBigUpDash, Hand, Minus, Plus, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { capturePointer } from "@/lib/pointer";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
-import { requestInteract, requestJump, setJoystick, setSprintToggle } from "./inputStore";
+import { holdVirtualKey, requestInteract, requestJump, setJoystick, setSprintToggle } from "./inputStore";
 import { JOYSTICK_RADIUS as RADIUS, joystickAxes } from "./joystick";
 import { useT } from "@/i18n";
 
@@ -95,11 +95,34 @@ function ActionButton({
   );
 }
 
+/** Zooms while pressed, with the keyboard's own codes. */
+function ZoomButton({ code, label, children }: { code: string; label: string; children: ReactNode }) {
+  const release = () => holdVirtualKey(code, false);
+  useEffect(() => () => holdVirtualKey(code, false), [code]);
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onPointerDown={(event) => {
+        event.preventDefault();
+        capturePointer(event.currentTarget, event.pointerId);
+        holdVirtualKey(code, true);
+      }}
+      onPointerUp={release}
+      onPointerCancel={release}
+      onLostPointerCapture={release}
+      className="flex size-11 touch-none items-center justify-center text-foreground select-none active:bg-primary/35 [&_svg]:size-5"
+    >
+      {children}
+    </button>
+  );
+}
+
 /**
  * On-screen controls for touch devices: joystick (left), jump / sprint toggle /
  * interact (right). Each control has `touch-action: none`, so gestures on them
  * never scroll or zoom the page; the rest of the page keeps normal scrolling.
- * Camera orbit and pinch zoom happen on the 3D view itself.
+ * Camera orbit and pinch zoom happen on the 3D view itself; + and − do the zoom with one thumb.
  */
 export function TouchControls() {
   const t = useT();
@@ -115,26 +138,37 @@ export function TouchControls() {
       <div className="pointer-events-auto">
         <Joystick />
       </div>
-      <div className="pointer-events-auto grid grid-cols-2 gap-3">
-        <ActionButton
-          label={sprinting ? t("world.touch.stopSprint") : t("world.touch.sprint")}
-          active={sprinting}
-          onPress={() => {
-            const next = !sprinting;
-            setSprinting(next);
-            setSprintToggle(next);
-          }}
-        >
-          <Zap aria-hidden="true" />
-        </ActionButton>
-        <ActionButton label={t("world.touch.jump")} onPress={requestJump}>
-          <ArrowBigUpDash aria-hidden="true" />
-        </ActionButton>
-        {nearby && (
-          <ActionButton label={t("world.touch.interact")} onPress={requestInteract} className="col-span-2 w-full border-accent/70 bg-accent/30">
-            <Hand aria-hidden="true" />
+      {/* Above the action buttons; on a phone held sideways beside them, where there is no height for it. */}
+      <div className="flex flex-col items-end gap-3 [@media(max-height:32rem)]:flex-row">
+        <div className="pointer-events-auto flex flex-col divide-y divide-line-strong/50 overflow-hidden rounded-full border border-line-strong/70 bg-surface/70 backdrop-blur-sm">
+          <ZoomButton code="Equal" label={t("world.touch.zoomIn")}>
+            <Plus aria-hidden="true" />
+          </ZoomButton>
+          <ZoomButton code="Minus" label={t("world.touch.zoomOut")}>
+            <Minus aria-hidden="true" />
+          </ZoomButton>
+        </div>
+        <div className="pointer-events-auto grid grid-cols-2 gap-3">
+          <ActionButton
+            label={sprinting ? t("world.touch.stopSprint") : t("world.touch.sprint")}
+            active={sprinting}
+            onPress={() => {
+              const next = !sprinting;
+              setSprinting(next);
+              setSprintToggle(next);
+            }}
+          >
+            <Zap aria-hidden="true" />
           </ActionButton>
-        )}
+          <ActionButton label={t("world.touch.jump")} onPress={requestJump}>
+            <ArrowBigUpDash aria-hidden="true" />
+          </ActionButton>
+          {nearby && (
+            <ActionButton label={t("world.touch.interact")} onPress={requestInteract} className="col-span-2 w-full border-accent/70 bg-accent/30">
+              <Hand aria-hidden="true" />
+            </ActionButton>
+          )}
+        </div>
       </div>
     </div>
   );

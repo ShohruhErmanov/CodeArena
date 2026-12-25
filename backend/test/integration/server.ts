@@ -50,6 +50,9 @@ export async function startServer(port: number, extraEnv: Record<string, string>
       PROJECT_REVIEW_RATE_LIMIT: "1000",
       PORTFOLIO_RATE_LIMIT: "1000",
       PRACTICE_RATE_LIMIT: "1000",
+      VEHICLE_RATE_LIMIT: "1000",
+      ECONOMY_RATE_LIMIT: "1000",
+      JOB_RATE_LIMIT: "1000",
       CODE_RUNNER: "docker",
       ...(process.env.CODE_RUNNER_IMAGE ? { CODE_RUNNER_IMAGE: process.env.CODE_RUNNER_IMAGE } : {}),
       ...extraEnv,
@@ -72,7 +75,11 @@ export async function startServer(port: number, extraEnv: Record<string, string>
     }
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
-  if (Date.now() >= deadline) throw new Error(`API did not become healthy:\n${output.slice(-2000)}`);
+  if (Date.now() >= deadline) {
+    // Left running, it would answer for the next test that uses this port.
+    child.kill();
+    throw new Error(`API did not become healthy:\n${output.slice(-2000)}`);
+  }
 
   return {
     baseUrl,

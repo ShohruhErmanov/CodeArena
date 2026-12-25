@@ -21,6 +21,7 @@ import { buildSectors, nextSectors, stepSectors, VIEW, type Sector } from "../se
 import { baseHeight } from "../terrain";
 import { AreaLabels } from "./AreaLabels";
 import { Decor } from "./Decor";
+import { Dealerships } from "../dealerships/Dealerships";
 import { Posters } from "./Posters";
 import { buildTile, TERRAIN_TILES } from "../terrainGeometry";
 
@@ -227,6 +228,7 @@ export function OpenWorld({ profile, followRef }: OpenWorldProps) {
           <Posters />
         </Suspense>
       </ErrorBoundary>
+      <Dealerships profile={profile} />
     </group>
   );
 }

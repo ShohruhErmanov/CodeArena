@@ -92,6 +92,7 @@ const outcome = (over: Partial<SubmissionOutcome>): SubmissionOutcome => ({
     { id: "run-file", label: "Which command runs app.js?", passed: false, message: "Type node and the file name: node app.js." },
   ],
   xpAwarded: 0,
+  coinsAwarded: 0,
   firstCompletion: false,
   alreadyCompleted: false,
   completion: null,

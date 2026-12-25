@@ -38,6 +38,7 @@ export function FrontendMapLayer({ onSelect }: { onSelect: (lesson: number) => v
             stroke={LANE_COLORS[b.plot.neighborhood]}
             strokeWidth={0.5}
             className="cursor-pointer"
+            data-lesson={b.plot.lesson}
             onClick={() => onSelect(b.plot.lesson)}
           />
         );

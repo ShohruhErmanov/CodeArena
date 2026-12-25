@@ -1,3 +1,4 @@
+import { refreshWallet } from "@/features/economy/store";
 import { ArrowLeft, CheckCircle2, Circle, Lock, Play, Send, Server, XCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -177,6 +178,7 @@ export function Workspace({ challenge }: { challenge: ChallengeDetail }) {
       if (next.passed) {
         setCompleted(true);
         setCelebration(next);
+        refreshWallet();
       }
       if (!serverOnly) runPreview();
     } catch (e) {

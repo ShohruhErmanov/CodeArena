@@ -2,7 +2,9 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import type { Prisma, RankCode, RankRequirementKind } from "../../generated/prisma/client.js";
 import { ApiError } from "../../common/http/api-error.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { EDUCATION_REWARDS } from "../../config/economy.js";
 import { AuditService } from "../audit/audit.service.js";
+import { WalletService } from "../economy/wallet.service.js";
 import { CareerMetricsService } from "./career-metrics.service.js";
 import { evaluatePromotion, type PromotionEvaluation } from "./domain/promotion.js";
 import { parseRequirementParams, RequirementParamsError, type RankRequirementConfig } from "./domain/requirements.js";
@@ -22,6 +24,7 @@ export class CareerService {
     private readonly prisma: PrismaService,
     private readonly metrics: CareerMetricsService,
     private readonly audit: AuditService,
+    private readonly wallets: WalletService,
   ) {}
 
   async listRanks() {
@@ -100,6 +103,7 @@ export class CareerService {
           { actorUserId: userId, action: "PROMOTION_GRANTED", entityType: "DeveloperProfile", entityId: profile.id, metadata: { from: profile.rank.code, to: next.code }, ipAddress: ip },
           tx,
         );
+        await this.wallets.earn(tx, "OTHER_REWARD", { userId, amount: EDUCATION_REWARDS.promotionPerRankLevel * next.level, source: "PROMOTION", code: next.code, description: `Promoted to ${next.title}`, key: `promotion:${next.code}:${userId}` });
         return { promoted: true as const, profileId: profile.id, rank: { code: next.code, level: next.level, title: next.title }, evaluation };
       },
       { isolationLevel: "Serializable" },

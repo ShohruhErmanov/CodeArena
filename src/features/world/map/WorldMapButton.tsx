@@ -1,39 +1,42 @@
 import { Map as MapIcon } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { useIsTouchDevice } from "@/features/character/input/useIsTouchDevice";
+import { useMiniMapShown } from "@/features/navigation/miniMapShown";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { loadMap, useMapWindow } from "./mapWindow";
 import { isRendererUnavailable, useWorldStore } from "../store/worldStore";
 
-const loadMap = () => import("./WorldMap");
 const WorldMap = lazy(loadMap);
 /** The closing animation, ms (duration-200 in WorldMap). */
 const CLOSE_MS = 200;
 
 /**
- * The city's way into the map and the navigation: a small glass button in the bottom-left corner. It replaces the header
- * on the world page only. Stacking: above the world's own overlays (z-20), below its dialogs and the map (z-40).
+ * The city's full map with the navigation, which replaces the header on the world page only. The mini-map opens it; where
+ * that is not shown (inside a building, on the tour, switched off) a small glass button stands in its corner instead. Stacking: above the world's own overlays (z-20), below its dialogs and the map (z-40).
  */
 export function WorldMapButton() {
   const t = useT();
-  const [phase, setPhase] = useState<"closed" | "open" | "closing">("closed");
+  const { phase, open, close, closed } = useMapWindow();
   const touch = useIsTouchDevice();
   const exploring = useCameraStore((s) => s.mode === "explore");
   const in3D = useWorldStore((s) => s.viewMode === "3d" && !isRendererUnavailable(s.rendererStatus));
-  const close = useCallback(() => setPhase("closing"), []);
+  const miniMap = useMiniMapShown();
+  // A link in the map may lead to another page; coming back starts in the city.
+  useEffect(() => closed, [closed]);
 
   useEffect(() => {
     if (phase !== "closing") return;
-    const timer = setTimeout(() => setPhase("closed"), CLOSE_MS);
+    const timer = setTimeout(closed, CLOSE_MS);
     return () => clearTimeout(timer);
-  }, [phase]);
+  }, [phase, closed]);
 
   return (
     <>
-      <button
+      {!miniMap && <button
         type="button"
-        onClick={() => setPhase("open")}
+        onClick={open}
         onPointerEnter={() => void loadMap()}
         // A mouse click must not take the focus from the city: Space would then press the button instead of jumping.
         onMouseDown={(event) => event.preventDefault()}
@@ -50,7 +53,7 @@ export function WorldMapButton() {
         )}
       >
         <MapIcon aria-hidden="true" className="size-6" strokeWidth={1.75} />
-      </button>
+      </button>}
       {phase !== "closed" && (
         <Suspense fallback={null}>
           <WorldMap open={phase === "open"} onClose={close} />

@@ -58,6 +58,25 @@ removed from the city.
 4. **One unexplained task of 515 ms** in one of about five runs through the doors.
 5. On an emulated phone the city still needs about ten seconds.
 
+## After merging the dealerships, economy, birds and navigation (late on the same day)
+
+`main` had brought two car dealerships, birds that land, a mini-map with navigation and the economy. Both builds by turns,
+High, best of the runs while the computer was quiet:
+
+| | Before the merge | After it |
+|---|---|---|
+| City visible | 5.4 s | 4.2 s |
+| Standing, frames per second | 102.8 | 103.2 |
+| Standing, script per frame | 5.8 ms | 6.2 ms |
+| Transferred | 27.6 MB | 28.2 MB |
+
+The start is not really faster: the difference is how busy the computer was, and in the pair before both took 6.0 s. Tasks
+over 50 ms while playing: none, also on the way into both dealerships (worst frame there 183 to 240 ms, right after the
+script's jump). Step: `npm run perf:play -- --steps=dealer`.
+
+Six visits to the dealerships: all memory 303 to 304 MB, buffers, textures and programs steady, the heap 64.4 to 65.9 MB.
+That last rise, 0.3 to 0.4 MB a visit, is not explained yet; it is small, but worth another look with a longer run.
+
 ## Limits of these numbers
 
 No physical phone, no weaker computer, no 60 Hz screen and no visible browser window was measured. Another program used

@@ -27,6 +27,18 @@ npm run asset:bird
 npm run asset:optimize -- .cache/assets/city-bird.glb public/assets/3d/environment/city-bird.glb
 ```
 
+## birds/ (crow, pigeon, gull)
+
+Six models from Poly Pizza, all CC BY 3.0, by Poly by Google and madtrollstudio: each species standing and flying. Titles, authors,
+pages, licences and SHA-256 sums are in `birds/sources.json`. Changes: scaled to metres, turned, one material with vertex colours
+(`scripts/assets/build-perching-birds.mjs`, which also writes `src/three/loaders/birdCredits.json` for `/credits`).
+Shipped as `public/assets/3d/environment/perching-birds.glb`:
+
+```
+npm run asset:perching-birds
+npm run asset:optimize -- .cache/assets/perching-birds.glb public/assets/3d/environment/perching-birds.glb
+```
+
 ## people/ (the city's pedestrians)
 
 Ten characters by [Quaternius](https://quaternius.com), downloaded from Poly Pizza on 2026-12-20. Each brings its own
@@ -330,3 +342,27 @@ credit is on `/credits`: keep it. The same data for the build is in `open-world/
 
 Changes: parts joined or left out, scaled, turned to face +Z, some recoloured, textures turned into vertex colours (not on the two
 courts), simplified. Windows and lamps carry their night light in the alpha of the vertex colour.
+
+## Car dealerships (2026-12-24)
+
+Chosen and downloaded on the owner's request ("take ready-made ones from the internet"), outside the Sketchfab pipeline. Built by
+`npm run asset:dealerships`; see `docs/3d/DEALERSHIPS.md`. Logos are free of copyright but remain trademarks of their owners.
+
+| File | Work | Author | Licence | SHA-256 |
+|---|---|---|---|---|
+| `dealerships/car-store.glb` | [Store (car store)](https://poly.pizza/m/yzNqr0VvSP) | Mrhadley | CC BY 3.0 | `4666bcce2e3c2dec7896d5cb5c7f485df2e32f3c242f9be8a54335b60e7dafe3` |
+| `dealerships/portal-store.glb` | [Store (showroom)](https://poly.pizza/m/TJwNAgLlrS) | Mrhadley | CC BY 3.0 | `db14d708c289cf65060a4876449ab436e9ce81384035bca2b5019c9284d4885b` |
+| `dealerships/bmw-x5.glb` | [BMW X5 2018 (G05)](https://github.com/bmwcarit/digital-car-3d) | BMW (bmwcarit/digital-car-3d) | CC BY 4.0 | `68d3a6cd73d8fa36c07eeb3e84aa07e015808299688d388b4205f8a61425b452` |
+| `dealerships/bmw-m2.glb` | [BMW M2](https://sketchfab.com/3d-models/394feedd0a0742c595917c7b0f6edcad) | Manuel Contento | CC BY 4.0 | `95ef71aa3b02d4b150ebf8d514d6517b0ba4b8aacc5579a957afd116d7fef0dc` |
+| `dealerships/bmw-m3-e36.glb` | [BMW E36 M3](https://sketchfab.com/3d-models/762b90efd3dc413cb61c3e3c8097b8ac) | Martin Trafas | CC BY 4.0 | `39347b4b1cff7df44670fe154d5cbe05758ed2d3ef798492b68559882f82f344` |
+| `dealerships/mercedes-amg-gt.glb` | [Mercedes Benz AMG GT](https://sketchfab.com/3d-models/mercedes-benz-amg-gt-661dcab94455463784651a3ebc63cfb9) | Yan Carvalho | CC BY 4.0 | `28984b3c53ab43ed18d7006ab12609313f69aeb18118ba529586491d8289710e` |
+| `dealerships/mercedes-300-sl.glb` | [Mercedes-Benz 300 SL Gullwing](https://sketchfab.com/3d-models/mercedes-benz-300-sl-gullwing-505241c829c540a4921533000736904e) | Lexyc16 | CC BY 4.0 | `2fd0f8b1a458398ecd5ee7ea01b2d28ee63c00078e45ada987ef981f1a8b9056` |
+| `dealerships/mercedes-g-class.glb` | [Mercedes Benz G-class W263](https://sketchfab.com/3d-models/mercedes-benz-g-class-w263-1a2a52b16cad4e618af347461817895c) | Lexyc16 | CC BY 4.0 | `b6b8da455396b791ed4f09766e3a33a167da625ed6ff7acb1cf7f62f5ccfc2b2` |
+| `dealerships/bmw-roundel.svg` | [BMW logo](https://commons.wikimedia.org/wiki/File:BMW.svg) | BMW AG | Public domain (trademark) | `b2226efc7bfb81d6b4f6d3002205ff2d2da2e5eb75455694dcd9645ba6e460a7` |
+| `dealerships/mercedes-star.svg` | [Mercedes-Benz star](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Star_2022.svg) | Mercedes-Benz Group AG | Public domain (trademark) | `1c35cb516ffff6dc694730726a19241b0af8ad5c5d4a5e8e449954601b9d46c9` |
+| `dealerships/mercedes-wordmark.svg` | [Mercedes-Benz logo](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Logo_2010.svg) | Mercedes-Benz Group AG | Public domain (trademark) | `ae0399588c2b3c0c9946273137b17b84627461163b3f6744a7b201f101df7e55` |
+
+Changes: X5 and AMG GT reduced to their exterior and simplified (`prepare-dealership-cars.mjs`); the three Mercedes, the M2 and the M3 come from the
+Objaverse dataset (`allenai/objaverse`), which keeps the Sketchfab licence; buildings recoloured and glazed; everything scaled and
+turned to face +Z. The cars that can be driven (`public/assets/3d/vehicles/`, `npm run asset:owned-cars`) are made from the same files:
+wheels separated, further simplified.

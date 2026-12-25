@@ -1,0 +1,79 @@
+# Car dealerships
+
+Since 2026-12-24 two car dealerships stand in the open world: Mercedes-Benz in the business quarter and BMW in the gallery quarter.
+
+| | Mercedes-Benz | BMW |
+|---|---|---|
+| Location id | `mercedes-dealership` (area `business`) | `bmw-dealership` (area `shopping`) |
+| Middle of the plot (x, z) | 378, -325 | 42, 383 |
+| Plot | 36 m along the road, 48 m deep | 40 m along the road, 60 m deep |
+| Way in | East, from the street at x = 410 | South, from the ring road at z = 430 |
+| Building | Black flat roof, silver walls, framed glass, star on a dark panel | White, tall blue portal, wide glass, roundel |
+| Cars on show | AMG GT, G-Class, 300 SL Gullwing | M2, X5 (G05), M3 (E36) |
+
+No building of the city was moved or removed for them. The ground of each plot is levelled (`LOT_PADS` in `PADS`), so within about
+24 m around a plot the ground, and what stands on it, lies a little higher or lower than before. Trees, lamps and small scenes
+that stood on a plot or its way in are taken out after everything has been laid out: the rest keeps its place.
+
+## Code (`src/features/world/openworld/dealerships/`)
+
+| File | Holds |
+|---|---|
+| `lots.ts` | Position, size, direction and way in of both plots; what must keep clear |
+| `site.ts` | Everything on them: building, cars, logos, parking places, beds, lamps, colliders |
+| `showBatch.ts` | One instanced mesh per piece and finish; paint per car; night light; snow and rain on the buildings only |
+| `interior.ts` | The two halls: walls, glass, doors, cars, furniture and staff, in metres of the building |
+| `dealerSpots.ts` | Where E does something inside: at somebody of the staff, or at a car |
+| `Showroom.tsx` | Furniture (office kit of the headquarters), sliding doors, staff; only near the building |
+| `hall.ts` | The ceiling light: the one point light that follows the player moves there |
+| `Dealerships.tsx` | Paving and lines; loads a site when the camera comes near, hides its cars from afar |
+| `sizes.json` | Written by the build: sizes for the layout and the colliders |
+
+Places: `AREA_LOCATIONS` in `features/locations/registry/locations.ts`. They belong to an area, not to a district, so they are
+kept out of `LOCATIONS`. Map marker, list, fast travel to the door, the E prompt and the panel (`dealership`) come from there.
+
+## Inside, and buying a car
+
+The doors slide open within 3.4 m and one walks in; there is no change of scene. Glass, walls, furniture, cars and staff are solid,
+and the camera stays in the hall with the player. E at a receptionist, adviser, specialist or manager opens a short talk, E at a car
+the purchase window. Both lead to the same window, `src/features/garage/`.
+
+Everything that counts is decided by the server (`backend/src/modules/vehicles/`):
+
+| Endpoint | Does |
+|---|---|
+| `GET /vehicles/catalog` | Models and prices, public |
+| `GET /vehicles/mine` | The own vehicles and the XP that can be spent |
+| `POST /vehicles/purchases` `{ modelCode }` | Checks, charges and creates the vehicle in one transaction |
+| `POST /vehicles/:id/spawn` `{ x, z, yaw }` | Puts it into the city; one that was out goes to the garage |
+| `PUT /vehicles/:id/place`, `POST …/park`, `POST …/driver` | Saves where it stands, returns it, confirms who drives |
+
+- **Price and balance.** `developer_profiles.xp` is all XP ever earned and never falls: ranks count it. `xp_spent` grows with a purchase, and
+  what is left (`xpBalance`) can be spent. `xp_spendings` keeps every payment. The client sends a model code, never a price.
+- **One of each model per account**, by a unique index: a second click or a repeated request is answered with `VEHICLE_ALREADY_OWNED` and costs nothing.
+- **Prices** (XP): M3 E36 400, X5 900, M2 1200, G-Class 1500, AMG GT 1900, 300 SL 2400. Source: `backend/prisma/seed-data/vehicles.ts`; `npm --prefix backend run db:seed:vehicles`.
+- **Coins or XP.** Since 2026-12-25 a car can also be bought with CA Coins (`payWith: "COINS"`): M3 E36 12,000, X5 32,000, M2 45,000, G-Class 60,000,
+  AMG GT 78,000, 300 SL 95,000. Such a purchase goes through `WalletService` and leaves XP alone; see `docs/phase-3/ECONOMY.md`.
+- **Only the owner** may bring, move, store or drive a vehicle (`403 NOT_VEHICLE_OWNER`). Getting in asks the server first; without an answer nobody gets in.
+- **In the city** (`vehicles/spawnPoint.ts`): a free parking place of the dealership one is at, else beside the kerb of the nearest road.
+  The place is saved while driving and after getting out, so the car is there again after a reload.
+- **On the map** only the owner sees the vehicle, live.
+
+There is no multiplayer in CodeArena: other players and their cars are not shown anywhere.
+
+## Models
+
+`npm run asset:dealerships`, then `npm run asset:optimize -- .cache/assets/dealerships.glb public/assets/3d/districts/dealerships.glb`
+(delete the old file first). Originals, sources and SHA-256: `assets-src/third-party/dealerships/sources.json`; credits: `/credits`.
+Nothing is modelled except glass, floor, ceiling and rear wall inside the showrooms.
+`scripts/assets/prepare-dealership-cars.mjs` made the X5 and the AMG GT small enough for the repository. The three Mercedes were
+taken from the Objaverse dataset with the owner's approval; each is CC BY 4.0 by its Sketchfab author.
+
+**Trademarks.** The logo files are free of copyright but the names and logos are trademarks of BMW AG and Mercedes-Benz Group AG,
+and the shapes of the cars may be protected as a design. Neither company has approved this use. Ask them, or remove
+the logos, before a commercial launch. The panel and `/credits` say that CodeArena is not affiliated with them.
+
+## Limits
+
+- No Mercedes-Benz or BMW saloon: no suitable model with an allowed licence was added. The categories are SUV, sports, coupé and classic.
+- The buildings are ready-made general showrooms, not copies of real dealerships.

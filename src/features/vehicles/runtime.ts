@@ -4,8 +4,10 @@ import { EXTERNAL_PLACEMENTS } from "@/features/world/config/externalPlacements"
 import { VEHICLES, type Vec3, type VehicleSpec } from "./config/vehicles";
 import { createEngine, type EngineState } from "./physics/engine";
 import { createVehicleState, footprint, type VehicleState } from "./physics/vehiclePhysics";
+import { districtAt } from "@/features/world/config/districts";
+import { useVehicleStore } from "./store";
 import { createLevels, createLights, type LampLevels, type LightState } from "./state/lights";
-import { createDoor, createDriverMachine, createDriverPose, type DoorState, type DriverMachine, type DriverPose } from "./state/vehicleMachine";
+import { createDoor, createDriverMachine, createDriverPose, type DoorState, type DriverMachine, type DriverPose, type Refusal } from "./state/vehicleMachine";
 
 /**
  * Per-frame vehicle values, kept at module level (like the character runtime) so a quality change that
@@ -45,6 +47,8 @@ export interface VehicleRuntime {
   lastSafe: { x: number; z: number; yaw: number };
   /** Footprint colliders in the shared collision world; moved in place as the car moves. */
   colliders: CylinderCollider[];
+  /** Asked at the driver's door before getting in; a car without it is free for everybody. */
+  authorize?: () => Promise<Refusal | null>;
 }
 
 let runtimes: VehicleRuntime[] | null = null;
@@ -58,8 +62,26 @@ export const driver: { machine: DriverMachine; pose: DriverPose; request: string
 
 /** E pressed at a driver's door (from the on-foot controller); the vehicle loop picks it up next frame. */
 export function requestVehicleEntry(id: string): void {
-  driver.request = id;
+  const car = getVehicle(id);
+  if (!car?.authorize) {
+    driver.request = id;
+    return;
+  }
+  if (asking) return;
+  asking = true;
+  void car.authorize().then((refusal) => {
+    asking = false;
+    if (refusal) useVehicleStore.getState().notify(refusal);
+    else if (getVehicle(id) === car) driver.request = id;
+  });
 }
+let asking = false;
+
+/** Of the colliders, above the ground under the car. */
+const HEIGHT = 1.45;
+/** Rounds of a footprint, and a place no one gets to. */
+const ROUNDS = 4;
+const NOWHERE = 1e6;
 
 export const colliderPrefix = (id: string) => `vehicle-${id}-`;
 
@@ -71,36 +93,57 @@ export function getVehicleRuntimes(): VehicleRuntime[] {
     if (!placement) continue;
     const yaw = placement.yaw ?? 0;
     const y = placement.y ?? 0;
-    const { radius, offsets } = footprint(spec);
-    const state = createVehicleState(placement.x, placement.z, yaw, y);
-    const runtime: VehicleRuntime = {
-      id: spec.code,
-      spec,
-      state,
-      prev: snapshot(state, blankView()),
-      view: snapshot(state, blankView()),
-      door: createDoor(),
-      lights: createLights(),
-      lamps: createLevels(),
-      engine: createEngine(),
-      horn: false,
-      parked: { x: placement.x, z: placement.z, yaw, y },
-      lastSafe: { x: placement.x, z: placement.z, yaw },
-      colliders: offsets.map((_, i) => ({
-        kind: "cylinder" as const,
-        id: `${colliderPrefix(spec.code)}${i}`,
-        x: placement.x,
-        z: placement.z,
-        radius,
-        height: spec.height,
-        seeThrough: true,
-        moves: true,
-      })),
-    };
-    syncColliders(runtime);
-    runtimes.push(runtime);
+    runtimes.push(createRuntime(spec.code, spec, { x: placement.x, z: placement.z, yaw, y }, roundsOf(spec.code)));
   }
   return runtimes;
+}
+
+function roundsOf(id: string): CylinderCollider[] {
+  return Array.from({ length: ROUNDS }, (_, i) => ({ kind: "cylinder", id: `${colliderPrefix(id)}${i}`, x: NOWHERE, z: NOWHERE, radius: 0.1, height: HEIGHT, seeThrough: true, moves: true }));
+}
+
+function createRuntime(id: string, spec: VehicleSpec, { x, z, yaw, y }: VehicleRuntime["parked"], colliders: CylinderCollider[]): VehicleRuntime {
+  const state = createVehicleState(x, z, yaw, y);
+  const { radius } = footprint(spec);
+  for (const c of colliders) c.radius = radius;
+  const runtime: VehicleRuntime = {
+    id, spec, state,
+    prev: snapshot(state, blankView()),
+    view: snapshot(state, blankView()),
+    door: createDoor(),
+    lights: createLights(),
+    lamps: createLevels(),
+    engine: createEngine(),
+    horn: false,
+    parked: { x, z, yaw, y },
+    lastSafe: { x, z, yaw },
+    colliders,
+  };
+  syncColliders(runtime);
+  return runtime;
+}
+
+// ── The player's own car ─────────────────────────────────────────────────────────────────────────
+
+/** There is at most one of it, so the rounds that make it solid are always in the world; unused they are far outside. */
+export const OWNED_ID = "owned";
+const ownedRounds = roundsOf(OWNED_ID);
+
+/** Puts the player's car into the world in place of the one that was there, or takes it away. */
+export function setOwnedCar(car: { spec: VehicleSpec; place: VehicleRuntime["parked"]; authorize: NonNullable<VehicleRuntime["authorize"]> } | null): VehicleRuntime | null {
+  const all = getVehicleRuntimes();
+  const before = all.findIndex((v) => v.id === OWNED_ID);
+  if (before >= 0) all.splice(before, 1);
+  for (const c of ownedRounds) c.x = c.z = NOWHERE;
+  const runtime = car ? createRuntime(OWNED_ID, car.spec, car.place, ownedRounds) : null;
+  if (runtime && car) {
+    runtime.authorize = car.authorize;
+    all.push(runtime);
+  }
+  const store = useVehicleStore.getState();
+  store.setDistrict(OWNED_ID, runtime ? districtAt(runtime.state.x, runtime.state.z) : null);
+  store.set({ fleet: store.fleet + 1 });
+  return runtime;
 }
 
 function blankView(): VehicleView {
@@ -154,7 +197,7 @@ export function getVehicle(id: string | null): VehicleRuntime | undefined {
 
 /** Collider objects for buildCollisionWorld: the same objects every time, moved by syncColliders. */
 export function vehicleColliders(): CylinderCollider[] {
-  return getVehicleRuntimes().flatMap((v) => v.colliders);
+  return [...getVehicleRuntimes().filter((v) => v.id !== OWNED_ID).flatMap((v) => v.colliders), ...ownedRounds];
 }
 
 export function syncColliders(v: VehicleRuntime): void {

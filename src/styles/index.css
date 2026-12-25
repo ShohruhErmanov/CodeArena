@@ -79,6 +79,22 @@
   }
 }
 
+/* A coin notice drops in from the edge it hangs from. */
+.coin-news {
+  animation: coin-news 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes coin-news {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coin-news {
+    animation: none;
+  }
+}
+
 @layer base {
   html,
   body,

@@ -108,6 +108,8 @@ export interface SubmissionOutcome {
   totalCount: number;
   results: CheckResult[];
   xpAwarded: number;
+  /** CA Coins paid for this submission, bonuses included. */
+  coinsAwarded: number;
   firstCompletion: boolean;
   alreadyCompleted: boolean;
   completion: Completion | null;

@@ -36,5 +36,8 @@ Fog never hides what is within about 100 m. Falling things are drawn only in exp
 ## Known limits
 
 - No scarf and no long coat for pedestrians: none was found under a compatible licence. The player's own clothes do not change.
+- Lying snow is a height field (`snowOnGround`, `SNOW_ON_PLANTS`): four grains of noise with their slopes give the cover, the thin
+  ragged rim, bluish hollows and the relief that light falls on. The finest grain and the glints fade out with distance. Pitched
+  roofs and grass keep more than paving, roads less. How much lies follows the reported depth; it has no real thickness.
 - Reflections on wet ground come from the sky, not from buildings. Snow does not lie on cars.
 - No thunder or lightning: a thunderstorm shows as heavy rain.

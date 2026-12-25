@@ -4,6 +4,8 @@ import { openLayout, shoreLines } from "../layout";
 import { COURTS, HILLS, PERIMETER, ROAD_SIZE, ROADS, ROUNDABOUTS, SQUARES, roundedLoop, type Point, type RoadClass } from "../plan";
 import { sizeOf } from "../decor";
 import { areaRects } from "../areas";
+import { LOTS, lotPoint } from "../dealerships/lots";
+import { dealershipSites } from "../dealerships/site";
 
 const line = (points: readonly Point[], closed = false) => `M${points.map(([x, z]) => `${x.toFixed(1)} ${z.toFixed(1)}`).join("L")}${closed ? "Z" : ""}`;
 const roads = (kinds: readonly RoadClass[], bridges = false) => ROADS.filter((r) => kinds.includes(r.kind) && Boolean(r.arch) === bridges).map((r) => line(r.points, r.closed)).join("");
@@ -22,7 +24,8 @@ function drawPaths() {
     street: roads(["street"]),
     path: roads(["path"]),
     bridges: roads(["path"], true),
-    buildings: boxes([...blocks.map((b) => ({ x: b.x, z: b.z, w: b.width, d: b.depth })), ...towers.map((t) => ({ x: t.x, z: t.z, w: footprintOf(t)[0], d: footprintOf(t)[1] }))]),
+    buildings: boxes([...blocks.map((b) => ({ x: b.x, z: b.z, w: b.width, d: b.depth })), ...towers.map((t) => ({ x: t.x, z: t.z, w: footprintOf(t)[0], d: footprintOf(t)[1] })), ...dealershipSites().map(({ building: b }) => ({ x: b.x, z: b.z, w: b.width, d: b.depth }))]),
+    lots: LOTS.map((l) => line([[-l.hx, -l.hz], [l.hx, -l.hz], [l.hx, l.hz], [-l.hx, l.hz]].map(([u, v]) => lotPoint(l, u!, v!)), true)).join(""),
     trees: dots([...props.filter((p) => p.piece === "Street_Tree"), ...plants.filter((t) => t.piece !== "tree-pine"), ...seasonal.trees]),
     forest: dots([...forest, ...plants.filter((t) => t.piece === "tree-pine")]),
   };
@@ -68,6 +71,7 @@ export const OpenPlan = memo(function OpenPlan() {
         const [w, , d] = sizeOf(c.piece);
         return <rect key={c.piece} x={c.x - w / 2} y={c.z - d / 2} width={w} height={d} fill="#2f6f9f" stroke="#9db7d8" strokeOpacity={0.7} strokeWidth={0.8} />;
       })}
+      <path d={p.lots} fill="#33405c" />
       <path d={p.trees} {...round} stroke="#2f7d5b" strokeOpacity={0.8} strokeWidth={2.6} />
       <path d={p.buildings} fill="#1b2740" stroke="#5a6f9c" strokeOpacity={0.6} strokeWidth={0.5} />
     </g>

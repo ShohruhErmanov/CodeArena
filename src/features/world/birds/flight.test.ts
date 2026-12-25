@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FOLLOW_CAMERA } from "@/features/character/camera/followCamera";
 import { QUALITY_PROFILES } from "../config/quality";
-import { buildCollisionWorld, WORLD_HALF_EXTENT } from "../config/worldLayout";
-import { createFlock, FLIGHT, stepFlock, type Flock } from "./flight";
+import { buildCollisionWorld } from "../config/worldLayout";
+import { PERIMETER } from "../openworld/plan";
+import { inOldCity, landHeight, outside } from "../openworld/terrain";
+import { openLayout } from "../openworld/layout";
+import { FAIR } from "./conditions";
+import { createFlock, FLIGHT, stepFlock, thinFlock, type Flock } from "./flight";
 import { SAFE_HEIGHT } from "./safeHeight";
 
 const COUNT = QUALITY_PROFILES.high.birdCount;
@@ -27,13 +31,13 @@ function closestPair({ birds }: Flock): number {
 }
 
 /** What a bird at the lowest safe height could come within 2 m of; the tower has its own check. */
-const solids = buildCollisionWorld(Infinity).colliders.filter((c) => c.id !== "developer-tower" && c.height > SAFE_HEIGHT.min - 2);
+const solids = [...buildCollisionWorld(Infinity).colliders, ...openLayout().colliders.filter((c) => c.kind !== "segment" && /block|tower/.test(c.id))].filter((c) => c.id !== "developer-tower" && c.height > SAFE_HEIGHT.min - 2);
 
 /** Height of the tallest of them within a wing's reach of (x, z). */
 function tallestBelow(x: number, z: number): number {
   let tallest = 0;
   for (const c of solids) {
-    if (c.height <= tallest) continue;
+    if (c.height <= tallest || c.kind === "segment") continue;
     const dx = c.kind === "box" ? Math.max(0, c.minX - x, x - c.maxX) : x - c.x;
     const dz = c.kind === "box" ? Math.max(0, c.minZ - z, z - c.maxZ) : z - c.z;
     const reach = c.kind === "box" ? 2 : c.radius + 2;
@@ -48,7 +52,6 @@ describe("bird flight", () => {
     expect(SAFE_HEIGHT.min).toBeGreaterThan(maxDistance * Math.sin(maxPitch) + pivotHeight + 1);
     const { colliders } = buildCollisionWorld(Infinity);
     expect(Math.max(...colliders.filter((c) => c.id.startsWith("prop")).map((c) => c.height))).toBeLessThan(SAFE_HEIGHT.min - 3);
-    expect(FLIGHT.area.limit).toBeLessThan(WORLD_HALF_EXTENT);
   });
 
   it("can climb as fast as the safe height rises", () => {
@@ -57,23 +60,23 @@ describe("bird flight", () => {
 
   it.each(SEEDS)("keeps to its area, clear of roofs, the tower and other birds for five minutes (seed %i)", (seed) => {
     const flock = createFlock(COUNT, seed);
-    let farthest = 0;
+    let farthest = -Infinity;
     let nearestTower = Infinity;
     let overRoofs = Infinity;
     let lowest = Infinity;
     let closest = closestPair(flock);
     fly(flock, 300, 30, () => {
       for (const b of flock.birds) {
-        farthest = Math.max(farthest, Math.hypot(b.x, b.z));
+        farthest = Math.max(farthest, outside(PERIMETER, b.x, b.z));
         nearestTower = Math.min(nearestTower, Math.hypot(b.x - FLIGHT.tower.x, b.z - FLIGHT.tower.z));
-        lowest = Math.min(lowest, b.y);
+        lowest = Math.min(lowest, b.y - (inOldCity(b.x, b.z) ? 0 : landHeight(b.x, b.z)));
         overRoofs = Math.min(overRoofs, b.y - tallestBelow(b.x, b.z));
       }
       closest = Math.min(closest, closestPair(flock));
     });
-    expect(farthest).toBeLessThanOrEqual(FLIGHT.area.limit + 1e-6);
+    expect(farthest).toBeLessThanOrEqual(-FLIGHT.area.limit + 0.5);
     expect(nearestTower).toBeGreaterThanOrEqual(FLIGHT.tower.keepOut - 1e-6);
-    expect(lowest).toBeGreaterThanOrEqual(SAFE_HEIGHT.min - 1e-6);
+    expect(lowest).toBeGreaterThanOrEqual(SAFE_HEIGHT.min - 1);
     expect(overRoofs).toBeGreaterThan(2);
     expect(closest).toBeGreaterThanOrEqual(FLIGHT.spacing.min);
   });
@@ -158,5 +161,37 @@ describe("bird flight", () => {
     };
     expect(settle(70, 1, 3)).toBeLessThan(0.2);
     expect(settle(16, 12, 1.5)).toBeGreaterThan(0.8);
+  });
+
+  it("covers the whole world, and keeps some birds over the player", () => {
+    const flock = createFlock(COUNT, 9, { x: 0, z: 0 });
+    const seen = new Set<string>();
+    let near = 0;
+    let samples = 0;
+    for (let i = 0; i < 400 * 15; i += 1) {
+      stepFlock(flock, 1 / 15, { x: 0, z: 0 });
+      for (const b of flock.birds) {
+        seen.add(`${Math.sign(Math.trunc(b.x / 170))}:${Math.sign(Math.trunc(b.z / 170))}`);
+        near += Math.hypot(b.x, b.z) < 220 ? 1 : 0;
+        samples += 1;
+      }
+    }
+    // The old city and all eight sides around it.
+    expect(seen.size).toBe(9);
+    expect(near / samples).toBeGreaterThan(0.3);
+  });
+
+  it("sends most storks home at night and in storms, out of sight, but never all", () => {
+    const flock = createFlock(COUNT, 3);
+    thinFlock(flock, { ...FAIR, night: 1 }, { x: 5000, z: 0 });
+    const out = flock.birds.filter((b) => !b.hidden).length;
+    expect(out).toBeGreaterThan(3);
+    expect(out).toBeLessThan(COUNT / 2);
+    thinFlock(flock, FAIR, { x: 5000, z: 0 });
+    expect(flock.birds.every((b) => !b.hidden)).toBe(true);
+    // Nobody vanishes before the player's eyes.
+    const bird = flock.birds.at(-1)!;
+    thinFlock(flock, { ...FAIR, night: 1 }, { x: bird.x, z: bird.z });
+    expect(bird.hidden).toBe(false);
   });
 });

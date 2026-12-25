@@ -1,3 +1,4 @@
+import { refreshWallet } from "@/features/economy/store";
 import { ArrowLeft, Check, Clock, X } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
@@ -321,6 +322,7 @@ export default function AttemptPage() {
           ? { code }
           : { answers: Object.entries(answers).filter(([, ids]) => ids.length > 0).map(([questionId, optionIds]) => ({ questionId: Number(questionId), optionIds })) };
       const scored = await skillsApi.submit(attempt.id, body);
+      refreshWallet();
       setAttempt(scored);
       window.scrollTo({ top: 0 });
     } catch (e) {

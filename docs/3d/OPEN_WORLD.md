@@ -31,6 +31,7 @@ be entered or progress. The map (`WorldMap`) lists them and travels to their `en
 | `roadGeometry.ts`, `terrainGeometry.ts`, `materials.ts` | Meshes and their materials |
 | `sectors.ts`, `components/OpenWorld.tsx` | Streaming of buildings and props around the player |
 | `decor.ts`, `decorBatch.ts`, `components/Decor.tsx` | Ready-made models: `OPEN_WORLD_DECOR.md` |
+| `dealerships/` | Mercedes-Benz and BMW dealerships: `DEALERSHIPS.md` |
 | `components/OpenPlan.tsx` | The same plan drawn as SVG for the map |
 
 Drawing, collision, map and pedestrians all read the same plan, so a road cannot be in one and missing in another.
