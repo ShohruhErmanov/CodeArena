@@ -1,5 +1,6 @@
 import { SPAWN, type CharacterRuntime } from "./runtime";
 import { createCharacterState } from "./controllers/characterController";
+import { ZOOM } from "./camera/zoom";
 import type { CollisionWorld } from "./physics/collision";
 import { setPlayerSource } from "./playerSpot";
 
@@ -15,7 +16,7 @@ export function getCharacterRuntime(world: CollisionWorld): CharacterRuntime {
       character: createCharacterState(SPAWN.x, SPAWN.z, SPAWN.yaw, world),
       cameraYaw: 0,
       cameraPitch: 0.32,
-      cameraDistance: 6.5,
+      cameraDistance: ZOOM.start,
       cameraCanvas: null,
       clip: "Idle",
     };

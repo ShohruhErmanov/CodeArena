@@ -16,7 +16,7 @@ const BRIGHTNESS = 2.4;
 const UP = new Vector3(0, 1, 0);
 
 /** Parts of one node, joined per surface group. `extra` is the attribute the lighting needs: the lightmap place or the occlusion. */
-function partsOf(root: Object3D, library: MaterialLibrary, extra: "uv1" | "occlusion", swap: Readonly<Record<string, string>> = {}): Map<SurfaceGroup, BufferGeometry> {
+export function partsOf(root: Object3D, library: MaterialLibrary, extra: "uv1" | "occlusion", swap: Readonly<Record<string, string>> = {}): Map<SurfaceGroup, BufferGeometry> {
   const parts = new Map<SurfaceGroup, BufferGeometry[]>();
   root.updateWorldMatrix(true, true);
   root.traverse((object) => {

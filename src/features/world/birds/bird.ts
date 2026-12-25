@@ -22,5 +22,7 @@ export interface Bird {
   phaseLeft: number;
   /** Seconds flown; drives the slow weaving of its course. */
   age: number;
+  /** Out of sight, for the night or while it rains hard. */
+  hidden?: boolean;
   target: { x: number; z: number; above: number };
 }

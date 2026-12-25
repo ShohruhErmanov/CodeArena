@@ -1,3 +1,4 @@
+import { refreshWallet } from "@/features/economy/store";
 import { Check, Circle, Hourglass, LogOut } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
@@ -214,6 +215,7 @@ export default function DeveloperPage() {
       const result = await developerApi.requestPromotion();
       setPromotion({ tone: "ok", text: t("developer.promotedTo", { rank: rankTitle(t, result.rank) }) });
       void refreshSession();
+      refreshWallet();
     } catch (error) {
       setPromotion({ tone: "error", text: describeApiError(error) });
     } finally {
@@ -277,7 +279,7 @@ export default function DeveloperPage() {
             <h1 className="font-display text-3xl font-semibold tracking-wide sm:text-4xl">{profile.displayName}</h1>
             {profile.headline && <p className="mt-1 text-foreground/85">{profile.headline}</p>}
             <p className="mt-2 text-sm text-muted">
-              {t("developer.stats", { xp: number(profile.xp), rep: number(profile.rep), date: date(profile.memberSince) })}
+              {t("developer.stats", { xp: number(profile.xp), balance: number(profile.xpBalance), rep: number(profile.rep), date: date(profile.memberSince) })}
               {profile.role !== "STUDENT" && (
                 <Badge tone="info" className="ml-2">
                   {t(`developer.roles.${profile.role}`)}

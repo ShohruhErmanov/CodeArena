@@ -12,6 +12,7 @@ const en = {
   link: "3D credits",
   openWorldTitle: "Models of the open world",
   openWorldIntro: "These models furnish the quarters around the old city. They were recoloured, resized, simplified and joined into one file.",
+  trademarks: "BMW and Mercedes-Benz names and logos are trademarks of their owners. CodeArena is not affiliated with, sponsored or endorsed by them.",
 };
 
 const uz: Translation<typeof en> = {
@@ -25,6 +26,7 @@ const uz: Translation<typeof en> = {
   link: "3D mualliflar",
   openWorldTitle: "Ochiq dunyo modellari",
   openWorldIntro: "Bu modellar eski shahar atrofidagi hududlarni bezaydi. Ularning rangi va oʻlchami oʻzgartirilgan, soddalashtirilgan va bitta faylga birlashtirilgan.",
+  trademarks: "BMW va Mercedes-Benz nomlari hamda logotiplari oʻz egalarining tovar belgilaridir. CodeArena ular bilan bogʻliq emas va ular tomonidan homiylik qilinmaydi.",
 };
 
 const ru: Translation<typeof en> = {
@@ -38,6 +40,7 @@ const ru: Translation<typeof en> = {
   link: "Авторы 3D",
   openWorldTitle: "Модели открытого мира",
   openWorldIntro: "Эти модели украшают кварталы вокруг старого города. Они перекрашены, приведены к нужному размеру, упрощены и объединены в один файл.",
+  trademarks: "Названия и логотипы BMW и Mercedes-Benz — товарные знаки их владельцев. CodeArena не связана с ними, не спонсируется и не одобрена ими.",
 };
 
 export const credits = { en, uz, ru };

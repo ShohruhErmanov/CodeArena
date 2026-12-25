@@ -10,6 +10,7 @@ import { INTERIOR_SPOTS } from "@/features/interiors/spots";
 import { arrivalOf, INTERACTIVE_LOCATIONS } from "@/features/locations/registry/locations";
 import { districtAt } from "@/features/world/config/districts";
 import { areaAt } from "@/features/world/openworld/areas";
+import { DEALER_SPOTS } from "@/features/world/openworld/dealerships/dealerSpots";
 import { teleportCharacter } from "../runtimeStore";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import { stepCharacter } from "../controllers/characterController";
@@ -137,7 +138,7 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
       : insideId
       ? (findComputer(COMPUTERS[insideId], world, c.x, c.z, runtime.cameraYaw, interaction.nearbyId) ??
         findNearestInteractable(INTERIOR_SPOTS[insideId], c.x, c.z, interaction.nearbyId))
-      : findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId);
+      : (findNearestInteractable(DEALER_SPOTS, c.x, c.z, interaction.nearbyId, 0.3) ?? findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId));
     interaction.setNearby(nearby?.id ?? null);
     if (input.interactPressed && interaction.openId === null) {
       if (inside) {

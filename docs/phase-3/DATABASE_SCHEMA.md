@@ -99,6 +99,13 @@ Additive: six enums, seven tables and seven `AuditAction` values. No existing ta
 
 **Deletion:** every project has at least a CREATED event, and events RESTRICT the project. So a user who has created any project cannot be hard-deleted, and project history never disappears with an account; suspension is the way to remove access. The API has no delete endpoint for projects; archiving hides one.
 
+## Migration `20261225120000_economy`
+
+Additive; described with its rules in `ECONOMY.md`. New tables: `wallets` (one per user, balance checked to add up and never negative),
+`coin_transactions` (append-only ledger, unique `idempotency_key`), `product_purchases` (append-only), `job_shifts` (one active per user).
+New columns: `vehicle_models.price_coins`, `owned_vehicles.paid_with` (`XP` for earlier purchases) and `owned_vehicles.paint`.
+New enums: `CoinTransactionType`, `JobShiftStatus`, `Currency`; `AuditAction` has three more values. Existing rows keep their data.
+
 ## Planned tables (later slices, not created yet)
 
 The slice order is in [PHASE_3_ROADMAP.md](PHASE_3_ROADMAP.md); each slice documents its tables here when built. Expected areas: project quality scores and an append-only XP/REP ledger with idempotency keys (3.2); activity, achievements and notifications (3.3); companies, departments and memberships (3.4); vacancies and applications (3.5); contracts and milestones (3.6); CA Coin ledger, shop, purchases and inventory (3.7); offices (3.8).

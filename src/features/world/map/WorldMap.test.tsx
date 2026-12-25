@@ -7,12 +7,13 @@ import type { StoreApi } from "zustand";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { inputStore, resetInput } from "@/features/character/input/inputStore";
 import { developerApi } from "@/features/developer/api";
-import { LOCATIONS } from "@/features/locations/registry/locations";
+import { AREA_LOCATIONS, LOCATIONS } from "@/features/locations/registry/locations";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { useVehicleStore } from "@/features/vehicles/store";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import { useWorldStore } from "@/features/world/store/worldStore";
 import { useLocaleStore } from "@/i18n";
+import { useNavigationStore } from "@/features/navigation/store";
 import { useCityLight } from "@/three/lighting/lightingConfig";
 import { WorldMapButton } from "./WorldMapButton";
 
@@ -20,7 +21,7 @@ function keep<T>(store: StoreApi<T>) {
   const initial = store.getState();
   return () => store.setState(initial, true);
 }
-const resets = [keep(useWorldStore), keep(useCameraStore), keep(useLocaleStore), keep(useDistrictStore), keep(useVehicleStore)];
+const resets = [keep(useWorldStore), keep(useCameraStore), keep(useLocaleStore), keep(useDistrictStore), keep(useVehicleStore), keep(useNavigationStore)];
 let host: HTMLElement;
 let app: Root;
 
@@ -70,6 +71,14 @@ async function choose(select: HTMLSelectElement, value: string) {
 }
 
 describe("world map", () => {
+  it("has no button of its own while the mini-map is there to be clicked", async () => {
+    expect(opener()).not.toBeNull();
+    await act(async () => useWorldStore.setState({ viewMode: "3d", sceneReady: true, rendererStatus: "ready" }));
+    expect(opener()).toBeNull();
+    await act(async () => useNavigationStore.getState().setPrefs({ miniMap: false }));
+    expect(opener()).not.toBeNull();
+  });
+
   it("opens from its button, pauses the player, and closes with Escape and the close button", async () => {
     expect(map()).toBeNull();
     await open();
@@ -129,6 +138,16 @@ describe("world map", () => {
     expect(useDistrictStore.getState().travelRequest).toEqual({ areaId: "central-park" });
   });
 
+  it("shows the car dealerships as places of their areas, and travels to their doors", async () => {
+    for (const { id, areaId, name } of AREA_LOCATIONS) {
+      await open();
+      expect(buttons(name), name).toHaveLength(2);
+      await click(buttons(name)[0]!);
+      await click(buttons(`Travel to ${name}`)[0]!);
+      expect(useDistrictStore.getState().travelRequest).toEqual({ areaId, locationId: id });
+    }
+  });
+
   it("does not travel from a car or without the 3D city", async () => {
     await open();
     await click(buttons("Company Headquarters")[0]!);
@@ -172,7 +191,7 @@ describe("world map", () => {
   });
 
   it("shows members their pages, name, rank and XP from the server", async () => {
-    vi.spyOn(developerApi, "profile").mockResolvedValue({ xp: 1240 } as Awaited<ReturnType<typeof developerApi.profile>>);
+    vi.spyOn(developerApi, "profile").mockResolvedValue({ xp: 1640, xpBalance: 1240 } as Awaited<ReturnType<typeof developerApi.profile>>);
     useSessionStore.setState({
       status: "authenticated",
       user: { id: "u", email: "a@example.com", role: "ADMIN", createdAt: "2026-12-20T10:00:00Z", profile: { id: "p", displayName: "Ada", avatar: { outfit: "midnight", skinTone: "tone2" }, rank: { code: "INTERN", level: 1, title: "Intern" } } },
@@ -183,7 +202,36 @@ describe("world map", () => {
     expect(map().textContent).toContain("AdaIntern");
     await vi.waitFor(async () => {
       await act(async () => {});
-      expect(map().textContent).toContain("1,240 XP");
+      expect(map().textContent).toContain("Available: 1,240 XP");
+    });
+  });
+
+  describe("destination", () => {
+    const plan = () => map().querySelector<HTMLElement>('[role="group"]')!;
+    const mouse = (type: string, x: number, y: number) => act(async () => plan().dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 })));
+    const waypoint = () => useNavigationStore.getState().waypoint;
+
+    it("is set by a click on the plan, replaced by the next one, and cleared", async () => {
+      await open();
+      expect(waypoint()).toBeNull();
+      await mouse("click", 500, 350);
+      const first = waypoint()!;
+      expect(first).toMatchObject({ x: expect.any(Number), z: expect.any(Number) });
+      await mouse("click", 700, 350);
+      expect(waypoint()!.x).toBeGreaterThan(first.x + 10);
+      expect(waypoint()!.z).toBeCloseTo(first.z, 0);
+      await click(buttons("End navigation")[0]!);
+      expect(waypoint()).toBeNull();
+      expect(useNavigationStore.getState().status).toBe("idle");
+    });
+
+    it("is not set by dragging the plan", async () => {
+      await open();
+      await mouse("pointerdown", 500, 350);
+      await mouse("pointermove", 560, 390);
+      await mouse("pointerup", 560, 390);
+      await mouse("click", 560, 390);
+      expect(waypoint()).toBeNull();
     });
   });
 });

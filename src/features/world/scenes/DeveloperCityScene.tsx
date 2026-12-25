@@ -20,6 +20,7 @@ import { CameraRig } from "../systems/CameraRig";
 import { DistrictStreaming } from "../systems/DistrictStreaming";
 import { SceneReadySignal } from "../systems/SceneReadySignal";
 import { BackendDistrict } from "../backend/BackendDistrict";
+import { hallAt } from "../openworld/dealerships/hall";
 import { OpenWorld } from "../openworld/components/OpenWorld";
 import { Birds } from "../birds/Birds";
 import { People } from "../people/People";
@@ -40,6 +41,9 @@ import { Vehicles } from "@/features/vehicles/components/Vehicles";
 import { VehicleSystem } from "@/features/vehicles/components/VehicleSystem";
 import { VehicleCamera } from "@/features/vehicles/components/VehicleCamera";
 import { useVehicleStore } from "@/features/vehicles/store";
+import { OwnedCar } from "@/features/garage/components/OwnedCar";
+import { VenueMarkers } from "@/features/economy/components/VenueMarkers";
+import { RouteGuide } from "@/features/navigation/scene/RouteGuide";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ComputerCamera } from "@/features/interiors/computers/ComputerCamera";
 import { computerById } from "@/features/interiors/computers/computers";
@@ -136,9 +140,11 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
         <Vehicles profile={profile} />
         <CompanyInteriors profile={profile} runtime={runtime} reducedMotion={reducedMotion} />
         <DistrictLabels />
-        {exploring && <FollowLight targetRef={playerRef} />}
+        {exploring && <RouteGuide world={world} />}
+        {exploring && <VenueMarkers world={world} />}
+        {exploring && <FollowLight targetRef={playerRef} hallAt={hallAt} />}
         {exploring && !reducedMotion && <Precipitation tier={profile.tier} />}
-        {exploring && !reducedMotion && <Birds count={profile.birdCount} />}
+        {exploring && !reducedMotion && <Birds profile={profile} runtime={runtime} world={world} />}
         {exploring && !reducedMotion && <People profile={profile} runtime={runtime} world={world} playerRef={playerRef} />}
       </group>
 
@@ -162,6 +168,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
 
       {exploring ? (
         <>
+          <OwnedCar world={world} />
           <VehicleSystem runtime={runtime} world={world} nodeRef={playerRef} />
           <InteriorSystem runtime={runtime} nodeRef={playerRef} />
           <CharacterSystem runtime={runtime} world={activeWorld} nodeRef={playerRef} />

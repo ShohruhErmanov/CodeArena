@@ -61,7 +61,7 @@ function ControlsHelp({ exploring, touch }: { exploring: boolean; touch: boolean
       <>
         <Hint icon={<Keyboard />}>
           <kbd>W A S D</kbd> {t("world.help.keysWalk")}, <kbd>Shift</kbd> {t("world.help.keysSprint")}, <kbd>Space</kbd> {t("world.help.keysJump")},{" "}
-          <kbd>E</kbd> {t("world.help.keysEnter")}, <kbd>Esc</kbd> {t("world.help.keysClose")}.
+          <kbd>E</kbd> {t("world.help.keysEnter")}, <kbd>+</kbd> <kbd>−</kbd> {t("world.help.keysZoom")}, <kbd>C</kbd> {t("world.help.keysView")}, <kbd>Esc</kbd> {t("world.help.keysClose")}.
         </Hint>
         <Hint icon={<MousePointer2 />}>{t("world.help.mouseExplore")}</Hint>
       </>

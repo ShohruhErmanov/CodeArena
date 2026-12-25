@@ -4,10 +4,12 @@ import { Group, Mesh, Quaternion, Vector3, type Object3D } from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { EXTERNAL_ASSETS_BY_ID, externalAssetUrl } from "@/three/loaders/externalAssets";
+import { assetUrl, MODEL_ASSETS, type OwnedCarAssetId } from "@/three/loaders/assetRegistry";
 import type { QualityProfile } from "@/features/world/config/quality";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import type { Vec3 } from "../config/vehicles";
-import { getVehicleRuntimes, SWAY_PIVOT, type VehicleRuntime } from "../runtime";
+import { paintModel } from "../paint";
+import { getVehicleRuntimes, OWNED_ID, SWAY_PIVOT, type VehicleRuntime } from "../runtime";
 import { doorEase } from "../state/vehicleMachine";
 import { useVehicleStore } from "../store";
 
@@ -94,7 +96,9 @@ function poseModel(parts: Rigged, runtime: VehicleRuntime): void {
 function Vehicle({ runtime, url, castShadow }: { runtime: VehicleRuntime; url: string; castShadow: boolean }) {
   const { scene } = useManagedGLTF(url);
   const parts = useMemo(() => rig(runtime, scene, castShadow), [runtime, scene, castShadow]);
+  const paint = useVehicleStore((s) => (runtime.id === OWNED_ID ? s.ownedPaint : null));
   const holder = useRef<Group>(null);
+  useLayoutEffect(() => paintModel(parts.root, paint), [parts, paint]);
 
   useLayoutEffect(() => {
     const host = holder.current;
@@ -110,6 +114,13 @@ function Vehicle({ runtime, url, castShadow }: { runtime: VehicleRuntime; url: s
   return <group ref={holder} />;
 }
 
+function modelUrl({ spec }: VehicleRuntime, variant: "full" | "lite"): string | null {
+  const own = MODEL_ASSETS[spec.assetId as OwnedCarAssetId];
+  if (own) return assetUrl(own);
+  const asset = EXTERNAL_ASSETS_BY_ID.get(spec.assetId);
+  return asset?.path ? externalAssetUrl(asset, undefined, variant) : null;
+}
+
 /**
  * The drivable cars. High draws the full models, Low and Medium their lite copies (same parts). A car streams
  * with the district it stands in, and is always drawn while someone is in it.
@@ -119,18 +130,18 @@ export function Vehicles({ profile }: { profile: QualityProfile }) {
   const loaded = useDistrictStore((s) => s.loaded);
   const districts = useVehicleStore((s) => s.districts);
   const active = useVehicleStore((s) => s.vehicleId);
+  useVehicleStore((s) => s.fleet); // the list above changes in place
   const variant = profile.tier === "high" ? "full" : "lite";
   const castShadow = profile.shadows && profile.tier === "high";
 
   return (
     <group name="vehicles">
       {runtimes.map((runtime) => {
-        const asset = EXTERNAL_ASSETS_BY_ID.get(runtime.spec.assetId);
-        if (!asset?.path) return null;
         const district = districts[runtime.id];
         const visible = runtime.id === active || district === null || district === undefined || loaded.has(district);
         if (!visible) return null;
-        const url = externalAssetUrl(asset, undefined, variant);
+        const url = modelUrl(runtime, variant);
+        if (!url) return null;
         return (
           <ErrorBoundary key={`${runtime.id}:${url}`} fallback={null}>
             <Suspense fallback={null}>

@@ -18,7 +18,7 @@ export type VehicleCameraMode = "thirdPerson" | "cockpit" | "cinematic";
 /** At or below this speed (m/s) the driver may get out. */
 export const EXIT_SPEED = 0.6;
 
-export type Refusal = "occupied" | "busy" | "moving" | "blocked" | "airborne";
+export type Refusal = "occupied" | "busy" | "moving" | "blocked" | "airborne" | "notOwner" | "unconfirmed";
 
 export interface DriverMachine {
   phase: DriverPhase;
@@ -144,6 +144,8 @@ interface Key extends Channels {
 export interface Timeline {
   keys: readonly Key[];
   duration: number;
+  /** From when to when the driver is not drawn: a car whose door does not open cannot be climbed into. */
+  hidden?: readonly [from: number, to: number];
 }
 
 /** Hips bone position above the avatar root when standing (measured on the player character's rig). */
@@ -177,6 +179,10 @@ const key = (t: number, root: Vec3, c: Partial<Channels>): Key => ({ ...ZERO, ..
 export function enterTimeline(spec: VehicleSpec): Timeline {
   const { seated, outside, pull, sill, half } = anchors(spec);
   const stand = { yaw: FACE_CAR };
+  if (spec.sealed) {
+    const inside = { ...stand, yaw: 0, sit: 1, legLeft: 1, legRight: 1, hands: 1 };
+    return { keys: [key(0, outside, stand), key(0.45, pull, { ...stand, outerLeft: 1 }), key(0.7, pull, { ...stand, outerLeft: 1 }), key(0.71, seated, inside), key(0.9, seated, inside)], duration: 0.9, hidden: [0.7, Infinity] };
+  }
   const seat = { sit: 1, legLeft: 1, legRight: 1 };
   const keys: Key[] = [
     key(0, outside, { ...stand }),
@@ -207,6 +213,7 @@ export function enterTimeline(spec: VehicleSpec): Timeline {
 export function exitTimeline(spec: VehicleSpec): Timeline {
   const { seated, outside, sill, half } = anchors(spec);
   const seat = { sit: 1, legLeft: 1, legRight: 1 };
+  if (spec.sealed) return { keys: [key(0, seated, { ...seat, hands: 1 }), key(0.2, seated, { ...seat, hands: 1 }), key(0.21, outside, { yaw: 0 }), key(0.45, outside, { yaw: 0 })], duration: 0.45, hidden: [0, 0.22] };
   const open = -spec.door.openAngle; // radians
   const pivot = spec.door.pivot;
   // Round the door's end with room to spare, then along an arc just outside the moving door.

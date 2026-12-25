@@ -42,7 +42,10 @@ export interface DeveloperProfile {
   headline: string | null;
   avatar: AvatarConfig;
   rank: RankSummary;
+  /** All XP ever earned: ranks count this. */
   xp: number;
+  /** What is left of it to spend. */
+  xpBalance: number;
   rep: number;
   role: UserRole;
   memberSince: string;

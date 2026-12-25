@@ -4,7 +4,9 @@ import type { RequestUser } from "../../common/auth/request-user.js";
 import { ApiError } from "../../common/http/api-error.js";
 import type { Locale } from "../../common/i18n/locale.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { EDUCATION_REWARDS } from "../../config/economy.js";
 import { AuditService } from "../audit/audit.service.js";
+import { WalletService } from "../economy/wallet.service.js";
 import { CodeRunner } from "../assessments/runner/code-runner.js";
 import { XpLedgerService } from "../xp/xp-ledger.service.js";
 import { effectiveChecks, isJavaScript, isQuiz, parseChecks, publicQuestions, publicRequirements, type Check } from "./domain/checks.js";
@@ -67,6 +69,7 @@ export class PracticeService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly xp: XpLedgerService,
+    private readonly wallets: WalletService,
     private readonly runner: CodeRunner,
   ) {}
 
@@ -233,14 +236,14 @@ export class PracticeService {
         },
         select: { id: true, createdAt: true },
       });
-      if (!passed) return { submission, xpAwarded: 0, firstCompletion: false };
+      if (!passed) return { submission, xpAwarded: 0, coinsAwarded: 0, firstCompletion: false };
 
       // ON CONFLICT DO NOTHING on (user_id, challenge_id): only the first passing submission completes the challenge.
       const completion = await tx.practiceCompletion.createMany({
         data: [{ userId: user.id, challengeId: challenge.id, submissionId: submission.id, xpAwarded: challenge.xpReward }],
         skipDuplicates: true,
       });
-      if (completion.count === 0) return { submission, xpAwarded: 0, firstCompletion: false };
+      if (completion.count === 0) return { submission, xpAwarded: 0, coinsAwarded: 0, firstCompletion: false };
 
       const xpAwarded = await this.xp.grantOnce(tx, {
         userId: user.id,
@@ -251,18 +254,19 @@ export class PracticeService {
       });
       // A new completion without a new grant would mean the ledger and completions disagree: never commit that.
       if (xpAwarded !== challenge.xpReward) throw new ApiError(HttpStatus.CONFLICT, "CONFLICT", "This reward was already recorded");
+      const coinsAwarded = await this.payFor(tx, user.id, challenge);
       await this.audit.record(
         {
           actorUserId: user.id,
           action: "PRACTICE_CHALLENGE_COMPLETED",
           entityType: "PracticeChallenge",
           entityId: challenge.code,
-          metadata: { submissionId: submission.id, xpAwarded },
+          metadata: { submissionId: submission.id, xpAwarded, coinsAwarded },
           ipAddress: ip,
         },
         tx,
       );
-      return { submission, xpAwarded, firstCompletion: true };
+      return { submission, xpAwarded, coinsAwarded, firstCompletion: true };
     });
 
     const [completion, profile] = await Promise.all([
@@ -281,11 +285,30 @@ export class PracticeService {
       // Stored in English (above); only the response is localized.
       results: outcomesText(locale, challenge.code, effectiveChecks(checks), results),
       xpAwarded: outcome.xpAwarded,
+      coinsAwarded: outcome.coinsAwarded,
       firstCompletion: outcome.firstCompletion,
       alreadyCompleted: passed && !outcome.firstCompletion,
       completion,
       totalXp: profile?.xp ?? null,
     };
+  }
+
+  /** Coins for a first completion: the challenge itself, a bonus for getting it right at once, and the finished lesson. */
+  private async payFor(tx: Prisma.TransactionClient, userId: string, challenge: { id: number; code: string; title: string; xpReward: number; lessonId: number }): Promise<number> {
+    const { coinsPerXp, firstTryPercent, lessonCompleted } = EDUCATION_REWARDS;
+    const { id, code, title: description, lessonId } = challenge;
+    const reward = challenge.xpReward * coinsPerXp;
+    let coins = await this.wallets.earn(tx, "EDUCATION_REWARD", { userId, amount: reward, source: "PRACTICE_CHALLENGE", code, description, key: `practice:${id}:${userId}` });
+    if ((await tx.practiceSubmission.count({ where: { userId, challengeId: id } })) === 1) {
+      coins += await this.wallets.earn(tx, "EDUCATION_REWARD", { userId, amount: Math.ceil((reward * firstTryPercent) / 100), source: "PRACTICE_FIRST_TRY", code, description, key: `practice-first-try:${id}:${userId}` });
+    }
+    // Asked after the wallet is locked: of two last challenges completed at once, the later one sees the other.
+    const open = await tx.practiceChallenge.count({ where: { lessonId, isActive: true, completions: { none: { userId } } } });
+    if (open === 0) {
+      const lesson = await tx.practiceLesson.findUniqueOrThrow({ where: { id: lessonId }, select: { number: true, title: true } });
+      coins += await this.wallets.earn(tx, "EDUCATION_REWARD", { userId, amount: lessonCompleted, source: "PRACTICE_LESSON", code: String(lesson.number), description: lesson.title ?? `Lesson ${lesson.number}`, key: `practice-lesson:${lessonId}:${userId}` });
+    }
+    return coins;
   }
 
   /**
@@ -403,6 +426,7 @@ export class PracticeService {
         translations: true,
         xpReward: true,
         estimatedMinutes: true,
+        lessonId: true,
         lesson: { select: { number: true, title: true, track: true } },
         prerequisites: { select: { requiredChallengeId: true, requiredChallenge: { select: { code: true, title: true } } } },
       },

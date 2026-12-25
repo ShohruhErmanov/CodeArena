@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useSessionStore } from "@/features/session/sessionStore";
 import { useWorldStore } from "@/features/world/store/worldStore";
 import { WorldPage } from "./WorldPage";
 
@@ -42,4 +43,15 @@ it("loads the 3D city where WebGL 2 works", async () => {
   await show();
   await vi.waitFor(() => act(async () => expect(host.textContent).toContain("the 3D city")));
   expect(loads.world3D).toBe(1);
+});
+
+it("offers an account to visitors only", async () => {
+  loads.webgl = false;
+  const join = () => host.querySelector('a[aria-label="Create account"]');
+  useSessionStore.setState({ status: "anonymous", user: null });
+  await show();
+  expect(join()!.getAttribute("href")).toBe("/signin?mode=register&next=%2F");
+  await act(async () => useSessionStore.setState({ status: "authenticated" }));
+  expect(join()).toBeNull();
+  useSessionStore.setState({ status: "unknown", user: null });
 });

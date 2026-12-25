@@ -4,6 +4,7 @@ import { Module } from "@nestjs/common";
 import { AssessmentsController } from "../assessments/assessments.controller.js";
 import { AssessmentsService } from "../assessments/assessments.service.js";
 import { RunnerModule } from "../assessments/runner/runner.module.js";
+import { EconomyModule } from "../economy/economy.module.js";
 import { VerificationController } from "../verification/verification.controller.js";
 import { VerificationService } from "../verification/verification.service.js";
 import { SkillProgressService } from "./skill-progress.service.js";
@@ -16,7 +17,7 @@ import { SkillsService } from "./skills.service.js";
  * a level) around SkillProgressService.
  */
 @Module({
-  imports: [RunnerModule],
+  imports: [RunnerModule, EconomyModule],
   controllers: [AuthoringController, SkillsController, AssessmentsController, VerificationController],
   providers: [
     AuthoringService,

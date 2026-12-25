@@ -1,3 +1,4 @@
+import { LOT_PADS } from "./dealerships/lots";
 import type { AreaId } from "./areas";
 
 /**
@@ -208,6 +209,7 @@ export const PADS: readonly { x: number; z: number; hx: number; hz: number }[] =
   { x: -216, z: -309, hx: 8.5, hz: 4 },
   { x: -99, z: -309, hx: 8.5, hz: 4 },
   { x: -233, z: 324, hx: 7, hz: 4 },
+  ...LOT_PADS,
 ];
 
 /** Sports grounds of the residential quarter. */

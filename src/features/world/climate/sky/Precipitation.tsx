@@ -1,9 +1,10 @@
 import { useFrame } from "@react-three/fiber";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Color, Vector4, type Group } from "three";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
 import { currentLighting } from "@/three/lighting/lightingConfig";
 import { getBuilding } from "../../config/buildings";
+import { dealershipSites } from "../../openworld/dealerships/site";
 import type { QualityProfile } from "../../config/quality";
 import { useCalendar } from "../calendarStore";
 import { climate, shareOf } from "../climateState";
@@ -16,11 +17,15 @@ const MOST: Record<QualityProfile["tier"], { rain: number; snow: number; leaves:
   high: { rain: 5200, snow: 6000, leaves: 720 },
 };
 
-/** Company Headquarters stands in the city with its rooms: the only place where the player could see it rain indoors. */
-function openRooms(): Vector4 {
+/** Buildings that stand in the city with their rooms, where the player could see it rain indoors: minX, maxX, minZ, maxZ. */
+function openRooms(): Vector4[] {
   const { center: [x, z], size: [w, d] } = getBuilding("company-hq");
-  return new Vector4(x - w / 2, x + w / 2, z - d / 2, z + d / 2);
+  return [
+    new Vector4(x - w / 2, x + w / 2, z - d / 2, z + d / 2),
+    ...dealershipSites().map(({ building: b }) => new Vector4(b.x - b.width / 2, b.x + b.width / 2, b.z - b.depth / 2, b.z + b.depth / 2)),
+  ];
 }
+const awayFrom = (room: Vector4, x: number, z: number) => Math.hypot((room.x + room.y) / 2 - x, (room.z + room.w) / 2 - z);
 
 const WHITE = new Color("#ffffff");
 
@@ -29,10 +34,13 @@ export function Precipitation({ tier }: { tier: QualityProfile["tier"] }) {
   const groupRef = useRef<Group>(null);
   const falling = useRef<Record<"rain" | "snow" | "leaves", FallingMesh> | null>(null);
   const color = useRef(new Color());
+  const [rooms] = useState(openRooms);
+  /** The particles keep out of one room: the nearest. */
+  const nearest = useRef(new Vector4());
 
   useLayoutEffect(() => {
     const most = MOST[tier];
-    const room = openRooms();
+    const room = nearest.current;
     const meshes = { rain: new FallingMesh("rain", most.rain, room), snow: new FallingMesh("snow", most.snow, room), leaves: new FallingMesh("leaves", most.leaves, room) };
     falling.current = meshes;
     groupRef.current?.add(meshes.rain.mesh, meshes.snow.mesh, meshes.leaves.mesh);
@@ -42,9 +50,11 @@ export function Precipitation({ tier }: { tier: QualityProfile["tier"] }) {
     };
   }, [tier]);
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const meshes = falling.current;
     if (!meshes || useInteriorStore.getState().insideId) return;
+    const { x, z } = camera.position;
+    nearest.current.copy(rooms.reduce((a, b) => (awayFrom(b, x, z) < awayFrom(a, x, z) ? b : a)));
     const step = Math.min(delta, 0.1);
     const { rain, snowfall, windX, windZ } = climate;
     const rig = currentLighting();

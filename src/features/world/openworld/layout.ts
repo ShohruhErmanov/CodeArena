@@ -8,6 +8,8 @@ import { footprintOf, type BackendPlacement } from "../config/backendDistrict";
 import { stackBuilding } from "../config/buildingStack";
 import { propColliders, type PropPiece, type PropPlacement } from "../config/streetProps";
 import { AREAS, areaRects, type AreaId } from "./areas";
+import { keepsClear } from "./dealerships/lots";
+import { dealershipSites } from "./dealerships/site";
 import { layDecor, sizeOf, type DecorItem, type DecorPiece } from "./decor";
 import {
   COURTS, LAKE, LAKES, LIFT, PERIMETER, RIVER, ROAD_SIZE, ROADS, ROUNDABOUTS, SQUARES, riverHalf, riverX, roundedLoop, shoreFactor, VEHICLE_BRIDGES,
@@ -442,6 +444,14 @@ function chain(id: string, points: readonly Point[], closed: boolean, radius: nu
 /** Pylons of the cable bridge, feet of their legs between road and pavement. */
 export const PYLONS = [-1, 1].flatMap((end) => [-1, 1].map((side) => ({ x: VEHICLE_BRIDGES[0].x + end * 17, z: side * 6.6, side })));
 
+/** Middle of a collider. */
+const middleOf = (c: Collider): Point => (c.kind === "box" ? [(c.minX + c.maxX) / 2, (c.minZ + c.maxZ) / 2] : c.kind === "segment" ? [(c.ax + c.bx) / 2, (c.az + c.bz) / 2] : [c.x, c.z]);
+/**
+ * Takes trees, lamps and small scenes off the plots of the car dealerships. Afterwards, not while they are laid out:
+ * everything elsewhere keeps the place it has always had.
+ */
+const offLots = <T extends { x: number; z: number }>(list: readonly T[], room = 1): T[] => list.filter((p) => !keepsClear(p.x, p.z, room));
+
 function build() {
   const { blocks: lots, towers } = split(layBlocks());
   const blocks = furnish(lots);
@@ -451,18 +461,35 @@ function build() {
   ];
   // Traffic lights, and the benches and lamps around the squares, keep their places.
   const reserved = [...trafficLights(), ...SQUARES.flatMap((s) => ringOf(s.radius - 2.2, 12).filter((_, i) => i % 3 !== 0).map(([dx, dz]) => ({ x: s.x + dx, z: s.z + dz })))];
-  const decor = layDecor(blocks, [...buildings, ...reserved.map(({ x, z }) => ({ x, z, hx: 0.6, hz: 0.6 }))]);
+  const scenes = layDecor(blocks, [...buildings, ...reserved.map(({ x, z }) => ({ x, z, hx: 0.6, hz: 0.6 }))]);
   // The box around a turned piece.
-  const solids: Footprint[] = [...buildings, ...decor.footprints.map((f) => {
+  const solids: Footprint[] = [...buildings, ...scenes.footprints.map((f) => {
     const [c, s] = [Math.abs(Math.cos(f.yaw)), Math.abs(Math.sin(f.yaw))];
     return { x: f.x, z: f.z, hx: f.hx * c + f.hz * s - 0.6, hz: f.hx * s + f.hz * c - 0.6 };
   })];
-  const plants: DecorItem[] = [];
-  const props = layProps(solids, blocks, plants);
+  const grown: DecorItem[] = [];
+  const laid = layProps(solids, blocks, grown);
   const railings = layRailings();
-  const seasonal = laySeasons(solids, [...props, ...plants]);
+  const garden = laySeasons(solids, [...laid, ...grown]);
   const firs: DecorItem[] = [];
   const forest = layForest(firs);
+  const sites = dealershipSites();
+  const props = offLots(laid);
+  const plants = offLots(grown, 2.5);
+  // A piece goes when any of it would reach onto a plot, and what it is solid with goes with it.
+  const gone = new Set(scenes.items.filter((i) => keepsClear(i.x, i.z, Math.max(1, (Math.max(sizeOf(i.piece)[0], sizeOf(i.piece)[2]) * i.scale) / 2))));
+  const decor = {
+    ...scenes,
+    items: [...scenes.items.filter((i) => !gone.has(i)), ...sites.flatMap((s) => s.decor)],
+    slabs: offLots(scenes.slabs),
+    colliders: scenes.colliders.filter((c) => {
+      const [x, z] = middleOf(c);
+      return !keepsClear(x, z) && ![...gone].some((i) => Math.hypot(i.x - x, i.z - z) < 0.05);
+    }),
+  };
+  const seasonal: SeasonalLayout = {
+    ...garden, trees: offLots(garden.trees), flowers: offLots(garden.flowers), bushes: offLots(garden.bushes), snowmen: offLots(garden.snowmen), festiveTrees: offLots(garden.festiveTrees), presents: offLots(garden.presents),
+  };
   const colliders: Collider[] = [
     ...blocks.map((b): Collider => ({ kind: "box", id: b.id, minX: b.x - b.width / 2, maxX: b.x + b.width / 2, minZ: b.z - b.depth / 2, maxZ: b.z + b.depth / 2, height: b.y + b.height })),
     ...towers.map((t, i): Collider => {
@@ -471,6 +498,7 @@ function build() {
     }),
     ...propColliders(props, "open-prop"),
     ...decor.colliders,
+    ...sites.flatMap((s) => s.colliders),
     ...plants.map((t, i): Collider => ({ kind: "cylinder", id: `open-tree-${i}`, x: t.x, z: t.z, radius: 0.28 * t.scale, height: t.y + 5, seeThrough: true })),
     ...seasonal.trees.map((t, i): Collider => ({ kind: "cylinder", id: `open-season-tree-${i}`, x: t.x, z: t.z, radius: 0.24 * t.scale, height: t.y + 5, seeThrough: true })),
     ...ROUNDABOUTS.map((r): Collider => ({ kind: "cylinder", id: `open-roundabout-${r.id}`, x: r.x, z: r.z, radius: r.island, height: baseHeight(r.x, r.z) + 0.55, seeThrough: true })),

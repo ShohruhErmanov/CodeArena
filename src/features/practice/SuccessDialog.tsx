@@ -6,6 +6,7 @@ import { useI18n } from "@/i18n";
 import { practiceApi, type ChallengeDetail, type SubmissionOutcome } from "./api";
 import { areaPath, challengePath, CITY_PATH, nextStep, type NextStep } from "./area/areas";
 import "./successDialog.css";
+import { cn } from "@/lib/utils";
 
 const CONFETTI_COLORS = ["var(--primary)", "var(--accent)", "var(--success)", "var(--danger)", "#ffd166"];
 
@@ -49,7 +50,7 @@ export function SuccessDialog({ challenge, outcome, onClose }: { challenge: Chal
     };
   }, [code]);
 
-  const { passedCount, totalCount, xpAwarded, totalXp } = outcome;
+  const { passedCount, totalCount, xpAwarded, coinsAwarded, totalXp } = outcome;
   const ring = { "--done": totalCount === 0 ? 1 : passedCount / totalCount } as CSSProperties;
   return (
     <dialog ref={ref} tabIndex={-1} onClose={onClose} aria-labelledby="success-title" aria-describedby="success-text" className="success-dialog">
@@ -78,9 +79,10 @@ export function SuccessDialog({ challenge, outcome, onClose }: { challenge: Chal
           </p>
         </div>
 
-        <dl className="grid w-full grid-cols-3 gap-2">
+        <dl className={cn("grid w-full gap-2", coinsAwarded > 0 ? "grid-cols-2" : "grid-cols-3")}>
           <Stat label={t("practice.success.requirements")} value={`${number(passedCount)} / ${number(totalCount)}`} />
           <Stat label={t("practice.success.earned")} value={`+${number(xpAwarded)}`} highlight={xpAwarded > 0} />
+          {coinsAwarded > 0 && <Stat label={t("economy.currency")} value={`+${number(coinsAwarded)}`} highlight />}
           {totalXp !== null && <Stat label={t("practice.success.total")} value={number(totalXp)} />}
         </dl>
 

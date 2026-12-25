@@ -1,3 +1,5 @@
+import { DEFAULT_STARTING_BALANCE } from "./economy.js";
+
 /**
  * Validated runtime configuration. The process refuses to start with missing or
  * weak settings; values (secrets in particular) are never logged.
@@ -22,6 +24,8 @@ export interface AppConfig {
   codeRunner: "docker" | "disabled";
   /** Sandbox image, pinned by digest. */
   codeRunnerImage: string;
+  /** CA Coins every account is opened with, once. */
+  startingBalance: number;
 }
 
 /** Official Node.js Alpine image, pinned by digest so the sandbox cannot change underneath us. */
@@ -64,6 +68,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const codeRunnerImage = env.CODE_RUNNER_IMAGE ?? DEFAULT_RUNNER_IMAGE;
   if (!/^[a-z0-9./_-]+(:[\w.-]+)?(@sha256:[a-f0-9]{64})?$/.test(codeRunnerImage)) throw new ConfigError("CODE_RUNNER_IMAGE is not a valid image reference");
 
+  const startingBalance = Number(env.STARTING_BALANCE ?? DEFAULT_STARTING_BALANCE);
+  if (!Number.isInteger(startingBalance) || startingBalance < 0 || startingBalance > 1_000_000) throw new ConfigError("STARTING_BALANCE must be a whole number from 0 to 1000000");
+
   return {
     nodeEnv,
     port,
@@ -78,6 +85,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     // No independently approved production sandbox is available in this deployment.
     codeRunner: nodeEnv === "production" ? "disabled" : codeRunner,
     codeRunnerImage,
+    startingBalance,
   };
 }
 

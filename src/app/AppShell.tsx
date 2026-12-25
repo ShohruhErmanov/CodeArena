@@ -1,9 +1,15 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { TopNav } from "@/components/layout/TopNav";
+import { EconomyLayer } from "@/features/economy/components/EconomyLayer";
+import { GarageLayer } from "@/features/garage/components/GarageLayer";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { useAvatarServerSync } from "@/features/session/useAvatarServerSync";
 import { WorldMapButton } from "@/features/world/map/WorldMapButton";
+
+// Brings the layout of the whole city with it, so it comes after the first screen.
+const NavigationLayer = lazy(() => import("@/features/navigation/components/NavigationLayer"));
 
 /** Shared frame for every route: header on top, the route below it. The city fills the screen and has its controls in the map. */
 export function AppShell() {
@@ -16,7 +22,20 @@ export function AppShell() {
 
   return (
     <div className="flex h-dvh flex-col">
-      {onWorld ? <WorldMapButton /> : <TopNav />}
+      {onWorld ? (
+        <>
+          <WorldMapButton />
+          <GarageLayer />
+          <ErrorBoundary fallback={null}>
+            <Suspense fallback={null}>
+              <NavigationLayer />
+            </Suspense>
+          </ErrorBoundary>
+        </>
+      ) : (
+        <TopNav />
+      )}
+      <EconomyLayer onWorld={onWorld} />
       <Outlet />
     </div>
   );

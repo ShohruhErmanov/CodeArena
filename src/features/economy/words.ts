@@ -1,0 +1,26 @@
+import type { TFunction } from "@/i18n";
+import type { CoinTransaction, JobCode, ProductCode } from "./api";
+
+export const productName = (t: TFunction, code: ProductCode) => t(`economy.products.${code}.name`);
+export const jobName = (t: TFunction, code: JobCode) => t(`economy.jobs.${code}.name`);
+
+/** What a transaction was for, in the interface language. Names of challenges, skills and cars stay as the server wrote them. */
+export function transactionText(t: TFunction, { source, code, description }: CoinTransaction): string {
+  switch (source) {
+    case "PRODUCT":
+      return productName(t, code as ProductCode);
+    case "JOB":
+      return jobName(t, code as JobCode);
+    case "PRACTICE_LESSON":
+      return t("economy.sources.PRACTICE_LESSON", { number: code });
+    case "REPAINT":
+      return t("economy.sources.REPAINT");
+    case "REGISTRATION":
+      return t("economy.sources.REGISTRATION");
+    case "VEHICLE":
+      return description;
+    default:
+      return t(`economy.sources.${source}`, { name: description });
+  }
+}
+export const signed = (number: (value: number) => string, amount: number) => `${amount < 0 ? "−" : "+"}${number(Math.abs(amount))}`;

@@ -1,4 +1,4 @@
-import { Box, Footprints, Map as MapIcon, Moon, Navigation, Orbit, Sun, Sunset, X } from "lucide-react";
+import { Box, CarFront, Footprints, Map as MapIcon, Moon, Navigation, Orbit, Sun, Sunset, Warehouse, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { BrandMark } from "@/components/layout/BrandMark";
@@ -9,13 +9,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { inputStore, setInputEnabled } from "@/features/character/input/inputStore";
-import { playerSpot, type PlayerSpot } from "@/features/character/playerSpot";
 import { developerApi } from "@/features/developer/api";
 import { useCatalogStore } from "@/features/frontend-city/catalogStore";
 import { LessonDialog } from "@/features/frontend-city/components/FrontendMap";
 import { useSelectionStore } from "@/features/frontend-city/selectionStore";
-import { useInteriorStore } from "@/features/interiors/interiorStore";
-import { LOCATIONS, LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
+import { ownedSpot } from "@/features/garage/liveSpot";
+import { activeVehicle, useGarageStore } from "@/features/garage/store";
+import { AREA_LOCATIONS, LOCATIONS, LOCATIONS_BY_ID, type AnyLocation } from "@/features/locations/registry/locations";
+import { RouteButton, RoutePanel } from "@/features/navigation/components/RoutePanel";
+import { navigateToPoint } from "@/features/navigation/destination";
+import { live as liveRoute } from "@/features/navigation/live";
+import { useNavigationStore } from "@/features/navigation/store";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { useVehicleStore } from "@/features/vehicles/store";
 import { useI18n, useT } from "@/i18n";
@@ -28,17 +32,11 @@ import type { QualitySetting } from "../config/quality";
 import { AREA_ORDER, areaLabelAt, type AreaId } from "../openworld/areas";
 import { useDistrictStore } from "../store/districtStore";
 import { isRendererUnavailable, useWorldStore } from "../store/worldStore";
-import { MapCanvas } from "./MapCanvas";
+import { MapCanvas, type MapCar } from "./MapCanvas";
+import { currentSpot } from "./currentSpot";
 import { PLACE_ICONS, type MapPlace } from "./places";
 
 const QUALITY_OPTIONS: readonly QualitySetting[] = ["auto", "high", "medium", "low"];
-
-/** In a practice office the player's coordinates are the room's own: show the building's door instead. */
-function currentSpot(): PlayerSpot | null {
-  const { insideId } = useInteriorStore.getState();
-  const door = insideId ? LOCATIONS_BY_ID.get(insideId)?.point : undefined;
-  return door ? { x: door[0], z: door[1], yaw: Math.PI } : playerSpot();
-}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -49,7 +47,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Total XP and the Practice progress, both as the server reports them. */
+/** XP to spend and the Practice progress, both as the server reports them. */
 function PlayerProgress() {
   const { t, number } = useI18n();
   const signedIn = useSessionStore((s) => s.status === "authenticated");
@@ -60,7 +58,7 @@ function PlayerProgress() {
     let current = true;
     // Without the API the map stays usable; the figure is then left out.
     developerApi.profile().then(
-      (profile) => current && setXp(profile.xp),
+      (profile) => current && setXp(profile.xpBalance),
       () => undefined,
     );
     return () => {
@@ -72,7 +70,7 @@ function PlayerProgress() {
     <div className="border-t border-white/10 px-4 py-3 text-sm">
       <div className="flex items-baseline justify-between gap-3">
         {progress && <span className="text-foreground/80">{t("world.map.progress", { completed: number(progress.completed), total: number(progress.total) })}</span>}
-        {xp !== null && <span className="ml-auto font-display font-semibold">{t("common.xp", { value: number(xp) })}</span>}
+        {xp !== null && <span className="ml-auto font-display font-semibold">{t("garage.balance", { value: number(xp) })}</span>}
       </div>
       {progress && progress.total > 0 && (
         <progress value={progress.completed} max={progress.total} aria-label={t("common.nav.practice")} className="mt-2 block h-1.5 w-full appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-white/10 [&::-webkit-progress-value]:bg-primary" />
@@ -92,6 +90,8 @@ function ViewControls({ onClose }: { onClose: () => void }) {
   const setQualitySetting = useWorldStore((s) => s.setQualitySetting);
   const exploring = useCameraStore((s) => s.mode === "explore");
   const setCameraMode = useCameraStore((s) => s.setMode);
+  const miniMap = useNavigationStore((s) => s.miniMap);
+  const setPrefs = useNavigationStore((s) => s.setPrefs);
   return (
     <div className="mt-2 grid gap-2">
       <div className="flex gap-1.5">
@@ -143,12 +143,18 @@ function ViewControls({ onClose }: { onClose: () => void }) {
           </select>
         </label>
       )}
+      {in3D && (
+        <label className="flex items-center justify-between gap-2 text-sm text-muted">
+          {t("navigation.miniMap")}
+          <input type="checkbox" checked={miniMap} onChange={(event) => setPrefs({ miniMap: event.target.checked })} className="size-4 accent-primary" />
+        </label>
+      )}
     </div>
   );
 }
 
 /** The chosen place, and the way there: the city's own fast travel, to the building's door or the district's entry. */
-function PlaceCard({ place, onTravel }: { place: Exclude<MapPlace, { kind: "area" }>; onTravel: (districtId: DistrictId, locationId?: string) => void }) {
+function PlaceCard({ place, onTravel }: { place: Exclude<MapPlace, { kind: "area" | "vehicle" }>; onTravel: (districtId: DistrictId, locationId?: string) => void }) {
   const t = useT();
   const no3D = useWorldStore((s) => isRendererUnavailable(s.rendererStatus));
   const driving = useVehicleStore((s) => s.phase !== "onFoot");
@@ -179,21 +185,88 @@ function PlaceCard({ place, onTravel }: { place: Exclude<MapPlace, { kind: "area
   );
 }
 
-/** A part of the open world around the city. */
-function AreaCard({ id, onTravel }: { id: AreaId; onTravel: (id: AreaId) => void }) {
+/** A part of the open world around the city, or a place in it. */
+function AreaCard({ id, placeId, onTravel }: { id: AreaId; placeId?: string; onTravel: (id: AreaId, placeId?: string) => void }) {
   const t = useT();
+  const place = AREA_LOCATIONS.find((l) => l.id === placeId);
+  const name = place ? placeText(t, place.id, "name", place.name) : areaName(t, id);
   const no3D = useWorldStore((s) => isRendererUnavailable(s.rendererStatus));
   const driving = useVehicleStore((s) => s.phase !== "onFoot");
   const obstacle = no3D ? t("world.map.no3D") : driving ? t("world.map.driving") : null;
   return (
     <section aria-live="polite" className="border-l-2 border-success bg-white/[0.04] px-4 py-4">
-      <h3 className="font-display text-xl leading-tight font-semibold tracking-wide">{areaName(t, id)}</h3>
-      <p className="mt-2 text-sm leading-relaxed text-foreground/85">{areaDescription(t, id)}</p>
-      <Button className="mt-3 h-auto min-h-9 w-full py-1.5 whitespace-normal" disabled={obstacle !== null} onClick={() => onTravel(id)}>
-        <Navigation /> {t("world.map.travelTo", { name: areaName(t, id) })}
+      {place && <p className="text-xs text-muted">{areaName(t, id)}</p>}
+      <h3 className="font-display text-xl leading-tight font-semibold tracking-wide">{name}</h3>
+      <p className="mt-2 text-sm leading-relaxed text-foreground/85">{place ? placeText(t, place.id, "description", place.description) : areaDescription(t, id)}</p>
+      <Button className="mt-3 h-auto min-h-9 w-full py-1.5 whitespace-normal" disabled={obstacle !== null} onClick={() => onTravel(id, place?.id)}>
+        <Navigation /> {t("world.map.travelTo", { name })}
       </Button>
       {obstacle && <p className="mt-2 text-sm text-muted">{obstacle}</p>}
     </section>
+  );
+}
+
+/** The player's own vehicles: where the one in the city is, and which are stored. Only their owner gets this list. */
+function MyVehicles({ car, selected, onSelect, onManage }: { car: MapCar | null; selected: MapPlace | null; onSelect: (place: MapPlace) => void; onManage: () => void }) {
+  const t = useT();
+  const vehicles = useGarageStore((s) => s.garage?.vehicles);
+  if (!vehicles || vehicles.length === 0) return null;
+  return (
+    <Section title={t("garage.map.title")}>
+      <ul className="-mx-2">
+        {vehicles.map((v) => {
+          const out = car?.id === v.id;
+          const row = (
+            <>
+              <CarFront aria-hidden="true" className={cn("size-4 shrink-0", out ? "text-accent" : "text-muted")} />
+              <span className="min-w-0 flex-1 truncate">{v.model.name}</span>
+              <span className={cn("text-xs", out ? "text-accent" : "text-muted")}>{out ? t("garage.map.locate") : t("garage.garage.stored")}</span>
+            </>
+          );
+          return (
+            <li key={v.id}>
+              {out ? (
+                <button type="button" aria-pressed={selected?.kind === "vehicle"} className={cn(ROW, selected?.kind === "vehicle" && "bg-primary/20")} onClick={() => onSelect({ kind: "vehicle", id: v.id, x: car.x, z: car.z })}>{row}</button>
+              ) : (
+                <p className={cn(ROW, "text-foreground/85 hover:bg-transparent")}>{row}</p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <Button variant="secondary" className="mt-3 w-full" onClick={onManage}>
+        <Warehouse /> {t("garage.map.manage")}
+      </Button>
+    </Section>
+  );
+}
+
+const ROW = "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-white/5";
+
+/** The places of a district or an area, under its name. */
+function PlaceRows({ places, colour, selected, onSelect }: { places: readonly AnyLocation[]; colour: string; selected: MapPlace | null; onSelect: (place: MapPlace) => void }) {
+  const t = useT();
+  if (places.length === 0) return null;
+  return (
+    <ul>
+      {places.map((l) => {
+        const Icon = PLACE_ICONS[l.panel];
+        const chosen = selected?.kind === "location" && selected.id === l.id;
+        return (
+          <li key={l.id}>
+            <button
+              type="button"
+              className={cn(ROW, "text-foreground/85", chosen && "bg-primary/20 text-foreground")}
+              aria-pressed={chosen}
+              onClick={() => onSelect({ kind: "location", id: l.id, x: l.point[0], z: l.point[1] })}
+            >
+              <Icon aria-hidden="true" className="size-4 shrink-0" style={{ color: colour }} />
+              {placeText(t, l.id, "name", l.name)}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -201,7 +274,6 @@ function PlaceList({ selected, onSelect }: { selected: MapPlace | null; onSelect
   const t = useT();
   const currentId = useDistrictStore((s) => s.currentId);
   const currentArea = useDistrictStore((s) => s.areaId);
-  const row = "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-white/5";
   return (
     <ul className="-mx-2 grid gap-2">
       {DISTRICT_ORDER.map((id) => {
@@ -211,7 +283,7 @@ function PlaceList({ selected, onSelect }: { selected: MapPlace | null; onSelect
           <li key={id}>
             <button
               type="button"
-              className={cn(row, "font-semibold", active && "bg-primary/20")}
+              className={cn(ROW, "font-semibold", active && "bg-primary/20")}
               aria-pressed={active}
               aria-current={id === currentId ? "location" : undefined}
               onClick={() => onSelect({ kind: "district", id, x: district.position[0], z: district.position[1] })}
@@ -219,25 +291,7 @@ function PlaceList({ selected, onSelect }: { selected: MapPlace | null; onSelect
               <span className="min-w-0 flex-1">{districtName(t, id)}</span>
               {id === currentId && <span className="text-xs font-normal text-primary">{t("world.map.you")}</span>}
             </button>
-            <ul>
-              {LOCATIONS.filter((l) => l.districtId === id).map((l) => {
-                const Icon = PLACE_ICONS[l.panel];
-                const chosen = selected?.kind === "location" && selected.id === l.id;
-                return (
-                  <li key={l.id}>
-                    <button
-                      type="button"
-                      className={cn(row, "text-foreground/85", chosen && "bg-primary/20 text-foreground")}
-                      aria-pressed={chosen}
-                      onClick={() => onSelect({ kind: "location", id: l.id, x: l.point[0], z: l.point[1] })}
-                    >
-                      <Icon aria-hidden="true" className="size-4 shrink-0" style={{ color: accentColor(district) }} />
-                      {placeText(t, l.id, "name", l.name)}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <PlaceRows places={LOCATIONS.filter((l) => l.districtId === id)} colour={accentColor(district)} selected={selected} onSelect={onSelect} />
           </li>
         );
       })}
@@ -246,10 +300,11 @@ function PlaceList({ selected, onSelect }: { selected: MapPlace | null; onSelect
         const [x, z] = areaLabelAt(id);
         return (
           <li key={id}>
-            <button type="button" className={cn(row, "font-semibold", active && "bg-primary/20")} aria-pressed={active} aria-current={id === currentArea ? "location" : undefined} onClick={() => onSelect({ kind: "area", id, x, z })}>
+            <button type="button" className={cn(ROW, "font-semibold", active && "bg-primary/20")} aria-pressed={active} aria-current={id === currentArea ? "location" : undefined} onClick={() => onSelect({ kind: "area", id, x, z })}>
               <span className="min-w-0 flex-1">{areaName(t, id)}</span>
               {id === currentArea && <span className="text-xs font-normal text-primary">{t("world.map.you")}</span>}
             </button>
+            <PlaceRows places={AREA_LOCATIONS.filter((l) => l.areaId === id)} colour="var(--success)" selected={selected} onSelect={onSelect} />
           </li>
         );
       })}
@@ -269,6 +324,14 @@ export default function WorldMap({ open, onClose }: { open: boolean; onClose: ()
   const [selected, setSelected] = useState<MapPlace | null>(null);
   const [lesson, setLesson] = useState<number | null>(null);
   const [player, setPlayer] = useState(currentSpot);
+  const [live, setLive] = useState(ownedSpot);
+  const [passed, setPassed] = useState(liveRoute.along);
+  const waypoint = useNavigationStore((s) => s.waypoint);
+  const route = useNavigationStore((s) => s.route);
+  const active = useGarageStore((s) => activeVehicle(s.garage));
+  // Without a 3D world the car is where the server last heard of it.
+  const spot = live ?? active?.place;
+  const car: MapCar | null = active && spot ? { ...spot, id: active.id, name: active.model.name } : null;
   const canTour = useWorldStore((s) => !isRendererUnavailable(s.rendererStatus));
 
   const openLesson = useCallback((number: number) => {
@@ -285,7 +348,11 @@ export default function WorldMap({ open, onClose }: { open: boolean; onClose: ()
     const ours = inputStore.getState().enabled;
     if (ours) setInputEnabled(false);
     // A car may still be rolling.
-    const timer = setInterval(() => setPlayer(currentSpot()), 500);
+    const timer = setInterval(() => {
+      setPlayer(currentSpot());
+      setLive(ownedSpot());
+      setPassed(liveRoute.along);
+    }, 500);
     return () => {
       clearInterval(timer);
       if (ours) setInputEnabled(true);
@@ -318,7 +385,8 @@ export default function WorldMap({ open, onClose }: { open: boolean; onClose: ()
     onClose();
   };
   const travel = (districtId: DistrictId, locationId?: string) => goTo(() => useDistrictStore.getState().requestTravel(districtId, locationId));
-  const travelToArea = (id: AreaId) => goTo(() => useDistrictStore.getState().requestAreaTravel(id));
+  const travelToArea = (id: AreaId, placeId?: string) => goTo(() => useDistrictStore.getState().requestAreaTravel(id, placeId));
+  const openPlace = selected?.kind === "location" ? AREA_LOCATIONS.find((l) => l.id === selected.id) : undefined;
 
   return (
     <div
@@ -354,13 +422,25 @@ export default function WorldMap({ open, onClose }: { open: boolean; onClose: ()
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row [@media(max-height:32rem)]:flex-row">
-        <MapCanvas selected={selected} onSelect={setSelected} onLesson={openLesson} player={player} />
+        <MapCanvas selected={selected} onSelect={setSelected} onLesson={openLesson} player={player} car={car} onPoint={navigateToPoint} waypoint={waypoint} route={route} passed={passed} />
         <aside
           aria-label={t("world.map.places")}
           className="h-[40dvh] shrink-0 overflow-y-auto overscroll-contain border-t border-white/10 bg-surface-solid/80 lg:h-auto lg:w-80 lg:border-t-0 lg:border-l [@media(max-height:32rem)]:h-auto [@media(max-height:32rem)]:w-72"
         >
-          {selected?.kind === "area" ? <AreaCard id={selected.id} onTravel={travelToArea} /> : selected ? <PlaceCard place={selected} onTravel={travel} /> : <p className="px-4 py-3 text-sm text-muted">{t("world.map.hint")}</p>}
+          <RoutePanel />
+          {selected?.kind === "area" ? <AreaCard id={selected.id} onTravel={travelToArea} /> : openPlace ? <AreaCard id={openPlace.areaId} placeId={openPlace.id} onTravel={travelToArea} /> : selected && selected.kind !== "vehicle" ? <PlaceCard place={selected} onTravel={travel} /> : <p className="px-4 py-3 text-sm text-muted">{t("world.map.hint")}</p>}
+          {selected && <div className="px-4 pb-4"><RouteButton place={selected} /></div>}
           <PlayerProgress />
+          <MyVehicles
+            car={car}
+            selected={selected}
+            onSelect={setSelected}
+            onManage={() => {
+              onClose();
+              // Once this window has given the player's input back, which the garage then takes itself.
+              setTimeout(() => useGarageStore.getState().open({ kind: "garage", vehicleId: null }));
+            }}
+          />
           <Section title={t("world.map.places")}>
             <PlaceList selected={selected} onSelect={setSelected} />
           </Section>

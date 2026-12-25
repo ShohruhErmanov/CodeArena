@@ -1,0 +1,60 @@
+import type { OwnedCarCode } from "@/three/loaders/assetRegistry";
+import RIGS from "./ownedCarRigs.json";
+import { MALIBU_TUNING, type Vec3, type VehicleSpec, type VehicleTuning } from "./vehicles";
+
+/**
+ * The cars sold by the dealerships. Their models are bodies with four wheels that turn (scripts/assets/build-owned-cars.mjs);
+ * doors and cabin are part of the body, so the driver's place is worked out from the size of the car.
+ */
+interface Character {
+  /** Middle of the driver's hips, as a share of the wheelbase behind its middle. */
+  seatBack: number;
+  tuning: Partial<VehicleTuning>;
+}
+const CHARACTER: Record<OwnedCarCode, Character> = {
+  "bmw-x5": { seatBack: 0.02, tuning: { maxSpeed: 38, acceleration: 5.6, brake: 10, rollPerG: 0.01 } },
+  "bmw-m2": { seatBack: 0.1, tuning: { maxSpeed: 43, acceleration: 7.2, brake: 11.5, grip: 8.6, steerRate: 2.6, yawResponse: 7.5, rollPerG: 0.005 } },
+  "bmw-m3-e36": { seatBack: 0.08, tuning: { maxSpeed: 39, acceleration: 6, brake: 10.5, grip: 7.8, steerRate: 2.5, yawResponse: 7, rollPerG: 0.007 } },
+  "mercedes-amg-gt": { seatBack: 0.24, tuning: { maxSpeed: 46, acceleration: 8, brake: 12, grip: 9, steerRate: 2.6, yawResponse: 7.5, rollPerG: 0.004 } },
+  "mercedes-300-sl": { seatBack: 0.2, tuning: { maxSpeed: 36, acceleration: 4.9, brake: 8, grip: 6.4, understeer: 0.0022 } },
+  "mercedes-g-class": { seatBack: 0, tuning: { maxSpeed: 34, acceleration: 5.4, brake: 9.5, grip: 6.4, yawResponse: 5, pitchPerG: 0.009, rollPerG: 0.012 } },
+};
+
+const HEAD_ROOM = 0.95;
+const vec = (v: readonly number[]): Vec3 => [v[0]!, v[1]!, v[2]!];
+
+export function ownedCarSpec(code: OwnedCarCode, name: string): VehicleSpec {
+  const rig = RIGS[code];
+  const [width, height, length] = vec(rig.size);
+  const wheels = { fl: vec(rig.wheels.fl), fr: vec(rig.wheels.fr), rl: vec(rig.wheels.rl), rr: vec(rig.wheels.rr) };
+  const wheelbase = wheels.fl[2] - wheels.rl[2];
+  const { seatBack, tuning } = CHARACTER[code];
+  const x = width * 0.2;
+  // Head under the roof, and never higher than a person would sit.
+  const seat = Math.min(height - HEAD_ROOM, height * 0.47);
+  const hip: Vec3 = [x, seat, (wheels.fl[2] + wheels.rl[2]) / 2 - wheelbase * seatBack];
+  const hinge: Vec3 = [width / 2 - 0.06, seat + 0.2, hip[2] + 0.85];
+  const doorRear = hip[2] - 0.35;
+  const part = (key: keyof typeof wheels) => ({ node: `wheel_${key}`, pivot: wheels[key] });
+  return {
+    assetId: `car:${code}`,
+    code,
+    name,
+    cockpit: false,
+    sealed: true,
+    length,
+    width,
+    wheelbase,
+    wheelRadius: rig.wheelRadius,
+    hip,
+    pedals: { left: [x + 0.11, seat - 0.18, hip[2] + 0.74], right: [x - 0.11, seat - 0.18, hip[2] + 0.74] },
+    doorside: [width / 2 + 0.45, 0, doorRear - 0.25],
+    door: {
+      node: "door", pivot: hinge, openAngle: -0.95, openTime: 0.8, closeTime: 0.5,
+      outerHandle: [0.04, seat + 0.4 - hinge[1], doorRear - hinge[2] + 0.22], innerGrip: [-0.15, 0.1, -0.58], pushPoint: [0.02, 0.35, -1.08],
+    },
+    steering: { node: null, pivot: [x, seat + 0.36, hip[2] + 0.42], axis: [0, 0.33, -0.944], radius: 0.18 },
+    wheels: { fl: part("fl"), fr: part("fr"), rl: part("rl"), rr: part("rr") },
+    tuning: { ...MALIBU_TUNING, ...tuning },
+  };
+}

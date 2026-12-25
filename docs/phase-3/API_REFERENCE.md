@@ -105,6 +105,10 @@ Full contract in [PROJECTS_API.md](PROJECTS_API.md). Summary:
 
 Another developer's project is always 404. New error codes: `PROJECT_UNDER_REVIEW`, `SUBMISSION_PENDING`, `ALREADY_VERIFIED`, `PROJECT_LIMIT_REACHED`.
 
+### Economy and jobs
+
+Wallet, history, shop purchases, job shifts and repainting: see the endpoint table in `ECONOMY.md`.
+
 ## Example
 
 ```http

@@ -1,24 +1,16 @@
 import type { Translation } from "../core";
 
-/** Driving: the door prompt, the HUD, refusals and the touch pedals. Car names stay as their makers spell them. */
+/** Driving: the door prompt, the speed, the key hint, refusals and the touch pedals. Car names stay as their makers spell them. */
 const en = {
   prompt: {
     enter: "Get in",
-    hint: "Press {key} to get in",
-    tap: "Tap Get in",
   },
   hud: {
     label: "Driving {name}",
-    speed: "Speed",
     unit: "km/h",
-    gear: "Gear",
-    gears: { D: "Drive", R: "Reverse", N: "Neutral" },
+    reverse: "Reverse gear",
     handbrake: "Handbrake",
-    camera: "Camera",
-    cameras: { thirdPerson: "Chase", cockpit: "Cockpit", cinematic: "Cinematic" },
     keys: {
-      drive: "Accelerate / brake, reverse",
-      steer: "Steer",
       handbrake: "Handbrake",
       camera: "Change camera",
       reset: "Reset car",
@@ -31,6 +23,8 @@ const en = {
     occupied: "Someone is already driving this car.",
     busy: "Wait until you are in or out.",
     airborne: "Land first.",
+    notOwner: "This vehicle is not yours to drive.",
+    unconfirmed: "The server did not confirm that this car is yours. Try again.",
   },
   touch: {
     accelerate: "Accelerate",
@@ -47,21 +41,13 @@ const en = {
 const uz: Translation<typeof en> = {
   prompt: {
     enter: "Oʻtirish",
-    hint: "Mashinaga oʻtirish uchun {key} ni bosing",
-    tap: "«Oʻtirish» tugmasini bosing",
   },
   hud: {
     label: "{name} boshqaruvida",
-    speed: "Tezlik",
     unit: "km/soat",
-    gear: "Uzatma",
-    gears: { D: "Oldinga", R: "Orqaga", N: "Neytral" },
+    reverse: "Orqaga uzatma",
     handbrake: "Qoʻl tormozi",
-    camera: "Kamera",
-    cameras: { thirdPerson: "Orqadan", cockpit: "Salondan", cinematic: "Kino" },
     keys: {
-      drive: "Tezlatish / tormoz, orqaga",
-      steer: "Rul",
       handbrake: "Qoʻl tormozi",
       camera: "Kamerani almashtirish",
       reset: "Mashinani tiklash",
@@ -74,6 +60,8 @@ const uz: Translation<typeof en> = {
     occupied: "Bu mashinani boshqa kishi boshqaryapti.",
     busy: "Oʻtirib yoki tushib boʻlguncha kuting.",
     airborne: "Avval yerga tushing.",
+    notOwner: "Bu mashina sizga tegishli emas.",
+    unconfirmed: "Server bu mashina sizniki ekanini tasdiqlamadi. Qayta urinib koʻring.",
   },
   touch: {
     accelerate: "Tezlatish",
@@ -90,21 +78,13 @@ const uz: Translation<typeof en> = {
 const ru: Translation<typeof en> = {
   prompt: {
     enter: "Сесть",
-    hint: "Нажмите {key}, чтобы сесть",
-    tap: "Нажмите «Сесть»",
   },
   hud: {
     label: "За рулём {name}",
-    speed: "Скорость",
     unit: "км/ч",
-    gear: "Передача",
-    gears: { D: "Вперёд", R: "Задний ход", N: "Нейтраль" },
+    reverse: "Задний ход",
     handbrake: "Ручной тормоз",
-    camera: "Камера",
-    cameras: { thirdPerson: "Сзади", cockpit: "Из салона", cinematic: "Кино" },
     keys: {
-      drive: "Газ / тормоз, задний ход",
-      steer: "Руль",
       handbrake: "Ручной тормоз",
       camera: "Сменить камеру",
       reset: "Вернуть машину",
@@ -117,6 +97,8 @@ const ru: Translation<typeof en> = {
     occupied: "Этой машиной уже кто-то управляет.",
     busy: "Дождитесь, пока сядете или выйдете.",
     airborne: "Сначала приземлитесь.",
+    notOwner: "Этот автомобиль вам не принадлежит.",
+    unconfirmed: "Сервер не подтвердил, что автомобиль ваш. Попробуйте ещё раз.",
   },
   touch: {
     accelerate: "Газ",

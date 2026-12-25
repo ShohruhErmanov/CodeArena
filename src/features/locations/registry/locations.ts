@@ -1,5 +1,7 @@
 import { DISTRICTS, type DistrictId } from "@/features/world/config/districts";
-import { AREAS } from "@/features/world/openworld/areas";
+import { AREAS, type AreaId } from "@/features/world/openworld/areas";
+import { lotOf, type DealershipId } from "@/features/world/openworld/dealerships/lots";
+import { dealershipSites } from "@/features/world/openworld/dealerships/site";
 import type { AreaTravelRequest, TravelRequest } from "@/features/world/store/districtStore";
 import { getBuilding } from "@/features/world/config/buildings";
 import { LESSON_PLOTS } from "@/features/frontend-city/config/layout";
@@ -11,9 +13,11 @@ import type { AreaTrack } from "@/features/practice/area/areas";
  * - "district-info": an active district building with real information.
  * - "preview": a placeholder landmark that states what will open and when.
  * - "practice": a technology building; its button opens that technology's practice area.
+ * - "dealership": a car dealership of the open world, to look at from outside.
+ * - "venue": a place of the economy: jobs, a shop or a service (features/economy/venues.ts).
  * - "practice-lesson": a FRONTEND lesson building; its content comes from the Practice catalogue.
  */
-export type LocationPanelKind = "developer-tower" | "district-info" | "preview" | "practice" | "practice-lesson";
+export type LocationPanelKind = "developer-tower" | "district-info" | "preview" | "practice" | "dealership" | "venue" | "practice-lesson";
 
 export interface InteractiveLocation {
   id: string;
@@ -23,6 +27,7 @@ export interface InteractiveLocation {
   /** Longer text for the panel. */
   description: string;
   districtId: DistrictId;
+  areaId?: undefined;
   buildingId: string;
   /** Point (x, z) the avatar must be near, usually in front of the entrance. */
   point: readonly [number, number];
@@ -38,6 +43,15 @@ export interface InteractiveLocation {
   /** For "practice-lesson": the Practice lesson number (its stable id). */
   lessonNumber?: number;
 }
+
+/** A place in the open world around the city: it belongs to an area, not to a district. */
+export interface AreaLocation extends Omit<InteractiveLocation, "districtId" | "areaId"> {
+  districtId?: undefined;
+  areaId: AreaId;
+  /** Heading of the player who arrives, towards the door. */
+  arrivalYaw: number;
+}
+export type AnyLocation = InteractiveLocation | AreaLocation;
 
 /** Point `offset` metres in front of a building's +Z (south) face, on its centre line. */
 function frontOf(buildingId: string, offset = 3.5): readonly [number, number] {
@@ -195,14 +209,80 @@ export const PRACTICE_LOCATIONS: readonly InteractiveLocation[] = LESSON_PLOTS.m
   lessonNumber: plot.lesson,
 }));
 
-/** Everything the avatar can interact with. */
-export const INTERACTIVE_LOCATIONS: readonly InteractiveLocation[] = [...LOCATIONS, ...PRACTICE_LOCATIONS];
+const dealership = (id: DealershipId, areaId: AreaId, text: Pick<AreaLocation, "name" | "summary" | "description" | "features">): AreaLocation => ({
+  id,
+  ...text,
+  areaId,
+  buildingId: id,
+  point: dealershipSites().find((s) => s.lot.id === id)!.door,
+  arrivalYaw: lotOf(id).yaw + Math.PI,
+  radius: 5,
+  panel: "dealership",
+});
+/** Places of the open world. Not in LOCATIONS, whose places are buildings of the old city's districts. */
+/** A place of the economy, in front of a building of the open world that is already there. Its radius is a doorway's. */
+const venue = (id: string, areaId: AreaId, buildingId: string, point: readonly [number, number], arrivalYaw: number, text: Pick<AreaLocation, "name" | "summary" | "description" | "features">): AreaLocation => ({
+  id, ...text, areaId, buildingId, point, arrivalYaw, radius: 3.5, panel: "venue",
+});
 
-export const LOCATIONS_BY_ID: ReadonlyMap<string, InteractiveLocation> = new Map(INTERACTIVE_LOCATIONS.map((l) => [l.id, l]));
+export const AREA_LOCATIONS: readonly AreaLocation[] = [
+  dealership("mercedes-dealership", "business", {
+    name: "Mercedes-Benz Showroom",
+    summary: "Car dealership of the business quarter.",
+    description: "A black and silver glass showroom on the quarter's eastern street. The AMG GT, the G-Class and the classic 300 SL stand behind the glass and on the forecourt.",
+    features: ["AMG GT, G-Class and 300 SL Gullwing", "Customer parking with a way in from the street", "Lit logos and showroom at night"],
+  }),
+  dealership("bmw-dealership", "shopping", {
+    name: "BMW Showroom",
+    summary: "Car dealership on the southern ring road.",
+    description: "A white showroom with a tall blue entrance portal. BMW X5 cars stand behind the glass, on the forecourt and in the car park.",
+    features: ["BMW X5 in several colours", "Large customer car park with a way in from the ring road", "Lit logos and showroom at night"],
+  }),
+  // The same points as VENUES in backend/src/config/economy.ts (tests/economy-places.test.ts).
+  venue("city-cafe", "shopping", "open-block-236", [110.5, 240.6], Math.PI * 1.5, {
+    name: "City Café",
+    summary: "Food, drinks and work at the till.",
+    description: "The café of the shopping quarter. What you eat and drink here makes you quicker on foot for a while.",
+    features: ["Coffee, energy drinks and lunch", "Work as a shop assistant"],
+  }),
+  venue("courier-depot", "shopping", "open-block-235", [111.5, 212.9], Math.PI * 1.5, {
+    name: "Courier Depot",
+    summary: "Deliveries on foot, and shoes for them.",
+    description: "Parcels for the whole city start here. Take a round, follow the GPS and you are paid after the last address.",
+    features: ["Courier rounds nearby", "Express rounds against the clock", "Running shoes"],
+  }),
+  venue("auto-service", "shopping", "open-block-228", [42.8, 203.1], Math.PI * 2, {
+    name: "Auto Service",
+    summary: "A new colour for your car.",
+    description: "Park your own car in front of the workshop and choose a colour.",
+    features: ["Repainting in eight colours", "Back to the factory colour at any time"],
+  }),
+  venue("taxi-office", "business", "open-block-156", [403, 95.4], Math.PI * 1.5, {
+    name: "Taxi Office",
+    summary: "Passengers for drivers with a car.",
+    description: "The dispatcher of the city's taxis. Come by car, take a ride and bring the passenger to the address.",
+    features: ["Rides across the city, paid by distance"],
+  }),
+  venue("city-office", "business", "open-block-135", [370.8, -9.6], Math.PI, {
+    name: "City Office",
+    summary: "Desk work for careful people.",
+    description: "Invoices of the business quarter are checked here. Work at a desk, paid by the shift.",
+    features: ["Work as an office clerk"],
+  }),
+];
+
+/** Everything the avatar can interact with. */
+export const INTERACTIVE_LOCATIONS: readonly AnyLocation[] = [...LOCATIONS, ...PRACTICE_LOCATIONS, ...AREA_LOCATIONS];
+
+export const LOCATIONS_BY_ID: ReadonlyMap<string, AnyLocation> = new Map(INTERACTIVE_LOCATIONS.map((l) => [l.id, l]));
 
 /** Where fast travel puts the player, and the heading: at the location's door, facing it, else the district's entry. */
 export function arrivalOf(travel: TravelRequest | AreaTravelRequest): { point: readonly [number, number]; yaw: number } {
-  if ("areaId" in travel) return { point: AREAS[travel.areaId].entry, yaw: AREAS[travel.areaId].entryYaw };
+  if ("areaId" in travel) {
+    const place = AREA_LOCATIONS.find((l) => l.id === travel.locationId);
+    if (place) return { point: place.point, yaw: place.arrivalYaw };
+    return { point: AREAS[travel.areaId].entry, yaw: AREAS[travel.areaId].entryYaw };
+  }
   const { districtId, locationId } = travel;
   const location = LOCATIONS.find((l) => l.id === locationId);
   // Every door is in its building's +Z face (frontOf), so the player looks north at it.

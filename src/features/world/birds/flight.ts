@@ -1,6 +1,9 @@
 import { createRandom, randomBetween } from "@/three/utils/random";
 import { getBuilding } from "../config/buildings";
+import { PERIMETER } from "../openworld/plan";
+import { outside } from "../openworld/terrain";
 import type { Bird } from "./bird";
+import type { Conditions } from "./conditions";
 import { safeHeightAt } from "./safeHeight";
 
 const tower = getBuilding("developer-tower");
@@ -10,8 +13,10 @@ export const FLIGHT = {
   speed: { min: 7, max: 12 },
   /** How far above the safe height of the place below them birds like to fly. */
   above: { min: 1, max: 12 },
-  /** Past this distance from the centre birds turn back; `limit` is never crossed. */
-  area: { turnBack: 115, limit: 140 },
+  /** Nearer than this to the end of the world birds turn back; `limit` is never crossed. */
+  area: { turnBack: 60, limit: 20 },
+  /** This share of all targets lies around the player, so that the sky above is never empty for long. */
+  company: { share: 0.5, from: 45, to: 190 },
   tower: {
     x: tower.center[0],
     z: tower.center[1],
@@ -53,33 +58,42 @@ const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
 const pickSpeed = (random: () => number) => randomBetween(random, FLIGHT.speed.min, FLIGHT.speed.max);
 
-/** A point in the air that is neither near the edge nor near the tower. */
-function pickPoint(random: () => number): Bird["target"] {
-  const angle = random() * FULL_TURN;
-  // The square root spreads points evenly over the ring instead of crowding its centre.
-  const radius = Math.sqrt(randomBetween(random, FLIGHT.tower.avoid ** 2, FLIGHT.area.turnBack ** 2));
-  return {
-    x: Math.sin(angle) * radius,
-    z: Math.cos(angle) * radius,
-    above: randomBetween(random, FLIGHT.above.min, FLIGHT.above.max),
-  };
+export interface Focus {
+  readonly x: number;
+  readonly z: number;
+}
+const isInside = (x: number, z: number) => outside(PERIMETER, x, z) < -FLIGHT.area.turnBack && length(x - FLIGHT.tower.x, z - FLIGHT.tower.z) > FLIGHT.tower.avoid;
+
+/** A point in the air anywhere over the world, neither near its end nor near the tower; often not far from the player. */
+function pickPoint(random: () => number, focus: Focus | null): Bird["target"] {
+  const { company } = FLIGHT;
+  const above = randomBetween(random, FLIGHT.above.min, FLIGHT.above.max);
+  const near = focus !== null && random() < company.share;
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const angle = random() * FULL_TURN;
+    // The square root spreads points evenly over the ring instead of crowding its centre.
+    const radius = Math.sqrt(randomBetween(random, company.from ** 2, company.to ** 2));
+    const [x, z] = near && focus ? [focus.x + Math.sin(angle) * radius, focus.z + Math.cos(angle) * radius] : [randomBetween(random, PERIMETER.minX, PERIMETER.maxX), randomBetween(random, PERIMETER.minZ, PERIMETER.maxZ)];
+    if (isInside(x, z)) return { x, z, above };
+  }
+  return { x: 0, z: 100, above };
 }
 
 const heightOver = (point: Bird["target"]) => safeHeightAt(point.x, point.z) + point.above;
 
-function pickFreePoint(random: () => number, birds: readonly Bird[]): Bird["target"] {
-  let point = pickPoint(random);
+function pickFreePoint(random: () => number, birds: readonly Bird[], focus: Focus | null): Bird["target"] {
+  let point = pickPoint(random, focus);
   const taken = () => birds.some((b) => length(b.x - point.x, b.y - heightOver(point), b.z - point.z) < FLIGHT.spacing.notice);
-  for (let attempt = 0; attempt < 40 && taken(); attempt += 1) point = pickPoint(random);
+  for (let attempt = 0; attempt < 40 && taken(); attempt += 1) point = pickPoint(random, focus);
   return point;
 }
 
-export function createFlock(count: number, seed: number): Flock {
+export function createFlock(count: number, seed: number, focus: Focus | null = null): Flock {
   const random = createRandom(seed);
   const birds: Bird[] = [];
   for (let i = 0; i < count; i += 1) {
     const cruise = pickSpeed(random);
-    const start = pickFreePoint(random, birds);
+    const start = pickFreePoint(random, birds, focus);
     birds.push({
       x: start.x,
       y: heightOver(start),
@@ -95,7 +109,7 @@ export function createFlock(count: number, seed: number): Flock {
       beating: true,
       phaseLeft: randomBetween(random, 0, BEATING.max),
       age: random() * 100,
-      target: pickPoint(random),
+      target: pickPoint(random, focus),
     });
   }
   return { birds, random };
@@ -114,6 +128,14 @@ function nearestPass(a: Bird, b: Bird): { x: number; z: number; distance: number
   const x = dx + vx * time;
   const z = dz + vz * time;
   return { x, z, distance: length(x, dy + vy * time, z) };
+}
+
+/** Direction in which the end of the world is nearest. */
+function outwards(x: number, z: number): { x: number; z: number } {
+  const dx = outside(PERIMETER, x + 0.5, z) - outside(PERIMETER, x - 0.5, z);
+  const dz = outside(PERIMETER, x, z + 0.5) - outside(PERIMETER, x, z - 0.5);
+  const size = length(dx, dz) || 1;
+  return { x: dx / size, z: dz / size };
 }
 
 /** Where the bird wants to go: its target, bent by the tower, the edge and its neighbours. */
@@ -137,11 +159,12 @@ function steer(bird: Bird, birds: readonly Bird[]): { x: number; y: number; z: n
     z += ((outZ - side * outX) / fromTower) * push;
   }
 
-  const fromCentre = length(bird.x, bird.z) || 1;
-  if (fromCentre > area.turnBack) {
-    const push = (4 * (fromCentre - area.turnBack)) / (area.limit - area.turnBack);
-    x -= (bird.x / fromCentre) * push;
-    z -= (bird.z / fromCentre) * push;
+  const toEdge = -outside(PERIMETER, bird.x, bird.z);
+  if (toEdge < area.turnBack) {
+    const push = (4 * (area.turnBack - toEdge)) / (area.turnBack - area.limit);
+    const out = outwards(bird.x, bird.z);
+    x -= out.x * push;
+    z -= out.z * push;
   }
 
   let dodge = 0;
@@ -178,17 +201,18 @@ function confine(bird: Bird): void {
     bird.x = t.x + ((bird.x - t.x) / fromTower) * t.keepOut;
     bird.z = t.z + ((bird.z - t.z) / fromTower) * t.keepOut;
   }
-  const fromCentre = length(bird.x, bird.z);
-  if (fromCentre > area.limit) {
-    bird.x *= area.limit / fromCentre;
-    bird.z *= area.limit / fromCentre;
+  const over = outside(PERIMETER, bird.x, bird.z) + area.limit;
+  if (over > 0) {
+    const out = outwards(bird.x, bird.z);
+    bird.x -= out.x * over;
+    bird.z -= out.z * over;
   }
   bird.y = Math.max(bird.y, safeHeightAt(bird.x, bird.z));
 }
 
-function moveBird(bird: Bird, flock: Flock, dt: number): void {
+function moveBird(bird: Bird, flock: Flock, dt: number, focus: Focus | null): void {
   if (length(bird.target.x - bird.x, bird.target.z - bird.z) < ARRIVED) {
-    bird.target = pickPoint(flock.random);
+    bird.target = pickPoint(flock.random, focus);
     bird.cruise = pickSpeed(flock.random);
   }
   bird.age += dt;
@@ -225,8 +249,19 @@ function beatWings(bird: Bird, random: () => number, dt: number): void {
 }
 
 /** Advances every bird. Mutates the flock: it lives outside React and is read once per frame. */
-export function stepFlock(flock: Flock, delta: number): void {
+export function stepFlock(flock: Flock, delta: number, focus: Focus | null = null): void {
   const dt = clamp(delta, 0, MAX_STEP);
   if (dt === 0) return;
-  for (const bird of flock.birds) moveBird(bird, flock, dt);
+  for (const bird of flock.birds) moveBird(bird, flock, dt, focus);
+}
+
+/** Farther away than this nobody sees a stork come or go. */
+const UNSEEN = 260;
+/** Storks keep to their nests at night and in heavy rain or storm, but some are always out. They come and go out of sight. */
+export function thinFlock({ birds }: Flock, { night, rain, wind }: Conditions, focus: Focus): void {
+  const out = Math.ceil(birds.length * (1 - 0.7 * Math.max(night, Math.min(1, rain * 1.5), clamp((wind - 9) / 8, 0, 1))));
+  birds.forEach((bird, i) => {
+    const wanted = i >= out;
+    if ((bird.hidden ?? false) !== wanted && length(bird.x - focus.x, bird.z - focus.z) > UNSEEN) bird.hidden = wanted;
+  });
 }

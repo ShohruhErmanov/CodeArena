@@ -44,13 +44,13 @@ function Field({
 /** The sign-in form. `admin` is the /admin/login view of the same form: no registration, then the dashboard. */
 export default function SignInPage({ admin = false }: { admin?: boolean }) {
   const t = useT();
-  const [mode, setMode] = useState<Mode>("signin");
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState<Mode>(!admin && params.get("mode") === "register" ? "register" : "signin");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const signIn = useSessionStore((s) => s.signIn);
   const register = useSessionStore((s) => s.register);
   const navigate = useNavigate();
-  const [params] = useSearchParams();
   const next = admin ? "/admin" : safeNext(params.get("next"));
   const heading = admin ? t("admin.signInTitle") : mode === "signin" ? t("auth.welcomeBack") : t("auth.join");
   const lead = admin ? t("admin.signInLead") : mode === "signin" ? t("auth.signInLead") : t("auth.registerLead");

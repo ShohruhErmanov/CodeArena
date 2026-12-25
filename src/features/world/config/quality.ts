@@ -21,8 +21,10 @@ export interface QualityProfile {
   avatarDetail: AvatarDetail;
   /** While walking, districts farther than this are not loaded, metres. The tour shows the whole city and ignores it. */
   streamReach: number;
-  /** Birds in the sky while walking (instanced, one draw call either way). */
+  /** Storks in the sky while walking (instanced, one draw call either way). */
   birdCount: number;
+  /** Pigeons, crows and gulls in the whole world, most of them around the player (instanced; far ones are simulated coarsely). */
+  perchingBirdCount: number;
   /** Pedestrians around the player while walking (batched, one draw call either way). */
   peopleCount: number;
   /** Up to this distance from the camera they are drawn in detail, metres. */
@@ -42,6 +44,7 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     avatarDetail: "lite",
     streamReach: 110,
     birdCount: 8,
+    perchingBirdCount: 34,
     peopleCount: 22,
     peopleDetailReach: 12,
   },
@@ -57,6 +60,7 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     avatarDetail: "full",
     streamReach: 115,
     birdCount: 14,
+    perchingBirdCount: 60,
     peopleCount: 32,
     peopleDetailReach: 22,
   },
@@ -72,6 +76,7 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     avatarDetail: "full",
     streamReach: Infinity,
     birdCount: 20,
+    perchingBirdCount: 90,
     peopleCount: 44,
     peopleDetailReach: 32,
   },

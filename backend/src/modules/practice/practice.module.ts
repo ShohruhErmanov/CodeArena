@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { RunnerModule } from "../assessments/runner/runner.module.js";
+import { EconomyModule } from "../economy/economy.module.js";
 import { XpModule } from "../xp/xp.module.js";
 import { PracticeController } from "./practice.controller.js";
 import { PracticeService } from "./practice.service.js";
@@ -10,7 +11,7 @@ import { PracticeService } from "./practice.service.js";
  * only), not on assessments or the 3D world.
  */
 @Module({
-  imports: [XpModule, RunnerModule],
+  imports: [XpModule, EconomyModule, RunnerModule],
   controllers: [PracticeController],
   providers: [PracticeService],
 })

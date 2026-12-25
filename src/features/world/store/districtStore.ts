@@ -7,9 +7,10 @@ export interface TravelRequest {
   districtId: DistrictId;
   locationId?: string;
 }
-/** Fast travel to a part of the open world around the city. */
+/** Fast travel to a part of the open world around the city or, with `locationId`, to the door of a place in it. */
 export interface AreaTravelRequest {
   areaId: AreaId;
+  locationId?: string;
 }
 
 interface DistrictState {
@@ -22,7 +23,7 @@ interface DistrictState {
   /** Pending fast-travel request; the character system consumes it on its next frame. */
   travelRequest: TravelRequest | AreaTravelRequest | null;
   requestTravel: (districtId: DistrictId, locationId?: string) => void;
-  requestAreaTravel: (areaId: AreaId) => void;
+  requestAreaTravel: (areaId: AreaId, locationId?: string) => void;
   consumeTravel: () => TravelRequest | AreaTravelRequest | null;
   setCurrent: (id: DistrictId | null, areaId?: AreaId | null) => void;
   setLoaded: (id: DistrictId, loaded: boolean) => void;
@@ -35,7 +36,7 @@ export const useDistrictStore = create<DistrictState>()((set, get) => ({
   loaded: new Set<DistrictId>(["central-plaza"]),
   travelRequest: null,
   requestTravel: (districtId, locationId) => set({ travelRequest: { districtId, locationId } }),
-  requestAreaTravel: (areaId) => set({ travelRequest: { areaId } }),
+  requestAreaTravel: (areaId, locationId) => set({ travelRequest: { areaId, locationId } }),
   consumeTravel: () => {
     const request = get().travelRequest;
     if (request) set({ travelRequest: null });

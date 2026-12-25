@@ -42,13 +42,15 @@ export interface VehicleTuning {
 }
 
 export interface VehicleSpec {
-  /** Registry id of the model (src/three/loaders/external-assets.json). */
+  /** Registry id of the model: external-assets.json, or `car:<code>` in assetRegistry.ts for a car of a dealership. */
   assetId: string;
   /** Short stable code and display name. */
-  code: "gentra" | "malibu";
+  code: string;
   name: string;
   /** False when the model has no cabin to look out of (the Gentra is one closed shell). */
   cockpit: boolean;
+  /** True when the doors are part of the body: the driver disappears into the car instead of opening one. */
+  sealed?: boolean;
   /** Footprint for collisions: length and width (m), from the measured size. */
   length: number;
   width: number;
@@ -173,7 +175,7 @@ const GENTRA_TUNING: VehicleTuning = {
 };
 
 /** A longer, heavier mid-size sedan: more pull, softer steering, slightly wider turning circle. */
-const MALIBU_TUNING: VehicleTuning = {
+export const MALIBU_TUNING: VehicleTuning = {
   maxSpeed: 34,
   maxReverse: 6,
   acceleration: 4.8,

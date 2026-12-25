@@ -6,6 +6,8 @@ import { EXTERNAL_PLACEMENTS, externalColliders } from "@/features/world/config/
 import CreditsPage from "@/pages/CreditsPage";
 import { useLocaleStore } from "@/i18n";
 import { EXTERNAL_ASSETS, EXTERNAL_ASSETS_BY_ID, externalAssetUrl, shippedExternalAssets, validateExternalAsset, type ExternalAsset } from "./externalAssets";
+import birdCredits from "./birdCredits.json";
+import dealershipCredits from "./dealershipCredits.json";
 import openWorldCredits from "./openWorldCredits.json";
 
 function asset(extra: Partial<ExternalAsset> = {}): ExternalAsset {
@@ -101,9 +103,9 @@ describe("credits page", () => {
     // The models of the open world follow the pipeline's own: each with its source and its licence.
     expect(links.map((a) => a.getAttribute("href"))).toEqual([
       asset().source.url, asset().source.author.profileUrl, asset().source.license.url,
-      ...openWorldCredits.flatMap((c) => [c.source, c.licenceUrl]),
+      ...[...openWorldCredits, ...dealershipCredits, ...birdCredits].flatMap((c) => [c.source, c.licenceUrl]),
     ]);
-    for (const { author } of openWorldCredits) expect(host.textContent).toContain(author);
+    for (const { author } of [...openWorldCredits, ...dealershipCredits, ...birdCredits]) expect(host.textContent).toContain(author);
     for (const a of links) expect(a.getAttribute("rel")).toBe("noopener noreferrer nofollow");
     expect(host.textContent).toContain("A Maker");
     expect(host.textContent).toContain("Optimised for real-time use");

@@ -272,23 +272,24 @@ export function resolveCircle(
 /**
  * Ray (origin + dir * t, t in [0, maxT]) against the colliders' solid volumes
  * (underside, or ground, to height). Returns the nearest hit distance, or maxT when clear.
- * Used to pull the follow camera in front of buildings.
+ * Used to pull the follow camera in front of buildings. `padding` makes every solid larger on all sides.
  */
 export function raycastColliders(
   world: CollisionWorld,
   origin: readonly [number, number, number],
   dir: readonly [number, number, number],
   maxT: number,
+  padding = 0,
 ): number {
   let nearest = maxT;
   const [endX, endZ] = [origin[0] + dir[0] * maxT, origin[2] + dir[2] * maxT];
-  for (const c of collidersIn(world, Math.min(origin[0], endX), Math.max(origin[0], endX), Math.min(origin[2], endZ), Math.max(origin[2], endZ))) {
+  for (const c of collidersIn(world, Math.min(origin[0], endX) - padding, Math.max(origin[0], endX) + padding, Math.min(origin[2], endZ) - padding, Math.max(origin[2], endZ) + padding)) {
     // Segments are always see-through.
     if (c.seeThrough) continue;
     const t =
       c.kind === "box"
-        ? rayBox(origin, dir, [c.minX, c.minY ?? 0, c.minZ], [c.maxX, c.height, c.maxZ])
-        : rayCylinder(origin, dir, c);
+        ? rayBox(origin, dir, [c.minX - padding, (c.minY ?? 0) - padding, c.minZ - padding], [c.maxX + padding, c.height + padding, c.maxZ + padding])
+        : rayCylinder(origin, dir, c, padding);
     if (t !== null && t >= 0 && t < nearest) nearest = t;
   }
   if (world.indoor && dir[1] > 1e-9) nearest = Math.min(nearest, Math.max(0, (world.indoor.ceiling - origin[1]) / dir[1]));
@@ -323,19 +324,20 @@ function rayBox(
   return tMin >= 0 ? tMin : 0;
 }
 
-function rayCylinder(o: readonly [number, number, number], d: readonly [number, number, number], c: CylinderCollider): number | null {
+function rayCylinder(o: readonly [number, number, number], d: readonly [number, number, number], c: CylinderCollider, padding: number): number | null {
   const ox = o[0] - c.x;
   const oz = o[2] - c.z;
   const a = d[0] * d[0] + d[2] * d[2];
   const b = 2 * (ox * d[0] + oz * d[2]);
-  const k = ox * ox + oz * oz - c.radius * c.radius;
-  const bottom = c.minY ?? 0;
-  if (k <= 0 && o[1] >= bottom && o[1] <= c.height) return 0; // starts inside
+  const k = ox * ox + oz * oz - (c.radius + padding) ** 2;
+  const bottom = (c.minY ?? 0) - padding;
+  const top = c.height + padding;
+  if (k <= 0 && o[1] >= bottom && o[1] <= top) return 0; // starts inside
   if (a < 1e-12) return null;
   const disc = b * b - 4 * a * k;
   if (disc < 0) return null;
   const t = (-b - Math.sqrt(disc)) / (2 * a);
   if (t < 0) return null;
   const y = o[1] + d[1] * t;
-  return y >= bottom && y <= c.height ? t : null;
+  return y >= bottom && y <= top ? t : null;
 }

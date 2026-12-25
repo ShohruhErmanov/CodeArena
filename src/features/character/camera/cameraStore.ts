@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { preferenceStorage } from "@/lib/storage";
 import { clampDistance } from "./followCamera";
+import { ZOOM } from "./zoom";
 
 /**
  * explore: third-person camera following the avatar (continuous rendering).
@@ -24,7 +25,7 @@ export const useCameraStore = create<CameraState>()(
   persist(
     (set) => ({
       mode: "explore",
-      followDistance: 6.5,
+      followDistance: ZOOM.start,
       sensitivity: 1,
       setMode: (mode) => set({ mode }),
       setFollowDistance: (distance) => set({ followDistance: clampDistance(distance) }),
@@ -32,8 +33,13 @@ export const useCameraStore = create<CameraState>()(
     }),
     {
       name: "codearena.camera",
-      version: 1,
+      version: 2,
       storage: preferenceStorage,
+      // Version 1 kept distances of another range, mostly its own far default: only the sensitivity still means the same.
+      migrate: (old) => {
+        const sensitivity = (old as Partial<CameraState> | undefined)?.sensitivity;
+        return { followDistance: ZOOM.start, sensitivity: typeof sensitivity === "number" ? sensitivity : 1 };
+      },
       // The mode is session state: every visit starts in explore mode.
       partialize: (s) => ({ followDistance: s.followDistance, sensitivity: s.sensitivity }),
     },

@@ -1,4 +1,5 @@
 import { AVENUE, STREET_HEIGHTS } from "../config/streets";
+import { lotAt } from "./dealerships/lots";
 import {
   CITY_EDGE, HILLS, LAKE, LAKES, LIFT, PADS, PERIMETER, RIVER, ROAD_SIZE, ROADS, ROUNDABOUTS, SQUARES, riverHalf, riverX, shoreFactor,
   type Lake, type Point, type RoadSpec, type RoundedRect,
@@ -237,5 +238,6 @@ export const inOldCity = (x: number, z: number) => Math.abs(x) <= CITY_EDGE && M
 export function openGroundAt(x: number, z: number, reach = Infinity): number {
   if (inOldCity(x, z)) return 0;
   const paving = pavingAt(x, z);
+  if (!paving && lotAt(x, z)) return baseHeight(x, z) + LIFT.path;
   return paving && paving.height <= reach ? paving.height : landHeight(x, z);
 }

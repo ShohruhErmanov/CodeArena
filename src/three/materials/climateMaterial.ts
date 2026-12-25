@@ -27,6 +27,9 @@ export interface ClimateOptions {
   sways?: boolean;
 }
 
+type Surface = NonNullable<ClimateOptions["surface"]>;
+const isPlant = (surface: Surface) => surface === "leaves" || surface === "crowns";
+
 const VERTEX_COMMON = /* glsl */ `#include <common>
 varying vec3 vOutdoors;
 uniform vec2 uWind;
@@ -77,6 +80,19 @@ float outdoorNoise( vec2 p ) {
   f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( outdoorHash( i ), outdoorHash( i + vec2( 1.0, 0.0 ) ), f.x ),
     mix( outdoorHash( i + vec2( 0.0, 1.0 ) ), outdoorHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
+}
+// The same noise with its slope, so that a relief needs no further samples.
+vec3 outdoorRelief( vec2 p ) {
+  vec2 i = floor( p );
+  vec2 f = fract( p );
+  vec2 u = f * f * ( 3.0 - 2.0 * f );
+  vec2 du = 6.0 * f * ( 1.0 - f );
+  float a = outdoorHash( i );
+  float b = outdoorHash( i + vec2( 1.0, 0.0 ) );
+  float c = outdoorHash( i + vec2( 0.0, 1.0 ) );
+  float d = outdoorHash( i + vec2( 1.0, 1.0 ) );
+  float k = a - b - c + d;
+  return vec3( a + ( b - a ) * u.x + ( c - a ) * u.y + k * u.x * u.y, du * ( vec2( b - a, c - a ) + k * u.yx ) );
 }`;
 
 const TURN = /* glsl */ `
@@ -86,11 +102,13 @@ const TURN = /* glsl */ `
 
 const FALL = /* glsl */ `
   if ( uLeafLoss > 0.0 ) {
-    vec2 cell = floor( vec2( vOutdoors.x + vOutdoors.y * 0.73, vOutdoors.z - vOutdoors.y * 0.61 ) * 5.0 );
-    if ( outdoorHash( cell + floor( vOutdoors.y * 5.0 ) * 17.0 ) < uLeafLoss ) discard;
+    // Two grains seen from different sides, so that the gaps are ragged like twigs and never line up with a facet.
+    float leaf = outdoorNoise( vOutdoors.xz * 6.0 + vOutdoors.y * vec2( 4.8, -4.0 ) ) * 0.45
+      + outdoorNoise( vec2( vOutdoors.x * 15.0 + vOutdoors.z * 12.0, vOutdoors.y * 19.0 ) ) * 0.55;
+    if ( leaf < mix( 0.12, 0.8, uLeafLoss ) ) discard;
   }`;
 
-const SEASON: Record<NonNullable<ClimateOptions["surface"]>, string> = {
+const SEASON: Record<Surface, string> = {
   plain: "",
   water: "",
   road: "",
@@ -105,7 +123,60 @@ const PUDDLE = /* glsl */ `if ( up > 0.95 ) {
       puddle = smoothstep( 0.95, 1.0, up ) * smoothstep( 0.72 - 0.4 * uWet, 0.86 - 0.3 * uWet, low ) * uWet;
     }`;
 
-const weather = (road: boolean, soaks: boolean) => /* glsl */ `
+/** Snow on crowns: it loads what faces the sky, breaks off raggedly below, and dusts the sides. */
+const SNOW_ON_PLANTS = /* glsl */ `
+    vec2 at = vOutdoors.xz + vOutdoors.y * vec2( 0.73, -0.61 );
+    vec3 clump = outdoorRelief( at * 1.3 );
+    vec3 twig = outdoorRelief( at * 6.1 ) * near;
+    float height = clump.x * 0.65 + twig.x * 0.35 + 0.175 * ( 1.0 - near );
+    vec2 slope = clump.yz * 0.5 + twig.yz * 0.45;
+    float depth = up - 0.66 + uSnow * 0.65 + ( height - 0.5 ) * 0.9;
+    float lying = smoothstep( 0.0, 0.16, depth );
+    float dusting = uSnow * smoothstep( -0.3, 0.6, up ) * smoothstep( 0.35, 0.75, height );`;
+
+/** Snow on the ground, roofs and furniture: wide drifts, worn through where they are thinnest. */
+const snowOnGround = (surface: Surface) => /* glsl */ `
+    vec3 wide = outdoorRelief( vOutdoors.xz * 0.13 );
+    vec3 drift = outdoorRelief( vOutdoors.xz * 0.62 + 3.7 );
+    vec3 lump = outdoorRelief( vOutdoors.xz * 2.7 );
+    vec3 crumb = outdoorRelief( vOutdoors.xz * 11.0 ) * near;
+    float height = wide.x * 0.36 + drift.x * 0.32 + lump.x * 0.2 + crumb.x * 0.12 + 0.06 * ( 1.0 - near );
+    vec2 slope = drift.yz * 0.42 + lump.yz * 0.5 + crumb.yz * 0.34;
+    // Pitched roofs keep what feet clear off the paving, and blades hold it better than stone.
+    float held = 0.13 * smoothstep( 0.995, 0.96, up )${surface === "grass" ? " + 0.07" : ""};
+    float depth = ( height - 0.76 + held + amount * 0.72 ) * smoothstep( 0.3, 0.7, up );
+    float lying = smoothstep( 0.0, 0.1, depth );
+    // Beside the drifts only a little of it has caught between the blades and the stones.
+    float dusting = amount * smoothstep( 0.4, 0.9, up ) * ( 0.12 + 0.4 * smoothstep( 0.35, 0.8, lump.x * 0.5 + crumb.x * 0.5 ) );`;
+
+const snow = (surface: Surface) => /* glsl */ `if ( uSnow > 0.001 && up > ${isPlant(surface) ? "-0.3" : "0.3"} ) {
+    float amount = ${surface === "road" ? "uSnow * 0.62" : "uSnow"};
+    // Fine grain is smaller than a pixel further away, and would only flicker there.
+    float away = length( vViewPosition );
+    float near = 1.0 - smoothstep( 14.0, 45.0, away );
+    ${isPlant(surface) ? SNOW_ON_PLANTS : snowOnGround(surface)}
+    float cover = max( lying, min( dusting, 0.55 ) );
+    // The rim is thin and lets the ground through; hollows get their light from the sky alone.
+    float rim = lying * ( 1.0 - lying ) * 4.0;
+    vec3 white = mix( vec3( 0.60, 0.69, 0.83 ), vec3( 0.95, 0.96, 0.98 ), smoothstep( 0.32, 0.62, height ) );
+    white *= mix( 0.84, 1.0, smoothstep( 0.0, 0.3, depth ) );
+    ${surface === "road" ? "white *= vec3( 0.74, 0.73, 0.72 );" : ""}
+    diffuseColor.rgb = mix( diffuseColor.rgb, white, cover );
+    // Lamps and lines in the ground shine through only faintly.
+    totalEmissiveRadiance *= 1.0 - 0.75 * lying;
+    roughnessFactor = mix( roughnessFactor, 0.88, cover );
+    metalnessFactor *= 1.0 - cover;
+    // The relief is lit like any surface: crests catch the low sun, and the edge of a drift falls away.
+    vec3 relief = vec3( -slope.x, 0.0, -slope.y ) * ( 0.75 + 0.9 * rim ) * lying;
+    // Single crystals turned at random flash as one walks past.
+    vec2 crystal = floor( vOutdoors.xz * 55.0 );
+    float glint = step( 0.985, outdoorHash( crystal ) ) * lying * ( 1.0 - smoothstep( 5.0, 13.0, away ) );
+    relief.xz += ( vec2( outdoorHash( crystal + 7.3 ), outdoorHash( crystal + 19.1 ) ) - 0.5 ) * 1.6 * glint;
+    roughnessFactor = mix( roughnessFactor, 0.22, glint );
+    normal = normalize( mix( normal, nonPerturbedNormal, lying * 0.85 ) + ( viewMatrix * vec4( relief, 0.0 ) ).xyz );
+  }`;
+
+const weather = (surface: Surface, soaks: boolean) => /* glsl */ `
 if ( uSnow + uWet > 0.001 ) {
   float up = inverseTransformDirection( nonPerturbedNormal, viewMatrix ).y;
   if ( uWet > 0.001 ) {
@@ -118,21 +189,7 @@ if ( uSnow + uWet > 0.001 ) {
     roughnessFactor = mix( roughnessFactor, 0.07, puddle );
     normal = normalize( mix( normal, nonPerturbedNormal, max( puddle, open * 0.5 ) ) );
   }
-  if ( uSnow > 0.001 && up > 0.3 ) {
-    float patches = outdoorNoise( vOutdoors.xz * 0.38 ) * 0.6 + outdoorNoise( vOutdoors.xz * 1.9 ) * 0.4;
-    float amount = ${road ? "uSnow * 0.62" : "uSnow"};
-    float lying = smoothstep( 1.0 - amount * 1.25, 1.22 - amount * 1.1, patches + 0.12 ) * smoothstep( 0.3, 0.7, up );
-    // A thin first layer greys everything before the patches close.
-    lying = max( lying, amount * 0.3 * smoothstep( 0.4, 0.9, up ) );
-    // Drifts: soft hollows a little bluer than the crests.
-    float drift = outdoorNoise( vOutdoors.xz * 0.9 + 3.7 ) * 0.7 + outdoorNoise( vOutdoors.xz * 4.3 ) * 0.3;
-    diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.80, 0.87, 0.97 ), vec3( 0.97, 0.98, 1.0 ), smoothstep( 0.25, 0.7, drift ) )${road ? " * 0.8" : ""}, lying );
-    // Lamps and lines in the ground shine through only faintly.
-    totalEmissiveRadiance *= 1.0 - 0.75 * lying;
-    roughnessFactor = mix( roughnessFactor, 0.9, lying );
-    metalnessFactor *= 1.0 - lying;
-    normal = normalize( mix( normal, nonPerturbedNormal, lying * 0.8 ) );
-  }
+  ${snow(surface)}
 }
 #include <lights_physical_fragment>`;
 
@@ -152,7 +209,7 @@ export function applyClimate(material: MeshStandardMaterial, { surface = "plain"
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", FRAGMENT_COMMON)
       .replace("#include <roughnessmap_fragment>", `${SEASON[surface]}\n#include <roughnessmap_fragment>`)
-      .replace("#include <lights_physical_fragment>", surface === "water" ? "#include <lights_physical_fragment>" : weather(surface === "road", surface === "grass" || surface === "leaves"));
+      .replace("#include <lights_physical_fragment>", surface === "water" ? "#include <lights_physical_fragment>" : weather(surface, surface === "grass" || surface === "leaves"));
   };
   material.customProgramCacheKey = () => `${key}|climate-${surface}${sways ? "-sways" : ""}`;
   return material;

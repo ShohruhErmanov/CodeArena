@@ -7,6 +7,8 @@ import { CAMERA_FADE, cameraFadeOpacity } from "./cameraFade";
 import { CONTACT_SHADOW_RADIUS, contactShadowAt, createContactShadowGeometry } from "./contactShadow";
 import { absorbStep, decayStep } from "./stepSmoothing";
 import { DEFAULT_FOLLOW_CAMERA } from "../camera/followCamera";
+import { CLOSE, followRate } from "../camera/zoom";
+import { DEFAULT_CONTROLLER_CONFIG } from "../controllers/characterController";
 
 const DT = 1 / 60;
 
@@ -63,8 +65,11 @@ describe("camera fade", () => {
   it("never fades at distances the player can choose and is gone before the near plane reaches the head", () => {
     expect(cameraFadeOpacity(DEFAULT_FOLLOW_CAMERA.minDistance)).toBe(1);
     expect(cameraFadeOpacity(CAMERA_FADE.end)).toBe(0);
-    expect(cameraFadeOpacity(0.6)).toBe(0);
-    expect(cameraFadeOpacity(1.2)).toBeGreaterThan(0);
+    expect(CAMERA_FADE.end).toBeGreaterThan(CLOSE.near + 0.2);
+    expect(cameraFadeOpacity(0.7)).toBeGreaterThan(0);
+    // Running at the camera shortens the distance by the camera's lag.
+    const { runSpeed } = DEFAULT_CONTROLLER_CONFIG;
+    expect(cameraFadeOpacity(DEFAULT_FOLLOW_CAMERA.minDistance - runSpeed / Math.min(28, followRate(DEFAULT_FOLLOW_CAMERA.minDistance)))).toBe(1);
   });
 });
 

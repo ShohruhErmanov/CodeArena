@@ -1,24 +1,33 @@
-import { DoorOpen, X } from "lucide-react";
-import { useEffect, useId, useRef } from "react";
+import { CarFront, DoorOpen, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useId, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AvatarCustomizer } from "@/features/avatar/components/AvatarCustomizer";
+import { isVenue } from "@/features/economy/venues";
+import { useGarageStore } from "@/features/garage/store";
 import { cn } from "@/lib/utils";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
 import { hasInterior } from "@/features/interiors/plans";
 import { useInteractionStore } from "../interactions/interactionStore";
 import { LessonPanel } from "@/features/frontend-city/components/LessonPanel";
 import { useSelectionStore } from "@/features/frontend-city/selectionStore";
-import { LOCATIONS_BY_ID, type InteractiveLocation } from "../registry/locations";
+import { LOCATIONS_BY_ID, type AnyLocation } from "../registry/locations";
 import { InteriorRetry } from "@/features/company-interiors/components/InteriorRetry";
 import { PracticePanel } from "./PracticePanel";
 import { useT } from "@/i18n";
-import { districtName, placeFeatures, placeText } from "@/i18n/world";
+import { areaName, districtName, placeFeatures, placeText } from "@/i18n/world";
+
+const VenuePanel = lazy(() => import("@/features/economy/components/VenuePanel"));
 
 /** Mirrors the seven seeded ranks (backend/prisma/seed-data/ranks.ts). */
 const CAREER_LADDER = ["INTERN", "JUNIOR", "MIDDLE", "SENIOR", "TECH_LEAD", "PRINCIPAL", "DISTINGUISHED"] as const;
 
-function PanelBody({ location }: { location: InteractiveLocation }) {
+function visitShop(id: string): void {
+  useInteractionStore.getState().close();
+  useGarageStore.getState().open({ kind: "shop", brand: id === "bmw-dealership" ? "BMW" : "MERCEDES_BENZ", model: null });
+}
+
+function PanelBody({ location }: { location: AnyLocation }) {
   const t = useT();
   return (
     <>
@@ -47,7 +56,13 @@ function PanelBody({ location }: { location: InteractiveLocation }) {
 
       {location.panel === "practice" && location.practiceTrack && <PracticePanel track={location.practiceTrack} />}
 
-      {location.panel !== "developer-tower" && (
+      {location.panel === "venue" && isVenue(location.id) && (
+        <Suspense fallback={null}>
+          <VenuePanel venue={location.id} />
+        </Suspense>
+      )}
+
+      {location.panel !== "developer-tower" && location.panel !== "venue" && (
         <section aria-labelledby="features-heading" className="mt-5">
           <h3 id="features-heading" className="text-sm font-semibold">
             {location.panel === "preview" ? t("world.panel.plannedHere") : t("world.panel.whatHappensHere")}
@@ -60,10 +75,18 @@ function PanelBody({ location }: { location: InteractiveLocation }) {
               </li>
             ))}
           </ul>
-          {location.panel === "preview" && (
+          {location.panel === "preview" && location.districtId && (
             <p className="mt-4 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm">
               {t("world.panel.opensInPhase", { district: districtName(t, location.districtId), phase: location.plannedPhase ?? 0 })}
             </p>
+          )}
+          {location.panel === "dealership" && (
+            <>
+              <p className="mt-4 text-sm text-muted">{t("world.panel.dealershipNote")}</p>
+              <Button className="mt-4" onClick={() => visitShop(location.id)}>
+                <CarFront /> {t("garage.talk.view")}
+              </Button>
+            </>
           )}
           {location.panel === "district-info" && (
             <p className="mt-4 text-sm text-muted">{t("world.panel.laterPhase")}</p>
@@ -135,10 +158,12 @@ export function LocationPanel() {
                   {placeText(t, location.id, "name", location.name)}
                 </h2>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted">
-                  {districtName(t, location.districtId)}
-                  <Badge tone={location.panel === "preview" ? "warning" : "success"}>
-                    {location.panel === "preview" ? t("world.phase", { phase: location.plannedPhase ?? 0 }) : t("world.open")}
-                  </Badge>
+                  {location.areaId ? areaName(t, location.areaId) : districtName(t, location.districtId)}
+                  {location.panel !== "dealership" && (
+                    <Badge tone={location.panel === "preview" ? "warning" : "success"}>
+                      {location.panel === "preview" ? t("world.phase", { phase: location.plannedPhase ?? 0 }) : t("world.open")}
+                    </Badge>
+                  )}
                 </div>
               </div>
               <Button variant="ghost" size="icon" onClick={close} aria-label={t("common.close")}>

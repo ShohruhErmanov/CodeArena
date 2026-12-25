@@ -5,7 +5,7 @@ import { createStore } from "zustand/vanilla";
  * path: the simulation reads `getState()` inside useFrame, so key and joystick
  * events never trigger React renders.
  */
-export type InputAction = "forward" | "back" | "left" | "right" | "sprint" | "jump" | "interact" | "camera" | "reset";
+export type InputAction = "forward" | "back" | "left" | "right" | "sprint" | "jump" | "interact" | "camera" | "reset" | "zoomIn" | "zoomOut";
 
 export const KEY_BINDINGS: Readonly<Record<string, InputAction>> = {
   KeyW: "forward",
@@ -20,9 +20,14 @@ export const KEY_BINDINGS: Readonly<Record<string, InputAction>> = {
   ShiftRight: "sprint",
   Space: "jump",
   KeyE: "interact",
-  // In a car: C cycles the camera, R puts the car back on its last clear spot (Space is the handbrake).
+  // C: the next camera view, on foot and in a car. In a car R puts the car back on its last clear spot (Space is the handbrake).
   KeyC: "camera",
   KeyR: "reset",
+  // The keys with + and −, wherever Shift is.
+  Equal: "zoomIn",
+  NumpadAdd: "zoomIn",
+  Minus: "zoomOut",
+  NumpadSubtract: "zoomOut",
 };
 
 export interface InputState {
@@ -37,6 +42,8 @@ export interface InputState {
   pendingInteract: boolean;
   pendingCamera: boolean;
   pendingReset: boolean;
+  /** Presses of the zoom keys, positive: away from the player. Only the walking camera reads them. */
+  pendingZoom: number;
   /** False while a dialog is open: all movement input is ignored. */
   enabled: boolean;
 }
@@ -49,10 +56,13 @@ const initialState: InputState = {
   pendingInteract: false,
   pendingCamera: false,
   pendingReset: false,
+  pendingZoom: 0,
   enabled: true,
 };
 
 export const inputStore = createStore<InputState>()(() => ({ ...initialState, keys: new Set() }));
+
+const zoomDirection = (action: InputAction): number => (action === "zoomOut" ? 1 : action === "zoomIn" ? -1 : 0);
 
 export function pressKey(code: string): void {
   const action = KEY_BINDINGS[code];
@@ -67,6 +77,7 @@ export function pressKey(code: string): void {
     pendingInteract: state.pendingInteract || (action === "interact" && state.enabled),
     pendingCamera: state.pendingCamera || (action === "camera" && state.enabled),
     pendingReset: state.pendingReset || (action === "reset" && state.enabled),
+    pendingZoom: state.enabled ? state.pendingZoom + zoomDirection(action) : 0,
   });
 }
 
@@ -80,7 +91,7 @@ export function releaseKey(code: string): void {
 
 /** Drops every held key and stick deflection (window blur, tab hidden, dialog opened). */
 export function releaseAll(): void {
-  inputStore.setState({ keys: new Set(), joystick: { x: 0, y: 0 }, pendingJump: false, pendingInteract: false, pendingCamera: false, pendingReset: false });
+  inputStore.setState({ keys: new Set(), joystick: { x: 0, y: 0 }, pendingJump: false, pendingInteract: false, pendingCamera: false, pendingReset: false, pendingZoom: 0 });
 }
 
 export function setJoystick(x: number, y: number): void {
@@ -121,7 +132,7 @@ function isHeld(keys: ReadonlySet<string>, action: InputAction): boolean {
 
 /**
  * Reads movement for one simulation step and consumes the edge-triggered
- * presses. Keyboard and joystick combine; the result is clamped to the unit circle.
+ * presses, except those of the camera (consumeCamera). Keyboard and joystick combine; the result is clamped to the unit circle.
  */
 export function consumeMovement(): MovementSnapshot {
   const state = inputStore.getState();
@@ -141,10 +152,26 @@ export function consumeMovement(): MovementSnapshot {
     jumpPressed: state.pendingJump,
     interactPressed: state.pendingInteract,
   };
-  if (state.pendingJump || state.pendingInteract || state.pendingCamera || state.pendingReset) {
-    inputStore.setState({ pendingJump: false, pendingInteract: false, pendingCamera: false, pendingReset: false });
+  if (state.pendingJump || state.pendingInteract || state.pendingReset) {
+    inputStore.setState({ pendingJump: false, pendingInteract: false, pendingReset: false });
   }
   return snapshot;
+}
+
+export interface CameraSnapshot {
+  /** Presses of the zoom keys since the last frame, positive: away from the player. */
+  zoomPresses: number;
+  /** -1, 0 or 1: a zoom key that is held. */
+  zoomHeld: number;
+  nextView: boolean;
+}
+
+/** Reads the walking camera's keys and consumes their presses. */
+export function consumeCamera(): CameraSnapshot {
+  const { enabled, keys, pendingZoom, pendingCamera } = inputStore.getState();
+  if (pendingZoom !== 0 || pendingCamera) inputStore.setState({ pendingZoom: 0, pendingCamera: false });
+  if (!enabled) return { zoomPresses: 0, zoomHeld: 0, nextView: false };
+  return { zoomPresses: pendingZoom, zoomHeld: (isHeld(keys, "zoomOut") ? 1 : 0) - (isHeld(keys, "zoomIn") ? 1 : 0), nextView: pendingCamera };
 }
 
 export interface DrivingSnapshot {

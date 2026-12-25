@@ -1,5 +1,5 @@
-/** Camera to head distances, metres. The player can zoom in to 2.5 m, so only walls cause a fade. */
-export const CAMERA_FADE = { start: 1.5, end: 0.85 } as const;
+/** Camera to head distances, metres. The player can zoom in to 1.2 m, a little less while running, so only walls cause a fade. */
+export const CAMERA_FADE = { start: 0.9, end: 0.65 } as const;
 
 /**
  * Avatar opacity for a camera this close. When a wall pushes the camera up to the character,

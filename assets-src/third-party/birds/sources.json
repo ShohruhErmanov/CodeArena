@@ -1,0 +1,56 @@
+[
+  {
+    "file": "crow.glb",
+    "title": "Crow",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/1MIvWQ5Q3R9",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "e7077e3fcd834feaf7ec7e47153b6200c239256a025f6886199d0b9189ea6790"
+  },
+  {
+    "file": "crow-flying.glb",
+    "title": "Bird",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/8Ph79kHbt9s",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "47fd1b811be3f70e2fd07a0c2ff7868206d32dc2e612d4942537fc9466efa1f1"
+  },
+  {
+    "file": "dove.glb",
+    "title": "Dove",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/2jmH3trzPFf",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "ea2f360138e8c0310635acd7e37d0bea87cb8ba0e6f6fe643acf1fed1a245d3a"
+  },
+  {
+    "file": "bird-flying.glb",
+    "title": "Bird",
+    "author": "madtrollstudio",
+    "source": "https://poly.pizza/m/h5IzAUdltz",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "8c8cc52fe5b27be8ad5aab950ef24d8d526cd37b2401039a772ab8637bf706f4"
+  },
+  {
+    "file": "seagull.glb",
+    "title": "Seagull",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/0WRzrtCIIRp",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "b04efd45a705a22685ee4167268157805e6fe1c6f9c7461290dd37505c02bce0"
+  },
+  {
+    "file": "gull-flying.glb",
+    "title": "Flying gull",
+    "author": "Poly by Google",
+    "source": "https://poly.pizza/m/eMNhHDZakYp",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "60e65ec7e29102289e0e755aae0c19361f4a577c911861e93572bfeca2564975"
+  }
+]

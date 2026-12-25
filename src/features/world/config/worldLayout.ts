@@ -12,6 +12,7 @@ import { boundsOf, DISTRICT_COURTS, SETTING_FOOTPRINTS } from "./districtSetting
 import { streetColliders, streetProps, type PropPlacement } from "./streetProps";
 import { pavingHeightAt, STREET_HEIGHTS, surfaceAt, TECH_PLATE } from "./streets";
 import { festiveColliders, openLayout } from "../openworld/layout";
+import { dealershipSites } from "../openworld/dealerships/site";
 import { PERIMETER } from "../openworld/plan";
 import { inOldCity, openGroundAt } from "../openworld/terrain";
 import { FESTIVE_FOOT, layoutSeasons, TRUNK, type SeasonalLayout } from "../climate/seasonal/layout";
@@ -176,6 +177,7 @@ export function buildOpenWorld(blockCount: number, newYear = false): CollisionWo
   return {
     ...city,
     colliders: [...city.colliders, ...openLayout().colliders, ...(newYear ? festiveColliders() : [])],
+    surfaces: [...(city.surfaces ?? []), ...dealershipSites().flatMap((s) => s.floors)],
     terrain: openGroundAt,
     // Never reached: the barrier on the slopes stands well inside.
     bounds: { minX: PERIMETER.minX - 20, maxX: PERIMETER.maxX + 20, minZ: PERIMETER.minZ - 20, maxZ: PERIMETER.maxZ + 20 },

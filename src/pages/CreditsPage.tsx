@@ -1,5 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { useT } from "@/i18n";
+import birdCredits from "@/three/loaders/birdCredits.json";
+import dealershipCredits from "@/three/loaders/dealershipCredits.json";
 import openWorldCredits from "@/three/loaders/openWorldCredits.json";
 import { shippedExternalAssets, type ExternalAsset } from "@/three/loaders/externalAssets";
 
@@ -48,7 +50,7 @@ export default function CreditsPage({ assets = shippedExternalAssets() }: { asse
         <h2 className="mt-10 font-display text-xl font-semibold tracking-wide">{t("credits.openWorldTitle")}</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted">{t("credits.openWorldIntro")}</p>
         <ul className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-          {openWorldCredits.map((c) => (
+          {[...openWorldCredits, ...dealershipCredits, ...birdCredits].map((c) => (
             <li key={`${c.source} ${c.title}`}>
               <a href={c.source} target="_blank" rel="noopener noreferrer nofollow" className={linkClass}>
                 {c.title}
@@ -60,6 +62,7 @@ export default function CreditsPage({ assets = shippedExternalAssets() }: { asse
             </li>
           ))}
         </ul>
+        <p className="mt-4 text-sm leading-relaxed text-muted">{t("credits.trademarks")}</p>
       </div>
     </main>
   );

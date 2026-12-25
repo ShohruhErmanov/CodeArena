@@ -115,6 +115,7 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
   const c = runtime.character;
   const cars = getVehicleRuntimes();
   const store = useVehicleStore.getState();
+  if (node) node.visible = true;
 
   // ── On foot: prompt and entry request ──────────────────────────────────────────────────────
   if (m.phase === "onFoot") {
@@ -284,6 +285,8 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
   world.multiplyMatrices(bodyMatrix, local);
   if (node) {
     world.decompose(node.position, node.quaternion, scale);
+    const hidden = m.phase === "seated" ? spec.sealed : loop.timeline?.hidden && m.time >= loop.timeline.hidden[0] && m.time < loop.timeline.hidden[1];
+    if (hidden) node.visible = false;
   }
   v.setFromMatrixPosition(world);
   c.x = v.x;

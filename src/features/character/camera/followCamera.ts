@@ -9,15 +9,18 @@ export interface FollowCameraConfig {
   maxPitch: number;
   /** Gap kept between the camera and any obstacle or the ground. */
   clearance: number;
+  /** Part of the clearance that also counts sideways, so a view along a wall does not cut into it. Less than the body's radius. */
+  padding?: number;
 }
 
 export const DEFAULT_FOLLOW_CAMERA: FollowCameraConfig = {
   pivotHeight: 1.65, // just under the player character's eyes (1.72 m)
-  minDistance: 2.5,
-  maxDistance: 14,
+  minDistance: 1.2,
+  maxDistance: 12,
   minPitch: -0.15,
   maxPitch: 1.15,
   clearance: 0.35,
+  padding: 0.2,
 };
 
 /** Indoors the camera may come this close to the player: closer than the body can come to a wall, so it never passes one. */
@@ -57,9 +60,11 @@ export function computeFollowCamera(
   const target: [number, number, number] = [feet[0], feet[1] + config.pivotHeight, feet[2]];
   const dir: [number, number, number] = [Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p)];
 
-  const hit = raycastColliders(world, target, dir, d + config.clearance);
-  const obstructed = hit < d + config.clearance;
-  const effective = obstructed ? Math.max(world.indoor ? INDOOR_MIN : 0.6, hit - config.clearance) : d;
+  const padding = world.indoor ? 0 : (config.padding ?? 0);
+  const clearance = config.clearance - padding;
+  const hit = raycastColliders(world, target, dir, d + clearance, padding);
+  const obstructed = hit < d + clearance;
+  const effective = obstructed ? Math.max(world.indoor ? INDOOR_MIN : 0.6, hit - clearance) : d;
 
   const position: [number, number, number] = [
     target[0] + dir[0] * effective,
