@@ -154,11 +154,8 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
   const c = runtime.character;
   const cars = getVehicleRuntimes();
   const store = useVehicleStore.getState();
-<<<<<<< HEAD
   if (node) node.visible = true;
-=======
   for (const car of cars) runCar(car, loop.input, m.phase === "seated" && car.id === m.vehicleId, dt);
->>>>>>> 74db20a755568e59735a68931d967d908f061ea5
 
   // ── On foot: prompt and entry request ──────────────────────────────────────────────────────
   if (m.phase === "onFoot") {

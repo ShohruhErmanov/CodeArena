@@ -10,14 +10,10 @@ import type { QualityProfile } from "@/features/world/config/quality";
 import { nightShare } from "@/three/lighting/lightingConfig";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import type { Vec3 } from "../config/vehicles";
-<<<<<<< HEAD
 import { paintModel } from "../paint";
-import { getVehicleRuntimes, OWNED_ID, SWAY_PIVOT, type VehicleRuntime } from "../runtime";
-=======
 import { LampSet } from "../lights/lampSet";
-import { getVehicleRuntimes, SWAY_PIVOT, type VehicleRuntime } from "../runtime";
+import { getVehicleRuntimes, OWNED_ID, SWAY_PIVOT, type VehicleRuntime } from "../runtime";
 import { FarCar } from "../farCar";
->>>>>>> 74db20a755568e59735a68931d967d908f061ea5
 import { doorEase } from "../state/vehicleMachine";
 import { useVehicleStore } from "../store";
 
@@ -111,22 +107,21 @@ function Vehicle({ runtime, url, castShadow, reach }: { runtime: VehicleRuntime;
   const parts = useMemo(() => rig(runtime, scene, castShadow), [runtime, scene, castShadow]);
   const paint = useVehicleStore((s) => (runtime.id === OWNED_ID ? s.ownedPaint : null));
   const holder = useRef<Group>(null);
-<<<<<<< HEAD
-  useLayoutEffect(() => paintModel(parts.root, paint), [parts, paint]);
-=======
   const farRef = useRef<FarCar | null>(null);
   const lampsRef = useRef<LampSet | null>(null);
 
-  // Before the far version is made, so it shares the lamps' own materials and shines with them.
+  // Before the far version is made, so it shares the lamps' own materials and shines with them. The lamps copy the
+  // painted materials, so both are put on together and taken off in reverse.
   useLayoutEffect(() => {
+    const unpaint = paintModel(parts.root, paint);
     const lamps = new LampSet(parts.root, parts.sprung, runtime.spec);
     lampsRef.current = lamps;
     return () => {
       lampsRef.current = null;
       lamps.dispose();
+      unpaint();
     };
-  }, [parts, runtime]);
->>>>>>> 74db20a755568e59735a68931d967d908f061ea5
+  }, [parts, runtime, paint]);
 
   useLayoutEffect(() => {
     const host = holder.current;
@@ -145,7 +140,7 @@ function Vehicle({ runtime, url, castShadow, reach }: { runtime: VehicleRuntime;
       farRef.current = null;
       far.dispose();
     };
-  }, [parts, simplifier]);
+  }, [parts, simplifier, paint]);
 
   useFrame(({ camera }) => {
     poseModel(parts, runtime);

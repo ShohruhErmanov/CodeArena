@@ -54,7 +54,6 @@ non-commercial; its link beside the values and the CC BY credits in the info pan
 The open world around the old city (2026-12-24, `src/features/world/openworld/`, `docs/3d/OPEN_WORLD.md`): roads, river, lakes, areas and hills all come from
 `plan.ts`, read alike by drawing, collision, map and pedestrians. The old city (±150 m) keeps its coordinates; areas are not districts and hold no gameplay.
 Its decoration, shops, suburb houses and trees are third-party models (`docs/3d/OPEN_WORLD_DECOR.md`, `asset:open-world`, CC0 and CC BY 3.0); `/credits` lists them and must stay.
-<<<<<<< HEAD
 Two car dealerships stand in it (2026-12-24, `openworld/dealerships/`, `docs/3d/DEALERSHIPS.md`, `asset:dealerships`): places of an area (`AREA_LOCATIONS`), not of a district;
 one walks in and buys cars with XP from the staff (`src/features/garage/`, `backend/src/modules/vehicles`): the server owns prices, balance, ownership and who drives;
 `xp` is all XP earned (ranks count it), `xpSpent` what was paid, so spend only through `XpLedgerService.spend`. Seed: `npm --prefix backend run db:seed:vehicles`.
@@ -64,11 +63,9 @@ Economy (2026-12-25, `backend/src/modules/economy` and `jobs`, client `src/featu
 `backend/src/config/economy.ts`. Cars cost coins or XP. The venues' places stand in that file and in `locations.ts`; `tests/economy-places.test.ts` compares them.
 GPS navigation and the mini-map (2026-12-25, `src/features/navigation/`, `docs/3d/NAVIGATION.md`): road and pavement graphs are made from the streets and `plan.ts`
 at run time, so a new road needs no extra data; planning happens five times a second at most, never per frame; it navigates only and changes no game data.
-=======
 AI traffic with working lights (2026-12-25, `src/features/traffic/`, `docs/traffic/`, start with `AI_TRAFFIC_SYSTEM.md`; `asset:traffic-signals`, `asset:traffic-cars`): the lane graph
 is computed from `streets.ts` and `plan.ts`, the simulation runs in fixed steps without three.js or React, and one controller per junction feeds lenses, drivers, people,
 the player's red-light stop and the display. Its cars are light copies of five CC BY cars only: never add one with a non-commercial licence. F8 (dev or `?debug`) shows its inner life.
->>>>>>> 74db20a755568e59735a68931d967d908f061ea5
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`

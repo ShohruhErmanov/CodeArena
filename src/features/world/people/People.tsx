@@ -17,11 +17,8 @@ import type { Obstacle } from "./avoidance";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
 import { getVehicleRuntimes } from "@/features/vehicles/runtime";
 import { PeopleBatch } from "./peopleBatch";
-<<<<<<< HEAD
 import { presentPeople } from "./present";
-=======
 import { getTraffic } from "@/features/traffic/runtime";
->>>>>>> 74db20a755568e59735a68931d967d908f061ea5
 
 const SEED = 20261221;
 

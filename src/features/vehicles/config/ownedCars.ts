@@ -1,6 +1,8 @@
 import type { OwnedCarCode } from "@/three/loaders/assetRegistry";
 import RIGS from "./ownedCarRigs.json";
-import { MALIBU_TUNING, type Vec3, type VehicleSpec, type VehicleTuning } from "./vehicles";
+import { mirrorLamps } from "./lamps";
+import { MALIBU_TUNING } from "./tuning";
+import type { Vec3, VehicleSpec, VehicleTuning } from "./vehicles";
 
 /**
  * The cars sold by the dealerships. Their models are bodies with four wheels that turn (scripts/assets/build-owned-cars.mjs);
@@ -44,6 +46,7 @@ export function ownedCarSpec(code: OwnedCarCode, name: string): VehicleSpec {
     sealed: true,
     length,
     width,
+    height,
     wheelbase,
     wheelRadius: rig.wheelRadius,
     hip,
@@ -51,10 +54,18 @@ export function ownedCarSpec(code: OwnedCarCode, name: string): VehicleSpec {
     doorside: [width / 2 + 0.45, 0, doorRear - 0.25],
     door: {
       node: "door", pivot: hinge, openAngle: -0.95, openTime: 0.8, closeTime: 0.5,
-      outerHandle: [0.04, seat + 0.4 - hinge[1], doorRear - hinge[2] + 0.22], innerGrip: [-0.15, 0.1, -0.58], pushPoint: [0.02, 0.35, -1.08],
+      outerHandle: [0.04, seat + 0.4 - hinge[1], doorRear - hinge[2] + 0.22], innerGrip: [-0.15, 0.1, -0.58], pushPoint: [0.02, 0.35, -1.08], brace: [-0.1, 0.3, -0.75],
     },
     steering: { node: null, pivot: [x, seat + 0.36, hip[2] + 0.42], axis: [0, 0.33, -0.944], radius: 0.18 },
     wheels: { fl: part("fl"), fr: part("fr"), rl: part("rl"), rr: part("rr") },
+    // The rig has no lamps: usual places for the size of the car.
+    lamps: mirrorLamps({
+      head: [[width * 0.36, height * 0.46, length / 2]],
+      tail: [[width * 0.37, height * 0.54, -length / 2]],
+      reverse: [[width * 0.3, height * 0.5, -length / 2]],
+      turn: [[width * 0.42, height * 0.44, length / 2 - 0.08], [width * 0.42, height * 0.52, -length / 2 + 0.04]],
+      cabin: [0, height * 0.85, hip[2]],
+    }),
     tuning: { ...MALIBU_TUNING, ...tuning },
   };
 }

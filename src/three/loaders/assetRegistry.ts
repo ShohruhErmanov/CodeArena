@@ -1,10 +1,5 @@
-<<<<<<< HEAD
-export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "perchingBirds" | "cityPeople" | "seasons" | "openWorldDecor" | "dealerships" | OwnedCarAssetId | "officeKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
-/** The eight buildings that can be entered. */
-=======
-export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "cityPeople" | "trafficSignals" | "trafficCars" | "seasons" | "openWorldDecor" | "officeKit" | "venueKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
+export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "perchingBirds" | "cityPeople" | "trafficSignals" | "trafficCars" | "seasons" | "openWorldDecor" | "dealerships" | OwnedCarAssetId | "officeKit" | "venueKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
 /** The nine buildings with a Blender-made facade and rooms behind their door. */
->>>>>>> 74db20a755568e59735a68931d967d908f061ea5
 export type LandmarkAssetId =
   | "developerTower"
   | "innovationHub"

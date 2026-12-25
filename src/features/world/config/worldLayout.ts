@@ -177,12 +177,8 @@ export function buildOpenWorld(blockCount: number, newYear = false): CollisionWo
   const city = buildCollisionWorld(blockCount, newYear);
   return {
     ...city,
-<<<<<<< HEAD
-    colliders: [...city.colliders, ...openLayout().colliders, ...(newYear ? festiveColliders() : [])],
-    surfaces: [...(city.surfaces ?? []), ...dealershipSites().flatMap((s) => s.floors)],
-=======
     colliders: [...city.colliders, ...openLayout().colliders, ...(newYear ? festiveColliders() : []), ...trafficColliders()],
->>>>>>> 74db20a755568e59735a68931d967d908f061ea5
+    surfaces: [...(city.surfaces ?? []), ...dealershipSites().flatMap((s) => s.floors)],
     terrain: openGroundAt,
     // Never reached: the barrier on the slopes stands well inside.
     bounds: { minX: PERIMETER.minX - 20, maxX: PERIMETER.maxX + 20, minZ: PERIMETER.minZ - 20, maxZ: PERIMETER.maxZ + 20 },

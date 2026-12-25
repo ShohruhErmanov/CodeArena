@@ -4,14 +4,10 @@ import { EXTERNAL_PLACEMENTS } from "@/features/world/config/externalPlacements"
 import { VEHICLES, type Vec3, type VehicleSpec } from "./config/vehicles";
 import { createEngine, type EngineState } from "./physics/engine";
 import { createVehicleState, footprint, type VehicleState } from "./physics/vehiclePhysics";
-<<<<<<< HEAD
 import { districtAt } from "@/features/world/config/districts";
 import { useVehicleStore } from "./store";
-import { createDoor, createDriverMachine, createDriverPose, type DoorState, type DriverMachine, type DriverPose, type Refusal } from "./state/vehicleMachine";
-=======
 import { createLevels, createLights, type LampLevels, type LightState } from "./state/lights";
-import { createDoor, createDriverMachine, createDriverPose, type DoorState, type DriverMachine, type DriverPose } from "./state/vehicleMachine";
->>>>>>> 74db20a755568e59735a68931d967d908f061ea5
+import { createDoor, createDriverMachine, createDriverPose, type DoorState, type DriverMachine, type DriverPose, type Refusal } from "./state/vehicleMachine";
 
 /**
  * Per-frame vehicle values, kept at module level (like the character runtime) so a quality change that
@@ -81,15 +77,12 @@ export function requestVehicleEntry(id: string): void {
 }
 let asking = false;
 
-<<<<<<< HEAD
 /** Of the colliders, above the ground under the car. */
 const HEIGHT = 1.45;
 /** Rounds of a footprint, and a place no one gets to. */
 const ROUNDS = 4;
 const NOWHERE = 1e6;
 
-=======
->>>>>>> 74db20a755568e59735a68931d967d908f061ea5
 export const colliderPrefix = (id: string) => `vehicle-${id}-`;
 
 export function getVehicleRuntimes(): VehicleRuntime[] {
@@ -100,38 +93,7 @@ export function getVehicleRuntimes(): VehicleRuntime[] {
     if (!placement) continue;
     const yaw = placement.yaw ?? 0;
     const y = placement.y ?? 0;
-<<<<<<< HEAD
     runtimes.push(createRuntime(spec.code, spec, { x: placement.x, z: placement.z, yaw, y }, roundsOf(spec.code)));
-=======
-    const { radius, offsets } = footprint(spec);
-    const state = createVehicleState(placement.x, placement.z, yaw, y);
-    const runtime: VehicleRuntime = {
-      id: spec.code,
-      spec,
-      state,
-      prev: snapshot(state, blankView()),
-      view: snapshot(state, blankView()),
-      door: createDoor(),
-      lights: createLights(),
-      lamps: createLevels(),
-      engine: createEngine(),
-      horn: false,
-      parked: { x: placement.x, z: placement.z, yaw, y },
-      lastSafe: { x: placement.x, z: placement.z, yaw },
-      colliders: offsets.map((_, i) => ({
-        kind: "cylinder" as const,
-        id: `${colliderPrefix(spec.code)}${i}`,
-        x: placement.x,
-        z: placement.z,
-        radius,
-        height: spec.height,
-        seeThrough: true,
-        moves: true,
-      })),
-    };
-    syncColliders(runtime);
-    runtimes.push(runtime);
->>>>>>> 74db20a755568e59735a68931d967d908f061ea5
   }
   return runtimes;
 }
@@ -149,6 +111,10 @@ function createRuntime(id: string, spec: VehicleSpec, { x, z, yaw, y }: VehicleR
     prev: snapshot(state, blankView()),
     view: snapshot(state, blankView()),
     door: createDoor(),
+    lights: createLights(),
+    lamps: createLevels(),
+    engine: createEngine(),
+    horn: false,
     parked: { x, z, yaw, y },
     lastSafe: { x, z, yaw },
     colliders,

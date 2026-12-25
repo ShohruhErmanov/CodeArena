@@ -137,15 +137,9 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     const nearby = inside
       ? findNearestInteractable(stationsFor(c), c.x, c.z, interaction.nearbyId, 0.2)
       : insideId
-<<<<<<< HEAD
-      ? (findComputer(COMPUTERS[insideId], world, c.x, c.z, runtime.cameraYaw, interaction.nearbyId) ??
-        findNearestInteractable(INTERIOR_SPOTS[insideId], c.x, c.z, interaction.nearbyId))
-      : (findNearestInteractable(DEALER_SPOTS, c.x, c.z, interaction.nearbyId, 0.3) ?? findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId));
-=======
         ? (findComputer(COMPUTERS[insideId], world, c.x, c.z, runtime.cameraYaw, interaction.nearbyId) ??
           findNearestInteractable(INTERIOR_SPOTS[insideId], c.x, c.z, interaction.nearbyId))
-        : findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId);
->>>>>>> 74db20a755568e59735a68931d967d908f061ea5
+        : (findNearestInteractable(DEALER_SPOTS, c.x, c.z, interaction.nearbyId, 0.3) ?? findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId));
     interaction.setNearby(nearby?.id ?? null);
     if (input.interactPressed && interaction.openId === null) {
       if (inside) {
