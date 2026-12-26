@@ -13,9 +13,16 @@ export interface Climate {
   wetness: number;
   /** Snow lying on what faces the sky. */
   snowCover: number;
+  /** Ice on streets, and how far lying snow has turned to slush. */
+  ice: number;
+  slush: number;
+  /** Water film on an even road, millimetres. */
+  water: number;
+  /** Air temperature, °C. */
+  temperature: number;
 }
 
-export const CALM: Climate = { cloud: 0, fog: 0, rain: 0, snowfall: 0, windX: 0, windZ: 0, wetness: 0, snowCover: 0 };
+export const CALM: Climate = { cloud: 0, fog: 0, rain: 0, snowfall: 0, windX: 0, windZ: 0, wetness: 0, snowCover: 0, ice: 0, slush: 0, water: 0, temperature: 15 };
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -30,6 +37,12 @@ function coverOf({ snowDepth, snowRate, condition, temperature }: WeatherReport)
   return Math.max(lying, settling);
 }
 
+/** Water left on the road by rain, mm: thin in a drizzle, a few millimetres in a downpour. The amounts are estimated. */
+const filmOf = (rain: number): number => (rain > 0 ? 0.2 + 2.2 * rain ** 1.6 : 0);
+
+/** How far water freezes on a road: not at all above zero, completely from about -3 °C on. Estimated. */
+const freezing = (temperature: number): number => clamp((0.3 - temperature) / 3);
+
 /** The look a report asks for. Without one the sky is neutral: nothing falls that nobody measured. */
 export function climateOf(report: WeatherReport | null): Climate {
   if (!report) return CALM;
@@ -41,6 +54,7 @@ export function climateOf(report: WeatherReport | null): Climate {
   const fog = condition === "fog" ? clamp(1.05 - Math.min(seen, 1500) / 2500) : seen < 5000 ? 0.4 * (1 - seen / 5000) : 0;
   const snowCover = coverOf(report);
   const from = (windDirection * Math.PI) / 180;
+  const frozen = freezing(temperature);
   return {
     cloud: Math.max(report.cloudCover, falling > 0 ? 0.75 : 0),
     fog,
@@ -50,15 +64,21 @@ export function climateOf(report: WeatherReport | null): Climate {
     windZ: Math.cos(from) * windSpeed,
     wetness: Math.max(rain > 0 ? clamp(0.4 + rain) : 0, snowCover > 0 && temperature > 0.5 ? 0.4 : 0, fog * 0.25),
     snowCover,
+    // Freezing rain covers everything, rime in fog and snow that wheels have polished only some places.
+    ice: frozen * Math.max(rain > 0 ? clamp(0.6 + rain) : 0, fog * 0.3, snowCover * 0.28),
+    slush: snowCover > 0 ? clamp((temperature + 1) / 2) : 0,
+    water: filmOf(rain) * (1 - frozen) || (snowCover > 0 && temperature > 0.5 ? 0.3 : 0),
+    temperature,
   };
 }
 
 /** The sky changes within seconds; water and snow need minutes to gather and to go. */
 const SKY_SECONDS = 7;
-const RISE = { wetness: 30, snowCover: 240 };
-const FALL = { wetness: 300, snowCover: 420 };
-const SKY = ["cloud", "fog", "rain", "snowfall", "windX", "windZ"] as const;
-const GROUND = ["wetness", "snowCover"] as const;
+const RISE = { wetness: 30, snowCover: 240, ice: 150, slush: 120, water: 25 };
+/** Water runs off long before the road is dry. */
+const FALL = { wetness: 300, snowCover: 420, ice: 240, slush: 200, water: 20 };
+const SKY = ["cloud", "fog", "rain", "snowfall", "windX", "windZ", "temperature"] as const;
+const GROUND = ["wetness", "snowCover", "ice", "slush", "water"] as const;
 const CLOSE = 0.002;
 
 /** Moves `now` towards `target`; returns whether anything still changes. */
@@ -71,11 +91,14 @@ export function stepClimate(now: Climate, target: Climate, seconds: number): boo
     if (Math.abs(now[key] - target[key]) < CLOSE) now[key] = target[key];
     moving = true;
   }
+  // A wet road that freezes is icy until the water is gone, although no report speaks of ice.
+  const black = Math.min(1, now.wetness * 1.2) * freezing(now.temperature);
   for (const key of GROUND) {
-    if (now[key] === target[key]) continue;
-    const gap = target[key] - now[key];
+    const aim = key === "ice" ? Math.max(target.ice, black) : target[key];
+    if (now[key] === aim) continue;
+    const gap = aim - now[key];
     const step = seconds / (gap > 0 ? RISE : FALL)[key];
-    now[key] = Math.abs(gap) <= step ? target[key] : now[key] + Math.sign(gap) * step;
+    now[key] = Math.abs(gap) <= step ? aim : now[key] + Math.sign(gap) * step;
     moving = true;
   }
   return moving;

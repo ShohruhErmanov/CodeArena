@@ -7,8 +7,8 @@ import { createStore } from "zustand/vanilla";
  */
 export type InputAction = "forward" | "back" | "left" | "right" | "sprint" | "jump" | "interact" | "camera" | "reset" | "zoomIn" | "zoomOut" | "horn" | DriveCommand;
 /** Switches of a car, one press each; they do nothing on foot. */
-export type DriveCommand = "headlights" | "indicateLeft" | "indicateRight" | "hazard" | "cabinLight" | "sound";
-const DRIVE_COMMANDS: ReadonlySet<string> = new Set<DriveCommand>(["headlights", "indicateLeft", "indicateRight", "hazard", "cabinLight", "sound"]);
+export type DriveCommand = "headlights" | "indicateLeft" | "indicateRight" | "hazard" | "cabinLight" | "sound" | "abs" | "tcs" | "esc";
+const DRIVE_COMMANDS: ReadonlySet<string> = new Set<DriveCommand>(["headlights", "indicateLeft", "indicateRight", "hazard", "cabinLight", "sound", "abs", "tcs", "esc"]);
 
 export const KEY_BINDINGS: Readonly<Record<string, InputAction>> = {
   KeyW: "forward",
@@ -38,6 +38,10 @@ export const KEY_BINDINGS: Readonly<Record<string, InputAction>> = {
   KeyI: "cabinLight",
   KeyM: "sound",
   KeyH: "horn",
+  // Driving aids, for those who want to feel the road without them.
+  KeyB: "abs",
+  KeyT: "tcs",
+  KeyN: "esc",
 };
 
 export interface InputState {

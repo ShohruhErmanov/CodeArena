@@ -7,11 +7,17 @@ import { areaAt } from "@/features/world/openworld/areas";
 import { visualGroundHeight } from "@/features/world/config/worldLayout";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import { nightShare } from "@/three/lighting/lightingConfig";
+import { roadUnder, wordOf } from "@/features/world/climate/roadSurface";
+import { climate } from "@/features/world/climate/climateState";
 import { toggleVehicleSound } from "../audio/soundStore";
+import { toggleAid, useAids } from "../aidsStore";
+import { recordContacts } from "../effects/contacts";
+import { brakingLimit } from "../physics/limits";
+import { speedLimitAt } from "@/features/traffic/network/speedLimit";
 import { obeyRedLight } from "@/features/traffic/player/redLight";
 import { createPoseFrame, type DriverPoseFrame } from "../avatar/driverPose";
 import { stepEngine } from "../physics/engine";
-import { IDLE_INPUT, PARKED_INPUT, REVERSE_DELAY, stepVehicle, worldFor, type VehicleInput } from "../physics/vehiclePhysics";
+import { haltVehicle, IDLE_INPUT, PARKED_INPUT, REVERSE_DELAY, stepVehicle, worldFor, type VehicleInput } from "../physics/vehiclePhysics";
 import {
   carBodyMatrix,
   carRootMatrix,
@@ -38,7 +44,9 @@ import {
   type Timeline,
 } from "../state/vehicleMachine";
 import { lampLevels, stepLights, switchLights } from "../state/lights";
-import { useVehicleStore, type DriveStatus } from "../store";
+import type { Aids } from "../physics/chassis";
+import type { RoadContact } from "../physics/tyre";
+import { useVehicleStore, type AidLamp, type DashFacts, type DriveStatus } from "../store";
 
 /** Fixed simulation step, the same rate as the character controller. */
 const STEP = 1 / 60;
@@ -47,6 +55,8 @@ const MAX_FRAME = 0.1;
 const PROMPT_RADIUS = 1.6;
 const WALK_SPEED = 1.5;
 const CHARACTER_RADIUS = 0.35;
+/** What the red-light guard is told about the brakes. */
+const brakes = { demand: 11, limit: 9 };
 
 const bodyMatrix = new Matrix4();
 const rootMatrix = new Matrix4();
@@ -77,7 +87,7 @@ function runCar(car: VehicleRuntime, input: VehicleInput, driven: boolean, dt: n
   const { state } = car;
   const throttle = driven ? input.throttle : 0;
   car.engine.running = driven;
-  stepEngine(car.engine, state.speed, throttle, car.spec.tuning, dt);
+  stepEngine(car.engine, state.chassis.drive, car.spec.profile.engine.idle, dt);
   stepLights(car.lights, state.steer, dt);
   const reversing = driven && (state.speed < -0.05 || state.brakeHold >= REVERSE_DELAY);
   const braking = driven && ((throttle < 0 && !reversing) || (throttle > 0 && state.speed < -0.3));
@@ -101,6 +111,31 @@ function statusOf(car: VehicleRuntime): DriveStatus {
   if (car.lamps.reverse > 0) return "reversing";
   if (car.lamps.brake > 0 && Math.abs(car.state.speed) > 0.3) return "braking";
   return Math.abs(car.state.speed) > 0.3 ? "driving" : "ready";
+}
+
+const contacts: RoadContact[] = [];
+/** What the four tyres stand on. */
+function contactsOf(car: VehicleRuntime): readonly RoadContact[] {
+  contacts.length = 0;
+  for (const wheel of car.state.chassis.wheels) contacts.push(wheel.road);
+  return contacts;
+}
+
+/** How long a lamp of the dashboard stays lit after its system has acted, s. */
+const LAMP = 0.35;
+/** For the dashboard: which systems are working, missing or switched off, and whether the tyres hold. */
+function gripFacts(car: VehicleRuntime, on: Readonly<Aids>): Pick<DashFacts, "abs" | "tcs" | "esc" | "traction"> {
+  const { sinceAbs, sinceTcs, sinceEsc, wheels, slide } = car.state.chassis;
+  const { aids } = car.spec.profile;
+  const lamp = (has: boolean, switched: boolean, since: number): AidLamp => (!has ? "none" : !switched ? "off" : since < LAMP ? "working" : "ready");
+  let use = 0;
+  let afloat = 0;
+  for (const wheel of wheels) {
+    use = Math.max(use, wheel.sliding > 0.6 ? wheel.use : 0);
+    afloat = Math.max(afloat, wheel.afloat);
+  }
+  const traction = afloat > 0.35 ? "floating" : use > 1.4 || (Math.abs(slide) > 2.5 && use > 1) ? "sliding" : use > 0.95 ? "limit" : "holds";
+  return { abs: lamp(aids.abs, on.abs, sinceAbs), tcs: lamp(aids.tcs, on.tcs, sinceTcs), esc: lamp(aids.esc, on.esc, sinceEsc), traction };
 }
 
 /** The driver's-door spot in the world, at ground level. */
@@ -247,12 +282,15 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
     loop.input.steer = drive.steer;
     loop.input.handbrake = drive.handbrake;
     // A layer over the pedals: at a red light the car brakes before the line, whatever the driver presses.
-    obeyRedLight(state, spec.length, loop.input);
+    brakes.demand = spec.profile.brakes.demand;
+    brakes.limit = brakingLimit(spec.profile, state.chassis.wheels.reduce((sum, w) => sum + w.road.grip, 0) / 4);
+    obeyRedLight(state, spec.length, loop.input, brakes);
     if (drive.cameraPressed) store.set({ camera: nextCameraMode(store.camera, spec.cockpit) });
     if (drive.resetPressed) resetCar(car);
     car.horn = drive.horn;
     for (const command of drive.commands) {
       if (command === "sound") toggleVehicleSound();
+      else if (command === "abs" || command === "tcs" || command === "esc") toggleAid(command);
       else switchLights(car.lights, command);
     }
     if (drive.interactPressed) {
@@ -267,10 +305,12 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
     }
     const carWorld = worldFor(collisionWorld, colliderPrefix(car.id));
     const ground = (x: number, z: number) => visualGroundHeight(collisionWorld, x, z) + 0.02;
+    const aids = useAids.getState();
     loop.accumulator += dt;
     while (loop.accumulator >= STEP) {
       snapshot(state, car.prev);
-      const result = stepVehicle(state, m.phase === "seated" ? loop.input : IDLE_INPUT, spec, STEP, carWorld, ground);
+      const result = stepVehicle(state, m.phase === "seated" ? loop.input : IDLE_INPUT, spec, STEP, carWorld, ground, roadUnder, aids);
+      recordContacts(state, spec, STEP, ground);
       if (!result.collided) {
         loop.safeTimer += STEP;
         if (loop.safeTimer > 1 && Math.abs(state.speed) < 12) {
@@ -296,6 +336,12 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
         speedKmh: kmh,
         gear: state.speed > 0.3 ? "D" : car.lamps.reverse > 0 ? "R" : "N",
         forwardGear: car.engine.gear,
+        rpm: Math.round(car.engine.rpm / 50) * 50,
+        redline: spec.profile.engine.redline,
+        ...gripFacts(car, aids),
+        road: wordOf(contactsOf(car)),
+        temperature: Math.round(climate.temperature),
+        speedLimit: speedLimitAt(state.x, state.z),
         status: statusOf(car),
         handbrake: loop.input.handbrake,
         headlights,
@@ -309,7 +355,7 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
   } else {
     loop.accumulator = 0;
     // Parked while getting in or out: the handbrake holds the car, the body settles.
-    stepVehicle(state, PARKED_INPUT, spec, dt, worldFor(collisionWorld, colliderPrefix(car.id)), (x, z) => visualGroundHeight(collisionWorld, x, z) + 0.02);
+    stepVehicle(state, PARKED_INPUT, spec, dt, worldFor(collisionWorld, colliderPrefix(car.id)), (x, z) => visualGroundHeight(collisionWorld, x, z) + 0.02, roadUnder);
     snapshot(state, car.prev);
     snapshot(state, car.view);
     syncColliders(car);
@@ -397,7 +443,7 @@ function finishExit(car: VehicleRuntime, runtime: CharacterRuntime, collisionWor
   c.grounded = true;
   c.yaw = car.state.yaw;
   runtime.cameraYaw = car.state.yaw + Math.PI;
-  car.state.speed = 0;
+  haltVehicle(car.state);
   snapshot(car.state, car.prev);
   snapshot(car.state, car.view);
   syncColliders(car);
@@ -409,9 +455,8 @@ function resetCar(car: VehicleRuntime): void {
   s.x = car.lastSafe.x;
   s.z = car.lastSafe.z;
   s.yaw = car.lastSafe.yaw;
-  s.speed = 0;
+  haltVehicle(s);
   s.steer = 0;
-  s.yawRate = 0;
   s.pitch = s.pitchRate = s.roll = s.rollRate = s.heave = s.heaveRate = s.climb = 0;
   snapshot(s, car.prev);
   snapshot(s, car.view);
@@ -450,7 +495,7 @@ function writePoseFrame(f: DriverPoseFrame, car: VehicleRuntime, pose: typeof dr
   // Arms: both hands hold the wheel at ten to two (in view of the cockpit camera), turning with it.
   const s = spec.steering;
   const a = offset.set(s.axis[0], s.axis[1], s.axis[2]).normalize();
-  const wheelTurn = Math.max(-1.1, Math.min(1.1, state.steer * spec.tuning.steeringRatio));
+  const wheelTurn = Math.max(-1.1, Math.min(1.1, state.steer * spec.profile.steering.ratio));
   const grip = (g: DriverPoseFrame["armLeft"], hand: DriverPoseFrame["handLeft"], side: number, busy: number) => {
     // Straight out from the wheel's centre (car +X for the left hand), turned with the wheel about its axis.
     radial.set(side, 0, 0).addScaledVector(a, -a.x * side).normalize();

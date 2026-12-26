@@ -10,6 +10,8 @@ export interface NearCar {
   distance: number;
   pan: number;
   speed: number;
+  /** Ignitions of the engine per second. */
+  hz: number;
   /** Speeding up, 0 to 1. */
   effort: number;
 }
@@ -95,19 +97,19 @@ export class TrafficSound {
     parameter.setTargetAtTime(value, this.context.currentTime, seconds);
   }
 
-  /** `near`: the nearest cars, nearest first. `others`: how many more there are around. */
-  update(near: readonly NearCar[], others: number, on: boolean): void {
+  /** `near`: the nearest cars, nearest first. `others`: how many more there are around. `wet`: water on the road, 0 to 1. */
+  update(near: readonly NearCar[], others: number, wet: number, on: boolean): void {
     this.glide(this.master.gain, on ? LOUDNESS : 0, 0.2);
     this.voices.forEach((voice, i) => {
       const car = near[i];
       const level = car ? Math.max(0, 1 - car.distance / HEARD_WITHIN) ** 2 : 0;
       if (car) {
-        this.glide(voice.engine.frequency, 38 + car.speed * 4.2 + car.effort * 16);
-        this.glide(voice.tyreFilter.frequency, 380 + car.speed * 70);
+        this.glide(voice.engine.frequency, car.hz);
+        this.glide(voice.tyreFilter.frequency, (380 + car.speed * 70) * (1 + 1.6 * wet));
         this.glide(voice.pan.pan, Math.max(-0.85, Math.min(0.85, car.pan)));
       }
       this.glide(voice.engineGain.gain, level * (0.1 + (car?.effort ?? 0) * 0.2));
-      this.glide(voice.tyreGain.gain, level * Math.min(1, (car?.speed ?? 0) / 11) * 0.7);
+      this.glide(voice.tyreGain.gain, level * Math.min(1, (car?.speed ?? 0) / 11) * (0.7 + 0.5 * wet));
     });
     this.glide(this.murmur.gain, Math.min(1, others / 24) * 0.55, 0.8);
   }

@@ -39,6 +39,9 @@ export interface QualityProfile {
   furnitureDetailReach: number;
   /** Inside a building the sun shadows keep moving (true) or stay as they were at the door (false, no shadow pass). */
   liveIndoorShadows: boolean;
+  /** Most tyre marks on the ground at once, each about 30 cm long, and most puffs of smoke, spray, snow and dust in the air. */
+  tyreMarks: number;
+  tyrePuffs: number;
   /** A parked car farther from the camera than this is drawn as one simplified mesh per material, metres. */
   carDetailReach: number;
 }
@@ -64,6 +67,8 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     signalReach: 130,
     furnitureDetailReach: 4,
     liveIndoorShadows: false,
+    tyreMarks: 500,
+    tyrePuffs: 60,
     carDetailReach: 12,
   },
   medium: {
@@ -86,6 +91,8 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     signalReach: 190,
     furnitureDetailReach: 12,
     liveIndoorShadows: false,
+    tyreMarks: 1200,
+    tyrePuffs: 160,
     carDetailReach: 25,
   },
   high: {
@@ -108,6 +115,8 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     signalReach: 260,
     furnitureDetailReach: Infinity,
     liveIndoorShadows: true,
+    tyreMarks: 2048,
+    tyrePuffs: 320,
     carDetailReach: 35,
   },
 };

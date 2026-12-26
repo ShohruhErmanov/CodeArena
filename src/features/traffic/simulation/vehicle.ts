@@ -1,3 +1,4 @@
+import type { VehicleProfile } from "@/features/vehicles/config/profiles";
 import type { Lane } from "../network/network";
 import type { Pose } from "../types";
 import type { DriverStyle } from "./driver";
@@ -11,6 +12,8 @@ export interface VehicleShape {
   wheelbase: number;
   /** Front bumper to front axle. */
   overhang: number;
+  /** Engine, tyres and brakes of the real car; without one the reference tyre and any engine will do. */
+  profile?: VehicleProfile;
 }
 
 /** One vehicle of the traffic. It is moved along lanes; the pose is worked out from where its two axles are. */
@@ -20,6 +23,8 @@ export interface TrafficVehicle {
   /** Index of the model and of its paint, for drawing. */
   model: number;
   paint: number;
+  /** How this driver drives on a dry road, and on the road as it is. */
+  nature: DriverStyle;
   driver: DriverStyle;
   /** Lane under the front bumper, and the bumper's place on it. */
   lane: Lane;

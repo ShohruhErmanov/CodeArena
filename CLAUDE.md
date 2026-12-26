@@ -69,6 +69,10 @@ the player's red-light stop and the display. Its cars are light copies of five C
 Performance (2026-12-25, `docs/performance/`, start with `PERFORMANCE_FINAL_REPORT.md`): shaders are compiled beside the page by `ProgramGate` (`src/three/utils/programGate.ts`);
 call `prepareToShow` before showing something hidden with new materials. Heavy arithmetic goes through `workerClient` or `inSteps`. F9 (dev or `?debug`) shows the performance
 panel; `npm run perf:startup|perf:play|perf:memory|perf:session` measure a build served by `vite preview`. Compare builds by turns, with nothing else running.
+Vehicle dynamics (2026-12-26, `docs/vehicles/`, start with `REALISTIC_VEHICLE_PHYSICS.md`): four tyres with combined slip, engine and gears, springs, ABS/TCS/ESC (keys B, T, N). Every number of a
+car is in `src/features/vehicles/config/profiles.ts`; mark what no source gives as `estimated`, never invent a source. Player, AI traffic, sound, marks and dashboard read one state; the road under a
+tyre comes only from `world/climate/roadSurface.ts`, whose noise (`groundNoise.ts`) must stay equal to the shader's (`climateMaterial.ts`). Speed limits: `traffic/network/cityRoads.ts`.
+After changing physics run `src/features/vehicles` and `src/features/traffic` and update `PHYSICS_VALIDATION_REPORT.md`. Weather trials (the badge) are per player and never stored.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`

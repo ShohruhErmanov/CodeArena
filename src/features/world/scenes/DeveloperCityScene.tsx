@@ -41,6 +41,7 @@ import { FrontendCity } from "@/features/frontend-city/components/FrontendCity";
 import { ExternalPlacements } from "../components/ExternalPlacements";
 import { Vehicles } from "@/features/vehicles/components/Vehicles";
 import { Traffic } from "@/features/traffic/components/Traffic";
+import { TyreEffects } from "@/features/vehicles/components/TyreEffects";
 import { VehicleAudio } from "@/features/vehicles/components/VehicleAudio";
 import { VehicleSystem } from "@/features/vehicles/components/VehicleSystem";
 import { VehicleCamera } from "@/features/vehicles/components/VehicleCamera";
@@ -147,6 +148,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
         <SeasonalCity profile={profile} />
         <ExternalPlacements profile={profile} />
         <Vehicles profile={profile} />
+        {exploring && <TyreEffects profile={profile} still={reducedMotion} />}
         <Traffic profile={profile} runtime={runtime} world={world} live={exploring && !reducedMotion} />
         <CompanyInteriors profile={profile} runtime={runtime} reducedMotion={reducedMotion} />
         <DistrictLabels />

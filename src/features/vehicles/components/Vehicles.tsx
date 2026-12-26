@@ -14,6 +14,7 @@ import { paintModel } from "../paint";
 import { LampSet } from "../lights/lampSet";
 import { getVehicleRuntimes, OWNED_ID, SWAY_PIVOT, type VehicleRuntime } from "../runtime";
 import { FarCar } from "../farCar";
+import { ORDER } from "../physics/vehiclePhysics";
 import { doorEase } from "../state/vehicleMachine";
 import { useVehicleStore } from "../store";
 
@@ -24,7 +25,7 @@ interface Rigged {
   sprung: Group;
   door: Group | null;
   steering: Group | null;
-  wheels: Array<{ steer: Group; spin: Group; front: boolean }>;
+  wheels: Array<{ steer: Group; spin: Group; index: number; rest: number }>;
 }
 
 /**
@@ -72,7 +73,7 @@ function rig(runtime: VehicleRuntime, scene: Object3D, castShadow: boolean): Rig
     const node = steer.children[0]!;
     steer.add(spin);
     spin.add(node);
-    return [{ steer, spin, front: key === "fl" || key === "fr" }];
+    return [{ steer, spin, index: ORDER.indexOf(key), rest: w.pivot[1] }];
   });
   // Whatever is left (the body and any part the rig did not name) rides on the sprung body.
   for (const child of [...model.children]) body.add(child);
@@ -90,13 +91,15 @@ function poseModel(parts: Rigged, runtime: VehicleRuntime): void {
   parts.body.position.y = SWAY_PIVOT[1] + state.heave;
   parts.body.rotation.set(state.pitch, 0, state.roll);
   for (const w of parts.wheels) {
-    w.steer.rotation.set(0, w.front ? state.steer : 0, 0);
-    w.spin.rotation.set(state.spin, 0, 0);
+    // Every wheel turns as fast as the road, the brake or the engine makes it, and stands on its own piece of ground.
+    w.steer.position.y = w.rest + state.lifts[w.index]!;
+    w.steer.rotation.set(0, w.index < 2 ? state.steer : 0, 0);
+    w.spin.rotation.set(state.spins[w.index]!, 0, 0);
   }
   parts.door?.rotation.set(0, spec.door.openAngle * doorEase(door), 0);
   if (parts.steering) {
     axis.set(spec.steering.axis[0], spec.steering.axis[1], spec.steering.axis[2]).normalize();
-    parts.steering.quaternion.copy(turn.setFromAxisAngle(axis, state.steer * spec.tuning.steeringRatio));
+    parts.steering.quaternion.copy(turn.setFromAxisAngle(axis, state.steer * spec.profile.steering.ratio));
   }
 }
 

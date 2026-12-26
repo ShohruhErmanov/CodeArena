@@ -24,8 +24,10 @@ export interface VehicleView {
   heave: number;
   incline: number;
   bank: number;
-  spin: number;
   steer: number;
+  /** Roll angle of every wheel, and its height above the plane of the car (order: chassis). */
+  spins: number[];
+  lifts: number[];
 }
 
 export interface VehicleRuntime {
@@ -147,10 +149,10 @@ export function setOwnedCar(car: { spec: VehicleSpec; place: VehicleRuntime["par
 }
 
 function blankView(): VehicleView {
-  return { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, heave: 0, incline: 0, bank: 0, spin: 0, steer: 0 };
+  return { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, heave: 0, incline: 0, bank: 0, steer: 0, spins: [0, 0, 0, 0], lifts: [0, 0, 0, 0] };
 }
 
-export function snapshot(state: VehicleView, out: VehicleView): VehicleView {
+export function snapshot(state: VehicleState, out: VehicleView): VehicleView {
   out.x = state.x;
   out.y = state.y;
   out.z = state.z;
@@ -160,8 +162,11 @@ export function snapshot(state: VehicleView, out: VehicleView): VehicleView {
   out.heave = state.heave;
   out.incline = state.incline;
   out.bank = state.bank;
-  out.spin = state.spin;
   out.steer = state.steer;
+  for (let i = 0; i < 4; i += 1) {
+    out.spins[i] = state.chassis.wheels[i]!.spin;
+    out.lifts[i] = state.chassis.wheels[i]!.lift;
+  }
   return out;
 }
 
@@ -187,8 +192,12 @@ export function interpolateView(v: VehicleRuntime, alpha: number): void {
   o.heave = p.heave + (s.heave - p.heave) * a;
   o.incline = p.incline + (s.incline - p.incline) * a;
   o.bank = p.bank + (s.bank - p.bank) * a;
-  o.spin = lerpAngle(p.spin, s.spin, a);
   o.steer = p.steer + (s.steer - p.steer) * a;
+  for (let i = 0; i < 4; i += 1) {
+    const wheel = s.chassis.wheels[i]!;
+    o.spins[i] = lerpAngle(p.spins[i]!, wheel.spin, a);
+    o.lifts[i] = p.lifts[i]! + (wheel.lift - p.lifts[i]!) * a;
+  }
 }
 
 export function getVehicle(id: string | null): VehicleRuntime | undefined {
@@ -225,14 +234,16 @@ const sway = new Matrix4();
 const pivot = new Matrix4();
 const unpivot = new Matrix4();
 
+type Pose = Omit<VehicleView, "spins" | "lifts">;
+
 /** Car root: ground position, heading and the slope it stands on. */
-export function carRootMatrix(state: VehicleView, out: Matrix4): Matrix4 {
+export function carRootMatrix(state: Pose, out: Matrix4): Matrix4 {
   quat.setFromEuler(euler.set(state.incline, state.yaw, state.bank, "YXZ"));
   return out.compose(pos.set(state.x, state.y, state.z), quat, one);
 }
 
 /** Car body: the root moved on its springs, with pitch and roll about the sway pivot (what the seat, door and steering wheel ride on). */
-export function carBodyMatrix(state: VehicleView, out: Matrix4): Matrix4 {
+export function carBodyMatrix(state: Pose, out: Matrix4): Matrix4 {
   carRootMatrix(state, out);
   pivot.makeTranslation(SWAY_PIVOT[0], SWAY_PIVOT[1] + state.heave, SWAY_PIVOT[2]);
   unpivot.makeTranslation(-SWAY_PIVOT[0], -SWAY_PIVOT[1], -SWAY_PIVOT[2]);

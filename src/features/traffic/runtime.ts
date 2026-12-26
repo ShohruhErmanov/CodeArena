@@ -1,5 +1,8 @@
 import { driver, getVehicleRuntimes, type VehicleRuntime } from "@/features/vehicles/runtime";
 import { pavingHeightAt } from "@/features/world/config/streets";
+import { useCalendar } from "@/features/world/climate/calendarStore";
+import { climate } from "@/features/world/climate/climateState";
+import { sightIn, streetGrip } from "@/features/world/climate/roadSurface";
 import { inOldCity, openGroundAt } from "@/features/world/openworld/terrain";
 import { placeCars, placePosts, SOLID_CARS, SOLID_POSTS, type SolidCar } from "./colliders";
 import { PAINTS, TRAFFIC_CARS } from "./config/trafficVehicles";
@@ -82,6 +85,8 @@ export class Traffic {
     const travelled = Math.hypot(player.x - simulation.view.x, player.z - simulation.view.z) > TRAVEL;
     simulation.view = { x: player.x, z: player.z, ...view };
     this.watchCars(delta);
+    // The same rain, snow and ice that the player drives on.
+    simulation.setRoad({ grip: streetGrip(climate, useCalendar.getState().season), sight: sightIn(climate) });
     if (!this.started || travelled) {
       if (travelled) simulation.clear();
       simulation.populate(CLEARING);

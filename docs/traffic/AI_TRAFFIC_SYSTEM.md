@@ -28,6 +28,11 @@ and the closing speed. Every reason to slow down (car in front, red light, peopl
 such a gap, and the most urgent one counts. Drivers differ: 1.5 to 2.2 m/s² pulling away, 2.2 to 2.8 m/s² braking, 1.1 to 1.6 s
 distance, 86 to 100 % of the limit. The hardest braking is 8 m/s²; beyond 4.5 it is called an emergency stop.
 
+**Road and car** (2026-12-26, `simulation/roadState.ts`): `simulation.setRoad({ grip, sight })` tells the drivers what the weather has made of the
+streets. Accelerations follow the grip, speeds its root, time gaps grow; the thresholds for braking and for stopping at yellow shrink with it. In poor
+sight they drive only as fast as they can stop in half of what they see. Each car has the profile of its model, so its engine and tyres set the most
+it can do ([seasons](../vehicles/SEASONAL_DRIVING_PHYSICS.md), [limits](../vehicles/VEHICLE_SPEED_AND_ROAD_LIMITS.md)). AI cars follow their lanes: they do not skid.
+
 The wanted speed comes from the lane at every metre, so cars slow down *before* bends. The rear axle follows the path behind the
 front one, so long cars cut corners as real ones do.
 
@@ -67,7 +72,7 @@ Farther away the windows are dark and nobody is missed.
 - AI cars near the player are solid for body and car; they never touch the player's controls.
 - **Red lights stop the player's car** (`player/redLight.ts`). A layer over the input can only take away the throttle and brake,
   and only in front of a red light; steering, reversing and everything else stay with the player. At yellow the car is let
-  through if it could not stop any more. The display at the top shows the light, its seconds and why the car waits.
+  through if it could not stop any more. The brake comes earlier and softer on slippery roads, but on ice the car may still slide over the line. The display at the top shows the light, its seconds and why the car waits.
 - A driver kept waiting by the player for 4.5 s uses the horn.
 
 ## Density

@@ -1,5 +1,7 @@
 # Performance (2026-12-24)
 
+Before the physics rebuild. What that cost: [VEHICLE_PERFORMANCE_REPORT.md](VEHICLE_PERFORMANCE_REPORT.md).
+
 Marketplace street, night, winter, two cars (Tahoe, Damas) close by, reach still 32 m and 55 m. Numbers are `renderer.info` with the cars shown and hidden.
 
 | Tier | Draw calls: with / without cars | Triangles: with / without cars |

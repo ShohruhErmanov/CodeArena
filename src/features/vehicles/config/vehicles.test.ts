@@ -39,13 +39,13 @@ describe("drivable cars", () => {
     }
   });
 
-  it("offers a cockpit only where the model has a cabin, and separate tuning per car", () => {
+  it("offers a cockpit only where the model has a cabin, and a profile of its own per car", () => {
     const [gentra, malibu] = ["gentra", "malibu"].map((c) => VEHICLES.find((v) => v.code === c)!);
     expect(gentra!.cockpit).toBe(false);
     expect(gentra!.steering.node).toBeNull();
     expect(malibu!.cockpit).toBe(true);
     expect(malibu!.steering.node).toBe("Steering_Wheel");
-    expect(gentra!.tuning).not.toBe(malibu!.tuning);
+    expect(new Set(VEHICLES.map((v) => v.profile)).size).toBe(VEHICLES.length);
   });
 
   it("takes the cars out of the static placements and collides them where they are", () => {

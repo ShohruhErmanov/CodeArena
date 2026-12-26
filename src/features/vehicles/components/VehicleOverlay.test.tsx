@@ -41,7 +41,7 @@ describe("vehicle HUD", () => {
     await set({ nearby: { id: "gentra", name: "Gentra" } });
     expect(host.textContent).toBe("GentraEGet in");
     await set(seated);
-    expect(speed()!.textContent).toBe("42km/h");
+    expect(speed()!.textContent).toContain("42km/h");
     expect(host.textContent).not.toContain("Get in");
     await set({ phase: "exiting" });
     expect(speed()).toBeNull();
@@ -55,7 +55,8 @@ describe("vehicle HUD", () => {
       await set(seated);
       expect(host.textContent).toContain("Get out");
       await act(async () => vi.advanceTimersByTime(6100));
-      expect(host.textContent).toBe("42km/h");
+      expect(host.textContent).not.toContain("Get out");
+      expect(host.textContent).toContain("42km/h");
       await set({ phase: "onFoot" });
     }
   });
@@ -66,7 +67,27 @@ describe("vehicle HUD", () => {
     expect(speed()!.querySelector('[aria-label="Reverse gear"]')).not.toBeNull();
     expect(speed()!.querySelector('[aria-label="Handbrake"]')).not.toBeNull();
     await set({ gear: "D", handbrake: false });
-    expect(speed()!.querySelector("[role=img]")).toBeNull();
+    expect(speed()!.querySelector('[aria-label="Reverse gear"], [aria-label="Handbrake"]')).toBeNull();
+  });
+
+  it("tells engine speed, gear, road and grip as the simulation has them", async () => {
+    await show(false);
+    await set({ ...seated, forwardGear: 3, rpm: 2450, redline: 6000, road: "wet", traction: "holds", temperature: 11, speedLimit: 60 });
+    expect(document.querySelector('[aria-label="Speed limit 60 km/h"]')).not.toBeNull();
+    expect(speed()!.querySelector('[aria-label="Engine speed: 2,450 rpm"]')).not.toBeNull();
+    expect(speed()!.querySelector('[aria-label="Gear D3"]')).not.toBeNull();
+    expect(speed()!.textContent).toContain("Wet road");
+    await set({ traction: "floating" });
+    expect(speed()!.textContent).toContain("Aquaplaning");
+  });
+
+  it("switches a driving aid with a press, and only one that the car has", async () => {
+    await show(false);
+    await set({ ...seated, abs: "working", tcs: "off", esc: "none" });
+    expect(button("Anti-lock brakes: working")).not.toBeNull();
+    expect(button("Stability control: this car has none")!.disabled).toBe(true);
+    await act(async () => button("Traction control: off")!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true })));
+    expect(consumeDriving().commands).toEqual(["tcs"]);
   });
 
   it("keeps every touch control, and they still drive the car", async () => {
@@ -80,6 +101,7 @@ describe("vehicle HUD", () => {
     expect(drive.throttle).toBeGreaterThan(0);
     expect(drive.interactPressed).toBe(true);
     // The hint is about keys, which a phone does not have.
-    expect(host.textContent).toBe("42km/h");
+    expect(host.textContent).toContain("42km/h");
+    expect(host.textContent).not.toContain("Get out");
   });
 });

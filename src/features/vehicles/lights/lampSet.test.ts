@@ -14,7 +14,7 @@ function car() {
   const meshes = [lens, paint, glass].map((m) => new Mesh(new BoxGeometry(), m));
   sprung.add(...meshes);
   const lamps = new LampSet(root, sprung, VEHICLES.find((v) => v.code === "damas")!);
-  return { lamps, lens, paint, glass, meshes, sprung, glow: (kind: string) => sprung.getObjectByName(`glow-${kind}`) as Points };
+  return { root, lamps, lens, paint, glass, meshes, sprung, glow: (kind: string) => sprung.getObjectByName(`glow-${kind}`) as Points };
 }
 
 describe("lamps of a car", () => {
@@ -29,15 +29,16 @@ describe("lamps of a car", () => {
   });
 
   it("draws a halo only while its lamps shine, and no headlight halo from the driver's seat", () => {
-    const { lamps, glow, sprung } = car();
+    const { root, lamps, glow, sprung } = car();
     lamps.show(createLevels(), 1);
     expect(["head", "tail", "brake", "reverse", "left", "right", "cabin"].filter((k) => glow(k).visible)).toEqual([]);
-    expect(sprung.getObjectByName("headlight-beam")!.visible).toBe(false);
+    expect(root.getObjectByName("headlight-beam")!.visible).toBe(false);
+    expect(sprung.getObjectByName("headlight-beam")).toBeUndefined(); // it would dip into the road when the car brakes
     lamps.show({ ...createLevels(), head: 1, tail: 1 }, 1);
     expect(glow("head").visible && glow("tail").visible).toBe(true);
     lamps.show({ ...createLevels(), head: 1, tail: 1 }, 1, true);
     expect(glow("head").visible).toBe(false);
-    expect(sprung.getObjectByName("headlight-beam")!.visible).toBe(true);
+    expect(root.getObjectByName("headlight-beam")!.visible).toBe(true);
   });
 
   it("takes its parts away when the car leaves the scene", () => {

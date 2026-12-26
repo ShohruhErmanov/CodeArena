@@ -1,7 +1,7 @@
 import { atOnce, inSteps } from "@/lib/inSteps";
 import type { Conflict, JunctionId, LaneCrossing, LaneId, Pose, Turn } from "../types";
-import { CIRCLES, CITY_LIMIT, KMH, MARKET_CROSSING, QUARTER_CROSSING, RANK, RING_WALKS, roadLines, type Circle, type RoadKind, type RoadLine } from "./cityRoads";
-import { CITY_EDGE } from "@/features/world/openworld/plan";
+import { CIRCLES, KMH, MARKET_CROSSING, QUARTER_CROSSING, RANK, RING_WALKS, roadLines, type Circle, type RoadKind, type RoadLine } from "./cityRoads";
+import { limitOf } from "./speedLimit";
 import { angleBetween, bend, forward, Path, right, type Point } from "./path";
 
 /**
@@ -259,7 +259,7 @@ function layRoad(line: RoadLine, from: Cut, to: Cut, add: (lane: Lane) => void):
     const [start, end] = i === 0 ? [from, to] : [to, from];
     if (line.oneWay && line.oneWay !== (i === 0 ? 1 : -1)) return;
     const id = `${base}:${i === 0 ? "f" : "b"}`;
-    add(emptyLane({ id, kind: "road", road: line.id, roadKind: line.kind, path: new Path(points), limit: Math.max(Math.abs(middle.x), Math.abs(middle.z)) < CITY_EDGE ? Math.min(line.limit, CITY_LIMIT) : line.limit, junction: end.node, turn: "straight", room: { left: road + offset, right: road - offset }, opposite: line.oneWay ? null : `${base}:${i === 0 ? "b" : "f"}` }));
+    add(emptyLane({ id, kind: "road", road: line.id, roadKind: line.kind, path: new Path(points), limit: limitOf(line, middle.x, middle.z), junction: end.node, turn: "straight", room: { left: road + offset, right: road - offset }, opposite: line.oneWay ? null : `${base}:${i === 0 ? "b" : "f"}` }));
     start.arm.leaves = id;
     end.arm.arrives = id;
   });

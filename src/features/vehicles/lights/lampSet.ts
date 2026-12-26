@@ -140,7 +140,8 @@ export class LampSet {
     this.beam.position.set(0, BEAM.height, spec.length / 2 + BEAM.ahead + BEAM.length / 2);
     this.beam.name = "headlight-beam";
     this.beam.visible = false;
-    sprung.add(this.beam);
+    // It lies on the road, so it stays level while the body dives and squats on its springs.
+    root.add(this.beam);
   }
 
   private lightCabin(material: MeshStandardMaterial): void {
