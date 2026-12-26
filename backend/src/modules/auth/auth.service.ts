@@ -28,7 +28,7 @@ export class AuthService {
 
   /**
    * Creates the account, its developer profile (Intern rank), the first career event
-   * and the wallet with its starting balance in one transaction. Role is always STUDENT: elevated roles are granted
+   * the wallet with its starting balance and the introduction to the city in one transaction. Role is always STUDENT: elevated roles are granted
    * only by an operator (scripts/grant-role) and are audited.
    */
   async register(dto: RegisterDto, ip: string | null): Promise<SessionResult> {
@@ -42,6 +42,8 @@ export class AuthService {
         });
         await this.audit.record({ actorUserId: created.id, action: "USER_REGISTERED", entityType: "User", entityId: created.id, ipAddress: ip }, tx);
         await this.wallets.open(tx, created.id);
+        // Only accounts made here are new players: the city introduces itself to them.
+        await tx.playerOnboarding.create({ data: { userId: created.id } });
         return created;
       });
       return { token: await this.sign({ sub: user.id, tv: user.tokenVersion }), userId: user.id };

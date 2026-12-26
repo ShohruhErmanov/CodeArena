@@ -11,6 +11,9 @@ import { WorldMapButton } from "@/features/world/map/WorldMapButton";
 // Brings the layout of the whole city with it, so it comes after the first screen.
 const NavigationLayer = lazy(() => import("@/features/navigation/components/NavigationLayer"));
 
+// Knows the places of the city, so it comes with them.
+const OnboardingLayer = lazy(() => import("@/features/onboarding/components/OnboardingLayer"));
+
 /** Shared frame for every route: header on top, the route below it. The city fills the screen and has its controls in the map. */
 export function AppShell() {
   const refresh = useSessionStore((s) => s.refresh);
@@ -29,6 +32,11 @@ export function AppShell() {
           <ErrorBoundary fallback={null}>
             <Suspense fallback={null}>
               <NavigationLayer />
+            </Suspense>
+          </ErrorBoundary>
+          <ErrorBoundary fallback={null}>
+            <Suspense fallback={null}>
+              <OnboardingLayer />
             </Suspense>
           </ErrorBoundary>
         </>

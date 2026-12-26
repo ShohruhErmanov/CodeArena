@@ -119,7 +119,7 @@ export function MiniMap() {
       if (element.width !== w || element.height !== h) [element.width, element.height] = [w, h];
       const picture: MiniMapFrame = {
         width, height, ratio, x: at.x, z: at.z, yaw: shown.yaw, scale: shown.scale, headingUp: orientation === "heading", north,
-        plan, route, passed: live.along, target: waypoint, pois: pictures.current, cars,
+        plan, route, passed: live.along, target: waypoint && { x: waypoint.x, z: waypoint.z, education: waypoint.place.kind === "education" }, pois: pictures.current, cars,
       };
       drawMiniMap(ctx, picture);
     };

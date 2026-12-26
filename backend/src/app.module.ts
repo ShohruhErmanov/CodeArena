@@ -18,6 +18,7 @@ import { DeveloperProfileModule } from "./modules/developer-profile/developer-pr
 import { EconomyModule } from "./modules/economy/economy.module.js";
 import { HealthController } from "./modules/health/health.controller.js";
 import { JobsModule } from "./modules/jobs/jobs.module.js";
+import { OnboardingModule } from "./modules/onboarding/onboarding.module.js";
 import { PracticeModule } from "./modules/practice/practice.module.js";
 import { ProjectsModule } from "./modules/projects/projects.module.js";
 import { VehiclesModule } from "./modules/vehicles/vehicles.module.js";
@@ -50,6 +51,7 @@ class ConfigModule {}
     VehiclesModule,
     EconomyModule,
     JobsModule,
+    OnboardingModule,
     AdminModule,
   ],
   controllers: [HealthController],

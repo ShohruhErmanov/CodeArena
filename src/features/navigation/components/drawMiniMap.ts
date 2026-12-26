@@ -1,6 +1,6 @@
 import { WORLD_MAP_EXTENT } from "@/features/world/config/mapStyle";
 import type { Route } from "../route/route";
-import { ROUTE_COLOR } from "../store";
+import { EDUCATION_COLOR, ROUTE_COLOR } from "../store";
 import type { PlanImage } from "./planImage";
 
 export interface MiniMapPoi {
@@ -25,7 +25,7 @@ export interface MiniMapFrame {
   plan: PlanImage | null;
   route: Route | null;
   passed: number;
-  target: { x: number; z: number } | null;
+  target: { x: number; z: number; /** A learning destination has a marker of its own. */ education?: boolean } | null;
   pois: readonly MiniMapPoi[];
   /** The player's own cars. */
   cars: readonly { x: number; z: number }[];
@@ -117,6 +117,35 @@ function drawCar(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   ctx.fillRect(x + 2.1, y + 2.2, 1.7, 1.6);
 }
 
+/** A graduation cap on a cyan disc with a light ring: the largest marker, so that a new player finds it. */
+function drawEducation(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.beginPath();
+  ctx.arc(x, y, 10.5, 0, Math.PI * 2);
+  ctx.fillStyle = EDUCATION_COLOR;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+  ctx.fillStyle = "#0b1020";
+  // The board, the head under it and the tassel.
+  ctx.beginPath();
+  ctx.moveTo(x, y - 5);
+  ctx.lineTo(x + 7, y - 1.6);
+  ctx.lineTo(x, y + 1.8);
+  ctx.lineTo(x - 7, y - 1.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x - 4, y + 0.9);
+  ctx.lineTo(x, y + 2.9);
+  ctx.lineTo(x + 4, y + 0.9);
+  ctx.lineTo(x + 4, y + 3.6);
+  ctx.quadraticCurveTo(x, y + 6.4, x - 4, y + 3.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillRect(x + 5.4, y - 1.4, 1.1, 5);
+}
+
 /** One picture of the mini-map. Everything heavy (the plan) is ready; this only places it. */
 export function drawMiniMap(ctx: CanvasRenderingContext2D, f: MiniMapFrame): void {
   const { ratio } = f;
@@ -159,7 +188,10 @@ export function drawMiniMap(ctx: CanvasRenderingContext2D, f: MiniMapFrame): voi
     if (p.left < -10 || p.top < -10 || p.left > f.width + 10 || p.top > f.height + 10) continue;
     drawCar(ctx, p.left, p.top);
   }
-  if (f.target) {
+  if (f.target?.education) {
+    const p = clampToEdge(f, toMiniMap(f, f.target.x, f.target.z), 14);
+    drawEducation(ctx, p.left, p.top);
+  } else if (f.target) {
     const p = clampToEdge(f, toMiniMap(f, f.target.x, f.target.z));
     ctx.beginPath();
     ctx.arc(p.left, p.top, p.outside ? 6 : 7.5, 0, Math.PI * 2);

@@ -16,6 +16,8 @@ export function placeName(t: TFunction, place: Waypoint["place"]): string {
       return areaName(t, place.id as AreaId);
     case "vehicle":
       return useGarageStore.getState().garage?.vehicles.find((v) => v.id === place.id)?.model.name ?? t("navigation.destination");
+    case "education":
+      return t(`onboarding.places.${place.id}`);
     case "point":
       return t("navigation.point");
   }

@@ -42,6 +42,9 @@ settings; inside buildings it is hidden. Choices are kept in `localStorage` (`co
 
 Places come from `LOCATIONS`, `AREA_LOCATIONS` and the areas (`pois.ts`); a new location appears by itself.
 
+A learning campus chosen in the introduction (`docs/phase-3/ONBOARDING.md`) is a waypoint of the kind `education`: a cyan marker
+with a graduation cap instead of the yellow one, on both maps, and a cyan light in the city.
+
 Spoken directions use the browser's own voices, only those that work on the device, and are off by default. Many systems
 have no Uzbek voice; the button then says so.
 

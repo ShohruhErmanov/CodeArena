@@ -71,8 +71,44 @@ model User {
   coinTransactions      CoinTransaction[]
   productPurchases      ProductPurchase[]
   jobShifts             JobShift[]
+  onboarding            PlayerOnboarding?
 
   @@map("users")
+}
+
+enum OnboardingStatus {
+  NOT_STARTED
+  INTRO_SHOWN
+  DETAILS_VIEWED
+  /// A destination was accepted, but its route is switched off.
+  DESTINATION_SELECTED
+  /// The route to the destination is on: it is taken up again on the next visit.
+  NAVIGATION_ACTIVE
+  COMPLETED
+  SKIPPED
+}
+
+enum OnboardingDirection {
+  FRONTEND
+  BACKEND
+}
+
+/// How far a new player is with the introduction to the city. The row is made in the transaction that registers the
+/// account; an account without one is older than the introduction and is not a new player. It grants nothing.
+model PlayerOnboarding {
+  userId          String               @id @map("user_id") @db.Uuid
+  status          OnboardingStatus     @default(NOT_STARTED)
+  direction       OnboardingDirection?
+  introShownAt    DateTime?            @map("intro_shown_at") @db.Timestamptz(3)
+  detailsViewedAt DateTime?            @map("details_viewed_at") @db.Timestamptz(3)
+  acceptedAt      DateTime?            @map("accepted_at") @db.Timestamptz(3)
+  completedAt     DateTime?            @map("completed_at") @db.Timestamptz(3)
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("player_onboarding")
 }
 
 // ───────────────────────────── Career ─────────────────────────────

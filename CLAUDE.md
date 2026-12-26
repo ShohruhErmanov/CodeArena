@@ -66,6 +66,8 @@ BMW and Mercedes logos are trademarks, so the disclaimers in the panel and on `/
 Economy (2026-12-25, `backend/src/modules/economy` and `jobs`, client `src/features/economy/`, `docs/phase-3/ECONOMY.md`): CA Coins change only through
 `WalletService` (append-only `coin_transactions`, one idempotency key per payment; lock the profile before the wallet); every number is in
 `backend/src/config/economy.ts`. Cars cost coins or XP. The venues' places stand in that file and in `locations.ts`; `tests/economy-places.test.ts` compares them.
+Introduction for new players (2026-12-26, `src/features/onboarding/`, `backend/src/modules/onboarding`, `docs/phase-3/ONBOARDING.md`): registration makes the row in
+`player_onboarding`; an account without one is not new. The server moves the status, it grants nothing, and the way is the city's own GPS (waypoint kind `education`).
 GPS navigation and the mini-map (2026-12-25, `src/features/navigation/`, `docs/3d/NAVIGATION.md`): road and pavement graphs are made from the streets and `plan.ts`
 at run time, so a new road needs no extra data; planning happens five times a second at most, never per frame; it navigates only and changes no game data.
 AI traffic with working lights (2026-12-25, `src/features/traffic/`, `docs/traffic/`, start with `AI_TRAFFIC_SYSTEM.md`; `asset:traffic-signals`, `asset:traffic-cars`): the lane graph
