@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { preferenceStorage } from "@/lib/storage";
 import { openMeteo } from "./openMeteo";
+import { scenarioReport, type Scenario } from "./scenarios";
 import { isWeatherReport, type WeatherReport } from "./weather";
 
 const MINUTE = 60_000;
@@ -21,6 +22,10 @@ interface WeatherState {
   /** The last real answer. It stays when an update fails; null means the weather is not known. */
   report: WeatherReport | null;
   fetchedAt: number;
+  /** Weather the player chose to try instead of the measured one, with its invented report. Not kept after the visit. */
+  scenario: Scenario | null;
+  tried: WeatherReport | null;
+  choose: (scenario: Scenario | null) => void;
   /** Failures in a row. */
   failures: number;
   lastTry: number;
@@ -39,6 +44,9 @@ function readCache(now: number): Cached | null {
   if (typeof fetchedAt !== "number" || fetchedAt > now || now - fetchedAt > KEEP || !isWeatherReport(report)) return null;
   return { report, fetchedAt };
 }
+
+/** What the city shows: the chosen weather, otherwise the measured one. */
+export const reportInUse = ({ report, tried }: Pick<WeatherState, "report" | "tried">): WeatherReport | null => tried ?? report;
 
 let running: Promise<void> | null = null;
 
@@ -61,6 +69,9 @@ export const useWeather = create<WeatherState>((set, get) => {
   return {
     report: null,
     fetchedAt: 0,
+    scenario: null,
+    tried: null,
+    choose: (scenario) => set({ scenario, tried: scenario && scenarioReport(scenario, Date.now()) }),
     failures: 0,
     lastTry: 0,
     refresh: async (now, returning = false) => {

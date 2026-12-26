@@ -4,6 +4,8 @@
 # 3D and binary assets: never diff or convert line endings.
 *.glb binary
 *.gltf -text
+# Originals of others are kept byte for byte; their checksums are tested.
+assets-src/third-party/**/*.svg -text
 *.blend binary
 *.ktx2 binary
 *.png binary

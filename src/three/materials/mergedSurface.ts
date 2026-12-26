@@ -1,15 +1,16 @@
 import {
   BufferAttribute,
+  BufferGeometry,
   Mesh,
   ShaderChunk,
   Vector2,
-  type BufferGeometry,
   type Color,
   type Material,
   type MeshStandardMaterial,
   type Object3D,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { floatsOf, ownIndex } from "../geometry/attributes";
 import { isLibraryMaterial, type LibraryMaterialName, type MaterialLibrary } from "./materialLibrary";
 import { surfaceGroupOf, type SurfaceGroup } from "./surfaceGroups";
 
@@ -52,9 +53,15 @@ export function writeSurfaceValues(geometry: BufferGeometry, values: SurfaceValu
   const { count } = geometry.getAttribute("position");
   const colors = new Float32Array(count * 3);
   const surface = new Float32Array(count * 4);
+  const { color, roughness, metalness, emissive, normalScale } = values;
   for (let i = 0; i < count; i += 1) {
-    values.color.toArray(colors, i * 3);
-    surface.set([values.roughness, values.metalness, values.emissive, values.normalScale], i * 4);
+    colors[i * 3] = color.r;
+    colors[i * 3 + 1] = color.g;
+    colors[i * 3 + 2] = color.b;
+    surface[i * 4] = roughness;
+    surface[i * 4 + 1] = metalness;
+    surface[i * 4 + 2] = emissive;
+    surface[i * 4 + 3] = normalScale;
   }
   geometry.setAttribute("color", new BufferAttribute(colors, 3));
   geometry.setAttribute(VALUES, new BufferAttribute(surface, 4));
@@ -76,22 +83,14 @@ export function valuesOfMaterial(material: MeshStandardMaterial): SurfaceValues 
 /** One primitive as plain floats in world space of its scene; GLBs store it quantised under a node transform. */
 export function bakeGeometry(mesh: Mesh): BufferGeometry {
   const source = mesh.geometry;
-  const geometry = source.clone();
-  for (const name of Object.keys(geometry.attributes)) geometry.deleteAttribute(name);
+  const geometry = new BufferGeometry();
   for (const [name, size] of [["position", 3], ["normal", 3], ["uv", 2]] as const) {
     const attribute = source.getAttribute(name);
     if (!attribute && name !== "uv") throw new Error(`${mesh.name}: geometry has no ${name}`);
-    const { count } = source.getAttribute("position");
-    const values = new Float32Array(count * size);
-    for (let i = 0; attribute && i < count; i += 1) {
-      values[i * size] = attribute.getX(i);
-      values[i * size + 1] = attribute.getY(i);
-      if (size === 3) values[i * size + 2] = attribute.getZ(i);
-    }
+    const values = attribute ? floatsOf(attribute, size) : new Float32Array(source.getAttribute("position").count * size);
     geometry.setAttribute(name, new BufferAttribute(values, size));
   }
-  const index = source.index ? Array.from(source.index.array) : Array.from({ length: source.getAttribute("position").count }, (_, i) => i);
-  geometry.setIndex(index);
+  geometry.setIndex(ownIndex(source));
   return geometry.applyMatrix4(mesh.matrixWorld);
 }
 

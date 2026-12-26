@@ -1,8 +1,12 @@
 import { useFrame } from "@react-three/fiber";
+<<<<<<< HEAD
 import { Suspense, use, useLayoutEffect, useMemo, useRef, useState } from "react";
+=======
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+>>>>>>> 7c98d430a72d788d1d898d4fa1f23f8cfccc2884
 import { Group, Mesh, Quaternion, Vector3, type Object3D } from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { loadSimplifier } from "@/three/geometry/farVersion";
+import { farVersionInWorker } from "@/three/geometry/farVersion";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { EXTERNAL_ASSETS_BY_ID, externalAssetUrl } from "@/three/loaders/externalAssets";
 import { assetUrl, MODEL_ASSETS, type OwnedCarAssetId } from "@/three/loaders/assetRegistry";
@@ -15,6 +19,7 @@ import { LampSet } from "../lights/lampSet";
 import { isOwnedId } from "../ownedId";
 import { getVehicleRuntimes, SWAY_PIVOT, type VehicleRuntime } from "../runtime";
 import { FarCar } from "../farCar";
+import { ORDER } from "../physics/vehiclePhysics";
 import { doorEase } from "../state/vehicleMachine";
 import { useVehicleStore } from "../store";
 
@@ -25,7 +30,7 @@ interface Rigged {
   sprung: Group;
   door: Group | null;
   steering: Group | null;
-  wheels: Array<{ steer: Group; spin: Group; front: boolean }>;
+  wheels: Array<{ steer: Group; spin: Group; index: number; rest: number }>;
 }
 
 /**
@@ -73,7 +78,7 @@ function rig(runtime: VehicleRuntime, scene: Object3D, castShadow: boolean): Rig
     const node = steer.children[0]!;
     steer.add(spin);
     spin.add(node);
-    return [{ steer, spin, front: key === "fl" || key === "fr" }];
+    return [{ steer, spin, index: ORDER.indexOf(key), rest: w.pivot[1] }];
   });
   // Whatever is left (the body and any part the rig did not name) rides on the sprung body.
   for (const child of [...model.children]) body.add(child);
@@ -91,20 +96,20 @@ function poseModel(parts: Rigged, runtime: VehicleRuntime): void {
   parts.body.position.y = SWAY_PIVOT[1] + state.heave;
   parts.body.rotation.set(state.pitch, 0, state.roll);
   for (const w of parts.wheels) {
-    w.steer.rotation.set(0, w.front ? state.steer : 0, 0);
-    w.spin.rotation.set(state.spin, 0, 0);
+    // Every wheel turns as fast as the road, the brake or the engine makes it, and stands on its own piece of ground.
+    w.steer.position.y = w.rest + state.lifts[w.index]!;
+    w.steer.rotation.set(0, w.index < 2 ? state.steer : 0, 0);
+    w.spin.rotation.set(state.spins[w.index]!, 0, 0);
   }
   parts.door?.rotation.set(0, spec.door.openAngle * doorEase(door), 0);
   if (parts.steering) {
     axis.set(spec.steering.axis[0], spec.steering.axis[1], spec.steering.axis[2]).normalize();
-    parts.steering.quaternion.copy(turn.setFromAxisAngle(axis, state.steer * spec.tuning.steeringRatio));
+    parts.steering.quaternion.copy(turn.setFromAxisAngle(axis, state.steer * spec.profile.steering.ratio));
   }
 }
 
 function Vehicle({ runtime, url, castShadow, reach }: { runtime: VehicleRuntime; url: string; castShadow: boolean; reach: number }) {
   const { scene } = useManagedGLTF(url);
-  // Only a tier with a finite reach draws far cars and waits for the simplifier.
-  const simplifier = Number.isFinite(reach) ? use(loadSimplifier()) : null;
   const parts = useMemo(() => rig(runtime, scene, castShadow), [runtime, scene, castShadow]);
   const paint = useVehicleStore((s) => s.paints[runtime.id] ?? null);
   const holder = useRef<Group>(null);
@@ -133,15 +138,24 @@ function Vehicle({ runtime, url, castShadow, reach }: { runtime: VehicleRuntime;
     };
   }, [parts]);
 
-  useLayoutEffect(() => {
-    if (!simplifier) return;
-    const far = new FarCar(parts.root, simplifier);
-    farRef.current = far;
+  // Only a tier with a finite reach draws far cars. A worker makes them; until then, or without it, the car is drawn in full.
+  const hasFar = Number.isFinite(reach);
+  useEffect(() => {
+    if (!hasFar) return;
+    let left = false;
+    FarCar.make(parts.root, farVersionInWorker).then(
+      (far) => {
+        if (left) far.dispose();
+        else farRef.current = far;
+      },
+      (error: unknown) => console.warn("A far version of a car could not be made", error),
+    );
     return () => {
+      left = true;
+      farRef.current?.dispose();
       farRef.current = null;
-      far.dispose();
     };
-  }, [parts, simplifier, paint]);
+  }, [parts, hasFar, paint]);
 
   useFrame(({ camera }) => {
     poseModel(parts, runtime);

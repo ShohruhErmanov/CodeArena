@@ -83,6 +83,21 @@ it("says how old the weather is once it no longer is that of this moment", async
   expect(host.textContent).toMatch(/-4°C.*as of 12:00/);
 });
 
+it("lets the player try other weather and seasons, says that it is a trial, and goes back", async () => {
+  respond();
+  await mount();
+  const press = (name: string) => act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === name || b.ariaLabel === name)!.click());
+  await press("Try other weather and seasons");
+  await press("Heavy rain");
+  await press("Summer");
+  expect(host.textContent).toMatch(/12°C.*Rain.*Summer.*trial/);
+  // Invented weather is not credited to the weather service.
+  expect(host.querySelector("a")).toBeNull();
+  await press("Tashkent now");
+  await press("Today's");
+  expect(host.textContent).toMatch(/-4°C.*Snow.*Winter.*Open-Meteo/);
+});
+
 it("asks nothing in a hidden tab and asks at once on return", async () => {
   respond();
   await mount();

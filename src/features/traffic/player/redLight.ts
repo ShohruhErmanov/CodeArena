@@ -10,9 +10,14 @@ const GAP = 0.7;
 const FIRM = 3.6;
 /** A yellow light is passed when stopping would need more than this. */
 const COULD_STOP = 5;
-/** Full brake pedal of the player's cars, m/s². */
-const FULL = 9;
 const LOOK = 90;
+
+/** What the car can do about it: braking of a full pedal, and the most its tyres hold on this road, m/s². */
+export interface Brakes {
+  demand: number;
+  limit: number;
+}
+const DRY: Brakes = { demand: 11, limit: 9 };
 
 export interface LightAhead {
   arm: string;
@@ -26,7 +31,8 @@ export interface LightAhead {
 
 /**
  * Traffic lights for the player's own car. A layer over its input: it can only take the throttle away and brake, and
- * only before a red light. Steering, reversing and every other control stay with the player.
+ * only before a red light. Steering, reversing and every other control stay with the player. On a slippery road it begins
+ * earlier, but it has no more grip than the tyres: who comes too fast on ice slides over the line, as in a real car.
  */
 export class RedLightGuard {
   ahead: LightAhead | null = null;
@@ -41,7 +47,7 @@ export class RedLightGuard {
     this.arms = [...network.junctions.values()].filter((j) => j.signals).flatMap((j) => j.arms.filter((a) => a.arrives));
   }
 
-  apply(car: { x: number; z: number; yaw: number; speed: number }, length: number, input: VehicleInput): void {
+  apply(car: { x: number; z: number; yaw: number; speed: number }, length: number, input: VehicleInput, brakes: Brakes = DRY): void {
     this.ahead = null;
     const [fx, fz] = forward(car.yaw);
     const [x, z] = [car.x + (fx * length) / 2, car.z + (fz * length) / 2];
@@ -65,26 +71,26 @@ export class RedLightGuard {
     const found = this.signals.controllerAt(arm.id)!;
     const light = found.controller.light(found.group);
     const need = car.speed <= 0 ? 0 : (car.speed * car.speed) / (2 * Math.max(0.05, distance - GAP));
-    if (light === "YELLOW" && this.passing !== arm.id && need > COULD_STOP) this.passing = arm.id;
+    if (light === "YELLOW" && this.passing !== arm.id && need > Math.min(COULD_STOP, 0.65 * brakes.limit)) this.passing = arm.id;
     if (light === "GREEN" || light === "GREEN_FLASHING") this.passing = null;
     const stop = light === "RED" || light === "RED_AND_YELLOW" || (light === "YELLOW" && this.passing !== arm.id);
-    const holds = stop && this.brake(car.speed, distance, need, input);
+    const holds = stop && this.brake(car.speed, distance, need, input, brakes);
     this.ahead = { arm: arm.id, light, seconds: found.controller.secondsLeft(found.group), distance, holds };
   }
 
-  private brake(speed: number, distance: number, need: number, input: VehicleInput): boolean {
+  private brake(speed: number, distance: number, need: number, input: VehicleInput, { demand, limit }: Brakes): boolean {
     if ((speed < 0.35 && distance < GAP + 1.2) || (speed < 1.3 && distance < GAP + 0.4)) {
       if (input.throttle < 0 && speed < 0.35) return false; // backwards is always allowed
       input.throttle = 0;
       input.handbrake = true;
       return true;
     }
-    if (speed < 0.35 || need < FIRM) {
+    if (speed < 0.35 || need < Math.min(FIRM, 0.5 * limit)) {
       // Creeping up to the line is fine, racing up to it is not.
       if (distance < 12 && input.throttle > 0 && speed > 1 + distance * 0.35) input.throttle = 0;
       return false;
     }
-    input.throttle = Math.min(input.throttle, -Math.min(1, (need * 1.08) / FULL));
+    input.throttle = Math.min(input.throttle, -Math.min(1, (need * 1.08) / demand));
     return true;
   }
 }
@@ -95,6 +101,6 @@ export const setRedLightGuard = (next: RedLightGuard | null): void => {
   guard = next;
 };
 export const lightAhead = (): LightAhead | null => guard?.ahead ?? null;
-export function obeyRedLight(car: { x: number; z: number; yaw: number; speed: number }, length: number, input: VehicleInput): void {
-  guard?.apply(car, length, input);
+export function obeyRedLight(car: { x: number; z: number; yaw: number; speed: number }, length: number, input: VehicleInput, brakes: Brakes): void {
+  guard?.apply(car, length, input, brakes);
 }

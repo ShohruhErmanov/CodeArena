@@ -17,7 +17,7 @@ import { roadMaterial, terrainMaterial, waterMaterial } from "../materials";
 import { MeshBuilder } from "../meshBuilder";
 import { ROUNDABOUTS } from "../plan";
 import { buildRoads, buildWater, type RoadLayer } from "../roadGeometry";
-import { buildSectors, nextSectors, VIEW, type Sector } from "../sectors";
+import { buildSectors, nextSectors, stepSectors, VIEW, type Sector } from "../sectors";
 import { baseHeight } from "../terrain";
 import { AreaLabels } from "./AreaLabels";
 import { Decor } from "./Decor";
@@ -153,6 +153,7 @@ function Sectors({ profile, followRef }: OpenWorldProps) {
   const [loaded, setLoaded] = useState<ReadonlySet<string>>(new Set());
   const [seeThrough] = useState(() => new SeeThrough());
   const wait = useRef(0);
+  const invalidate = useThree((s) => s.invalidate);
   const [buildingDraw, propDraw] = useMemo((): [KitDrawOptions, KitDrawOptions] => {
     const view = VIEW[tier];
     const scale = tier === "low" ? 0.5 : 1;
@@ -175,7 +176,13 @@ function Sectors({ profile, followRef }: OpenWorldProps) {
     if (wait.current > 0) return;
     wait.current = 0.4;
     const { x, z } = player ?? camera.position;
-    setLoaded((before) => nextSectors(sectors, before, x, z, VIEW[tier].building));
+    const wanted = nextSectors(sectors, loaded, x, z, VIEW[tier].building);
+    if (wanted === loaded) return;
+    const next = stepSectors(sectors, loaded, wanted, x, z);
+    setLoaded(next);
+    if (next === wanted) return;
+    wait.current = 0; // the next one in the next frame
+    invalidate();
   });
 
   return (

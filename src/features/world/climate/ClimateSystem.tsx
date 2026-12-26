@@ -6,7 +6,7 @@ import { useCalendar } from "./calendarStore";
 import { climate, climateOf, shareOf, stepClimate } from "./climateState";
 import type { Calendar } from "./season";
 import { lookOf } from "./seasonal/seasonLook";
-import { useWeather } from "./weather/weatherStore";
+import { reportInUse, useWeather } from "./weather/weatherStore";
 
 function paintSeason(calendar: Calendar): void {
   const look = lookOf(calendar);
@@ -19,15 +19,20 @@ function paintSeason(calendar: Calendar): void {
 
 /** Hands the climate to the shared light of the city: there is only one sky. */
 function paintWeather(calendar: Calendar): void {
-  const { cloud, fog, rain, snowfall, snowCover, wetness, windX, windZ } = climate;
+  const { cloud, fog, rain, snowfall, snowCover, wetness, ice, slush, windX, windZ } = climate;
   climateUniforms.uSnow.value = snowCover;
   climateUniforms.uWet.value = wetness;
+  climateUniforms.uIce.value = ice;
+  climateUniforms.uSlush.value = slush;
   climateUniforms.uWind.value.set(windX, windZ);
   setSkyWeather({
     cloud, fog, precipitation: Math.max(rain, snowfall), snow: snowCover,
     winter: shareOf(calendar, "winter"), summer: shareOf(calendar, "summer"), autumn: shareOf(calendar, "autumn"),
   });
 }
+
+/** Speed of the weather while it changes to a chosen one, and back. */
+const FAST = 20;
 
 function setGlow(value: number): void {
   climateUniforms.uGlow.value = value;
@@ -46,16 +51,22 @@ export function ClimateSystem({ still }: { still: boolean }) {
   const target = useRef(climateOf(null));
   const moving = useRef(true);
   const known = useRef(false);
+  /** Weather that somebody chose to try comes and goes in fast motion: nobody waits minutes for snow. */
+  const hurry = useRef(1);
 
   useLayoutEffect(() => {
     const follow = (atOnce: boolean) => {
-      const { report } = useWeather.getState();
+      const state = useWeather.getState();
+      const report = reportInUse(state);
       target.current = climateOf(report);
       if (atOnce) Object.assign(climate, target.current);
       else if (report && !known.current) {
         // The first answer describes streets that are already wet or white: only the sky takes its time.
         climate.wetness = target.current.wetness;
         climate.snowCover = target.current.snowCover;
+        climate.ice = target.current.ice;
+        climate.slush = target.current.slush;
+        climate.water = target.current.water;
       }
       known.current = report !== null;
       moving.current = true;
@@ -63,7 +74,8 @@ export function ClimateSystem({ still }: { still: boolean }) {
     };
     follow(true);
     return useWeather.subscribe((state, before) => {
-      if (state.report !== before.report) follow(false);
+      if (state.scenario !== before.scenario) hurry.current = FAST;
+      if (reportInUse(state) !== reportInUse(before)) follow(false);
     });
   }, [invalidate]);
 
@@ -82,7 +94,8 @@ export function ClimateSystem({ still }: { still: boolean }) {
     const calendar = useCalendar.getState();
     if (moving.current) {
       // The time a tab was hidden counts too: puddles have dried by then.
-      moving.current = stepClimate(climate, target.current, delta);
+      moving.current = stepClimate(climate, target.current, delta * hurry.current);
+      if (!moving.current && useWeather.getState().scenario === null) hurry.current = 1;
       paintWeather(calendar);
       if (moving.current) invalidate();
     }

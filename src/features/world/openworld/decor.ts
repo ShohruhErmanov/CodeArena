@@ -58,6 +58,9 @@ export const corners = ({ x, z, hx, hz, yaw }: Box): Point[] => {
 };
 /** Separating axes of two turned rectangles. */
 export function overlaps(a: Box, b: Box): boolean {
+  // Nearly every pair is far apart: a plain comparison says so, before the roots and the corners.
+  const reach = a.hx + a.hz + b.hx + b.hz;
+  if (Math.abs(a.x - b.x) > reach || Math.abs(a.z - b.z) > reach) return false;
   if (Math.hypot(a.x - b.x, a.z - b.z) > Math.hypot(a.hx, a.hz) + Math.hypot(b.hx, b.hz)) return false;
   const [ca, cb] = [corners(a), corners(b)];
   return [...axes(a.yaw), ...axes(b.yaw)].every(([ux, uz]) => {

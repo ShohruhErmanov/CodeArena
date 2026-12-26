@@ -59,8 +59,37 @@ function rememberPose(scene: Object3D): () => void {
   };
 }
 
+<<<<<<< HEAD
 /** Plays every clip once and writes the skeletons into a texture, so the GPU can pose each person on its own. */
 export function bakePoses(scene: Object3D, animations: readonly AnimationClip[], seated: boolean | SeatHeights = false, moves = false): Poses {
+=======
+interface Baked {
+  data: Uint16Array<ArrayBuffer>;
+  width: number;
+  rows: number;
+  clips: Poses["clips"];
+}
+/** One table per loaded file and kind of seat: every building the player comes near asks for the same one. */
+const tables = new WeakMap<readonly AnimationClip[], Map<string, Baked>>();
+
+/** Every clip as a texture of skeletons, so the GPU can pose each person on its own. */
+export function bakePoses(scene: Object3D, animations: readonly AnimationClip[], seated: boolean | SeatHeights = false): Poses {
+  let known = tables.get(animations);
+  if (!known) tables.set(animations, (known = new Map()));
+  const key = JSON.stringify(seated);
+  let table = known.get(key);
+  if (!table) known.set(key, (table = playClips(scene, animations, seated)));
+  const texture = new DataTexture(table.data, table.width, table.rows, RGBAFormat, HalfFloatType);
+  // Texels are read at their middle across, and between two frames down: only frames blend.
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return { texture, clips: table.clips };
+}
+
+/** Plays every clip once and writes down the skeletons. */
+function playClips(scene: Object3D, animations: readonly AnimationClip[], seated: boolean | SeatHeights): Baked {
+>>>>>>> 7c98d430a72d788d1d898d4fa1f23f8cfccc2884
   const seats = typeof seated === "object" ? seated : null;
   const base: readonly AnyClip[] = seats ? [...CLIP_NAMES, ...SEATED_CLIPS, ...(seats.wheel ? (["Drive"] as const) : [])] : CLIP_NAMES;
   const names = moves ? [...base, ...MOVE_CLIPS] : base;
@@ -97,13 +126,22 @@ export function bakePoses(scene: Object3D, animations: readonly AnimationClip[],
     }
   }
 
+  // Only this rig's bones move: the rest of the file does not have to be placed again for every frame.
+  const rootOf = (bone: Bone): Object3D => {
+    let top: Object3D = bone;
+    while (top.parent && top.parent !== scene) top = top.parent;
+    return top;
+  };
+  scene.updateMatrixWorld(true);
+
   const width = joints * 3;
   const data = new Uint16Array(width * rows * 4);
   const matrix = new Matrix4();
   RIGS.forEach((rig, rigIndex) => {
     const { bones, boneInverses } = skeletons[rigIndex]!;
+    const root = rootOf(bones[0]!);
     const write = (row: number) => {
-      scene.updateMatrixWorld(true);
+      root.updateMatrixWorld(true);
       bones.forEach((bone, joint) => {
         const e = matrix.multiplyMatrices(bone.matrixWorld, boneInverses[joint]!).elements;
         for (let line = 0; line < 3; line += 1) {
@@ -144,10 +182,5 @@ export function bakePoses(scene: Object3D, animations: readonly AnimationClip[],
     mixer.uncacheRoot(scene);
     asLoaded(); // the model is shared with the pedestrians
   });
-  const texture = new DataTexture(data, width, rows, RGBAFormat, HalfFloatType);
-  // Texels are read at their middle across, and between two frames down: only frames blend.
-  texture.magFilter = LinearFilter;
-  texture.minFilter = LinearFilter;
-  texture.needsUpdate = true;
-  return { texture, clips };
+  return { data, width, rows, clips };
 }

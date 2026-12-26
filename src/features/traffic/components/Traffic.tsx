@@ -17,6 +17,7 @@ import { CarViews } from "../render/carViews";
 import { DriverBatch } from "../render/drivers";
 import { SignalBatch } from "../render/signalBatch";
 import { getTraffic, startTraffic, type Traffic as TrafficRuntime } from "../runtime";
+import { mayDebug } from "@/lib/debugging";
 import { DENSITY, useTrafficDensity } from "../store";
 import { TrafficAudio } from "./TrafficAudio";
 
@@ -29,8 +30,6 @@ interface TrafficProps {
 }
 
 const DebugView = lazy(() => import("../debug/TrafficDebug"));
-/** The debug view is part of development, or asked for in the address like the other debug tools. */
-const mayDebug = import.meta.env.DEV || (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("debug"));
 const isAway = () => useInteriorStore.getState().insideId !== null;
 
 /** Steps the traffic before the player's car and the cameras move. */

@@ -127,7 +127,7 @@ describe("a flock over five minutes", () => {
       });
       seen.mostAtOnce = Math.max(seen.mostAtOnce, up);
     });
-  });
+  }, 40_000); // about 8 s alone, more while the whole suite runs
 
   it("lands on the ground, in trees, on roofs and on the water", () => {
     for (const kind of ["ground", "branch", "roof", "water"]) expect(seen.kinds.get(kind) ?? 0, kind).toBeGreaterThan(2);

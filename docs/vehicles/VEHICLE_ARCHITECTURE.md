@@ -6,8 +6,12 @@ shows, ten times a second. No dependency was added.
 | Part | File |
 |---|---|
 | Cars: anchors from the measured rig, door, seat, lamps | `config/vehicles.ts`, `config/lamps.ts` |
-| Tuning per car | `config/tuning.ts` |
-| Motion, engine and gearbox | `physics/vehiclePhysics.ts`, `physics/engine.ts` |
+| What each car is: mass, engine, gears, tyres, springs, aids | `config/profiles.ts` ([specification](VEHICLE_SPECIFICATION_PROFILES.md)) |
+| Motion ([physics](REALISTIC_VEHICLE_PHYSICS.md)) | `physics/vehiclePhysics.ts`, `chassis.ts`, `tyre.ts`, `powertrain.ts`, `limits.ts`; `engine.ts` for starting and the needle |
+| Road under the tyres | `src/features/world/climate/roadSurface.ts` ([surfaces](ROAD_SURFACE_SYSTEM.md)) |
+| Marks, smoke, spray | `effects/`, `components/TyreEffects.tsx` ([marks](TIRE_MARK_SYSTEM.md)) |
+| Driving aids chosen by the player | `aidsStore.ts` |
+| Test drives | `validation/trials.ts` ([report](PHYSICS_VALIDATION_REPORT.md)) |
 | Driver states, door, entry and exit choreography | `state/vehicleMachine.ts` |
 | Light switches and levels | `state/lights.ts` |
 | Lamps on the model: lenses, halos, beam, cabin lamp | `lights/lampSet.ts` |
@@ -32,5 +36,5 @@ out are dropped.
 
 1. Pass the licence gate and register the original ([pipeline](../3d/SKETCHFAB_PIPELINE.md)).
 2. Write `condense.json`, run the Blender steps, look at the renders ([BLENDER_PREPARATION.md](BLENDER_PREPARATION.md)).
-3. Add a tuning, a `fromRig` entry and lamp positions; add the placement in `external-placements.json`.
+3. Add a profile (mark what is estimated), a `fromRig` entry and lamp positions; add the placement in `external-placements.json`.
 4. Run `src/features/vehicles` and `tests/assets/vehicles.test.ts`: they check proportions, reach, lamps, parking and size.

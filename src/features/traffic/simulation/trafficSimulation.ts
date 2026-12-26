@@ -4,9 +4,10 @@ import { findRoute } from "../network/route";
 import { mayPass } from "../signals/controller";
 import { SignalSystem } from "../signals/signals";
 import type { Conflict, LaneId, Pose } from "../types";
-import { brakingFor, EMERGENCY, freeAcceleration, gapBraking, HARDEST_BRAKING, stopBraking, timeToCover, type DriverStyle } from "./driver";
+import { brakingFor, EMERGENCY, freeAcceleration, gapBraking, stopBraking, timeToCover, type DriverStyle } from "./driver";
 import { blocksOf, narrowsOf, swerveOf, type LaneBlock, type Narrow, type ParkedObstacle } from "./parked";
 import { seeded, type Random } from "./random";
+import { DRY_ROAD, hardestOn, paceOn, sightSpeed, strongestOn, styleOn, type RoadState } from "./roadState";
 import { drivingState, type Hold } from "./state";
 import { pathPose, placeVehicle, type Permit, type TrafficVehicle, type VehicleShape } from "./vehicle";
 
@@ -71,6 +72,8 @@ const CAN_STOP = 2.8;
 const MUST_STOP = 4.2;
 /** Space kept behind a junction for a vehicle that drives through it. */
 const EXIT_GAP = 2;
+/** Even on ice a bend is not taken slower than this, m/s. */
+const CRAWL = 1.7;
 /** Seconds between two vehicles on crossing paths. */
 const SAFETY = 0.9;
 /** After this long at the line, everybody with the same right of way waits for whoever came first. */
@@ -96,6 +99,11 @@ export class TrafficSimulation {
   view: View = { x: 0, z: 0, dirX: 0, dirZ: 1 };
   options: TrafficOptions;
   time = 0;
+  /** The roads as the weather has made them; set with `setRoad`. */
+  road: Readonly<RoadState> = DRY_ROAD;
+  /** Share of the accelerations and of the speeds of a dry road that drivers allow themselves now. */
+  private ease = 1;
+  private pace = 1;
 
   private readonly random: Random;
   private readonly entries = new Map<LaneId, Entry[]>();
@@ -126,6 +134,15 @@ export class TrafficSimulation {
     this.blocks = blocksOf(this.network, parked);
     this.narrows = new Map();
     for (const narrow of narrowsOf(this.network, this.blocks)) for (const lane of narrow.spans.keys()) push(this.narrows, lane, narrow);
+  }
+
+  /** Tells every driver what the roads are like. The same calls in the same steps give the same traffic. */
+  setRoad(road: RoadState): void {
+    if (Math.abs(road.grip - this.road.grip) < 0.004 && (road.sight === this.road.sight || Math.abs(road.sight - this.road.sight) < 5)) return;
+    this.road = { ...road };
+    this.ease = Math.min(1, road.grip);
+    this.pace = paceOn(road.grip);
+    for (const v of this.vehicles) v.driver = styleOn(v.nature, road.grip);
   }
 
   blocksOn(lane: LaneId): readonly LaneBlock[] {
@@ -182,7 +199,7 @@ export class TrafficSimulation {
   private drive(v: TrafficVehicle): void {
     const { driver } = v;
     const look = Math.min(LOOK_AHEAD, 14 + v.speed * 2.2 + (v.speed * v.speed) / 3);
-    const free = freeAcceleration(v.speed, this.wantedSpeed(v), driver);
+    const free = Math.min(freeAcceleration(v.speed, this.wantedSpeed(v), driver), strongestOn(v.shape, this.road.grip, v.speed));
     let accel = free;
     let hold: Hold = null;
     // The nearest reason to brake is the one that counts; each is taken off the free acceleration.
@@ -203,7 +220,7 @@ export class TrafficSimulation {
     this.holdAtJunctions(v, look, free, limit);
     this.holdForObstacles(v, look, limit);
 
-    v.accel = Math.max(-HARDEST_BRAKING, accel);
+    v.accel = Math.max(-hardestOn(v.shape, this.road.grip), accel);
     // Only what really keeps the vehicle back counts: a queue is a queue, not a vehicle far ahead.
     v.hold = accel < -0.05 || v.speed < 0.3 ? hold : null;
     const ahead = this.nextJunction(v);
@@ -212,7 +229,7 @@ export class TrafficSimulation {
       leaving: v.leaving,
       speed: v.speed,
       accel: v.accel,
-      emergency: EMERGENCY,
+      emergency: EMERGENCY * this.ease,
       hold: v.hold,
       turning: v.lane.kind === "road" ? null : v.lane.turn,
       junction: ahead && ahead.distance < 45 ? { signals: ahead.junction.signals, turn: ahead.lane.turn, distance: ahead.distance } : null,
@@ -222,17 +239,23 @@ export class TrafficSimulation {
 
   private wantedSpeed(v: TrafficVehicle): number {
     const pace = v.lane.limit > 7 ? v.driver.pace : 1;
-    let wanted = speedAt(v.lane, v.s) * pace;
+    let wanted = Math.min(this.speedOn(v.lane, v.s) * pace, sightSpeed(this.road.sight, v.driver.brake));
     const next = v.route[0];
     if (next) {
       // Slow down before the bend, not in it.
       const distance = v.lane.path.length - v.s;
-      wanted = Math.min(wanted, Math.sqrt(speedAt(next, 0) ** 2 + 2 * 1.6 * Math.max(0, distance - 1)));
+      wanted = Math.min(wanted, Math.sqrt(this.speedOn(next, 0) ** 2 + 2 * 1.6 * this.ease * Math.max(0, distance - 1)));
     }
     // The body follows the bend until its rear axle is through.
-    if (v.trail[0] && v.s < v.shape.wheelbase + v.shape.overhang) wanted = Math.min(wanted, speedAt(v.trail[0], v.trail[0].path.length) + v.s * 0.5);
-    if (Math.abs(v.sideWanted) > 0.4 || Math.abs(v.side) > 0.4) wanted = Math.min(wanted, 5.5);
+    if (v.trail[0] && v.s < v.shape.wheelbase + v.shape.overhang) wanted = Math.min(wanted, this.speedOn(v.trail[0], v.trail[0].path.length) + v.s * 0.5 * this.ease);
+    if (Math.abs(v.sideWanted) > 0.4 || Math.abs(v.side) > 0.4) wanted = Math.min(wanted, 5.5 * this.pace);
     return wanted;
+  }
+
+  /** The speed for a place on a lane, limit and bend considered, on the road as it is. */
+  private speedOn(lane: Lane, s: number): number {
+    const dry = speedAt(lane, s);
+    return Math.max(dry * this.pace, Math.min(dry, CRAWL));
   }
 
   /** Nearest vehicle in front along the own route, those on paths that start or end together included. */
@@ -342,11 +365,13 @@ export class TrafficSimulation {
 
   private canStop(v: TrafficVehicle, lane: Lane, distance: number): boolean {
     const needed = brakingFor(v.speed, distance - 0.4);
-    if (needed < CAN_STOP || needed > MUST_STOP) return needed < CAN_STOP;
+    // What the tyres can do at most is asked for only when the other choice is a red light.
+    const most = Math.max(MUST_STOP * this.ease, Math.min(MUST_STOP, 0.8 * hardestOn(v.shape, this.road.grip)));
+    if (needed < CAN_STOP * this.ease || needed > most) return needed < CAN_STOP * this.ease;
     const arm = this.armOf(lane);
     const lights = arm ? this.signals.controllerAt(arm)?.controller : undefined;
     if (!arm || this.signals.lightAt(arm) !== "YELLOW") return false;
-    return distance / Math.max(1, (v.speed + Math.min(v.speed, speedAt(lane, 0))) / 2) > lights!.yellowLeft();
+    return distance / Math.max(1, (v.speed + Math.min(v.speed, this.speedOn(lane, 0))) / 2) > lights!.yellowLeft();
   }
 
   private redFor(lane: Lane, canStop: boolean): boolean {
@@ -374,7 +399,7 @@ export class TrafficSimulation {
     }
     v.refused = null;
     // Decide where there is still time to stop, not earlier: until then things change.
-    if (brakingFor(v.speed, distance - 1.5) < 1.1 && distance > 9) return "junction";
+    if (brakingFor(v.speed, distance - 1.5) < 1.1 * this.ease && distance > 9) return "junction";
     const first = v.leader;
     if (first && first.gap < distance) {
       const other = this.vehicles.find((o) => o.id === first.id)!;
@@ -433,7 +458,7 @@ export class TrafficSimulation {
   }
 
   private blockedBy(v: TrafficVehicle, lane: Lane, distance: number, c: Conflict, junction: Junction): Hold {
-    const top = Math.max(3, Math.min(lane.limit, 7));
+    const top = Math.max(CRAWL, Math.max(3, Math.min(lane.limit, 7)) * this.pace);
     const arrive = timeToCover(distance + c.mine[0], v.speed, v.driver.accel, Math.max(top, v.speed));
     const clear = this.clearTime(v, distance + c.mine[1], top);
     const priority = lane.yieldsTo.has(c.lane);
@@ -443,7 +468,7 @@ export class TrafficSimulation {
       if (allowed) {
         if (this.gone(other, away, c)) continue;
         // Either it is through before, or it comes long after.
-        const leaves = timeToCover(away + c.theirs[1] + other.shape.length, other.speed, 1, Math.max(other.speed, 3));
+        const leaves = timeToCover(away + c.theirs[1] + other.shape.length, other.speed, this.ease, Math.max(other.speed, 3 * this.pace));
         if (other.speed > 2 && leaves + SAFETY < arrive) continue;
         const comes = (away + c.theirs[0]) / Math.max(other.speed + 1, 5);
         if (comes > clear + SAFETY * 1.5) continue;
@@ -451,7 +476,7 @@ export class TrafficSimulation {
       }
       if (!priority || v.waited > GIVE_WAY) continue;
       const line = away; // its own stop line is where the lane begins
-      if (line > 60 || this.redFor(this.network.lanes.get(c.lane)!, brakingFor(other.speed, line) < 3)) continue;
+      if (line > 60 || this.redFor(this.network.lanes.get(c.lane)!, brakingFor(other.speed, line) < 3 * this.ease)) continue;
       if (other.speed < 0.5 && (other.hold === "signal" || other.hold === "exit" || other.hold === "people" || other.hold === "parked-car" || other.hold === "obstacle")) continue;
       // Everybody waits for everybody: whoever has waited longest goes.
       if (v.waited > PATIENCE && other.speed < 0.5 && other.waited < v.waited) continue;
@@ -493,16 +518,16 @@ export class TrafficSimulation {
           if (!inside) {
             if (theirs.order > permit.order) continue;
             const comes = (away + c.theirs[0]) / Math.max(other.speed + 1, 4);
-            if (comes > this.clearTime(v, start + c.mine[1], 6) + 0.6) continue;
+            if (comes > this.clearTime(v, start + c.mine[1], 6 * this.pace) + 0.6) continue;
             // Too late to stop: then this one is there first, and the other one sees it.
-            if (brakingFor(v.speed, until - 0.6) > EMERGENCY) continue;
+            if (brakingFor(v.speed, until - 0.6) > EMERGENCY * this.ease) continue;
           }
-          const leaves = timeToCover(away + c.theirs[1] + other.shape.length, other.speed, 1, Math.max(other.speed, 2));
+          const leaves = timeToCover(away + c.theirs[1] + other.shape.length, other.speed, this.ease, Math.max(other.speed, 2 * this.pace));
           // Mostly it is enough to come a little after the other one has gone; only otherwise stop for it.
           const [room, time] = [until - 0.6, leaves + 0.5];
           let most = free + stopBraking(v.speed, room, v.driver);
           if (other.speed > 1 && v.speed * time < 2 * room) most = Math.max(most, (2 * (room - v.speed * time)) / (time * time));
-          if (other.speed > 1 && v.speed * (leaves + 0.2) < room) most = Math.max(most, -2);
+          if (other.speed > 1 && v.speed * (leaves + 0.2) < room) most = Math.max(most, -2 * this.ease);
           limit(most - free, "junction");
         }
       }
@@ -546,7 +571,7 @@ export class TrafficSimulation {
         const crossing = this.crossings.get(c.crossing)!;
         const walked = this.isWalkedOn(lane, crossing, (c.from + c.to) / 2);
         // Without lights a waiting person is let across, if stopping is easy and nobody has to brake hard for it.
-        const polite = !walked && brakingFor(v.speed, until - 1) < 1.8 && until > 3 && v.lane.kind !== "arc" && this.signals.walkAt(crossing) === null && (this.walkers.get(crossing.id) ?? []).some((w) => w.waiting);
+        const polite = !walked && brakingFor(v.speed, until - 1) < 1.8 * this.ease && until > 3 && v.lane.kind !== "arc" && this.signals.walkAt(crossing) === null && (this.walkers.get(crossing.id) ?? []).some((w) => w.waiting);
         if (walked || polite) limit(stopBraking(v.speed, until - 0.8, v.driver), "people");
       }
       start += lane.path.length;
@@ -565,7 +590,7 @@ export class TrafficSimulation {
         if (distance + place.to + v.shape.length < 0) continue; // past it
         if (until <= 0.3) return false; // on it
         if (v.speed < 0.4 && (v.hold === "people" || v.hold === "signal" || until > 6)) continue;
-        if (v.hold === "people" && brakingFor(v.speed, until - 0.5) < 3) continue;
+        if (v.hold === "people" && brakingFor(v.speed, until - 0.5) < 3 * this.ease) continue;
         if (until / Math.max(v.speed, 3) < across) return false;
       }
     }
@@ -841,9 +866,11 @@ export class TrafficSimulation {
 
   private create(lane: Lane, s: number, shape: VehicleShape): TrafficVehicle {
     this.nextId += 1;
+    const paint = Math.floor(this.random() * this.options.paints);
+    const nature = this.driverStyle();
     return {
-      id: this.nextId, shape, model: this.options.shapes.indexOf(shape), paint: Math.floor(this.random() * this.options.paints), driver: this.driverStyle(), lane, s, trail: [], route: [],
-      speed: Math.min(speedAt(lane, s) * 0.7, Math.sqrt(2 * (lane.path.length - s))), accel: 0, state: "SPAWNING", hold: null, side: 0, sideRear: 0, sideWanted: 0,
+      id: this.nextId, shape, model: this.options.shapes.indexOf(shape), paint, nature, driver: styleOn(nature, this.road.grip), lane, s, trail: [], route: [],
+      speed: Math.min(this.speedOn(lane, s) * 0.7, Math.sqrt(2 * this.ease * (lane.path.length - s))), accel: 0, state: "SPAWNING", hold: null, side: 0, sideRear: 0, sideWanted: 0,
       pose: { x: 0, z: 0, yaw: 0 }, before: { x: 0, z: 0, yaw: 0 }, travelled: this.random() * 10, steer: 0, age: 0, still: 0, waited: 0, leaving: false, refused: null, leader: null, permits: [],
     };
   }

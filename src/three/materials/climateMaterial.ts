@@ -5,6 +5,9 @@ export const climateUniforms = {
   /** Snow on what faces the sky, water on it: 0 to 1. */
   uSnow: { value: 0 },
   uWet: { value: 0 },
+  /** Ice on roads, and how far the snow has turned to slush. */
+  uIce: { value: 0 },
+  uSlush: { value: 0 },
   /** Wind in m/s along x and z, and the seconds it has been blowing. */
   uWind: { value: new Vector2() },
   uWindTime: { value: 0 },
@@ -64,6 +67,8 @@ const FRAGMENT_COMMON = /* glsl */ `#include <common>
 varying vec3 vOutdoors;
 uniform float uSnow;
 uniform float uWet;
+uniform float uIce;
+uniform float uSlush;
 uniform vec3 uLeafA;
 uniform vec3 uLeafB;
 uniform float uLeafTurn;
@@ -161,10 +166,12 @@ const snow = (surface: Surface) => /* glsl */ `if ( uSnow > 0.001 && up > ${isPl
     vec3 white = mix( vec3( 0.60, 0.69, 0.83 ), vec3( 0.95, 0.96, 0.98 ), smoothstep( 0.32, 0.62, height ) );
     white *= mix( 0.84, 1.0, smoothstep( 0.0, 0.3, depth ) );
     ${surface === "road" ? "white *= vec3( 0.74, 0.73, 0.72 );" : ""}
+    // Slush is snow full of water: grey, and it shines.
+    white *= mix( vec3( 1.0 ), vec3( 0.62, 0.62, 0.64 ), uSlush );
     diffuseColor.rgb = mix( diffuseColor.rgb, white, cover );
     // Lamps and lines in the ground shine through only faintly.
     totalEmissiveRadiance *= 1.0 - 0.75 * lying;
-    roughnessFactor = mix( roughnessFactor, 0.88, cover );
+    roughnessFactor = mix( roughnessFactor, mix( 0.88, 0.32, uSlush ), cover );
     metalnessFactor *= 1.0 - cover;
     // The relief is lit like any surface: crests catch the low sun, and the edge of a drift falls away.
     vec3 relief = vec3( -slope.x, 0.0, -slope.y ) * ( 0.75 + 0.9 * rim ) * lying;
@@ -176,8 +183,16 @@ const snow = (surface: Surface) => /* glsl */ `if ( uSnow > 0.001 && up > ${isPl
     normal = normalize( mix( normal, nonPerturbedNormal, lying * 0.85 ) + ( viewMatrix * vec4( relief, 0.0 ) ).xyz );
   }`;
 
+/** Ice on the road: patches that turn smooth and a little blue. roadSurface.ts puts the same ice under the tyres. */
+const ICE = /* glsl */ `if ( uIce > 0.001 && up > 0.95 ) {
+    float icy = smoothstep( 0.7 - 0.62 * uIce, 0.8 - 0.52 * uIce, outdoorNoise( vOutdoors.xz * 0.4 + 11.3 ) ) * min( 1.0, uIce * 2.5 );
+    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.7 + vec3( 0.13, 0.16, 0.2 ), icy * 0.55 );
+    roughnessFactor = mix( roughnessFactor, 0.1 + 0.12 * outdoorNoise( vOutdoors.xz * 3.1 ), icy );
+    normal = normalize( mix( normal, nonPerturbedNormal, icy * 0.9 ) );
+  }`;
+
 const weather = (surface: Surface, soaks: boolean) => /* glsl */ `
-if ( uSnow + uWet > 0.001 ) {
+if ( uSnow + uWet + uIce > 0.001 ) {
   float up = inverseTransformDirection( nonPerturbedNormal, viewMatrix ).y;
   if ( uWet > 0.001 ) {
     float open = uWet * ( 0.35 + 0.65 * smoothstep( 0.2, 0.9, up ) );
@@ -190,6 +205,7 @@ if ( uSnow + uWet > 0.001 ) {
     normal = normalize( mix( normal, nonPerturbedNormal, max( puddle, open * 0.5 ) ) );
   }
   ${snow(surface)}
+  ${surface === "road" ? ICE : ""}
 }
 #include <lights_physical_fragment>`;
 

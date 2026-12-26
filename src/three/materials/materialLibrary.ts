@@ -5,11 +5,11 @@ import {
   MeshStandardMaterial,
   RepeatWrapping,
   SRGBColorSpace,
-  TextureLoader,
   Vector2,
   type Object3D,
   type Texture,
 } from "three";
+import { loadPicture } from "../loaders/loadPicture";
 import library from "./library.json";
 import { applyClimate, type ClimateOptions } from "./climateMaterial";
 import { patchSurfaceMaterial, valuesOfMaterial, type SurfaceValues } from "./mergedSurface";
@@ -57,14 +57,13 @@ export function surfaceMapPaths(surface: SurfaceName, detail: SurfaceDetail): st
  * falls back to its flat library colour, so the world never depends on a texture.
  */
 export async function loadSurfaces(detail: SurfaceDetail, baseUrl: string): Promise<SurfaceSet> {
-  const loader = new TextureLoader();
   const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
   const entries = await Promise.all(
     SURFACE_NAMES.map(async (surface) => {
       const load = async (path: string | undefined, isColor: boolean) => {
         if (!path) return null;
         try {
-          const texture = await loader.loadAsync(base + path);
+          const texture = await loadPicture(base + path);
           texture.wrapS = texture.wrapT = RepeatWrapping;
           // Library geometry carries UVs in metres.
           texture.repeat.setScalar(1 / library.surfaces[surface].tile);

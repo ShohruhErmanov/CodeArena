@@ -33,6 +33,16 @@ Rules: apply `applyClimate` to outdoor materials only, rooms have their own. Pla
 roads and arrival points (`SEASONAL` in `config/worldLayout.ts`, checked by `seasonal/layout.test.ts`); garlands hang above 3 m.
 Fog never hides what is within about 100 m. Falling things are drawn only in explore mode and not with `prefers-reduced-motion`.
 
+## What the weather does
+
+Since 2026-12-26 the same state is felt, not only drawn. `roadSurface.ts` reads it with the shader's own noise (`groundNoise.ts`): tyres, marks,
+sound, dashboard and AI traffic get their road from there ([surfaces](../vehicles/ROAD_SURFACE_SYSTEM.md),
+[seasons](../vehicles/SEASONAL_DRIVING_PHYSICS.md)). Ice, slush and standing water were added for it. A change of the noise must be made in both
+places; `roadSurface.test.ts` covers the TypeScript side.
+
+**Trials:** the badge can try nine kinds of weather and every season (`weather/scenarios.ts`, `calendarStore.ts`). They are invented, marked
+"trial", never stored, and apply to this player only.
+
 ## Known limits
 
 - No scarf and no long coat for pedestrians: none was found under a compatible licence. The player's own clothes do not change.

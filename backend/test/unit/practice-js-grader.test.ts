@@ -30,8 +30,11 @@ describe("sandbox input", () => {
     const { mounts, limits } = jsProgram(add, { code: "", html: "<p></p>" }, "u");
     expect(mounts).toEqual(jsdomMounts());
     expect(limits).toEqual({ memoryMb: 256, cpus: 1 });
-    expect(mounts!.every((m) => m.source.includes("/node_modules/") && m.target.startsWith(`${SANDBOX_LIBRARIES}/node_modules/`))).toBe(true);
-    expect(mounts!.some((m) => /prisma|nestjs|\/pg$/.test(m.source))).toBe(false);
+    // Sources are paths of this computer: with backslashes on Windows.
+    const sources = mounts!.map((m) => m.source.replaceAll("\\", "/"));
+    expect(sources.every((source) => source.includes("/node_modules/"))).toBe(true);
+    expect(mounts!.every((m) => m.target.startsWith(`${SANDBOX_LIBRARIES}/node_modules/`))).toBe(true);
+    expect(sources.some((source) => /prisma|nestjs|\/pg$/.test(source))).toBe(false);
   });
 
   it("shows clients only ids and labels", () => {

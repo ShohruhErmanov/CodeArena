@@ -1,13 +1,21 @@
 import { useEffect } from "react";
 import { create } from "zustand";
-import { calendarAt, untilTomorrow, type Calendar } from "./season";
+import { calendarAt, SEASONS, untilTomorrow, type Calendar, type Season } from "./season";
 
 const same = (a: Calendar, b: Calendar) => a.season === b.season && a.turn === b.turn && a.newYear === b.newYear;
 
-export const useCalendar = create<Calendar & { follow: (now: number) => void }>((set, get) => ({
+export const useCalendar = create<Calendar & { follow: (now: number) => void; chosen: Season | null; choose: (season: Season | null) => void }>((set, get) => ({
   ...calendarAt(Date.now()),
+  /** A season the player chose to look at, instead of today's. Not kept after the visit. */
+  chosen: null,
+  choose: (chosen) => {
+    set({ chosen });
+    get().follow(Date.now());
+  },
   follow: (now) => {
-    const next = calendarAt(now);
+    const { chosen } = get();
+    const today = calendarAt(now);
+    const next = chosen && chosen !== today.season ? { season: chosen, previous: SEASONS[(SEASONS.indexOf(chosen) + 3) % 4]!, turn: 1, newYear: false } : today;
     if (!same(next, get())) set(next);
   },
 }));

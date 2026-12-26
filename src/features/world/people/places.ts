@@ -1,7 +1,9 @@
 import { BUILDINGS } from "../config/buildings";
 import { SETTING_IDS, settingItems } from "../config/districtSettings";
 import { AVENUE } from "../config/streets";
+import { workerClient } from "@/lib/workerClient";
 import type { Place } from "./place";
+import type { RouteGrid } from "./routeSearch";
 import { getWalkMap, type Route } from "./walkMap";
 
 /** How far in front of a piece people stop, metres from its centre. Pieces without an entry draw nobody. */
@@ -67,7 +69,29 @@ export function getPlaces(): readonly Place[] {
 
 const routes = new Map<string, Route>();
 
-/** Worked out when somebody first goes there, then kept: the city does not change. */
+let loading: Promise<void> | null = null;
+
+/**
+ * Works all routes out in a worker before the first pedestrian sets off. One takes about ten milliseconds, and twenty are
+ * needed at once when the streets fill. Without a worker each is worked out when somebody first goes there.
+ */
+export function loadRoutes(): Promise<void> {
+  loading ??= (async () => {
+    if (typeof Worker === "undefined") return;
+    const map = getWalkMap();
+    const places = getPlaces();
+    const client = workerClient<{ grid: RouteGrid; goals: number[] }, Route[]>(() => new Worker(new URL("./routes.worker.ts", import.meta.url), { type: "module" }));
+    try {
+      const found = await client.run({ grid: map.grid, goals: places.map((p) => map.goalOf(p.x, p.z)) });
+      places.forEach((place, i) => routes.set(place.id, found[i]!));
+    } catch (error) {
+      console.warn("The ways of the pedestrians are worked out one by one", error);
+    }
+  })();
+  return loading;
+}
+
+/** Worked out when somebody first goes there unless `loadRoutes` has, then kept: the city does not change. */
 export function routeTo(place: Place): Route {
   let route = routes.get(place.id);
   if (!route) {

@@ -1,16 +1,36 @@
 import { create } from "zustand";
 import type { DistrictId } from "@/features/world/config/districts";
+import type { RoadWord } from "@/features/world/climate/roadSurface";
 import type { Indicator } from "./state/lights";
 import type { DriverPhase, Refusal, VehicleCameraMode } from "./state/vehicleMachine";
 
 export type Gear = "D" | "R" | "N";
 export type DriveStatus = "ready" | "driving" | "braking" | "reversing";
 
+/** A driving aid on the dashboard: `none` when the car was built without it. */
+export type AidLamp = "none" | "off" | "ready" | "working";
+
+/** What the dashboard says about engine, tyres and road; all of it measured in the simulation. */
+export interface DashFacts {
+  rpm: number;
+  redline: number;
+  abs: AidLamp;
+  tcs: AidLamp;
+  esc: AidLamp;
+  /** `limit`: the tyres give all they have. `floating`: they have lost the road to water. */
+  traction: "holds" | "limit" | "sliding" | "floating";
+  road: RoadWord;
+  /** Air, °C. */
+  temperature: number;
+  /** Speed limit of the road, km/h; null away from the roads. */
+  speedLimit: number | null;
+}
+
 /**
  * Low-frequency vehicle facts for React (prompt, HUD, camera choice, which districts hold a car).
  * The frame loop writes here only when a value changes; per-frame values stay in the vehicle runtime.
  */
-interface VehicleUiState {
+interface VehicleUiState extends DashFacts {
   phase: DriverPhase;
   /** Car whose driver's door the player stands at (on foot only). */
   nearby: { id: string; name: string } | null;
@@ -51,6 +71,15 @@ export const useVehicleStore = create<VehicleUiState>()((set, get) => ({
   speedKmh: 0,
   gear: "N",
   forwardGear: 1,
+  rpm: 0,
+  redline: 6500,
+  abs: "ready",
+  tcs: "ready",
+  esc: "ready",
+  traction: "holds",
+  road: "dry",
+  temperature: 15,
+  speedLimit: null,
   status: "ready",
   handbrake: false,
   headlights: false,

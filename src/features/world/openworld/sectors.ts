@@ -53,6 +53,13 @@ export function buildSectors(tier: Tier): Sector[] {
 export const distanceTo = (s: Pick<Sector, "minX" | "maxX" | "minZ" | "maxZ">, x: number, z: number) =>
   Math.hypot(Math.max(s.minX - x, 0, x - s.maxX), Math.max(s.minZ - z, 0, z - s.maxZ));
 
+/** The step from `before` towards `wanted`: everything that goes, but only the nearest one that comes. Several at once would be felt. */
+export function stepSectors(sectors: readonly Sector[], before: ReadonlySet<string>, wanted: ReadonlySet<string>, x: number, z: number): ReadonlySet<string> {
+  const coming = sectors.filter((s) => wanted.has(s.id) && !before.has(s.id)).sort((a, b) => distanceTo(a, x, z) - distanceTo(b, x, z));
+  if (coming.length < 2) return wanted;
+  return new Set([...[...before].filter((id) => wanted.has(id)), coming[0]!.id]);
+}
+
 /** Which sectors to keep: loaded a little before they can be seen, dropped only well after. */
 export function nextSectors(sectors: readonly Sector[], loaded: ReadonlySet<string>, x: number, z: number, reach: number): ReadonlySet<string> {
   const next = new Set(sectors.filter((s) => distanceTo(s, x, z) < reach + (loaded.has(s.id) ? 70 : 20)).map((s) => s.id));

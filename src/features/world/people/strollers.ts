@@ -1,3 +1,4 @@
+import { atOnce, inSteps } from "@/lib/inSteps";
 import { resolveCircle, type CollisionWorld } from "@/features/character/physics/collision";
 import { openLayout } from "../openworld/layout";
 import { CITY_EDGE, ROADS, type RoadSpec } from "../openworld/plan";
@@ -41,7 +42,7 @@ function linesOf(road: RoadSpec): [number, number][][] {
   });
 }
 
-function layLanes(): Lane[] {
+function* laneSteps(): Generator<void, Lane[], void> {
   const world: CollisionWorld = { colliders: openLayout().colliders, walkables: [], bounds: { minX: -1e4, maxX: 1e4, minZ: -1e4, maxZ: 1e4 } };
   const lanes: Lane[] = [];
   for (const road of ROADS) {
@@ -57,6 +58,7 @@ function layLanes(): Lane[] {
         const last = run.at(-1);
         if (!free || (last && Math.hypot(last[0] - x, last[1] - z) > SPACING * 2)) finish();
         if (free) run.push([x, z]);
+        yield;
       }
       finish();
     }
@@ -64,7 +66,13 @@ function layLanes(): Lane[] {
   return lanes;
 }
 let cached: Lane[] | null = null;
-export const openLanes = (): readonly Lane[] => (cached ??= layLanes());
+export const openLanes = (): readonly Lane[] => (cached ??= atOnce(laneSteps()));
+/** Lays them out ahead of time, a little per frame: at once it would be felt when the player leaves the old city. */
+export async function loadLanes(): Promise<void> {
+  if (cached) return;
+  const lanes = await inSteps(laneSteps());
+  cached ??= lanes;
+}
 
 /** A way over a crossing, from the end of one line to a place on another. */
 interface Link {

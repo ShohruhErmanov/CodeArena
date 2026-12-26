@@ -4,7 +4,7 @@ import { Group, Matrix4, Mesh, Quaternion, Texture, Vector3, type BufferGeometry
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { ARCHETYPES, type ArchetypeId } from "@/features/company-interiors/data/archetypes";
 import { InteriorMaterials } from "@/features/company-interiors/systems/interiorMaterials";
-import { partsOf } from "@/features/company-interiors/systems/interiorView";
+import { partsOf } from "@/features/company-interiors/systems/furniture";
 import { playerSpot } from "@/features/character/playerSpot";
 import { useGarageStore } from "@/features/garage/store";
 import { GESTURE_SECONDS } from "@/features/world/people/look";
@@ -60,7 +60,7 @@ function buildRoom(site: Site, kit: Object3D, shell: Object3D, library: Material
   const meshOf = (surface: SurfaceGroup, geometry: BufferGeometry): Mesh => {
     const { count } = geometry.getAttribute("position");
     own.push(geometry);
-    const mesh = new Mesh(geometry, materials.get(surface, false));
+    const mesh = new Mesh(geometry, materials.get(surface, "single"));
     mesh.name = `showroom-${surface}`;
     mesh.receiveShadow = true;
     if (surface === "glass") mesh.renderOrder = 1;
