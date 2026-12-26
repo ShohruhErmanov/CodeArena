@@ -41,7 +41,7 @@ Two waiting times in tests were raised, because laying out the open world (exist
 - The parked Onix closes the learning loop. It opens as soon as somebody drives the car away.
 - One lane per direction: no overtaking of moving cars.
 - Cars live within 215 m of the player and appear out of sight or far away.
-- Nothing happens to a player for traffic offences; red lights only hold the car.
+- Nothing happens to a player for traffic offences; since 2026-12-26 red lights no longer hold the car.
 
 ## Open
 

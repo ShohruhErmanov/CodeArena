@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject }
 import type { DirectionalLight, WebGLRenderer } from "three";
 import { useContextRestores } from "../utils/useContextRestores";
 import { useDisposables } from "../utils/useDisposables";
-import { lighting, createSkyMaterial, type LightMode, type LightRig } from "./atmosphere";
+import { lighting, createSkyMaterial, skyAsLight, type LightMode, type LightRig } from "./atmosphere";
 import { installShadowFade } from "./shadowFade";
 
 installShadowFade();
@@ -37,7 +37,7 @@ function setExposure(renderer: WebGLRenderer, exposure: number): void {
 
 /** The sky the environment map is baked from. Mounted again for every bake. */
 function BakedSky({ current }: { current: () => LightRig }) {
-  const { sky } = useDisposables(() => ({ sky: createSkyMaterial(current()) }));
+  const { sky } = useDisposables(() => ({ sky: createSkyMaterial(skyAsLight(current())) }));
   return (
     <mesh material={sky} frustumCulled={false}>
       <sphereGeometry args={[100, 32, 16]} />

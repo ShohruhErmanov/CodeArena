@@ -8,7 +8,7 @@ Cars that drive through the city by themselves: real decisions in a simulation, 
 | `signals/` | Controllers and places of the lights (TRAFFIC_LIGHT_SYSTEM.md) |
 | `simulation/` | Vehicles, drivers, junctions. No three.js, no React, no clock |
 | `pedestrians/` | Rules for people (PEDESTRIAN_TRAFFIC_INTEGRATION.md) |
-| `player/` | Red lights for the player's car |
+| `player/` | The light ahead of the player's car, for the display |
 | `runtime.ts` | The one running traffic: ties simulation, player, parked cars and solids together |
 | `render/` | Cars, drivers, lights |
 | `audio/`, `debug/`, `components/` | Sound, F8 view, React mounting and the driver's display |
@@ -70,9 +70,8 @@ Farther away the windows are dark and nobody is missed.
 - On foot the player is something drivers brake for, everywhere.
 - The player's car is seen like any other: followed, waited for, driven around after it has stood for 9 s.
 - AI cars near the player are solid for body and car; they never touch the player's controls.
-- **Red lights stop the player's car** (`player/redLight.ts`). A layer over the input can only take away the throttle and brake,
-  and only in front of a red light; steering, reversing and everything else stay with the player. At yellow the car is let
-  through if it could not stop any more. The brake comes earlier and softer on slippery roads, but on ice the car may still slide over the line. The display at the top shows the light, its seconds and why the car waits.
+- **Red lights do not stop the player's car** (removed on 2026-12-26 at the owner's request). `player/redLight.ts` only finds the light
+  ahead, and the display at the top shows it with its seconds. AI drivers still stop at red.
 - A driver kept waiting by the player for 4.5 s uses the horn.
 
 ## Density

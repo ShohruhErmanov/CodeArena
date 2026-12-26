@@ -1,4 +1,5 @@
-import { Color, Vector2, Vector3, type MeshStandardMaterial } from "three";
+import { Color, DataTexture, Vector2, Vector3, type Material, type MeshStandardMaterial, type Texture } from "three";
+import { FIELD_HALF } from "../lighting/lampField";
 
 /** One set of values for every outdoor material: changing them costs nothing per material. */
 export const climateUniforms = {
@@ -20,6 +21,13 @@ export const climateUniforms = {
   uGrassTint: { value: new Vector3(1, 1, 1) },
   /** Strength of the festive bulbs and ornaments. */
   uGlow: { value: 0 },
+  /** Light of the street lamps seen from above (lampField.ts), and how far they are on. */
+  uLampField: { value: new DataTexture(new Uint8Array(4), 1, 1) as Texture },
+  uLamps: { value: 0 },
+  /** The same for the player, who also walks about in lit rooms where no street lamp reaches. */
+  uLampsOnPlayer: { value: 0 },
+  /** 1: leaves are drawn into the crowns; 0 on devices that count every instruction. */
+  uFine: { value: 1 },
 };
 
 export interface ClimateOptions {
@@ -74,6 +82,9 @@ uniform vec3 uLeafB;
 uniform float uLeafTurn;
 uniform float uLeafLoss;
 uniform vec3 uGrassTint;
+uniform sampler2D uLampField;
+uniform float uLamps;
+uniform float uFine;
 float outdoorHash( vec2 p ) {
   vec3 q = fract( vec3( p.xyx ) * 0.1031 );
   q += dot( q, q.yzx + 33.33 );
@@ -113,14 +124,35 @@ const FALL = /* glsl */ `
     if ( leaf < mix( 0.12, 0.8, uLeafLoss ) ) discard;
   }`;
 
+/**
+ * Leaves on crowns that are modelled as smooth lumps: tufts and single leaves as light, colour and relief. The fine grain
+ * ends where it would be smaller than a pixel.
+ */
+const LEAVES = /* glsl */ `
+  if ( uFine > 0.5 ) {
+    float seenFrom = length( vViewPosition );
+    float close = 1.0 - smoothstep( 10.0, 34.0, seenFrom );
+    float mid = 1.0 - smoothstep( 45.0, 130.0, seenFrom );
+    vec2 leafAt = vOutdoors.xz + vOutdoors.y * vec2( 0.83, -0.71 );
+    vec3 tuft = outdoorRelief( leafAt * 2.6 );
+    vec3 single = outdoorRelief( leafAt * 9.5 + tuft.yz * 0.35 );
+    leafSlope = ( tuft.yz * 0.8 * mid + single.yz * 0.85 * close );
+    diffuseColor.rgb *= 1.0 + ( tuft.x - 0.5 ) * 0.9 * mid + ( single.x - 0.5 ) * 1.1 * close;
+    // Lit tips are yellower than the shade between them.
+    diffuseColor.rb *= vec2( 1.0 + ( tuft.x - 0.5 ) * 0.3 * mid, 1.0 - ( tuft.x - 0.5 ) * 0.3 * mid );
+  }`;
+const GREEN = "diffuseColor.g > diffuseColor.r * 1.12 && diffuseColor.g > diffuseColor.b * 1.2";
+const BLOSSOM = "diffuseColor.b > diffuseColor.g * 1.3 && diffuseColor.r > diffuseColor.g * 1.6";
+
 const SEASON: Record<Surface, string> = {
   plain: "",
   water: "",
   road: "",
   grass: "diffuseColor.rgb *= uGrassTint;",
-  leaves: FALL + TURN,
-  greens: `if ( diffuseColor.g > diffuseColor.r * 1.12 && diffuseColor.g > diffuseColor.b * 1.2 ) {${TURN}}`,
-  crowns: `if ( ( diffuseColor.g > diffuseColor.r * 1.12 && diffuseColor.g > diffuseColor.b * 1.2 ) || ( diffuseColor.b > diffuseColor.g * 1.3 && diffuseColor.r > diffuseColor.g * 1.6 ) ) {${FALL}${TURN}}`,
+  leaves: FALL + TURN + LEAVES,
+  greens: `if ( ${GREEN} ) {${TURN}}`,
+  crowns: `if ( ( ${GREEN} ) || ( ${BLOSSOM} ) ) {${FALL}${TURN}}
+  if ( ( ${GREEN} ) || ( ${BLOSSOM} ) || diffuseColor.g > diffuseColor.r * 1.6 ) {${LEAVES}}`,
 };
 
 const PUDDLE = /* glsl */ `if ( up > 0.95 ) {
@@ -191,6 +223,16 @@ const ICE = /* glsl */ `if ( uIce > 0.001 && up > 0.95 ) {
     normal = normalize( mix( normal, nonPerturbedNormal, icy * 0.9 ) );
   }`;
 
+/** The lamps shine down on what lies below their bulbs; walls beside them get a part of it. */
+const lamplight = (place: string) => /* glsl */ `
+if ( uLamps > 0.001 ) {
+  vec2 lamp = texture2D( uLampField, ${place}.xz / ${(2 * FIELD_HALF).toFixed(1)} + 0.5 ).rg;
+  float above = ${place}.y - lamp.g;
+  float share = lamp.r * uLamps * ( 1.0 - smoothstep( 3.0, 7.0, above ) ) * smoothstep( -4.0, -1.0, above );
+  float facing = 0.55 + 0.45 * inverseTransformDirection( normal, viewMatrix ).y;
+  totalEmissiveRadiance += diffuseColor.rgb * ( 1.0 - metalnessFactor ) * vec3( 1.0, 0.69, 0.37 ) * share * facing * 1.35;
+}`;
+
 const weather = (surface: Surface, soaks: boolean) => /* glsl */ `
 if ( uSnow + uWet + uIce > 0.001 ) {
   float up = inverseTransformDirection( nonPerturbedNormal, viewMatrix ).y;
@@ -222,11 +264,37 @@ export function applyClimate(material: MeshStandardMaterial, { surface = "plain"
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", VERTEX_COMMON)
       .replace("#include <project_vertex>", PLACE.replace("SWAY", sways ? SWAY : ""));
+    const relief = isPlant(surface) ? "normal = normalize( normal - ( viewMatrix * vec4( leafSlope.x, 0.0, leafSlope.y, 0.0 ) ).xyz );" : "";
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", FRAGMENT_COMMON)
-      .replace("#include <roughnessmap_fragment>", `${SEASON[surface]}\n#include <roughnessmap_fragment>`)
-      .replace("#include <lights_physical_fragment>", surface === "water" ? "#include <lights_physical_fragment>" : weather(surface, surface === "grass" || surface === "leaves"));
+      .replace("#include <roughnessmap_fragment>", `${isPlant(surface) ? "vec2 leafSlope = vec2( 0.0 );" : ""}${SEASON[surface]}\n#include <roughnessmap_fragment>`)
+      .replace("#include <lights_physical_fragment>", surface === "water" ? "#include <lights_physical_fragment>" : `${relief}${weather(surface, surface === "grass" || surface === "leaves").replace("#include <lights_physical_fragment>", `${lamplight("vOutdoors")}\n#include <lights_physical_fragment>`)}`);
   };
   material.customProgramCacheKey = () => `${key}|climate-${surface}${sways ? "-sways" : ""}`;
+  return material;
+}
+
+const lamplit = new WeakSet<Material>();
+
+/** The light of the street lamps for what moves among them: cars and people. They take no part in the rest of the climate. */
+export function addLamplight<M extends MeshStandardMaterial>(material: M, player = false): M {
+  if (lamplit.has(material)) return material;
+  lamplit.add(material);
+  const compile = material.onBeforeCompile;
+  const key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    compile.call(material, shader, renderer);
+    shader.uniforms.uLampField = climateUniforms.uLampField;
+    shader.uniforms.uLamps = player ? climateUniforms.uLampsOnPlayer : climateUniforms.uLamps;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vLampPlace;")
+      // From view space, where three.js has already applied batches, instances and bones.
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvLampPlace = cameraPosition + inverseTransformDirection( mvPosition.xyz, viewMatrix ) * length( mvPosition.xyz );");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vLampPlace;\nuniform sampler2D uLampField;\nuniform float uLamps;")
+      .replace("#include <lights_physical_fragment>", `${lamplight("vLampPlace")}\n#include <lights_physical_fragment>`);
+  };
+  material.customProgramCacheKey = () => `${key}|lamplit`;
+  material.needsUpdate = true;
   return material;
 }

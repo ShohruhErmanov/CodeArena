@@ -1,3 +1,4 @@
+import { addLamplight } from "@/three/materials/climateMaterial";
 import { MeshDepthMaterial, MeshStandardMaterial, type DataTexture, type Material } from "three";
 
 /**
@@ -75,5 +76,5 @@ export function createPersonMaterials(poses: DataTexture, people: DataTexture): 
   const depth = new MeshDepthMaterial();
   poseInShader(surface, { poses, people }, true);
   poseInShader(depth, { poses, people }, false);
-  return { surface, depth };
+  return { surface: addLamplight(surface), depth };
 }

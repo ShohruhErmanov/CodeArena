@@ -22,7 +22,7 @@ tyre forces + air + slope → speed, slide, yaw → position → collisions → 
 | `physics/powertrain.ts` | Torque curve, gears, converter, clutch, engine braking |
 | `physics/chassis.ts` | Loads, wheel speeds, brakes, differentials, driving aids, sum of the forces |
 | `physics/vehiclePhysics.ts` | Pedals and hands, position, ground, collisions, body motion |
-| `physics/limits.ts` | The same limits in closed form, for the AI drivers and the red-light stop |
+| `physics/limits.ts` | The same limits in closed form, for the AI drivers |
 | `validation/trials.ts` | Test drives used by the tests and the report |
 
 ## The step

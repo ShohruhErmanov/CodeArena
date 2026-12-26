@@ -6,6 +6,7 @@ import { assetUrl, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { SeeThrough } from "@/three/materials/seeThrough";
 import { useCalendar } from "../../climate/calendarStore";
+import { cityLamps, lampsAmong } from "../../config/lamps";
 import type { QualityProfile } from "../../config/quality";
 import type { DecorItem, DecorPiece } from "../decor";
 import { DecorBatch, grows, isPictured, lampGlow, picturedMesh, reachOf, setNight } from "../decorBatch";
@@ -53,7 +54,7 @@ export function Decor({ profile, followRef }: DecorProps) {
       return batch;
     });
     group.current?.add(...made.map((b) => b.mesh), ...pictured.map((p) => p.mesh));
-    const glow = lampGlow(items);
+    const glow = lampGlow([...cityLamps(), ...lampsAmong(items)]);
     group.current?.add(glow.points);
     lamps.current = glow.points;
     batches.current = made;

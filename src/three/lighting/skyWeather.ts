@@ -59,7 +59,7 @@ export function underSky(rig: LightRig, sky: SkyWeather): LightRig {
     skyStrength: rig.skyStrength * (1 + 0.1 * closed) * (1 + sky.snow * (0.12 * daylight + 0.4 * rig.stars)),
     key: { ...rig.key, color: hex(key), intensity: rig.key.intensity * seasonal * (1 - 0.74 * closed) * (1 - 0.65 * sky.fog) },
     fog: { color: hex(horizon), near: lerp(rig.fog.near, FOG_NEAR, thick), far: lerp(rig.fog.far, FOG_FAR, thick ** 0.6) },
-    exposure: rig.exposure * (1 + (0.2 - 0.08 * rig.stars) * closed) * heavy,
+    exposure: rig.exposure * (1 + (0.03 + 0.09 * rig.stars) * closed) * heavy,
     haze: rig.haze * (1 - closed),
     stars: rig.stars * (1 - closed) * (1 - 0.8 * sky.fog),
     disc: (1 - closed) * (1 - sky.fog),

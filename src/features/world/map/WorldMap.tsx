@@ -37,7 +37,7 @@ import { MapCanvas } from "./MapCanvas";
 import { currentSpot } from "./currentSpot";
 import { PLACE_ICONS, type MapPlace } from "./places";
 
-const QUALITY_OPTIONS: readonly QualitySetting[] = ["auto", "high", "medium", "low"];
+const QUALITY_OPTIONS: readonly QualitySetting[] = ["auto", "ultra", "high", "medium", "low"];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (

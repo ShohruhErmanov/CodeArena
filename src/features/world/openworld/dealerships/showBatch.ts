@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type MeshStandardMaterial, type Object3D } from "three";
-import { applyClimate } from "@/three/materials/climateMaterial";
+import { addLamplight, applyClimate } from "@/three/materials/climateMaterial";
+import { addLacquer } from "@/three/materials/lacquer";
 import { uNight } from "../decorBatch";
 import { isCar, type ShowItem, type ShowPiece } from "./site";
 
@@ -59,7 +60,8 @@ export function lit(source: MeshStandardMaterial, logo: boolean, climate: boolea
     }
   };
   material.customProgramCacheKey = () => (logo ? "dealer-logo" : room ? "dealer-room" : "dealer");
-  return climate ? applyClimate(material) : material;
+  if (source.name.endsWith("paint")) addLacquer(material);
+  return climate ? applyClimate(material) : addLamplight(material);
 }
 
 /** Geometry with its place in the file baked in, and the glow of its colours as an attribute of its own. */

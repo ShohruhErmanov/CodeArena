@@ -1,4 +1,4 @@
-import { BackSide, DoubleSide, FrontSide, Texture, WebGLRenderTarget, type BatchedMesh, type BufferGeometry, type Camera, type Material, type Mesh, type MeshDepthMaterial, type Object3D, type Scene, type WebGLRenderer } from "three";
+import { BackSide, DoubleSide, FrontSide, Texture, WebGLRenderTarget, type BatchedMesh, type BufferGeometry, type Camera, type Material, type Mesh, type MeshDepthMaterial, type Object3D, type PerspectiveCamera, type Scene, type WebGLRenderer } from "three";
 
 /** What three.js keeps for a compiled shader program (WebGLProgram in three.module.js). */
 interface Program {
@@ -71,6 +71,23 @@ function unsentPictures(gl: WebGLRenderer, material: Material): Texture[] {
 
 const gates = new WeakMap<WebGLRenderer, ProgramGate>();
 
+/** Stands between the main scene and the screen: the scene is drawn into `target`, and `finish` brings it to the screen. */
+export interface ScreenStage {
+  readonly target: WebGLRenderTarget;
+  begin(gl: WebGLRenderer): void;
+  finish(gl: WebGLRenderer, scene: Scene, camera: PerspectiveCamera): void;
+}
+
+/** Shows the main scene through `stage` until the returned function is called. */
+export function showThrough(gl: WebGLRenderer, stage: ScreenStage): () => void {
+  const gate = gates.get(gl);
+  if (!gate) return () => {};
+  gate.stage = stage;
+  return () => {
+    if (gate.stage === stage) gate.stage = null;
+  };
+}
+
 /** Resolves when `object`, hidden somewhere in the scene, can be shown without a pause. */
 export async function prepareToShow(object: Object3D, { gl, scene, camera }: { gl: WebGLRenderer; scene: Scene; camera: Camera }): Promise<void> {
   const gate = gates.get(gl);
@@ -98,6 +115,7 @@ const isTwoPass = (material: Material) => material.transparent && material.side 
  * passes need all they draw.
  */
 export class ProgramGate {
+  stage: ScreenStage | null = null;
   private readonly kept = new Set<Program>();
   private asked: { entries: Entry[]; done: () => void }[] = [];
   private readonly seen = new WeakMap<Material, Map<number, Entry>>();
@@ -161,6 +179,7 @@ export class ProgramGate {
 
   private frame(camera: Camera): void {
     this.admit();
+    this.stage?.begin(this.gl);
     this.pass(camera);
     if (performance.now() - this.swept > SWEEP && !this.waiting.some((entry) => entry.drawn)) this.sweep();
     if (this.fresh.length > 0) {
@@ -170,6 +189,7 @@ export class ProgramGate {
       // A new material that shares a finished program (most do) must not blink: draw this frame again, now with it.
       if (added.some((entry) => entry.ready && entry.drawn)) this.pass(camera);
     }
+    this.stage?.finish(this.gl, this.scene, camera as PerspectiveCamera);
     this.asked = this.asked.filter(({ entries, done }) => {
       if (!entries.every((entry) => entry.ready)) return true;
       done();
@@ -186,10 +206,12 @@ export class ProgramGate {
 
   private pass(camera: Camera): void {
     this.open = true;
+    if (this.stage) this.gl.setRenderTarget(this.stage.target);
     try {
       this.render.call(this.gl, this.scene, camera);
     } finally {
       this.open = false;
+      if (this.stage) this.gl.setRenderTarget(null);
     }
   }
 

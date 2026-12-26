@@ -31,4 +31,16 @@ describe("quality profiles", () => {
       expect(profile.maxDpr).toBeLessThanOrEqual(2);
     }
   });
+
+  it("keeps Ultra for those who choose it, as a finer High", () => {
+    const strong = { hardwareConcurrency: 32, deviceMemory: 64, viewportWidth: 3840 };
+    expect(resolveQuality("auto", strong).profile).toBe(QUALITY_PROFILES.high);
+    expect(resolveQuality("ultra", {}).profile).toBe(QUALITY_PROFILES.ultra);
+    expect(QUALITY_PROFILES.ultra.tier).toBe("high");
+  });
+
+  it("spends the post stage only on the strong profiles", () => {
+    expect([QUALITY_PROFILES.low.post, QUALITY_PROFILES.medium.post]).toEqual([null, null]);
+    expect(QUALITY_PROFILES.high.post!.occlusionSamples).toBeLessThan(QUALITY_PROFILES.ultra.post!.occlusionSamples);
+  });
 });

@@ -1,6 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Group, Mesh, Quaternion, Vector3, type Object3D } from "three";
+import { Group, Mesh, MeshStandardMaterial, Quaternion, Vector3, type Object3D } from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { farVersionInWorker } from "@/three/geometry/farVersion";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
@@ -8,6 +8,8 @@ import { EXTERNAL_ASSETS_BY_ID, externalAssetUrl } from "@/three/loaders/externa
 import { assetUrl, MODEL_ASSETS, type OwnedCarAssetId } from "@/three/loaders/assetRegistry";
 import type { QualityProfile } from "@/features/world/config/quality";
 import { nightShare } from "@/three/lighting/lightingConfig";
+import { addLamplight } from "@/three/materials/climateMaterial";
+import { addLacquer } from "@/three/materials/lacquer";
 import { useDistrictStore } from "@/features/world/store/districtStore";
 import type { Vec3 } from "../config/vehicles";
 import { paintModel } from "../paint";
@@ -84,6 +86,19 @@ function rig(runtime: VehicleRuntime, scene: Object3D, castShadow: boolean): Rig
 const axis = new Vector3();
 const turn = new Quaternion();
 
+/** Lacquered sheet metal, or a picture that holds it among other things. */
+const BODYWORK = /^(CA_Car_paint|body_|Material_0$)/;
+function polish(root: Object3D): void {
+  root.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    for (const material of [object.material].flat()) {
+      if (!(material instanceof MeshStandardMaterial)) continue;
+      addLamplight(material);
+      if (BODYWORK.test(material.name)) addLacquer(material);
+    }
+  });
+}
+
 /** Puts the model where the car is: root, body sway, wheel steer and spin, door and steering wheel. */
 function poseModel(parts: Rigged, runtime: VehicleRuntime): void {
   const { view: state, spec, door } = runtime;
@@ -118,6 +133,7 @@ function Vehicle({ runtime, url, castShadow, reach }: { runtime: VehicleRuntime;
     const unpaint = paintModel(parts.root, paint, runtime.spec.assetId);
     const lamps = new LampSet(parts.root, parts.sprung, runtime.spec);
     lampsRef.current = lamps;
+    polish(parts.root);
     return () => {
       lampsRef.current = null;
       lamps.dispose();

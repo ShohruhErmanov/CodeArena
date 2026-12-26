@@ -19,10 +19,9 @@ export const useTrafficDensity = create<{ density: TrafficDensity }>()(persist((
 interface LightShown {
   light: VehicleLight | null;
   seconds: number | null;
-  holds: boolean;
 }
-export const useLightAhead = create<LightShown>()(() => ({ light: null, seconds: null, holds: false }));
+export const useLightAhead = create<LightShown>()(() => ({ light: null, seconds: null }));
 export function showLightAhead(next: LightShown): void {
   const now = useLightAhead.getState();
-  if (now.light !== next.light || now.seconds !== next.seconds || now.holds !== next.holds) useLightAhead.setState(next);
+  if (now.light !== next.light || now.seconds !== next.seconds) useLightAhead.setState(next);
 }

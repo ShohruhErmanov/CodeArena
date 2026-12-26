@@ -45,7 +45,7 @@ Use a broad cool sky fill and one directional key. Match the existing environmen
 | `src/three/lighting/atmosphere.json` | sky gradient, key light, fog, exposure |
 | `scripts/blender/lib/ca_lib.py` | Blender side: builds the same materials and review light, modelling kit, export |
 
-Change a value in the JSON, never in a Blender file or a component. Both sides use AgX tone mapping. The sky is the only ambient light: do not add hemisphere or ambient lights. Fog colour is display-referred in three.js, so after editing the sky, set it again to the rendered horizon colour. Model UVs are in metres; the surface tile size lives in the library. The earlier night look is retired.
+Change a value in the JSON, never in a Blender file or a component. Both sides use AgX tone mapping; since 2026-12-26 the app grades it (`docs/3d/GRAPHICS_LOOK.md`). The sky is the only ambient light: do not add hemisphere or ambient lights. Fog colour is display-referred in three.js, so after editing the sky, set it again to the rendered horizon colour. Model UVs are in metres; the surface tile size lives in the library. The earlier night look is retired.
 
 ## Character and review views
 

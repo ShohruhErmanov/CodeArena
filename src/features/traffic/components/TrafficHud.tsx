@@ -10,10 +10,10 @@ const LENSES = [
 ] as const satisfies readonly { id: string; burning: string; lights: readonly VehicleLight[] }[];
 const FLASHING: readonly VehicleLight[] = ["GREEN_FLASHING", "YELLOW_FLASHING"];
 
-/** The light the player's car drives up to, with its seconds, and why the car does not move on at red. */
+/** The light the player's car drives up to, with its seconds. */
 export function TrafficHud({ touch }: { touch: boolean }) {
   const t = useT();
-  const { light, seconds, holds } = useLightAhead();
+  const { light, seconds } = useLightAhead();
   if (!light) return null;
   return (
     <section aria-label={t("traffic.ahead")} className={cn("pointer-events-none absolute inset-x-0 z-20 flex justify-center px-4", touch ? "portrait:top-56 portrait:pr-20 landscape:top-30 landscape:md:top-20" : "top-20")}>
@@ -24,7 +24,7 @@ export function TrafficHud({ touch }: { touch: boolean }) {
           ))}
         </span>
         <p className="text-sm">
-          <span role="status">{holds ? t("traffic.held") : t(`traffic.light.${light}`)}</span>
+          <span role="status">{t(`traffic.light.${light}`)}</span>
           {seconds !== null && <span className="ml-2 text-muted tabular-nums">{t("traffic.seconds", { count: seconds })}</span>}
         </p>
       </div>

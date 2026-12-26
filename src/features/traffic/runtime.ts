@@ -9,7 +9,7 @@ import { placeCars, placePosts, SOLID_CARS, SOLID_POSTS, type SolidCar } from ".
 import { PAINTS, TRAFFIC_CARS } from "./config/trafficVehicles";
 import type { RoadNetwork } from "./network/network";
 import { PedestrianRules } from "./pedestrians/roadRules";
-import { RedLightGuard, setRedLightGuard } from "./player/redLight";
+import { LightWatch, setLightWatch } from "./player/redLight";
 import { signalPosts, type SignalPost } from "./signals/placement";
 import { reachOf } from "./simulation/vehicle";
 import { STEP, TrafficSimulation, type MovingObstacle, type View } from "./simulation/trafficSimulation";
@@ -43,7 +43,7 @@ const PERSON_RADIUS = 0.35;
 export class Traffic {
   readonly simulation: TrafficSimulation;
   readonly rules: PedestrianRules;
-  readonly guard: RedLightGuard;
+  readonly lights: LightWatch;
   readonly posts: readonly SignalPost[];
   /** Share of a step that has passed since the last one, for drawing in between. */
   alpha = 0;
@@ -63,9 +63,9 @@ export class Traffic {
       shapes: TRAFFIC_CARS, weights: TRAFFIC_CARS.map((c) => c.weight), paints: PAINTS.length,
     });
     this.rules = new PedestrianRules(this.simulation);
-    this.guard = new RedLightGuard(network, this.simulation.signals);
+    this.lights = new LightWatch(network, this.simulation.signals);
     this.posts = signalPosts(network);
-    setRedLightGuard(this.guard);
+    setLightWatch(this.lights);
   }
 
   /** Height of the road, for the debug view. */
@@ -163,9 +163,9 @@ export class Traffic {
     this.sinceDisplay += delta;
     if (this.sinceDisplay < 0.15) return;
     this.sinceDisplay = 0;
-    const { ahead } = this.guard;
+    const { ahead } = this.lights;
     const shown = driver.machine.phase === "seated" && ahead !== null && ahead.distance < 60;
-    showLightAhead(shown ? { light: ahead.light, seconds: ahead.seconds === null ? null : Math.ceil(ahead.seconds), holds: ahead.holds } : { light: null, seconds: null, holds: false });
+    showLightAhead(shown ? { light: ahead.light, seconds: ahead.seconds === null ? null : Math.ceil(ahead.seconds) } : { light: null, seconds: null });
   }
 }
 

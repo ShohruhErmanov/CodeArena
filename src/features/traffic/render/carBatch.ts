@@ -3,6 +3,8 @@ import {
   Points, Quaternion, RGBAFormat, ShaderMaterial, Vector3, type Material, type Object3D,
 } from "three";
 import { createContactShadowGeometry, CONTACT_SHADOW_RADIUS } from "@/features/character/visual/contactShadow";
+import { addLamplight } from "@/three/materials/climateMaterial";
+import { addLacquer } from "@/three/materials/lacquer";
 import { PAINTS, TRAFFIC_CARS, type TrafficCar } from "../config/trafficVehicles";
 
 /** One car as it is drawn in this frame. */
@@ -89,7 +91,7 @@ function carMaterial(state: DataTexture): MeshStandardMaterial {
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vLamp;");
   };
   material.customProgramCacheKey = () => NAME;
-  return material;
+  return addLacquer(addLamplight(material));
 }
 
 /** One mesh of the file as plain floats in the frame of the axles, with the hub of its wheel beside each vertex. */

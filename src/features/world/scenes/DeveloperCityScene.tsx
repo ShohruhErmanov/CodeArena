@@ -1,10 +1,11 @@
 import { lazy, Suspense, useMemo, useRef, type RefObject } from "react";
 import type { DirectionalLight, Group } from "three";
 import { SceneLighting } from "@/three/lighting/SceneLighting";
-import { currentLighting, useCityLight } from "@/three/lighting/lightingConfig";
+import { currentLighting, nightShare, useCityLight } from "@/three/lighting/lightingConfig";
 import { ShadowFollow } from "@/three/lighting/ShadowFollow";
 import { FollowLight } from "@/three/lighting/FollowLight";
 import { lighting } from "@/three/lighting/atmosphere";
+import { PostEffects } from "@/three/postprocessing/PostEffects";
 import { RendererStatsProbe } from "@/three/components/RendererStatsProbe";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { ContactShadow } from "@/features/character/components/ContactShadow";
@@ -70,11 +71,11 @@ interface DeveloperCitySceneProps {
 
 /** Tour-mode shadow frustum: the whole built city, so no shadow ends in the middle of a lawn. */
 const TOUR_SHADOW_EXTENT = 140;
-/** Explore-mode shadow frustum: tight around the player for sharp shadows anywhere. */
-const EXPLORE_SHADOW_EXTENT = 38;
 /** Tour mode streams around the orbit target, not the avatar. */
 const NO_FOCUS = { current: null };
 const sunOffset = () => currentLighting().key.offset;
+/** Rooms are lit as by day at any hour: their white walls must not glow. */
+const glowOutside = () => (useInteriorStore.getState().insideId ? 0 : nightShare());
 const leaveBrokenRoom = () => useInteriorStore.getState().fail();
 
 /**
@@ -110,11 +111,12 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
   return (
     <>
       <BackgroundShaders />
+      {profile.post && <PostEffects quality={profile.post} night={glowOutside} />}
       <color attach="background" args={[atmosphere.fog.color]} />
       <fog attach="fog" args={[atmosphere.fog.color, atmosphere.fog.near, atmosphere.fog.far]} />
       {/* Hidden, not removed, while the player is in an office: it costs no drawing and is back at once. */}
       <group ref={cityRef} name="city" visible={inside === null}>
-        <ClimateSystem still={reducedMotion} />
+        <ClimateSystem still={reducedMotion} fine={profile.fineSurfaces} />
         <SkyDome starry={fading || light === "night"} starCount={profile.starCount} />
 
         <SceneLighting
@@ -199,7 +201,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
               lightRef={keyLightRef}
               targetRef={playerRef}
               offset={sunOffset}
-              extent={EXPLORE_SHADOW_EXTENT}
+              extent={profile.shadowReach}
               restoreExtent={TOUR_SHADOW_EXTENT}
               still={profile.liveIndoorShadows ? undefined : isInside}
             />

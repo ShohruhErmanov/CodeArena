@@ -3,6 +3,7 @@ import {
 } from "three";
 import { applyClimate } from "@/three/materials/climateMaterial";
 import { readPiece } from "../climate/seasonal/seasonBatch";
+import type { Lamp } from "../config/lamps";
 import { sizeOf, type DecorItem, type DecorPiece } from "./decor";
 import type { VIEW } from "./sectors";
 
@@ -76,21 +77,10 @@ export function picturedMesh(scene: Object3D, piece: DecorPiece, items: readonly
   };
 }
 
-/** Where a lamp shines: metres above its foot and in front of it, and the width of its glow. */
-const LAMPS: Partial<Record<DecorPiece, { y: number; z: number; size: number }>> = {
-  "lamp-post": { y: 3.05, z: 0, size: 2.6 },
-  "street-light": { y: 5.8, z: 0.85, size: 3.8 },
-};
-
 /** Soft light around the lamps at night: points instead of real lights, so any number of them is one draw call. */
-export function lampGlow(items: readonly DecorItem[]): { points: Points; dispose: () => void } {
-  const [spots, sizes]: [number[], number[]] = [[], []];
-  for (const { piece, x, y, z, yaw, scale } of items) {
-    const lamp = LAMPS[piece];
-    if (!lamp) continue;
-    spots.push(x + Math.sin(yaw) * lamp.z * scale, y + lamp.y * scale, z + Math.cos(yaw) * lamp.z * scale);
-    sizes.push(lamp.size);
-  }
+export function lampGlow(lamps: readonly Lamp[]): { points: Points; dispose: () => void } {
+  const spots = lamps.flatMap(({ x, z, ground, height }) => [x, ground + height, z]);
+  const sizes = lamps.map(({ glow }) => glow);
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(spots), 3));
   geometry.setAttribute("size", new BufferAttribute(new Float32Array(sizes), 1));

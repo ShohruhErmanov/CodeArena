@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Vector3, type Camera, type Group, type MeshStandardMaterial, type Scene, type WebGLRenderer } from "three";
 import { horizontalSpeed } from "@/features/character/controllers/characterController";
 import { HEAD_HEIGHT, recordClip, type CharacterRuntime } from "@/features/character/runtime";
@@ -11,6 +11,7 @@ import { AvatarAnimator } from "../animations/AvatarAnimator";
 import { FootLock } from "../animations/footLock";
 import { applyDriverPose, findDriverBones, releaseHands, showHead, type DriverBones } from "@/features/vehicles/avatar/driverPose";
 import { useVehicleStore } from "@/features/vehicles/store";
+import { addLamplight } from "@/three/materials/climateMaterial";
 import { useDressedAvatar } from "../model/useDressedAvatar";
 
 interface DeveloperAvatarProps {
@@ -89,6 +90,10 @@ export function DeveloperAvatar({ runtime, detail, castShadow, animate, reducedM
       if (animator.current === instance) animator.current = null;
     };
   }, [model, clips, onLoaded]);
+
+  useLayoutEffect(() => {
+    for (const material of materials.values()) addLamplight(material, true);
+  }, [materials]);
 
   const bones = useRef<DriverBones | null>(null);
   const feet = useRef<FootLock | null>(null);

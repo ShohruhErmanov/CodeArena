@@ -1,5 +1,8 @@
-import { AgXToneMapping, BackSide, Color, MathUtils, ShaderMaterial, Vector2, type WebGLRenderer } from "three";
+import { BackSide, Color, CustomToneMapping, MathUtils, ShaderMaterial, Vector2, type WebGLRenderer } from "three";
 import data from "./atmosphere.json";
+import { installCityLook } from "./cityLook";
+
+installCityLook();
 
 /** Daylight light shared with the Blender review renders. */
 export const atmosphere = {
@@ -38,8 +41,8 @@ function variant(colors: string[], strength: number, offset: [number, number, nu
 
 export const lighting = {
   day: atmosphere,
-  golden: variant(["#423552", "#aa7274", "#ffd18b", "#d6939e", "#334991"], 0.92, [-69, 31, 38], "#ffb465", 4.3, "#efbc9c", 1.22, "#ffe0c4"),
-  night: variant(["#192538", "#303e6d", "#5776a9", "#172d60", "#060f2c"], 0.74, [38, 55, -42], "#a0cbff", 1.62, "#324c74", 1.34, "#3d527c", 0.018, 1),
+  golden: variant(["#4c4340", "#b98a72", "#ffc078", "#e9a68c", "#2f61ba"], 0.92, [-69, 31, 38], "#ffb068", 4.8, "#f0b78e", 1.14, "#ffd0a8"),
+  night: variant(["#26272c", "#2c3449", "#44587a", "#1a2c52", "#070e22"], 0.6, [38, 55, -42], "#c6d6f7", 1.05, "#2a3a58", 1.34, "#333f57", 0.018, 1),
 } satisfies Record<LightMode, LightRig>;
 
 /** The light between two looks, `t` of the way from one to the other. */
@@ -155,6 +158,19 @@ export function createSkyMaterial(data: LightRig = lighting.day): ShaderMaterial
   });
 }
 
+/**
+ * The sky as a source of light: less blue than it looks. Most of it reaches the ground after bouncing off walls and
+ * streets, which this city does not work out, and without that every shadow would be navy.
+ */
+export function skyAsLight(rig: LightRig): LightRig {
+  const soften = (hex: string) => {
+    const color = new Color(hex);
+    const grey = color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722;
+    return `#${color.lerp(new Color(grey * 1.02, grey, grey * 0.96), 0.42).getHexString()}`;
+  };
+  return { ...rig, sky: rig.sky.map(({ at, color }) => ({ at, color: soften(color) })), skyStrength: rig.skyStrength * 1.14 };
+}
+
 /** Repaints a sky made by `createSkyMaterial`. */
 export function paintSky({ uniforms }: ShaderMaterial, rig: LightRig): void {
   uniforms.stopColors!.value = rig.sky.map((stop) => new Color(stop.color));
@@ -174,8 +190,8 @@ export function driftClouds({ uniforms }: ShaderMaterial, x: number, z: number):
   drift.set(drift.x - x, drift.y - z);
 }
 
-/** AgX is also the Blender view transform, so a review render predicts the in-app look. */
+/** AgX with the city's grade (cityLook.ts). Blender review renders use AgX without it, so they look paler than the app. */
 export function applyToneMapping(renderer: WebGLRenderer): void {
-  renderer.toneMapping = AgXToneMapping;
+  renderer.toneMapping = CustomToneMapping;
   renderer.toneMappingExposure = data.exposure;
 }

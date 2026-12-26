@@ -13,11 +13,22 @@ Source: `src/features/world/config/quality.ts` (what a profile contains) and `ad
 | Traffic lights drawn up to | 130 m | 190 m | 260 m |
 | Districts loaded while walking | within 110 m | within 115 m | all |
 
-No profile removes a building, a car, traffic, animation or a collision. This work changed none of these values.
+Since 2026-12-26 (`docs/3d/GRAPHICS_LOOK.md`):
+
+| | Low | Medium | High | Ultra |
+|---|---|---|---|---|
+| Shadow map, half-size of its area while walking | none | 1024, 38 m | 2048, 48 m | 4096, 85 m |
+| Ambient occlusion, glow, sharpening | no | no | 8 samples, 3 glow steps | 16 samples, 4 glow steps |
+| Environment map | 64 | 128 | 256 | 512 |
+| Leaves drawn in the shader | no | yes | yes | yes |
+
+Ultra is only ever chosen by hand. It is High with a finer picture (its `tier` is `high`), so tables by tier need no fourth column.
+
+No profile removes a building, a car, traffic, animation or a collision. The performance work of 2026-12-25 changed none of these values.
 
 ## Auto and the manual choice
 
-- A choice of Low, Medium or High in the city map is final: `resolveQuality` ignores the measured frame rate, and
+- A choice of Low, Medium, High or Ultra in the city map is final: `resolveQuality` ignores the measured frame rate, and
   `AdaptiveQuality` is not even mounted.
 - Auto starts from the device hints and then follows the measured frame time: the 75th percentile of 120 frames, after
   4 seconds of settling, only while the window has the focus.
@@ -45,3 +56,18 @@ While it is closed nothing is measured; while open it counts the scene twice a s
 over 10 seconds, frame time and longest frame, draw calls, triangles, visible meshes, programs, geometries, textures,
 drivable and traffic cars (with the cost of the simulation), traffic lights, people, the player's animation, the JS heap
 (Chromium only), the profile, the district and the loading state. F8 still shows the inner life of the traffic.
+
+## Cost of the look of 2026-12-26
+
+Built site, headless Chrome without the 60 Hz cap, 1600 x 900 at pixel ratio 1, old and new by turns on the development
+computer. Median milliseconds per frame:
+
+| | Plaza | Avenue | Lake | Dealership |
+|---|---|---|---|---|
+| Low, before / after | 5.6 / 4.6 | 4.8 / 5.3 | 5.2 / 6.7 | 6.2 / 8.5 |
+| Medium, before / after | 8.2 / 8.6 | 8.6 / 8.9 | 8.0 / 10.7 | 12.3 / 13.3 |
+| High, before / after (mean of three runs) | 11.3 / 12.5 | 10.7 / 13.6 | 10.6 / 12.0 | 14.4 / 15.6 |
+| Ultra (one run) | 12.2 | 16.4 | 12.8 | 15.7 |
+
+Low, Medium and Ultra were measured once. Runs of the same build differ by up to 5 ms, so small differences mean little.
+The slowest 5 % of frames on High took up to 21 ms before and up to 30 ms after. Not measured: pixel ratio 2, a phone, a weaker laptop.

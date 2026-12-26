@@ -70,7 +70,7 @@ GPS navigation and the mini-map (2026-12-25, `src/features/navigation/`, `docs/3
 at run time, so a new road needs no extra data; planning happens five times a second at most, never per frame; it navigates only and changes no game data.
 AI traffic with working lights (2026-12-25, `src/features/traffic/`, `docs/traffic/`, start with `AI_TRAFFIC_SYSTEM.md`; `asset:traffic-signals`, `asset:traffic-cars`): the lane graph
 is computed from `streets.ts` and `plan.ts`, the simulation runs in fixed steps without three.js or React, and one controller per junction feeds lenses, drivers, people,
-the player's red-light stop and the display. Its cars are light copies of five CC BY cars only: never add one with a non-commercial licence. F8 (dev or `?debug`) shows its inner life.
+and the display (the player's car is never stopped at red). Its cars are light copies of five CC BY cars only: never add one with a non-commercial licence. F8 (dev or `?debug`) shows its inner life.
 Pedestrian contact and danger (2026-12-26, `docs/3d/PEDESTRIANS.md`, `src/features/world/people/`): `crowd.ts` and `strollers.ts` share `danger.ts` (cars) and
 `contact.ts` (bumps, falls); no physics engine. New movers that people must meet become a `CarBody` in `streetCars.ts`; every `Person` needs `alert: createAlert(id)`.
 Performance (2026-12-25, `docs/performance/`, start with `PERFORMANCE_FINAL_REPORT.md`): shaders are compiled beside the page by `ProgramGate` (`src/three/utils/programGate.ts`);
@@ -80,6 +80,8 @@ Vehicle dynamics (2026-12-26, `docs/vehicles/`, start with `REALISTIC_VEHICLE_PH
 car is in `src/features/vehicles/config/profiles.ts`; mark what no source gives as `estimated`, never invent a source. Player, AI traffic, sound, marks and dashboard read one state; the road under a
 tyre comes only from `world/climate/roadSurface.ts`, whose noise (`groundNoise.ts`) must stay equal to the shader's (`climateMaterial.ts`). Speed limits: `traffic/network/cityRoads.ts`.
 After changing physics run `src/features/vehicles` and `src/features/traffic` and update `PHYSICS_VALIDATION_REPORT.md`. Weather trials (the badge) are per player and never stored.
+Look of the picture (2026-12-26, `docs/3d/GRAPHICS_LOOK.md`): AgX with a grade (`src/three/lighting/cityLook.ts`), post stage on High and Ultra (`src/three/postprocessing/`, called by
+`ProgramGate`; nothing else may take over rendering), street lamps in one light map (`lampField.ts`; moving things take `addLamplight`). Ultra is chosen by hand only and has the tier `high`.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`

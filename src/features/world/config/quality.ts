@@ -1,9 +1,12 @@
 import type { AvatarDetail } from "@/features/avatar/assets";
 import type { SurfaceDetail } from "@/three/materials/materialLibrary";
+import type { PostQuality } from "@/three/postprocessing/ScenePost";
 import { autoStep } from "./adaptiveQuality";
 
 export type QualityTier = "low" | "medium" | "high";
-export type QualitySetting = QualityTier | "auto";
+/** Ultra is High with a finer picture: never chosen by Auto, and for everything that asks for the tier it is High. */
+export type QualityChoice = QualityTier | "ultra";
+export type QualitySetting = QualityChoice | "auto";
 
 export interface QualityProfile {
   tier: QualityTier;
@@ -11,6 +14,12 @@ export interface QualityProfile {
   maxDpr: number;
   shadows: boolean;
   shadowMapSize: number;
+  /** While walking, half-size of the area around the player that has shadows, metres. */
+  shadowReach: number;
+  /** Ambient occlusion, glow and sharpening on the finished picture; null draws straight to the screen. */
+  post: PostQuality | null;
+  /** Fine leaves and other relief worked out in the shaders. */
+  fineSurfaces: boolean;
   starCount: number;
   environmentResolution: number;
   /** Which tiling surface maps the material library loads. */
@@ -46,12 +55,15 @@ export interface QualityProfile {
   carDetailReach: number;
 }
 
-export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
+const PROFILES: Record<QualityTier, QualityProfile> = {
   low: {
     tier: "low",
     maxDpr: 1,
     shadows: false,
     shadowMapSize: 0,
+    shadowReach: 38,
+    post: null,
+    fineSurfaces: false,
     starCount: 600,
     environmentResolution: 64,
     surfaceDetail: "color",
@@ -76,6 +88,9 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     maxDpr: 1.5,
     shadows: true,
     shadowMapSize: 1024,
+    shadowReach: 38,
+    post: null,
+    fineSurfaces: true,
     starCount: 1500,
     environmentResolution: 128,
     surfaceDetail: "full",
@@ -100,6 +115,9 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     maxDpr: 2,
     shadows: true,
     shadowMapSize: 2048,
+    shadowReach: 48,
+    post: { occlusionSamples: 8, glowLevels: 3, sharpen: 0.35 },
+    fineSurfaces: true,
     starCount: 3000,
     environmentResolution: 256,
     surfaceDetail: "full",
@@ -118,6 +136,21 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
     tyreMarks: 2048,
     tyrePuffs: 320,
     carDetailReach: 35,
+  },
+};
+
+export const QUALITY_PROFILES: Record<QualityChoice, QualityProfile> = {
+  ...PROFILES,
+  ultra: {
+    ...PROFILES.high,
+    shadowMapSize: 4096,
+    shadowReach: 85,
+    post: { occlusionSamples: 16, glowLevels: 4, sharpen: 0.35 },
+    environmentResolution: 512,
+    peopleDetailReach: 48,
+    trafficDetailReach: 65,
+    signalReach: 320,
+    carDetailReach: 60,
   },
 };
 

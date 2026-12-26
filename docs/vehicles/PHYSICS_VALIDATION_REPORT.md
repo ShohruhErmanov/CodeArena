@@ -94,4 +94,3 @@ trial weather; desktop, portrait and landscape phone sizes. No errors in the con
 
 - No comparison with a real car or a professional simulator, and no video was used.
 - No real phone, no gamepad or steering wheel, no 60 Hz display check.
-- The red-light stop cannot beat physics: on ice, seen 90 m ahead, a fast car may slide over the line.

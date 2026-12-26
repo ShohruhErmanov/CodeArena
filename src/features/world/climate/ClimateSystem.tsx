@@ -1,7 +1,12 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { nightShare, setSkyWeather } from "@/three/lighting/lightingConfig";
+import { createLampField } from "@/three/lighting/lampField";
 import { climateUniforms } from "@/three/materials/climateMaterial";
+import { isInside } from "@/features/company-interiors/systems/interiorState";
+import { useInteriorStore } from "@/features/interiors/interiorStore";
+import { cityLamps, lampsAmong } from "../config/lamps";
+import { openLayout } from "../openworld/layout";
 import { useCalendar } from "./calendarStore";
 import { climate, climateOf, shareOf, stepClimate } from "./climateState";
 import type { Calendar } from "./season";
@@ -34,6 +39,24 @@ function paintWeather(calendar: Calendar): void {
 /** Speed of the weather while it changes to a chosen one, and back. */
 const FAST = 20;
 
+function lightLamps(share: number, fine: boolean): void {
+  climateUniforms.uLamps.value = share;
+  climateUniforms.uLampsOnPlayer.value = isInside() || useInteriorStore.getState().insideId ? 0 : share;
+  climateUniforms.uFine.value = fine ? 1 : 0;
+}
+
+/** The lamps of the whole world, once per visit. The open world is laid out before the scene is drawn (World3D.tsx). */
+function hangLamps(): () => void {
+  const before = climateUniforms.uLampField.value;
+  const { decor, furniture } = openLayout();
+  const field = createLampField([...cityLamps(), ...lampsAmong([...decor.items, ...furniture])]);
+  climateUniforms.uLampField.value = field;
+  return () => {
+    climateUniforms.uLampField.value = before;
+    field.dispose();
+  };
+}
+
 function setGlow(value: number): void {
   climateUniforms.uGlow.value = value;
 }
@@ -46,13 +69,15 @@ function blow(seconds: number): void {
  * Carries the weather and the calendar into the scene. The two never touch each other: the date decides about leaves,
  * clothes and decorations, the measured weather about the sky, what falls and what lies on the ground.
  */
-export function ClimateSystem({ still }: { still: boolean }) {
+export function ClimateSystem({ still, fine }: { still: boolean; fine: boolean }) {
   const invalidate = useThree((s) => s.invalidate);
   const target = useRef(climateOf(null));
   const moving = useRef(true);
   const known = useRef(false);
   /** Weather that somebody chose to try comes and goes in fast motion: nobody waits minutes for snow. */
   const hurry = useRef(1);
+
+  useLayoutEffect(hangLamps, []);
 
   useLayoutEffect(() => {
     const follow = (atOnce: boolean) => {
@@ -100,6 +125,7 @@ export function ClimateSystem({ still }: { still: boolean }) {
       if (moving.current) invalidate();
     }
     if (!still) blow(Math.min(delta, 0.1));
+    lightLamps(nightShare(), fine);
     setGlow(calendar.newYear ? 0.5 + 1.5 * nightShare() : 0);
   }, -1);
 

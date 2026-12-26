@@ -12,9 +12,8 @@ import { climate } from "@/features/world/climate/climateState";
 import { toggleVehicleSound } from "../audio/soundStore";
 import { toggleAid, useAids } from "../aidsStore";
 import { recordContacts } from "../effects/contacts";
-import { brakingLimit } from "../physics/limits";
 import { speedLimitAt } from "@/features/traffic/network/speedLimit";
-import { obeyRedLight } from "@/features/traffic/player/redLight";
+import { watchLights } from "@/features/traffic/player/redLight";
 import { createPoseFrame, SEAT_RECLINE, type DriverPoseFrame } from "../avatar/driverPose";
 import { stepEngine } from "../physics/engine";
 import { haltVehicle, IDLE_INPUT, PARKED_INPUT, REVERSE_DELAY, stepVehicle, worldFor, type VehicleInput } from "../physics/vehiclePhysics";
@@ -55,8 +54,6 @@ const MAX_FRAME = 0.1;
 const PROMPT_RADIUS = 1.6;
 const WALK_SPEED = 1.5;
 const CHARACTER_RADIUS = 0.35;
-/** What the red-light guard is told about the brakes. */
-const brakes = { demand: 11, limit: 9 };
 
 const bodyMatrix = new Matrix4();
 const rootMatrix = new Matrix4();
@@ -283,10 +280,7 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
     loop.input.throttle = drive.throttle;
     loop.input.steer = drive.steer;
     loop.input.handbrake = drive.handbrake;
-    // A layer over the pedals: at a red light the car brakes before the line, whatever the driver presses.
-    brakes.demand = spec.profile.brakes.demand;
-    brakes.limit = brakingLimit(spec.profile, state.chassis.wheels.reduce((sum, w) => sum + w.road.grip, 0) / 4);
-    obeyRedLight(state, spec.length, loop.input, brakes);
+    watchLights(state, spec.length);
     if (drive.cameraPressed) store.set({ camera: nextCameraMode(store.camera, spec.cockpit) });
     if (drive.resetPressed) resetCar(car);
     car.horn = drive.horn;
