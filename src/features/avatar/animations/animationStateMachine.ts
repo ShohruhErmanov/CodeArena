@@ -9,17 +9,11 @@ export interface ClipSettings {
 
 export const CLIP_SETTINGS: Record<AvatarClip, ClipSettings> = {
   Idle: { loop: true, fadeIn: 0.25 },
-  Walk: { loop: true, fadeIn: 0.2 },
-  Run: { loop: true, fadeIn: 0.18 },
+  Walk: { loop: true, fadeIn: 0.22 },
+  Run: { loop: true, fadeIn: 0.25 },
   Jump: { loop: false, fadeIn: 0.1 },
   Land: { loop: false, fadeIn: 0.06 },
 };
-
-/**
- * Speeds (m/s) the Walk/Run clips were authored for (scripts/blender/person_avatar.py plants the feet at exactly these
- * speeds); playback rate scales from these, so the feet stay put at any speed in range.
- */
-export const CLIP_REFERENCE_SPEED = { Walk: 1.3, Run: 3.5 } as const;
 
 /** Authored length of the Jump clip, seconds. */
 export const JUMP_CLIP_DURATION = 0.667;
@@ -47,8 +41,9 @@ export interface AnimationMachine {
 export const LOCOMOTION_THRESHOLDS = {
   walkEnter: 0.3,
   walkExit: 0.15,
-  runEnter: 2.6,
-  runExit: 2.2,
+  /** People change from walking to running at about 2 m/s. */
+  runEnter: 2.3,
+  runExit: 1.95,
   /** Ignore micro-falls (steps, plaza edge) shorter than this before showing the air pose. */
   airDelay: 0.12,
   /** A moving landing may cut the Land clip short after this long. */
@@ -101,16 +96,9 @@ export function stepAnimationMachine(machine: AnimationMachine, sample: Locomoti
 }
 
 /**
- * Playback rate for a clip at a given speed (feet roughly match ground speed).
- * Jump is stretched over the whole flight, so the legs reach for the ground at touchdown.
+ * Playback rate of the clips that run on time. Jump is stretched over the whole flight, so the legs reach for the
+ * ground at touchdown. Walk and Run follow the distance covered instead (gaits.ts).
  */
-export function clipTimeScale(clip: AvatarClip, speed: number): number {
-  if (clip === "Walk") return clamp(speed / CLIP_REFERENCE_SPEED.Walk, 0.7, 1.35);
-  if (clip === "Run") return clamp(speed / CLIP_REFERENCE_SPEED.Run, 0.8, 1.25);
-  if (clip === "Jump") return JUMP_CLIP_DURATION / JUMP_AIR_TIME;
-  return 1;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
+export function clipTimeScale(clip: AvatarClip): number {
+  return clip === "Jump" ? JUMP_CLIP_DURATION / JUMP_AIR_TIME : 1;
 }

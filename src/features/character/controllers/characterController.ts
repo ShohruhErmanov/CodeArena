@@ -31,13 +31,14 @@ export interface ControllerConfig {
 /**
  * Human-scale movement (2026-12-21): a brisk walk (1.6 m/s) and a run (4.2 m/s) as people move, the body speeding up
  * and stopping over a few tenths of a second, Earth's gravity and a 0.55 m standing jump (0.67 s in the air, the
- * length of the Jump clip). The clips were authored for 1.3 and 3.5 m/s and are played in proportion to the speed.
+ * length of the Jump clip). The clips were made for exactly these two speeds and two slower ones (avatar/animations/gaits.ts).
+ * Speeding up and stopping take a step or two (2026-12-26), which gives the legs time to do them.
  */
 export const DEFAULT_CONTROLLER_CONFIG: ControllerConfig = {
   walkSpeed: 1.6,
   runSpeed: 4.2,
-  acceleration: 9,
-  deceleration: 12,
+  acceleration: 6.5,
+  deceleration: 8,
   airControl: 0.2,
   gravity: 9.81,
   jumpSpeed: 3.3,

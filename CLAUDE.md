@@ -46,6 +46,8 @@ Eleven drivable cars stand in the city (`docs/vehicles/VEHICLE_ARCHITECTURE.md` 
 kept by the owner's recorded `licenseException` on each (non-commercial use only); do not copy that exception to other models. Held models: `docs/vehicles/VEHICLE_ASSET_AUDIT.md`.
 Since 2026-12-21 the player wears "3D person" (Sketchfab, CC BY 4.0, `scripts/blender/person_avatar.py`, see
 `docs/3d/AVATAR_SYSTEM.md`); the v3 avatar files and wardrobe are kept but not worn.
+Its walk and run (2026-12-26, `docs/3d/HUMAN_GAIT.md`): four clips computed by `scripts/blender/lib/ca_gait.py` from measured human gait, mixed by speed and advanced by distance
+(`avatar/animations/gaits.ts`, `footLock.ts`). Clip speeds, strides and `gaits.ts` must agree (`tests/assets/gait.test.ts`); mark what no source gives as estimated.
 All nine registry buildings can be entered (headquarters 2026-12-22, the other eight 2026-12-23; `src/features/company-interiors/`,
 `docs/3d/COMPANY_INTERIOR_IMPLEMENTATION.md`, `_ASSETS.md`, `CITY_BUILDING_COVERAGE.md`, pipeline `BLENDER_PRODUCTION_PIPELINE.md`): one
 layout JSON per building feeds both Blender and the app. There is no company backend: never invent company, job or staff records there.

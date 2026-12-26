@@ -1,4 +1,4 @@
-/** Clip names exported by scripts/blender/developer_avatar.py (glTF animation names). */
+/** States of the animation machine and their clips (glTF animation names); the walk and the run have a slower clip each (animations/gaits.ts). */
 export const AVATAR_CLIPS = ["Idle", "Walk", "Run", "Jump", "Land"] as const;
 export type AvatarClip = (typeof AVATAR_CLIPS)[number];
 

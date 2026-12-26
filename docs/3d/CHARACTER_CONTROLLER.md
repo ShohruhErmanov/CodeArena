@@ -35,6 +35,9 @@ useFrame (CharacterSystem) ─ fixed 60 Hz steps ─▶ stepCharacter(state, inp
 
 ## Movement model (`DEFAULT_CONTROLLER_CONFIG`)
 
+The current values are in `characterController.ts`: since 2026-12-21 walk 1.6 and run 4.2 m/s, since 2026-12-26 speeding up
+6.5 and stopping 8 m/s². The first four rows below are the values of Phase 2.
+
 | Parameter | Value | Purpose |
 |---|---|---|
 | walk / run speed | 3.0 / 6.4 m/s | |
@@ -72,7 +75,8 @@ These change only what is drawn. The simulation, collision and speeds never read
 |---|---|---|
 | Step easing | `stepSmoothing.ts`, applied in `CharacterSystem` | The simulation snaps 0.3 m at the plaza edge; the drawn height eases over about 0.2 s |
 | Paving height | `drawnHeight` in `world/config/worldLayout.ts` | Avenues (0.12 m) and Tech walkways (0.05 m) are not in the collision ground, so the avatar is drawn on top of them. New thin paving must be added to `surfaceLiftAt` |
-| Body lean | `bodyLean.ts`, applied in `DeveloperAvatar` | Up to 4° forward or back on starts and stops, up to 6.3° into turns. Off in the air and under reduced motion |
+| Foot lock | `avatar/animations/footLock.ts`, applied in `DeveloperAvatar` | The standing foot stays in place while the body turns, starts and stops; at rest a misplaced foot steps under the body ([HUMAN_GAIT.md](HUMAN_GAIT.md)) |
+| Body lean | `bodyLean.ts`, applied in `DeveloperAvatar` | Up to 4° forward or back on starts and stops, up to 6.3° into turns, and the head looks up to 26° into the bend. Off in the air and under reduced motion |
 | Contact shadow | `contactShadow.ts`, `ContactShadow` | Soft disc on the ground, one draw call, no texture. The only avatar shadow on Low. Shrinks in strength with height |
 | Camera dissolve | `cameraFade.ts`, applied in `DeveloperAvatar` | When a wall pushes the camera closer than 0.9 m to the head, the avatar dissolves and is gone at 0.65 m. Its shader is compiled 1.5 s after the avatar starts |
 

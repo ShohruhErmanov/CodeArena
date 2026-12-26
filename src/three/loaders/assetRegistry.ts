@@ -111,14 +111,14 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     id: "playerAvatar",
     label: "Player character",
     path: "assets/3d/external/characters/3d-person-798ed3.glb",
-    maxBytes: 760_000,
+    maxBytes: 880_000,
     maxTriangles: 13_000,
   },
   playerAvatarLite: {
     id: "playerAvatarLite",
     label: "Player character, light",
     path: "assets/3d/external/characters/3d-person-798ed3-lite.glb",
-    maxBytes: 700_000,
+    maxBytes: 840_000,
     maxTriangles: 9_000,
   },
   // The same avatar for the Low tier.
