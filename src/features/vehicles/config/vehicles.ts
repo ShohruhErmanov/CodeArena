@@ -22,7 +22,7 @@ export interface VehicleSpec {
   name: string;
   /** False when the model has no cabin to look out of (the Gentra is one closed shell). */
   cockpit: boolean;
-  /** True when the doors are part of the body: the driver disappears into the car instead of opening one. */
+  /** True when the doors are part of the body: the driver changes places from beside the car to the seat, no door swings. */
   sealed?: boolean;
   /** Footprint for collisions: length and width (m), from the measured size. */
   length: number;
@@ -34,6 +34,8 @@ export interface VehicleSpec {
   /** Where the driver's hips sit, and the pedals the feet rest on (car frame). */
   hip: Vec3;
   pedals: { left: Vec3; right: Vec3 };
+  /** Lean of the seat back, radians, where a low roof asks for more than usual (SEAT_RECLINE). */
+  recline?: number;
   /** Where the driver stands outside to get in and out: behind the door's rear edge, clear of its swing (car frame). */
   doorside: Vec3;
   /**

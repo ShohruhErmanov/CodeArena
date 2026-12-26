@@ -58,7 +58,8 @@ Car dealerships stand in it (2026-12-24, `openworld/dealerships/`, `docs/3d/DEAL
 one walks in and buys cars with XP from the staff (`src/features/garage/`, `backend/src/modules/vehicles`): the server owns prices, balance, ownership and who drives;
 `xp` is all XP earned (ranks count it), `xpSpent` what was paid, so spend only through `XpLedgerService.spend`. Seed: `npm --prefix backend run db:seed:vehicles`.
 A third, Chevrolet (2026-12-25, `chevrolet-dealership`, `dealership-chevrolet.glb`), sells the city's own Chevrolets. Every bought car stays in the city where it was left
-(`garage/ownedCar.ts`; many `ACTIVE` rows per owner, never garage or move one on restore). Windows of cars are see-through; X5, M2, AMG GT and G-Class carry the Tahoe's cabin.
+(`garage/ownedCar.ts`; many `ACTIVE` rows per owner, never garage or move one on restore). Windows of cars are see-through; X5, M2, AMG GT, 300 SL and G-Class carry the Tahoe's cabin.
+The driver is seen in every car; seat, roof and steering wheel of a dealership car are measured into `ownedCarRigs.json` by `build-owned-cars.mjs`, never guessed in code.
 BMW and Mercedes logos are trademarks, so the disclaimers in the panel and on `/credits` must stay.
 Economy (2026-12-25, `backend/src/modules/economy` and `jobs`, client `src/features/economy/`, `docs/phase-3/ECONOMY.md`): CA Coins change only through
 `WalletService` (append-only `coin_transactions`, one idempotency key per payment; lock the profile before the wallet); every number is in

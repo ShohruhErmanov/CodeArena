@@ -69,6 +69,8 @@ function SiteGround({ site, profile }: { site: Site; profile: QualityProfile }) 
 
 /** From here on the cars of a site are too small to see. */
 const CAR_REACH = { low: 90, medium: 150, high: 210 } as const;
+/** Within this distance of the eye a car is drawn in full, so that its cabin holds up beside it; Low never does. */
+const CAR_DETAIL = { low: 0, medium: 14, high: 40 } as const;
 
 /** From here on nobody sees what is behind the glass. */
 const ROOM_REACH = { low: 60, medium: 85, high: 110 } as const;
@@ -80,17 +82,18 @@ function SiteModels({ site, profile }: { site: Site; profile: QualityProfile }) 
   const invalidate = useThree((s) => s.invalidate);
   const { tier, shadows } = profile;
   useLayoutEffect(() => {
-    const made = buildShow(scene, site.items, { lite: tier !== "high", castShadow: shadows });
-    group.current?.add(...made.fixed, ...made.cars);
+    const made = buildShow(scene, site.items, { castShadow: shadows });
+    group.current?.add(...made.meshes);
     batches.current = made;
     invalidate();
     return () => {
       batches.current = null;
       made.dispose();
     };
-  }, [scene, site, tier, shadows, invalidate]);
+  }, [scene, site, shadows, invalidate]);
   useFrame(({ camera }) => {
-    showCars(batches.current, Math.hypot(camera.position.x - site.lot.x, camera.position.z - site.lot.z) < CAR_REACH[tier]);
+    const { position } = camera;
+    showCars(batches.current, position, Math.hypot(position.x - site.lot.x, position.z - site.lot.z), { reach: CAR_REACH[tier], detail: CAR_DETAIL[tier] });
   });
   return <group ref={group} />;
 }

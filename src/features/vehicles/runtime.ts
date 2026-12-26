@@ -51,32 +51,37 @@ export interface VehicleRuntime {
   lastSafe: { x: number; z: number; yaw: number };
   /** Footprint colliders in the shared collision world; moved in place as the car moves. */
   colliders: CylinderCollider[];
-  /** Asked at the driver's door before getting in; a car without it is free for everybody. */
+  /** Whose it is: the city's cars are shared by everybody, a player's only its owner may open. Cars on show at a dealer are no vehicles at all. */
+  ownership: "city" | "player";
+  /** Asks the server at the driver's door; every player's car has it. */
   authorize?: () => Promise<Refusal | null>;
 }
 
 let runtimes: VehicleRuntime[] | null = null;
 
 /** The driver (the player) and the pose of their body while getting in, sitting and getting out. */
-export const driver: { machine: DriverMachine; pose: DriverPose; request: string | null } = {
+export const driver: { machine: DriverMachine; pose: DriverPose; request: string | null; approved: string | null } = {
   machine: createDriverMachine(),
   pose: createDriverPose(),
   request: null,
+  /** The player's car that the server has just opened for this request: used once by the vehicle loop. */
+  approved: null,
 };
 
 /** E pressed at a driver's door (from the on-foot controller); the vehicle loop picks it up next frame. */
 export function requestVehicleEntry(id: string): void {
   const car = getVehicle(id);
-  if (!car?.authorize) {
+  if (!car) return;
+  if (car.ownership === "city") {
     driver.request = id;
     return;
   }
-  if (asking) return;
+  if (asking || !car.authorize) return;
   asking = true;
   void car.authorize().then((refusal) => {
     asking = false;
     if (refusal) useVehicleStore.getState().notify(refusal);
-    else if (getVehicle(id) === car) driver.request = id;
+    else if (getVehicle(id) === car) driver.request = driver.approved = id;
   });
 }
 let asking = false;
@@ -112,6 +117,7 @@ function createRuntime(id: string, spec: VehicleSpec, { x, z, yaw, y }: VehicleR
   for (const c of colliders) c.radius = radius;
   const runtime: VehicleRuntime = {
     id, spec, state,
+    ownership: isOwnedId(id) ? "player" : "city",
     prev: snapshot(state, blankView()),
     view: snapshot(state, blankView()),
     door: createDoor(),
@@ -276,4 +282,5 @@ export function resetVehicles(): void {
   for (const c of [...ownedRounds.values()].flat()) c.x = c.z = NOWHERE;
   driver.machine = createDriverMachine();
   driver.pose = createDriverPose();
+  driver.request = driver.approved = null;
 }

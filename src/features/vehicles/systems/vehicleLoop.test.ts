@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Group } from "three";
 import { consumeMovement, pressKey, releaseKey, resetInput } from "@/features/character/input/inputStore";
 import { createCharacterState } from "@/features/character/controllers/characterController";
 import type { CharacterRuntime } from "@/features/character/runtime";
 import { buildCollisionWorld } from "@/features/world/config/worldLayout";
-import { driver, getVehicle, requestVehicleEntry, resetVehicles } from "../runtime";
+import { ownedCarSpec } from "../config/ownedCars";
+import { ownedId } from "../ownedId";
+import { driver, getVehicle, requestVehicleEntry, resetVehicles, setOwnedCar } from "../runtime";
 import { useVehicleStore } from "../store";
 import type { CylinderCollider } from "@/features/character/physics/collision";
 import { createVehicleLoop, runVehicleFrame } from "./vehicleLoop";
@@ -55,6 +57,50 @@ describe("vehicle loop", () => {
     expect(useVehicleStore.getState().phase).toBe("seated");
     expect(car.door.phase).toBe("closed");
     expect(runtime.vehiclePose).not.toBeNull();
+  });
+
+  describe("somebody's car", () => {
+    const id = ownedId("bmw-m2");
+    const park = (authorize: () => Promise<"notOwner" | null>) => {
+      resetVehicles();
+      const { x, y, z, yaw } = getVehicle("malibu")!.state;
+      getVehicle("malibu")!.state.x += 40;
+      setOwnedCar("bmw-m2", { spec: ownedCarSpec("bmw-m2", "BMW M2"), place: { x, y, z, yaw }, authorize });
+      const s = getVehicle(id)!;
+      const [out, along] = [s.spec.doorside[0] + 0.3, s.spec.doorside[2]];
+      const runtime: CharacterRuntime = { character: createCharacterState(x + out * Math.cos(yaw) + along * Math.sin(yaw), z - out * Math.sin(yaw) + along * Math.cos(yaw), 0, world), cameraYaw: 0, cameraPitch: 0.3, cameraDistance: 6, cameraCanvas: null, clip: "Idle" };
+      const loop = createVehicleLoop();
+      return (seconds: number) => {
+        for (let t = 0; t < seconds; t += 1 / 60) runVehicleFrame(loop, runtime, world, new Group(), 1 / 60);
+      };
+    };
+
+    it("stays shut when the request did not come from the server's yes", () => {
+      const frames = park(async () => null);
+      frames(0.1);
+      expect(useVehicleStore.getState().nearby?.id).toBe(id);
+      driver.request = id;
+      frames(6);
+      expect(driver.machine.phase).toBe("onFoot");
+      expect(useVehicleStore.getState().notice?.reason).toBe("notOwner");
+    });
+    it("stays shut for everybody but the owner", async () => {
+      const frames = park(async () => "notOwner");
+      frames(0.1);
+      requestVehicleEntry(id);
+      await vi.waitFor(() => expect(useVehicleStore.getState().notice?.reason).toBe("notOwner"));
+      frames(6);
+      expect(driver.machine.phase).toBe("onFoot");
+    });
+    it("opens for its owner, once for each yes", async () => {
+      const frames = park(async () => null);
+      frames(0.1);
+      requestVehicleEntry(id);
+      await vi.waitFor(() => expect(driver.request).toBe(id));
+      frames(6);
+      expect(driver.machine).toMatchObject({ phase: "seated", vehicleId: id });
+      expect(driver.approved).toBeNull();
+    });
   });
 
   it("ignores E mashed while getting in: the driver stays seated", () => {

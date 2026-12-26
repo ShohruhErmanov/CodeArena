@@ -15,7 +15,7 @@ import { recordContacts } from "../effects/contacts";
 import { brakingLimit } from "../physics/limits";
 import { speedLimitAt } from "@/features/traffic/network/speedLimit";
 import { obeyRedLight } from "@/features/traffic/player/redLight";
-import { createPoseFrame, type DriverPoseFrame } from "../avatar/driverPose";
+import { createPoseFrame, SEAT_RECLINE, type DriverPoseFrame } from "../avatar/driverPose";
 import { stepEngine } from "../physics/engine";
 import { haltVehicle, IDLE_INPUT, PARKED_INPUT, REVERSE_DELAY, stepVehicle, worldFor, type VehicleInput } from "../physics/vehiclePhysics";
 import {
@@ -209,9 +209,11 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
     store.set({ nearby: nearest ? { id: nearest.id, name: nearest.spec.name } : null });
     if (driver.request) {
       const car = getVehicle(driver.request);
-      driver.request = null;
+      const mayOpen = car?.ownership === "city" || driver.approved === driver.request;
+      driver.request = driver.approved = null;
       if (car && nearest?.id === car.id) {
-        const refusal = beginEnter(m, car.id, { occupied: false, grounded: c.grounded, clear: doorClear(car, collisionWorld) });
+        // Whatever asked for it: without the server's word nobody opens somebody's car.
+        const refusal = !mayOpen ? "notOwner" : beginEnter(m, car.id, { occupied: false, grounded: c.grounded, clear: doorClear(car, collisionWorld) });
         if (refusal) store.notify(refusal);
         else {
           loop.approaching = true;
@@ -225,7 +227,7 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
       return;
     }
   }
-  driver.request = null;
+  driver.request = driver.approved = null;
 
   const car = getVehicle(m.vehicleId);
   if (!car) {
@@ -390,7 +392,7 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
   world.multiplyMatrices(bodyMatrix, local);
   if (node) {
     world.decompose(node.position, node.quaternion, scale);
-    const hidden = m.phase === "seated" ? spec.sealed : loop.timeline?.hidden && m.time >= loop.timeline.hidden[0] && m.time < loop.timeline.hidden[1];
+    const hidden = m.phase !== "seated" && loop.timeline?.hidden && m.time >= loop.timeline.hidden[0] && m.time < loop.timeline.hidden[1];
     if (hidden) node.visible = false;
   }
   v.setFromMatrixPosition(world);
@@ -473,6 +475,7 @@ function writePoseFrame(f: DriverPoseFrame, car: VehicleRuntime, pose: typeof dr
   forward.set(0, 0, 1).transformDirection(body);
 
   f.sit = pose.sit;
+  f.recline = spec.recline ?? SEAT_RECLINE;
   f.duck = pose.duck;
   const driving = pose.hands > 0.99;
   f.lean = driving ? Math.max(-0.12, Math.min(0.12, -state.longAccel * 0.012)) : 0;

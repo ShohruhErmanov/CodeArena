@@ -104,10 +104,13 @@ describe("the own car in the world", () => {
     requestVehicleEntry(ownedId("bmw-m2"));
     await vi.waitFor(() => expect(driver.request).toBe(ownedId("bmw-m2")));
   });
-  it("hides the driver, who cannot open a door that is part of the body", () => {
+  it("hides the driver only while changing places, as the door is part of the body", () => {
     const [enter, exit] = [enterTimeline(spec), exitTimeline(spec)];
     expect(enter.hidden![0]).toBeLessThan(enter.duration);
     expect(exit.hidden![1]).toBeLessThan(exit.duration);
+    // Seen at the wheel before the way in ends and until the way out begins.
+    expect(enter.hidden![1]).toBeLessThan(enter.duration);
+    expect(exit.hidden![0]).toBeGreaterThan(0);
     for (const { keys } of [enter, exit]) expect(keys.every((k) => k.door === 0)).toBe(true);
   });
 });

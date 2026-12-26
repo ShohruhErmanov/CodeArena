@@ -13,6 +13,8 @@ import SIZES from "./sizes.json";
 export type ShowPiece = keyof typeof SIZES;
 export const CAR_PIECES = ["bmw-x5", "bmw-m2", "bmw-m3-e36", "mercedes-amg-gt", "mercedes-300-sl", "mercedes-g-class", "chevrolet-damas", "chevrolet-cobalt", "chevrolet-onix", "chevrolet-equinox", "chevrolet-traverse"] as const;
 export type CarPiece = (typeof CAR_PIECES)[number];
+const CARS: ReadonlySet<string> = new Set(CAR_PIECES);
+export const isCar = (piece: ShowPiece): piece is CarPiece => CARS.has(piece);
 export const showSize = (piece: ShowPiece) => SIZES[piece].size as unknown as readonly [number, number, number];
 
 export interface ShowItem {
@@ -24,6 +26,8 @@ export interface ShowItem {
   scale: number;
   /** Colour of a car's paint. */
   paint?: string;
+  /** Cars on show belong to the dealer: they are no vehicles of the runtime, so nothing can open, enter or drive them. */
+  owner?: "dealership";
 }
 /** A raised slab: a bed or the stand of a car. Middle, half sizes along the world's axes, bottom and top. */
 export interface Stand {
@@ -65,6 +69,8 @@ export interface Site {
 const HALF_PI = Math.PI / 2;
 const BAY = { width: 2.8, depth: 5.2 } as const;
 const STAND = 0.22;
+/** Of a model's width, both mirrors together: they hang over the line and leave room to a neighbour's door. */
+const MIRRORS = 0.24;
 
 type Paint = readonly [CarPiece, string];
 type LogoPiece = "logo-bmw" | "logo-star" | "logo-mercedes" | "logo-chevrolet" | "logo-uzauto";
@@ -76,8 +82,8 @@ interface SitePlan {
   outside: readonly (readonly [u: number, v: number, turn: number, Paint])[];
   /** First parking place, number at each side and number in each half of the middle row. */
   parking: { from: number; sides: number; middleFrom: number; middle: number };
-  /** Who is parked, place by place: first the sides, then the middle row. */
-  parked: readonly (DecorPiece | Paint | null)[];
+  /** The dealer's stock, place by place: first the sides, then the middle row. Only cars of the brand, never the plain cars of the decoration. */
+  parked: readonly (Paint | null)[];
   /** Logos: height, size (width in metres) and place on the building. */
   logos: readonly (readonly [piece: LogoPiece, u: number, y: number, v: number, size: number])[];
   /** Logos on both sides of the sign post, and where it stands. */
@@ -91,7 +97,10 @@ const PLANS: Record<DealershipId, SitePlan> = {
     door: [9.25, 0.6],
     outside: [[-3.2, 4.9, 34, ["mercedes-g-class", "#0e1013"]], [-10.6, 4.9, 34, ["mercedes-300-sl", "#b9bfc6"]], [3.6, 4.9, 34, ["mercedes-amg-gt", "#c99a12"]]],
     parking: { from: 9.2, sides: 4, middleFrom: 10.4, middle: 3 },
-    parked: ["car", null, ["mercedes-g-class", "#e9edf1"], null, null, "car-sport", null, "car", null, "car-suv", null, "car", null, null],
+    parked: [
+      ["mercedes-amg-gt", "#c9ced3"], null, ["mercedes-g-class", "#e9edf1"], null, null, ["mercedes-300-sl", "#7a0f18"], null, ["mercedes-amg-gt", "#0e1013"],
+      null, ["mercedes-g-class", "#8b9299"], null, ["mercedes-300-sl", "#e9edf1"], null, null,
+    ],
     logos: [["logo-star", -8, 3.3, 5.32, 2.7], ["logo-mercedes", 0, 7.18, 10.5, 9]],
     pylon: { u: -10.5, logos: [["logo-star", 7.05, 2.3], ["logo-mercedes", 4.95, 2.9]] },
     trees: ["tree-fir", "tree-fir"],
@@ -101,7 +110,10 @@ const PLANS: Record<DealershipId, SitePlan> = {
     door: [-10, -1.4],
     outside: [[1.4, 1.2, -34, ["bmw-m2", "#14161a"]], [9.4, 1.2, -34, ["bmw-x5", "#0d56a8"]]],
     parking: { from: 7, sides: 7, middleFrom: 9.4, middle: 5 },
-    parked: [["bmw-x5", "#8b9299"], null, "car", null, "car-suv", null, "car-sport", null, "car-suv", null, null, "car", null, "car-pickup", null, ["bmw-m3-e36", "#e4e7ea"], null, "car", null, "car-sport", null, null, "car", null],
+    parked: [
+      ["bmw-x5", "#8b9299"], null, ["bmw-m3-e36", "#14161a"], null, ["bmw-x5", "#e9edf1"], null, ["bmw-m2", "#c9ced3"], null, ["bmw-x5", "#14161a"], null, null, ["bmw-m3-e36", "#b3131b"],
+      null, ["bmw-m2", "#1f7fd1"], null, ["bmw-x5", "#0d56a8"], null, ["bmw-m2", "#b3131b"], null, ["bmw-m3-e36", "#e4e7ea"], null, null, ["bmw-m3-e36", "#1f7fd1"], null,
+    ],
     logos: [["logo-bmw", -10, 10.6, 11.78, 3.1]],
     pylon: { u: 10.5, logos: [["logo-bmw", 5.55, 2.3]] },
     trees: ["tree-round", "tree-birch"],
@@ -111,7 +123,10 @@ const PLANS: Record<DealershipId, SitePlan> = {
     door: [10, -1.4],
     outside: [[-1.4, 1.2, 34, ["chevrolet-damas", "#e9edf1"]], [-9.4, 1.2, 34, ["chevrolet-traverse", "#7a0f18"]]],
     parking: { from: 7, sides: 7, middleFrom: 9.4, middle: 5 },
-    parked: [null, "car", null, ["chevrolet-cobalt", "#8b9299"], null, null, "car-suv", null, "car", null, null, ["chevrolet-damas", "#e4e7ea"], null, null, "car-suv", null, null, "car", null, ["chevrolet-onix", "#0d56a8"], null, null, "car", null],
+    parked: [
+      null, ["chevrolet-onix", "#e9edf1"], null, ["chevrolet-cobalt", "#8b9299"], null, null, ["chevrolet-equinox", "#14161a"], null, ["chevrolet-cobalt", "#e4e7ea"], null, null, ["chevrolet-damas", "#e4e7ea"],
+      null, null, ["chevrolet-traverse", "#8b9299"], null, null, ["chevrolet-cobalt", "#b3131b"], null, ["chevrolet-onix", "#0d56a8"], null, null, ["chevrolet-equinox", "#e9edf1"], null,
+    ],
     logos: [["logo-chevrolet", 10, 11.1, 11.78, 6.4], ["logo-uzauto", 10, 9.9, 11.78, 5.2]],
     pylon: { u: -10.5, logos: [["logo-chevrolet", 6.3, 2.7], ["logo-uzauto", 5.6, 2.5]] },
     trees: ["tree-birch", "tree-round"],
@@ -138,7 +153,7 @@ function laySite(lot: Lot): Site {
   };
   const show = (piece: ShowPiece, u: number, y: number, v: number, turn = 0, more: Partial<ShowItem> = {}) => {
     const [x, z] = lotPoint(lot, u, v);
-    site.items.push({ piece, x, y, z, yaw: lot.yaw + turn, scale: 1, ...more });
+    site.items.push({ piece, x, y, z, yaw: lot.yaw + turn, scale: 1, ...(isCar(piece) ? { owner: "dealership" as const } : {}), ...more });
   };
   const green = (piece: DecorPiece, u: number, v: number, turn = 0, scale = 1, lift = 0) => {
     const [x, z] = lotPoint(lot, u, v);
@@ -225,10 +240,10 @@ function laySite(lot: Lot): Site {
     }
     // Some drive in forwards, some backwards.
     const heading = i % 3 === 0 ? turn + Math.PI : turn;
-    const size = typeof car === "string" ? sizeOf(car) : showSize(car[0]);
-    if (typeof car === "string") green(car, u, v, heading);
-    else show(car[0], u, ground(u, v), v, heading, { paint: car[1] });
-    solid(`parked-${i}`, u, v, size[2] / 2, size[0] / 2, ground(u, v) + size[1], true);
+    const [piece, paint] = car;
+    const size = showSize(piece);
+    show(piece, u, ground(u, v), v, heading, { paint });
+    solid(`parked-${i}`, u, v, size[2] / 2, (size[0] - MIRRORS) / 2, ground(u, v) + size[1], true);
   });
 
   // ── Green edge towards the road, sign post, lamps ──────────────────────────────────────────────

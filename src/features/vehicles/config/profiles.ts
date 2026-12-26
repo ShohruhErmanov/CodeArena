@@ -43,7 +43,10 @@ export interface VehicleProfile {
   steering: { lock: number; ratio: number; rate: number };
   /** Natural frequency of the body on its springs (Hz), damping ratio, roll at 1 g (degrees), wheel travel (m). */
   suspension: { frequency: number; damping: number; roll: number; travel: number };
-  /** Driving aids the car has. */
+  /**
+   * Driving aids the car has. Every car of the game has all three, also the Damas, the M3 E36 and the 300 SL whose originals lack some:
+   * without them rear-wheel drive spins round as soon as somebody on a keyboard, who has only full throttle, turns. The player can switch them off.
+   */
   aids: { abs: boolean; tcs: boolean; esc: boolean };
   /** Published performance, for the validation report. Seconds, km/h, metres, g. */
   published: { to100?: number; to60mph?: number; top?: number; brake70mph?: number; brake60mph?: number; skidpad?: number };
@@ -110,7 +113,7 @@ export const DAMAS: VehicleProfile = {
   gearbox: { kind: "manual", ratios: [3.58, 2.17, 1.41, 1, 0.86], reverse: 3.36, final: 5.12, shift: 0.4 },
   drive: "rwd", dragArea: 1, tyre: { grip: 0.84, pressure: 32, width: 0.155 },
   brakes: { demand: 9.5, front: 0.62 }, steering: { lock: 0.66, ratio: 17, rate: 1.3 },
-  suspension: { frequency: 1.5, damping: 0.28, roll: 7, travel: 0.08 }, aids: { abs: false, tcs: false, esc: false },
+  suspension: { frequency: 1.5, damping: 0.28, roll: 7, travel: 0.08 }, aids: ALL_AIDS,
   published: { to100: 24.5, top: 112 }, estimated: [...CHASSIS, "gearbox", "dragArea", "tyre.grip", "engine.redline", "aids"],
 };
 
@@ -208,7 +211,7 @@ export const BMW_M3_E36: VehicleProfile = {
   gearbox: { kind: "manual", ratios: [4.227, 2.528, 1.669, 1.226, 1, 0.828], reverse: 3.75, final: 3.23, shift: 0.38 },
   drive: "rwd", lsd: true, dragArea: 0.66, limiter: 250 * KMH, tyre: { grip: 1.05, pressure: 34, width: 0.235 },
   brakes: { demand: 12, front: 0.64 }, steering: { lock: 0.6, ratio: 16, rate: 1.5 },
-  suspension: { frequency: 1.6, damping: 0.36, roll: 3.4, travel: 0.075 }, aids: { abs: true, tcs: false, esc: false },
+  suspension: { frequency: 1.6, damping: 0.36, roll: 3.4, travel: 0.075 }, aids: ALL_AIDS,
   published: { to100: 5.5, top: 250 }, estimated: [...CHASSIS, "dragArea", "tyre.grip", "aids"],
 };
 
@@ -230,8 +233,8 @@ export const MERCEDES_300_SL: VehicleProfile = {
   gearbox: { kind: "manual", ratios: [3.34, 1.97, 1.39, 1], reverse: 2.73, final: 3.64, shift: 0.5 },
   drive: "rwd", dragArea: 0.7, tyre: { grip: 0.8, pressure: 30, width: 0.165 },
   brakes: { demand: 9.5, front: 0.6 }, steering: { lock: 0.56, ratio: 17, rate: 1.2 },
-  suspension: { frequency: 1.4, damping: 0.28, roll: 5, travel: 0.08 }, aids: { abs: false, tcs: false, esc: false },
-  published: { to100: 9.3, top: 235 }, estimated: [...CHASSIS, "dragArea", "tyre.grip"],
+  suspension: { frequency: 1.4, damping: 0.28, roll: 5, travel: 0.08 }, aids: ALL_AIDS,
+  published: { to100: 9.3, top: 235 }, estimated: [...CHASSIS, "dragArea", "tyre.grip", "aids"],
 };
 
 export const G_CLASS: VehicleProfile = {

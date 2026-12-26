@@ -56,7 +56,7 @@ export interface ModelAsset {
 /** Third-party CC BY models: assets-src/third-party/dealerships/sources.json. Loaded for a preview, or for a car that is out. */
 function ownedCar<Code extends DealerCarCode>(code: Code, label: string) {
   const id = `car:${code}` as const;
-  const asset: ModelAsset = { id, label, path: `assets/3d/vehicles/${code}.glb`, maxBytes: 300_000, maxTriangles: 18_100 };
+  const asset: ModelAsset = { id, label, path: `assets/3d/vehicles/${code}.glb`, maxBytes: 320_000, maxTriangles: 20_700 };
   return { [id]: asset } as { [K in typeof id]: ModelAsset };
 }
 
@@ -228,7 +228,7 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     label: "Car dealerships",
     path: "assets/3d/districts/dealerships.glb",
     maxBytes: 1_900_000,
-    maxTriangles: 142_000,
+    maxTriangles: 147_000,
   },
   dealershipChevrolet: {
     id: "dealershipChevrolet",

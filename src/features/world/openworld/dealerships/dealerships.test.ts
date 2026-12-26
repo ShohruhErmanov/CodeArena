@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { groundHeightAt, resolveCircle, type Collider } from "@/features/character/physics/collision";
 import { AREA_LOCATIONS, arrivalOf, INTERACTIVE_LOCATIONS, LOCATIONS, LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
 import { VEHICLES } from "@/features/vehicles/config/vehicles";
+import { getVehicleRuntimes } from "@/features/vehicles/runtime";
 import { createVehicleState, stepVehicle } from "@/features/vehicles/physics/vehiclePhysics";
 import { useDistrictStore } from "../../store/districtStore";
 import { buildOpenWorld } from "../../config/worldLayout";
@@ -10,7 +11,7 @@ import { openLayout } from "../layout";
 import { baseHeight, inOldCity, openGroundAt, surfaceKindAt } from "../terrain";
 import { keepsClear, lotAt, lotAxes, LOTS, lotPoint } from "./lots";
 import { DEALER_SPOTS } from "./dealerSpots";
-import { dealershipSites, showSize } from "./site";
+import { dealershipSites, isCar, showSize } from "./site";
 
 const world = buildOpenWorld(Infinity);
 const layout = openLayout();
@@ -97,6 +98,27 @@ describe("what stands on them", () => {
     expect([...mercedes!]).toEqual(expect.arrayContaining(["showroom-mercedes", "mercedes-amg-gt", "mercedes-300-sl", "mercedes-g-class", "logo-star", "logo-mercedes", "pylon-mercedes"]));
     expect([...bmw!]).toEqual(expect.arrayContaining(["showroom-bmw", "bmw-x5", "logo-bmw", "pylon-bmw"]));
     expect(showSize("showroom-mercedes")).not.toEqual(showSize("showroom-bmw"));
+  });
+});
+
+describe("the dealer's cars", () => {
+  it("are all cars of the brand, none of the plain cars of the decoration", () => {
+    for (const { lot, items, decor, places, free } of sites) {
+      expect(decor.filter((d) => d.piece.startsWith("car")), lot.id).toEqual([]);
+      const cars = items.filter((i) => isCar(i.piece));
+      expect(cars.every((c) => c.piece.startsWith(lot.maker) && c.paint), lot.id).toBe(true);
+      expect(cars.length, lot.id).toBeGreaterThan(places - free.length);
+    }
+  });
+  it("belong to the dealer and are no vehicles that anybody could enter", () => {
+    const vehicles = getVehicleRuntimes();
+    for (const { items } of sites) for (const c of items.filter((i) => isCar(i.piece))) {
+      expect(c.owner).toBe("dealership");
+      expect(vehicles.some((v) => Math.hypot(v.state.x - c.x, v.state.z - c.z) < 4), `${c.piece} ${c.x} ${c.z}`).toBe(false);
+    }
+  });
+  it("keep the parking places that were free before", () => {
+    expect(sites.map((s) => s.free.length)).toEqual([8, 13, 15]);
   });
 });
 

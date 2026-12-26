@@ -1,10 +1,9 @@
 import { BufferAttribute, BufferGeometry, Color, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type MeshStandardMaterial, type Object3D } from "three";
 import { applyClimate } from "@/three/materials/climateMaterial";
 import { uNight } from "../decorBatch";
-import { CAR_PIECES, type ShowItem, type ShowPiece } from "./site";
+import { isCar, type ShowItem, type ShowPiece } from "./site";
 
 type Finish = "matte" | "gloss" | "paint" | "chrome" | "glass" | "room" | "pane" | "window" | "cabin";
-const CARS: ReadonlySet<ShowPiece> = new Set<ShowPiece>(CAR_PIECES);
 const isLogo = (piece: ShowPiece) => piece.startsWith("logo-");
 
 /** Joints of large floor tiles, thinner than a pixel from afar. */
@@ -87,19 +86,59 @@ export function shapeOf(mesh: Mesh<BufferGeometry>, logo: boolean): BufferGeomet
 const UP = new Vector3(0, 1, 0);
 const matrixOf = ({ x, y, z, yaw, scale }: ShowItem) => new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromAxisAngle(UP, yaw), new Vector3(scale, scale, scale));
 
+/** Every car of one model, once in full and once of few triangles; each is drawn by one of the two. */
+interface CarBatch {
+  items: readonly ShowItem[];
+  full: InstancedMesh[];
+  lite: InstancedMesh[];
+  /** Which of the items are drawn in full now, as bits; -1 before the first look. */
+  near: number;
+}
+
 export interface ShowBatches {
-  /** Everything but the cars, and the cars, which are seen from less far. */
+  /** Everything but the cars, which are seen from less far. */
   fixed: InstancedMesh[];
-  cars: InstancedMesh[];
+  cars: CarBatch[];
+  /** All of it, to be put into the scene. */
+  meshes: InstancedMesh[];
   dispose: () => void;
 }
 
-export function showCars(batches: ShowBatches | null, visible: boolean): void {
-  for (const mesh of batches?.cars ?? []) mesh.visible = visible;
+const PAINT = new Color();
+function fill(meshes: readonly InstancedMesh[], items: readonly ShowItem[]): void {
+  for (const mesh of meshes) {
+    mesh.count = items.length;
+    items.forEach((item, i) => {
+      mesh.setMatrixAt(i, matrixOf(item));
+      if (mesh.instanceColor) mesh.setColorAt(i, PAINT.set(item.paint ?? "#ffffff"));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
 }
 
-/** One mesh per piece and finish: a site is a few dozen draws, whatever stands on it. `lite`: cars of few triangles. */
-export function buildShow(scene: Object3D, items: readonly ShowItem[], { lite, castShadow }: { lite: boolean; castShadow: boolean }): ShowBatches {
+/** Shows the cars within `reach` metres of the plot, and those within `detail` metres of the eye in full. Buffers change only when a car changes sides. */
+export function showCars(batches: ShowBatches | null, eye: { x: number; z: number }, away: number, { reach, detail }: { reach: number; detail: number }): void {
+  for (const batch of batches?.cars ?? []) {
+    const { items, full, lite } = batch;
+    const visible = away < reach;
+    let near = 0;
+    items.forEach((item, i) => {
+      // Kept a little longer than needed, so that a car does not flicker between the two at the edge.
+      const edge = detail > 0 && batch.near > 0 && batch.near & (1 << i) ? detail + 3 : detail;
+      if (Math.hypot(item.x - eye.x, item.z - eye.z) < edge) near |= 1 << i;
+    });
+    if (visible && near !== batch.near) {
+      batch.near = near;
+      fill(full, items.filter((_, i) => near & (1 << i)));
+      fill(lite, items.filter((_, i) => !(near & (1 << i))));
+    }
+    for (const mesh of [...full, ...lite]) mesh.visible = visible && mesh.count > 0;
+  }
+}
+
+/** One mesh per piece and finish: a site is a few dozen draws, whatever stands on it. */
+export function buildShow(scene: Object3D, items: readonly ShowItem[], { castShadow }: { castShadow: boolean }): ShowBatches {
   scene.updateMatrixWorld(true);
   const sources = new Map<string, Mesh<BufferGeometry, MeshStandardMaterial>[]>();
   scene.traverse((node) => {
@@ -107,17 +146,47 @@ export function buildShow(scene: Object3D, items: readonly ShowItem[], { lite, c
     const name = node.name.split("__")[0]!;
     sources.set(name, [...(sources.get(name) ?? []), node as Mesh<BufferGeometry, MeshStandardMaterial>]);
   });
-  const groups = new Map<string, ShowItem[]>();
-  for (const item of items) {
-    const name = lite && CARS.has(item.piece) ? `${item.piece}-lite` : item.piece;
-    groups.set(name, [...(groups.get(name) ?? []), item]);
-  }
+  const groups = new Map<ShowPiece, ShowItem[]>();
+  for (const item of items) groups.set(item.piece, [...(groups.get(item.piece) ?? []), item]);
   const materials = new Map<string, MeshStandardMaterial>();
-  const result: ShowBatches = {
-    fixed: [],
-    cars: [],
+  const batchOf = (name: string, piece: ShowPiece, own: readonly ShowItem[]): InstancedMesh[] => {
+    const meshes = sources.get(name);
+    if (!meshes) throw new Error(`missing piece ${name}`);
+    const [logo, car] = [isLogo(piece), isCar(piece)];
+    return meshes.map((source) => {
+      const finish = (source.name.split("__")[1] ?? piece) as Finish;
+      // Snow and rain fall on the buildings. The rooms are dry, and a dealer keeps glass, logos and cars clean.
+      const outdoors = !logo && !car && finish !== "pane" && finish !== "room";
+      const key = `${finish} ${outdoors}`;
+      if (!materials.has(key)) materials.set(key, lit(source.material, logo, outdoors));
+      const mesh = new InstancedMesh(shapeOf(source, logo), materials.get(key), own.length);
+      mesh.name = `dealership-${source.name}`;
+      if (finish === "paint") mesh.setColorAt(0, PAINT);
+      fill([mesh], own);
+      // The body and the wheels give a car its whole shadow.
+      const solid = car ? finish === "paint" || finish === "matte" : finish !== "pane" && finish !== "room";
+      mesh.castShadow = castShadow && !logo && solid;
+      mesh.receiveShadow = !logo && finish !== "pane";
+      if (finish === "window") mesh.renderOrder = 1;
+      if (finish === "pane") mesh.renderOrder = 2;
+      // Around all of the model, however many of them it draws later.
+      mesh.computeBoundingSphere();
+      return mesh;
+    });
+  };
+  const fixed: InstancedMesh[] = [];
+  const cars: CarBatch[] = [];
+  for (const [piece, own] of groups) {
+    if (isCar(piece)) cars.push({ items: own, full: batchOf(piece, piece, own), lite: batchOf(`${piece}-lite`, piece, own), near: -1 });
+    else fixed.push(...batchOf(piece, piece, own));
+  }
+  const meshes = [...fixed, ...cars.flatMap(({ full, lite }) => [...full, ...lite])];
+  return {
+    fixed,
+    cars,
+    meshes,
     dispose: () => {
-      for (const mesh of [...result.fixed, ...result.cars]) {
+      for (const mesh of meshes) {
         mesh.removeFromParent();
         mesh.geometry.dispose();
         mesh.dispose();
@@ -125,32 +194,4 @@ export function buildShow(scene: Object3D, items: readonly ShowItem[], { lite, c
       for (const material of materials.values()) material.dispose();
     },
   };
-  for (const [name, own] of groups) {
-    const meshes = sources.get(name);
-    if (!meshes) throw new Error(`missing piece ${name}`);
-    const { piece } = own[0]!;
-    const logo = isLogo(piece);
-    for (const source of meshes) {
-      const finish = (source.name.split("__")[1] ?? piece) as Finish;
-      // Snow and rain fall on the buildings. The rooms are dry, and a dealer keeps glass, logos and cars clean.
-      const outdoors = !logo && !CARS.has(piece) && finish !== "pane" && finish !== "room";
-      const key = `${finish} ${outdoors}`;
-      if (!materials.has(key)) materials.set(key, lit(source.material, logo, outdoors));
-      const mesh = new InstancedMesh(shapeOf(source, logo), materials.get(key), own.length);
-      mesh.name = `dealership-${source.name}`;
-      own.forEach((item, i) => {
-        mesh.setMatrixAt(i, matrixOf(item));
-        if (finish === "paint") mesh.setColorAt(i, new Color(item.paint ?? "#ffffff"));
-      });
-      // The body and the wheels give a car its whole shadow.
-      const solid = CARS.has(piece) ? finish === "paint" || finish === "matte" : finish !== "pane" && finish !== "room";
-      mesh.castShadow = castShadow && !logo && solid;
-      mesh.receiveShadow = !logo && finish !== "pane";
-      if (finish === "window") mesh.renderOrder = 1;
-      if (finish === "pane") mesh.renderOrder = 2;
-      mesh.computeBoundingSphere();
-      (CARS.has(piece) ? result.cars : result.fixed).push(mesh);
-    }
-  }
-  return result;
 }

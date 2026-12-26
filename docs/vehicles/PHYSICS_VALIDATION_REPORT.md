@@ -17,19 +17,19 @@ Published values in brackets. Seconds, km/h, metres, g.
 | equinox | 1.6 | 3.9 | 8.9 | 8.4 (9.1) | 200 | 43.2 | 54.7 | 40.5 | 0.81 |
 | onix | 1.9 | 4.2 | 9.3 | 8.8 | 202 | 42.5 | 53.4 | 39.8 | 0.84 |
 | cobalt | 2.2 | 5.2 | 11.9 (12.6) | 11.2 | 180 (170) | 43.2 | 54.4 | 40.4 | 0.82 |
-| damas | 3.1 | 10.0 | 30.7 (24.5) | 27.8 | 119 (112) | 51.8 | 65.1 | 48.4 | 0.71 |
+| damas | 3.1 | 10.0 | 30.7 (24.5) | 27.8 | 119 (112) | 48.7 | 61.1 | 45.5 | 0.71 |
 | captiva | 2.1 | 4.3 | 9.6 (9.5) | 9.0 | 180 (180) | 44.3 | 56.3 | 41.7 | 0.78 |
 | tracker | 2.0 | 4.0 | 8.0 (8.9) | 7.6 | 198 (198) | 43.1 | 54.4 | 40.3 | 0.82 |
 | monza | 2.2 | 5.0 | 11.2 (12.9) | 10.6 | 183 (175) | 42.3 | 53.3 | 39.5 | 0.84 |
 | bmw-x5 | 1.3 | 2.8 | 6.1 (5.5) | 5.8 | 243 (243) | 39.8 | 50.0 | 37.0 | 0.86 |
 | bmw-m2 | 1.4 | 2.9 | 5.1 | 4.9 (3.9) | 250 (250) | 36.7 | 46.3 | 34.2 (34.4) | 1.05 (1.07) |
-| bmw-m3-e36 | 1.9 | 3.4 | 6.4 (5.5) | 6.1 | 250 (250) | 39.3 | 49.3 | 36.6 | 0.89 |
+| bmw-m3-e36 | 1.6 | 3.1 | 6.0 (5.5) | 5.8 | 250 (250) | 39.3 | 49.3 | 36.6 | 0.89 |
 | amg-gt | 1.3 | 2.5 | 4.3 (4.0) | 4.1 | 304 (304) | 35.5 | 44.8 | 33.2 | 1.03 |
-| mercedes-300-sl | 2.2 | 4.2 | 8.1 (9.3) | 7.8 | 222 (235) | 53.2 | 67.0 | 49.7 | 0.70 |
+| mercedes-300-sl | 2.0 | 3.9 | 7.8 (9.3) | 7.5 | 222 (235) | 50.2 | 63.3 | 46.9 | 0.70 |
 | g-class | 1.2 | 2.7 | 5.7 (5.9) | 5.4 | 210 (210) | 44.1 | 55.8 | 41.5 | 0.76 |
 
 - Top speeds equal to the published ones come from an electronic limiter (AMG GT included): they show that the car has power enough, no more.
-- **Largest deviations:** Damas 0–100 +25 %, M2 0–60 mph +26 %, Malibu +19 %, E36 +16 %, 300 SL −13 %, Monza −13 %, Traverse −12 %.
+- **Largest deviations:** Damas 0–100 +25 %, M2 0–60 mph +26 %, Malibu +19 %, 300 SL −16 %, Monza −13 %, Traverse −12 %, E36 +10 %.
   Probable reasons for the slow sporty cars, not tested: the model starts from idle without launch control, and American magazines leave out the
   first foot of the run. The Damas nears its top speed at 100 km/h, so small errors in drag weigh heavily; its test belongs to an older version.
 - Braking and skidpad agree within 3 % where a figure exists; that is the fitted part.
@@ -51,6 +51,24 @@ Gentra, summer tyres; with driving aids / without.
 
 Order and proportions follow the published friction values. One magazine test in the research stops a Golf from an unstated speed in 45 m locked and 32 m with
 ABS on dry asphalt, and shorter locked than with ABS on snow and ice. The model shows neither the large gain on dry asphalt nor the reversal on snow.
+
+## Keeping the car in hand
+
+Largest angle in degrees between where the car points and where it goes, keyboard input, summer tyres: full throttle in a bend from 30 km/h /
+a lifted foot in a bend at 80 km/h. Before 2026-12-26 the Damas and the 300 SL had no aids and the M3 E36 only ABS: they spun round.
+
+| Car | Dry | Wet | Snow | Before, dry | Before, snow |
+|---|---|---|---|---|---|
+| malibu (reference) | 6 / 9 | 5 / 11 | 3 / 12 | same | same |
+| damas | 3 / 10 | 2 / 10 | 11 / 11 | 7 / 80 | 72 / 35 |
+| bmw-x5 | 5 / 6 | 3 / 10 | 8 / 12 | same | same |
+| bmw-m2 | 4 / 14 | 3 / 8 | 11 / 11 | same | same |
+| bmw-m3-e36 | 6 / 8 | 4 / 11 | 12 / 12 | 76 / 9 | 75 / 23 |
+| amg-gt | 4 / 14 | 3 / 7 | 11 / 11 | same | same |
+| mercedes-300-sl | 4 / 10 | 5 / 10 | 12 / 12 | 77 / 79 | 74 / 31 |
+| g-class | 5 / 9 | 3 / 11 | 7 / 12 | same | same |
+
+`trials.test.ts` holds every car to these limits on dry, wet and snowy roads. With the aids switched off (B, T, N) the rear steps out as before.
 
 ## E: tyre marks
 

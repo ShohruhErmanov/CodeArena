@@ -3,7 +3,7 @@ import { ownedCarSpec } from "../config/ownedCars";
 import { VEHICLES } from "../config/vehicles";
 import { createVehicleState } from "../physics/vehiclePhysics";
 import { floating, floatSpeed, SURFACES, WINTER_TYRE } from "../physics/tyre";
-import { accelerate, brakeFrom, corner, roadOf, rolling, step } from "./trials";
+import { accelerate, brakeFrom, corner, roadOf, rolling, step, type TrialOptions } from "./trials";
 
 const OWNED = ["bmw-x5", "bmw-m2", "bmw-m3-e36", "mercedes-amg-gt", "mercedes-300-sl", "mercedes-g-class"] as const;
 const cars = [...VEHICLES, ...OWNED.map((code) => ownedCarSpec(code, code))];
@@ -102,6 +102,24 @@ describe("losing grip", () => {
     expect(powerInBend(m3, NO_AIDS)).toBeGreaterThan(20);
   });
 
+  it.each(cars.map((c) => [c.code, c] as const))("keeps the %s in hand with its aids: full throttle in a bend, a lifted foot, a change of lane, dry, wet and on snow", (_code, spec) => {
+    const most = (kmh: number, seconds: number, road: TrialOptions["road"], pedals: (t: number) => Parameters<typeof step>[2]) => {
+      const s = rolling(spec, kmh / 3.6);
+      let angle = 0;
+      for (let t = 0; t < seconds; t += 1 / 60) {
+        step(s, spec, pedals(t), { road });
+        if (Math.abs(s.speed) > 2) angle = Math.max(angle, Math.abs(Math.atan2(s.chassis.slide, Math.abs(s.speed))) * (180 / Math.PI));
+      }
+      return angle;
+    };
+    for (const surface of ["dry", "wet", "snow"] as const) {
+      const road = roadOf(surface);
+      expect(most(30, 4, road, (t) => ({ throttle: 1, steer: t > 0.3 ? 1 : 0 })), `${surface}: throttle`).toBeLessThan(16);
+      expect(most(80, 3, road, (t) => ({ throttle: t > 0.8 ? -0.6 : 0.3, steer: 1 })), `${surface}: lift`).toBeLessThan(18);
+      expect(most(90, 4, road, (t) => ({ throttle: 0.4, steer: t < 0.5 ? 0 : t < 1 ? 1 : t < 1.6 ? -1 : 0 })), `${surface}: lane`).toBeLessThan(12);
+    }
+  });
+
   it("never slides without a cause: straight on nothing happens, however long", () => {
     for (const surface of SURFACES) {
       const s = createVehicleState(0, 0, 0);
@@ -127,7 +145,7 @@ describe("losing grip", () => {
       const s = createVehicleState(0, 0, 0);
       let most = 0;
       for (let i = 0; i < 240; i += 1) {
-        step(s, m3.profile.aids.tcs ? m3 : car("gentra"), { throttle: 1 }, { road: roadOf("ice"), aids });
+        step(s, car("gentra"), { throttle: 1 }, { road: roadOf("ice"), aids });
         most = Math.max(most, s.chassis.wheels[0].sliding);
       }
       return most;

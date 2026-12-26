@@ -30,6 +30,8 @@ export interface DriverPoseFrame {
   duck: number;
   /** Seated recline: 0…1. */
   sit: number;
+  /** How far the seat back leans in this car, radians. */
+  recline: number;
   headYaw: number;
   headPitch: number;
   legLeft: LimbGoal;
@@ -40,10 +42,13 @@ export interface DriverPoseFrame {
   handRight: HandPose;
 }
 
+/** Seat-back recline of the spine, radians (about 17°): how one sits in a car with room for the head. */
+export const SEAT_RECLINE = 0.3;
+
 export function createPoseFrame(): DriverPoseFrame {
   const goal = (): LimbGoal => ({ target: new Vector3(), pole: new Vector3(0, 0, 1), weight: 0 });
   const hand = (): HandPose => ({ turn: 0, curl: 0, fingers: new Vector3(0, 0, 1), palm: new Vector3(0, -1, 0) });
-  return { lean: 0, roll: 0, duck: 0, sit: 0, headYaw: 0, headPitch: 0, legLeft: goal(), legRight: goal(), armLeft: goal(), armRight: goal(), handLeft: hand(), handRight: hand() };
+  return { lean: 0, roll: 0, duck: 0, sit: 0, recline: SEAT_RECLINE, headYaw: 0, headPitch: 0, legLeft: goal(), legRight: goal(), armLeft: goal(), armRight: goal(), handLeft: hand(), handRight: hand() };
 }
 
 export interface DriverBones {
@@ -134,9 +139,6 @@ export function findDriverBones(root: Object3D): DriverBones | null {
   found.fingersR = findHand(root, found.handR, "Right");
   return found;
 }
-
-/** Seat-back recline of the spine, radians (about 17°). */
-export const SEAT_RECLINE = 0.3;
 
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
@@ -249,11 +251,11 @@ function poseHand(hand: Bone, rig: HandRig | null, pose: HandPose): void {
 export function applyDriverPose(bones: DriverBones, frame: DriverPoseFrame): void {
   // Torso: reclined against the seat back (keeps the head under the roof), a forward bend to duck under the
   // roof line, plus the drive's lean and roll.
-  turnBody(bones, bones.spine, X, -SEAT_RECLINE * frame.sit + 0.32 * frame.duck + frame.lean);
+  turnBody(bones, bones.spine, X, -frame.recline * frame.sit + 0.32 * frame.duck + frame.lean);
   turnBody(bones, bones.spine, Z, frame.roll);
   turnBody(bones, bones.chest, X, 0.18 * frame.duck);
   // Keep the eyes level while reclined or ducking; look where the car is going.
-  turnBody(bones, bones.neck, X, -0.28 * frame.duck + 0.2 * frame.sit);
+  turnBody(bones, bones.neck, X, -0.28 * frame.duck + (frame.recline - 0.1) * frame.sit);
   turnBody(bones, bones.head, Y, frame.headYaw);
   turnBody(bones, bones.head, X, frame.headPitch);
 

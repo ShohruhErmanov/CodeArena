@@ -4,6 +4,7 @@ import { Matrix4, Vector3, type Camera, type PerspectiveCamera } from "three";
 import { capturePointer, releasePointer } from "@/lib/pointer";
 import { computeFollowCamera, dampFactor, type FollowCameraConfig } from "@/features/character/camera/followCamera";
 import { raycastColliders, type CollisionWorld } from "@/features/character/physics/collision";
+import { SEAT_RECLINE } from "../avatar/driverPose";
 import { carBodyMatrix, driver, getVehicle, toWorld } from "../runtime";
 import { useVehicleStore } from "../store";
 
@@ -124,7 +125,8 @@ export function VehicleCamera({ world, reducedMotion }: { world: CollisionWorld;
       // Eye a little above and ahead of the hips; look ahead along the car, turned by drag.
       // The driver's eyes: above the reclined hips, a little behind them (see SEAT_RECLINE in driverPose).
       // The player character's eyes sit 0.70 m above its hips, about 0.66 m reclined in the seat.
-      toWorld(body, [spec.hip[0], spec.hip[1] + 0.66, spec.hip[2] - 0.05], desired);
+      const back = (spec.recline ?? SEAT_RECLINE) - SEAT_RECLINE;
+      toWorld(body, [spec.hip[0], spec.hip[1] + 0.66 - back * 0.21, spec.hip[2] - 0.05 - back * 0.35], desired);
       const yaw = view.yaw + o.look;
       dir.set(Math.sin(yaw), COCKPIT_PITCH, Math.cos(yaw));
       desiredLook.copy(desired).add(dir);

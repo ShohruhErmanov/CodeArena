@@ -44,6 +44,10 @@ describe("the cars that can be bought", () => {
       const names = document.getRoot().listNodes().map((n) => n.getName());
       const spec = ownedCarSpec(code, code);
       for (const wheel of Object.values(spec.wheels)) expect(names).toContain(wheel.node);
+      // The steering wheel turns about its own middle.
+      expect(names).toContain(spec.steering.node);
+      const wheel = boxOf(document, (name) => name === spec.steering.node).getCenter(new Vector3());
+      expect(wheel.distanceTo(new Vector3(...spec.steering.pivot))).toBeLessThan(0.06);
       const box = boxOf(document, () => true);
       const size = box.getSize(new Vector3());
       // The mirrors stand out of the body the car drives with.

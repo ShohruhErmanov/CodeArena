@@ -1,28 +1,37 @@
 import { CITY_CAR_ASSETS, isCityCar, type DealerCarCode, type OwnedCarCode } from "@/three/loaders/assetRegistry";
+import { SEAT_RECLINE } from "../avatar/driverPose";
 import RIGS from "./ownedCarRigs.json";
 import { mirrorLamps } from "./lamps";
 import { AMG_GT, BMW_M2, BMW_M3_E36, BMW_X5, G_CLASS, MERCEDES_300_SL, type VehicleProfile } from "./profiles";
 import { VEHICLES_BY_ASSET, type Vec3, type VehicleSpec } from "./vehicles";
 
 /**
- * The cars sold by the dealerships. Chevrolets are the drivable cars of the city; the other models are bodies with four wheels that turn (scripts/assets/build-owned-cars.mjs);
- * doors and cabin are part of the body, so the driver's place is worked out from the size of the car.
+ * The cars sold by the dealerships. Chevrolets are the drivable cars of the city; the other models are bodies with four wheels and a steering wheel
+ * that turn (scripts/assets/build-owned-cars.mjs). Their doors are part of the body. Where the driver sits, what the hands hold and how high the
+ * roof is were measured in each model by that script.
  */
-interface Character {
-  /** Middle of the driver's hips, as a share of the wheelbase behind its middle. */
-  seatBack: number;
-  profile: VehicleProfile;
-}
-const CHARACTER: Record<DealerCarCode, Character> = {
-  "bmw-x5": { seatBack: 0.02, profile: BMW_X5 },
-  "bmw-m2": { seatBack: 0.1, profile: BMW_M2 },
-  "bmw-m3-e36": { seatBack: 0.08, profile: BMW_M3_E36 },
-  "mercedes-amg-gt": { seatBack: 0.24, profile: AMG_GT },
-  "mercedes-300-sl": { seatBack: 0.2, profile: MERCEDES_300_SL },
-  "mercedes-g-class": { seatBack: 0, profile: G_CLASS },
+const PROFILES: Record<DealerCarCode, VehicleProfile> = {
+  "bmw-x5": BMW_X5,
+  "bmw-m2": BMW_M2,
+  "bmw-m3-e36": BMW_M3_E36,
+  "mercedes-amg-gt": AMG_GT,
+  "mercedes-300-sl": MERCEDES_300_SL,
+  "mercedes-g-class": G_CLASS,
 };
 
-const HEAD_ROOM = 0.95;
+/** Hips to the top of the head of the seated player (measured on the avatar), and what every radian of recline takes off it, metres. */
+const SITTING = 0.814;
+const PER_RECLINE = 0.21;
+const HEAD_ROOM = 0.035;
+const MOST_RECLINE = 0.6;
+
+/** How one sits under a roof: leaning back as in a sports car, and deeper in the seat where that is not enough. */
+export function postureUnder(roof: number, seat: number): { hip: number; recline: number } {
+  const missing = SITTING + HEAD_ROOM - (roof - seat);
+  const recline = Math.min(MOST_RECLINE, SEAT_RECLINE + Math.max(0, missing) / PER_RECLINE);
+  return { recline, hip: Math.min(seat, roof - HEAD_ROOM - SITTING + (recline - SEAT_RECLINE) * PER_RECLINE) };
+}
+
 const vec = (v: readonly number[]): Vec3 => [v[0]!, v[1]!, v[2]!];
 
 export function ownedCarSpec(code: OwnedCarCode, name: string): VehicleSpec {
@@ -38,11 +47,12 @@ function sealedCarSpec(code: DealerCarCode, name: string): VehicleSpec {
   const [width, height, length] = vec(rig.size);
   const wheels = { fl: vec(rig.wheels.fl), fr: vec(rig.wheels.fr), rl: vec(rig.wheels.rl), rr: vec(rig.wheels.rr) };
   const wheelbase = wheels.fl[2] - wheels.rl[2];
-  const { seatBack, profile } = CHARACTER[code];
-  const x = width * 0.2;
-  // Head under the roof, and never higher than a person would sit.
-  const seat = Math.min(height - HEAD_ROOM, height * 0.47);
-  const hip: Vec3 = [x, seat, (wheels.fl[2] + wheels.rl[2]) / 2 - wheelbase * seatBack];
+  const { cabin } = rig;
+  const { hip: seat, recline } = postureUnder(cabin.roof, cabin.seat);
+  // On the centre line of the steering wheel; whoever leans back moves up a little, so that the arms still reach it.
+  const x = cabin.steering.pivot[0]!;
+  const hip: Vec3 = [x, seat, cabin.hipZ + (recline - SEAT_RECLINE) * 0.15];
+  const pedal: Vec3 = [x, cabin.floor + 0.07, hip[2] + 0.74 + (recline - SEAT_RECLINE) * 0.3];
   const hinge: Vec3 = [width / 2 - 0.06, seat + 0.2, hip[2] + 0.85];
   const doorRear = hip[2] - 0.35;
   const part = (key: keyof typeof wheels) => ({ node: `wheel_${key}`, pivot: wheels[key] });
@@ -50,7 +60,7 @@ function sealedCarSpec(code: DealerCarCode, name: string): VehicleSpec {
     assetId: `car:${code}`,
     code,
     name,
-    cockpit: false,
+    cockpit: true,
     sealed: true,
     length,
     width,
@@ -58,13 +68,14 @@ function sealedCarSpec(code: DealerCarCode, name: string): VehicleSpec {
     wheelbase,
     wheelRadius: rig.wheelRadius,
     hip,
-    pedals: { left: [x + 0.11, seat - 0.18, hip[2] + 0.74], right: [x - 0.11, seat - 0.18, hip[2] + 0.74] },
+    recline,
+    pedals: { left: [x + 0.11, pedal[1], pedal[2]], right: [x - 0.11, pedal[1], pedal[2]] },
     doorside: [width / 2 + 0.45, 0, doorRear - 0.25],
     door: {
       node: "door", pivot: hinge, openAngle: -0.95, openTime: 0.8, closeTime: 0.5,
       outerHandle: [0.04, seat + 0.4 - hinge[1], doorRear - hinge[2] + 0.22], innerGrip: [-0.15, 0.1, -0.58], pushPoint: [0.02, 0.35, -1.08], brace: [-0.1, 0.3, -0.75],
     },
-    steering: { node: null, pivot: [x, seat + 0.36, hip[2] + 0.42], axis: [0, 0.33, -0.944], radius: 0.18 },
+    steering: { node: "steering", pivot: vec(cabin.steering.pivot), axis: vec(cabin.steering.axis), radius: cabin.steering.radius },
     wheels: { fl: part("fl"), fr: part("fr"), rl: part("rl"), rr: part("rr") },
     // The rig has no lamps: usual places for the size of the car.
     lamps: mirrorLamps({
@@ -74,6 +85,6 @@ function sealedCarSpec(code: DealerCarCode, name: string): VehicleSpec {
       turn: [[width * 0.42, height * 0.44, length / 2 - 0.08], [width * 0.42, height * 0.52, -length / 2 + 0.04]],
       cabin: [0, height * 0.85, hip[2]],
     }),
-    profile,
+    profile: PROFILES[code],
   };
 }

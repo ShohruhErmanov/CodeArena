@@ -43,7 +43,7 @@ keeps it stable at a standstill and on ice.
   kerb over several steps and has bump stops. The body has no separate spring per wheel.
 - **Brakes:** electronic distribution by load, or a fixed share in cars without it. The handbrake locks the rear wheels.
 - **ABS** lets the pressure go when a wheel slips past its best grip. **TCS** cuts the engine when a driven wheel spins. **ESC**
-  compares the turn with the steering and brakes one wheel. A car has only the aids its real version has.
+  compares the turn with the steering and brakes one wheel. Every car has all three, also those whose originals had none.
 - **Hands:** keys know only left and right, so the wheel is turned as far as the tyres can use, a little past that when grip is low, and
   castor helps to catch a slide. Full lock is available when parking.
 - **Collisions** as before: four circles against the city's colliders; a hit off the middle also turns the car.

@@ -37,7 +37,8 @@ Several entries of this table are estimates too, above all engine speeds; the la
 
 No source gave centres of mass, weight distribution, springs, dampers, roll, steering or tyre pressure for any of them.
 The tyre grip is relative to the reference tyre on dry asphalt and was fitted to braking and skidpad figures where there were any.
-The Damas and the 300 SL have no aids; the E36 has anti-lock brakes only. For the Uzbek models this is an assumption about the trim.
+Every car has ABS, TCS and ESC. This is a decision for the game, not a fact about the originals: the Damas and the 300 SL were built without them and the
+E36 is modelled after a car with anti-lock brakes only. With them, keys that know only full throttle do not spin a rear-driven car; the player can switch them off.
 
 | Car | Centre of mass, m | Front, % | Drag area, m² | Limiter, km/h | Tyre grip | Pressure, psi | Brakes, m/s² | Springs, Hz / damping | Roll at 1 g | Aids |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -48,15 +49,15 @@ The Damas and the 300 SL have no aids; the E36 has anti-lock brakes only. For th
 | equinox | 0.65 | 58 | 0.86 | 200 | 0.95 | 35 | 11 | 1.4 / 0.33 | 5.4° | ABS, TCS, ESC |
 | onix | 0.53 | 62 | 0.69 | none | 0.96 | 33 | 11 | 1.4 / 0.33 | 4.8° | ABS, TCS, ESC |
 | cobalt | 0.53 | 60 | 0.8 | none | 0.94 | 32 | 11 | 1.35 / 0.31 | 5.4° | ABS, TCS, ESC |
-| damas | 0.66 | 53 | 1 | none | 0.84 | 32 | 9.5 | 1.5 / 0.28 | 7° | none |
+| damas | 0.66 | 53 | 1 | none | 0.84 | 32 | 9.5 | 1.5 / 0.28 | 7° | ABS, TCS, ESC (added) |
 | captiva | 0.65 | 59 | 0.9 | 180 | 0.92 | 33 | 11 | 1.35 / 0.31 | 5.8° | ABS, TCS, ESC |
 | tracker | 0.6 | 60 | 0.78 | 198 | 0.95 | 33 | 11 | 1.45 / 0.33 | 5° | ABS, TCS, ESC |
 | monza | 0.53 | 60 | 0.72 | none | 0.96 | 33 | 11 | 1.4 / 0.33 | 4.6° | ABS, TCS, ESC |
 | bmw-x5 | 0.68 | 50 | 0.93 | 243 | 1.04 | 35 | 12 | 1.4 / 0.36 | 4° | ABS, TCS, ESC |
 | bmw-m2 | 0.5 | 53 | 0.77 | 250 | 1.13 | 35 | 13.5 | 1.75 / 0.4 | 2.6° | ABS, TCS, ESC |
-| bmw-m3-e36 | 0.49 | 51 | 0.66 | 250 | 1.05 | 34 | 12 | 1.6 / 0.36 | 3.4° | ABS |
+| bmw-m3-e36 | 0.49 | 51 | 0.66 | 250 | 1.05 | 34 | 12 | 1.6 / 0.36 | 3.4° | ABS, TCS, ESC (added) |
 | amg-gt | 0.46 | 47 | 0.76 | 304 | 1.16 | 33 | 14 | 1.85 / 0.42 | 2.2° | ABS, TCS, ESC |
-| mercedes-300-sl | 0.5 | 48 | 0.7 | none | 0.8 | 30 | 9.5 | 1.4 / 0.28 | 5° | none |
+| mercedes-300-sl | 0.5 | 48 | 0.7 | none | 0.8 | 30 | 9.5 | 1.4 / 0.28 | 5° | ABS, TCS, ESC (added) |
 | g-class | 0.8 | 53 | 1.55 | 210 | 0.93 | 34 | 11 | 1.35 / 0.33 | 6° | ABS, TCS, ESC |
 
 ## Sources

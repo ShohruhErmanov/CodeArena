@@ -190,7 +190,7 @@ export function enterTimeline(spec: VehicleSpec): Timeline {
   const stand = { yaw: FACE_CAR };
   if (spec.sealed) {
     const inside = { ...stand, yaw: 0, sit: 1, legLeft: 1, legRight: 1, hands: 1 };
-    return { keys: [key(0, outside, stand), key(0.45, pull, { ...stand, outerLeft: 1 }), key(0.7, pull, { ...stand, outerLeft: 1 }), key(0.71, seated, inside), key(0.9, seated, inside)], duration: 0.9, hidden: [0.7, Infinity] };
+    return { keys: [key(0, outside, stand), key(0.45, pull, { ...stand, outerLeft: 1 }), key(0.7, pull, { ...stand, outerLeft: 1 }), key(0.71, seated, inside), key(0.9, seated, inside)], duration: 0.9, hidden: [0.7, 0.72] };
   }
   const seat = { sit: 1, legLeft: 1, legRight: 1 };
   const keys: Key[] = [
@@ -224,7 +224,7 @@ export function enterTimeline(spec: VehicleSpec): Timeline {
 export function exitTimeline(spec: VehicleSpec): Timeline {
   const { seated, outside, sill, half } = anchors(spec);
   const seat = { sit: 1, legLeft: 1, legRight: 1 };
-  if (spec.sealed) return { keys: [key(0, seated, { ...seat, hands: 1 }), key(0.2, seated, { ...seat, hands: 1 }), key(0.21, outside, { yaw: 0 }), key(0.45, outside, { yaw: 0 })], duration: 0.45, hidden: [0, 0.22] };
+  if (spec.sealed) return { keys: [key(0, seated, { ...seat, hands: 1 }), key(0.2, seated, { ...seat, hands: 1 }), key(0.21, outside, { yaw: 0 }), key(0.45, outside, { yaw: 0 })], duration: 0.45, hidden: [0.2, 0.22] };
   const open = -spec.door.openAngle; // radians
   const pivot = spec.door.pivot;
   // Round the door's end with room to spare, then along an arc just outside the moving door.

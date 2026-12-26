@@ -36,7 +36,7 @@ function open(title) {
   total = 0;
 }
 /** Roughness, metalness and opacity of the finishes. */
-const FINISHES = { matte: [0.82, 0, 1], gloss: [0.24, 0.08, 1], paint: [0.26, 0.3, 1], chrome: [0.2, 1, 1], glass: [0.07, 0.1, 1], room: [0.35, 0, 1], pane: [0.05, 0, 0.16], window: [0.04, 0.05, 0.42], cabin: [0.75, 0, 1] };
+const FINISHES = { matte: [0.82, 0, 1], gloss: [0.24, 0.08, 1], paint: [0.26, 0.3, 1], chrome: [0.2, 1, 1], glass: [0.07, 0.1, 1], room: [0.35, 0, 1], pane: [0.05, 0, 0.16], window: [0.05, 0.1, 0.3], cabin: [0.75, 0, 1] };
 const materialOf = (finish) => {
   if (!materials.has(finish)) {
     const [roughness, metalness, opacity] = FINISHES[finish];
@@ -313,7 +313,7 @@ for (const [name, [file, draw]] of Object.entries(LOGOS)) {
   isKnown(name, file);
   await addLogo(name, draw);
 }
-await save("dealerships.glb", "BMW X5: BMW (digital-car-3d), CC BY 4.0; M2: Manuel Contento, CC BY 4.0; M3 E36: Martin Trafas, CC BY 4.0; AMG GT: Yan Carvalho, CC BY 4.0; 300 SL and G-class: Lexyc16, CC BY 4.0; four cabins from a Chevrolet Tahoe of external-assets.json, CC BY 4.0; showrooms: Mrhadley, CC BY 3.0; modified; logos are trademarks of their owners; list in assets-src/third-party/README.md");
+await save("dealerships.glb", "BMW X5: BMW (digital-car-3d), CC BY 4.0; M2: Manuel Contento, CC BY 4.0; M3 E36: Martin Trafas, CC BY 4.0; AMG GT: Yan Carvalho, CC BY 4.0; 300 SL and G-class: Lexyc16, CC BY 4.0; five cabins from a Chevrolet Tahoe of external-assets.json, CC BY 4.0; showrooms: Mrhadley, CC BY 3.0; modified; logos are trademarks of their owners; list in assets-src/third-party/README.md");
 
 open("Chevrolet dealership");
 for (const [name, spec] of showrooms("chevrolet")) await addShowroom(name, spec);
