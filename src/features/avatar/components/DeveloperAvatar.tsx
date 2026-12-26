@@ -8,6 +8,7 @@ import { useInteriorStore } from "@/features/interiors/interiorStore";
 import { cameraFadeOpacity } from "@/features/character/visual/cameraFade";
 import type { AvatarDetail } from "../assets";
 import { AvatarAnimator } from "../animations/AvatarAnimator";
+import { FootLock } from "../animations/footLock";
 import { applyDriverPose, findDriverBones, releaseHands, showHead, type DriverBones } from "@/features/vehicles/avatar/driverPose";
 import { useVehicleStore } from "@/features/vehicles/store";
 import { useDressedAvatar } from "../model/useDressedAvatar";
@@ -24,6 +25,9 @@ interface DeveloperAvatarProps {
 }
 
 const head = new Vector3();
+
+/** Slower than this the body is at rest and a foot left out of place steps under it, m/s. */
+const STANDING_SPEED = 0.15;
 
 /** Seconds of animation before the dissolve shaders are prepared; by then lights and environment are in place. */
 const WARM_UP_AFTER = 1.5;
@@ -54,11 +58,18 @@ function applyLean(model: Group, lean: BodyLean | null): void {
   model.rotation.set(lean?.pitch ?? 0, 0, lean?.roll ?? 0);
 }
 
+/** The eyes go where the body is about to turn: a little in the neck, more in the head. */
+function applyLook(bones: DriverBones, look: number): void {
+  bones.neck.rotateY(look * 0.4);
+  bones.head.rotateY(look * 0.6);
+}
+
 /**
  * The rigged developer. Suspends while the GLB loads (wrap in Suspense + an
  * error boundary). Each instance gets:
  * - an AvatarBody: its own skeleton, its own materials and the chosen clothes as one mesh per material,
  * - an AvatarAnimator (mixer + state machine) fed from the character runtime,
+ * - a FootLock that keeps the standing foot in place through turns, starts and stops,
  * - a slight lean into turns and starts, and a dissolve when a wall pushes the camera into it.
  */
 export function DeveloperAvatar({ runtime, detail, castShadow, animate, reducedMotion, onLoaded }: DeveloperAvatarProps) {
@@ -80,8 +91,10 @@ export function DeveloperAvatar({ runtime, detail, castShadow, animate, reducedM
   }, [model, clips, onLoaded]);
 
   const bones = useRef<DriverBones | null>(null);
+  const feet = useRef<FootLock | null>(null);
   useEffect(() => {
     bones.current = findDriverBones(model);
+    feet.current = FootLock.for(model);
   }, [model]);
 
   const lean = useRef<BodyLean | null>(null);
@@ -92,6 +105,7 @@ export function DeveloperAvatar({ runtime, detail, castShadow, animate, reducedM
   useEffect(() => {
     if (animate) return;
     animator.current?.settle();
+    feet.current?.reset();
     lean.current = null;
     applyLean(model, null);
     opacity.current = 1;
@@ -117,6 +131,7 @@ export function DeveloperAvatar({ runtime, detail, castShadow, animate, reducedM
     const driving = runtime.vehiclePose;
     if (driving && bones.current) {
       lean.current = null;
+      feet.current?.reset();
       applyLean(model, null);
       model.updateWorldMatrix(true, true);
       applyDriverPose(bones.current, driving);
@@ -126,8 +141,18 @@ export function DeveloperAvatar({ runtime, detail, castShadow, animate, reducedM
       lean.current ??= createBodyLean({ speed, yaw: c.yaw });
       stepBodyLean(lean.current, { speed, yaw: c.yaw, grounded: c.grounded }, dt);
     }
+    if (!driving) {
+      applyLean(model, null);
+      feet.current?.measure([instance.footDown("left"), instance.footDown("right")], clip === "Idle" && speed < STANDING_SPEED, dt);
+    }
     applyLean(model, lean.current);
-    if (!driving && bones.current) releaseHands(bones.current);
+    if (!driving) {
+      feet.current?.apply(lean.current !== null);
+      if (bones.current) {
+        if (lean.current) applyLook(bones.current, lean.current.look);
+        releaseHands(bones.current);
+      }
+    }
 
     // An office has other lights and so needs its own shaders: prepare them while its door is still dark.
     const { insideId, phase } = useInteriorStore.getState();

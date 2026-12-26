@@ -8,24 +8,18 @@ and in the world info panel). It came in through the Sketchfab pipeline; the ori
 `assets-src/external/sketchfab/798ed33384a640779139afad49e02294/`.
 
 - **Build:** `scripts/blender/person_avatar.py` (headless Blender 4.5) removes a stray unparented sphere, parents every
-  mesh under one empty `Person` (the single module `useDressedAvatar` wears) and authors the five clips the animator
+  mesh under one empty `Person` (the single module `useDressedAvatar` wears) and authors the clips the animator
   needs, since the download has none. `--lite` halves the meshes without shape keys (eyes, teeth and the morphing head
   stay full). Then `node scripts/assets/optimize-external.mjs <staged> public/assets/3d/external/characters/<file>.glb
   --texture-size=1024|512` (meshopt, WebP textures).
 - **Rig:** 67-joint Mixamo-style skeleton (Hips, Spine, Spine1, Spine2, Neck, Head, Left/RightUpLeg, Leg, Foot,
   Left/RightArm, ForeArm, Hand, fingers). Measured: hips 1.019 m, head centre about 1.70 m, head top 1.857 m, leg 0.898 m.
-- **Clips** (keyed with leg IK and baked): Walk authored at 1.3 m/s, 1.0 s cycle (120 steps a minute, heel strike to toe
-  off, pelvis rotation and drop, arm counter-swing); Run at 3.5 m/s, 0.68 s cycle with a flight phase, forward lean and
-  bent arms; Idle 8 s (breathing, weight shift); Jump 0.667 s; Land 0.4 s. The stance foot moves back at exactly the
-  authored speed (checked frame by frame), and `clipTimeScale` scales playback with speed, so feet do not slide.
-- **Arms and trunk** (fixed 2026-12-21 after review): the rest pose is an A-pose (upper arm 30° out, forearm further
-  out and forward), so turning joints about fixed axes left the hands far from the body. `pose_arms` places each arm
-  bone by direction and thumb side instead: upper arm 8° (walk) or 10° (run) from vertical, elbow bending forward,
-  palm toward the thigh, fingers relaxed (a loose fist when running, elbow about 90°, hand from hip to chest height).
-  The pelvis turns 4° (run 6°) and dips 2.5° (run 2°) but the spine takes both back, so the chest stays level.
-  Measured on the baked clips: hand 0.23–0.24 m from the centre line when walking, chest roll within ±0.2°, chest
-  sideways movement within ±3 mm, feet still planted at 1.30 and 3.57 m/s.
-- **Movement** (`DEFAULT_CONTROLLER_CONFIG`): walk 1.6 m/s, run 4.2 m/s, acceleration 9 m/s², braking 12 m/s²,
+- **Clips** (new gaits 2026-12-26, see [HUMAN_GAIT.md](HUMAN_GAIT.md)): Stroll 0.9, Walk 1.6, Jog 2.7 and Run 4.2 m/s, made
+  from measured human joint angles, step lengths and timing; Idle 8 s (breathing, weight shift); Jump 0.667 s; Land 0.4 s.
+  Walk and Run states mix two clips each by speed, in step, and a foot lock keeps the standing foot in place.
+- **Arms:** the rest pose is an A-pose, so `pose_arm` places each arm bone by direction and thumb side instead of turning
+  joints about fixed axes: palm toward the thigh, fingers relaxed (a loose fist when running, elbow about 85–105°).
+- **Movement** (`DEFAULT_CONTROLLER_CONFIG`): walk 1.6 m/s, run 4.2 m/s, acceleration 6.5 m/s², braking 8 m/s²,
   gravity 9.81 m/s², jump 3.3 m/s (0.55 m high, 0.67 s in the air = the Jump clip), air control 0.2, turn rate 10.
   Measured in the browser: 1.60 and 4.22 m/s, 0.53 m jump, 0.65 s airborne.
 - **Customisation:** the model is textured, so `PLAYER_LOOK.customizable` is false: no wardrobe, no recolouring, and

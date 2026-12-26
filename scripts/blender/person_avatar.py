@@ -5,11 +5,11 @@
 
 The source has a skeleton (67 joints, A-pose, front toward -Y, up +Z) and no animation. This script:
 - drops the stray Icosphere, parents every skinned mesh under an empty named "Person" (the module the app wears),
-- authors Idle, Walk, Run, Jump and Land on that skeleton. Locomotion is foot-planted: each ankle follows a target
-  that moves back under the body during stance at exactly the clip's reference speed (heel strike, foot flat, heel
-  rise and toe-off), and swings forward with a lift; two-bone IK on the legs is baked to joint rotations. The pelvis
-  bobs and turns a little while the spine keeps the chest level and upright; arms are placed by direction (upper arm
-  hanging close to the body, elbow bending forward, palm toward the thigh, fingers relaxed) and swing against the legs,
+- authors Idle, Stroll, Walk, Jog, Run, Jump and Land on that skeleton. The four gaits come from lib/ca_gait.py (human
+  joint angles, step lengths and timing, see docs/3d/HUMAN_GAIT.md): each ankle follows its target exactly, two-bone IK
+  on the legs is baked to joint rotations, and the stance foot moves back at exactly the clip's reference speed. The
+  chest turns against the pelvis, the head stays level, and the arms are placed by direction, the elbow and the wrist
+  trailing the shoulder,
 - with --lite, decimates the meshes to about half (weights and morph targets kept).
 Clip metrics (reference speeds, durations) are printed in a CODEARENA_PERSON_REPORT line for the app.
 
@@ -24,6 +24,9 @@ from pathlib import Path
 import bpy
 from mathutils import Euler, Matrix, Quaternion, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from ca_gait import GAITS, Stride  # noqa: E402
+
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if len(argv) < 2:
     raise SystemExit("usage: person_avatar.py -- <source.glb> <out.glb> [--lite] [--blend b]")
@@ -35,7 +38,7 @@ if out.exists() or src == out:
 LITE = "--lite" in argv
 blend = Path(argv[argv.index("--blend") + 1]).resolve() if "--blend" in argv else None
 
-FPS = 30
+FPS = 60  # a running knee turns 90 degrees in 0.1 s: 30 frames a second would cut its corners
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.fps = FPS
@@ -85,6 +88,8 @@ LEG = bone_head("LeftUpLeg").z - bone_head("LeftFoot").z  # hip joint to ankle, 
 HIPS_Z = bone_head("Hips").z
 ANKLE_Z = bone_head("LeftFoot").z
 HIP_X = bone_head("LeftUpLeg").x
+# From the pelvis bone to the middle of the line between the two hip joints.
+HIPS_TO_JOINTS = Vector((0, *(bone_head("LeftUpLeg") - bone_head("Hips")).yz))
 
 
 def rot(axis, degrees):
@@ -158,40 +163,48 @@ def aim(name, direction, side, rest_side):
     pb.rotation_quaternion = (base.inverted() @ target).to_quaternion()
 
 
-def pose_arms(phase_left=0.0, abduct=8.0, flex=0.0, swing_fwd=0.0, swing_back=0.0, elbow=12.0, elbow_swing=0.0,
-              inward=0.0, twist=15.0, curl=18.0):
-    """Both arms. Angles in degrees. The left arm swings forward (`swing_fwd`) when the left leg is back, half a cycle
-    before the right one; `flex` adds a constant forward angle. `inward` brings the forearms toward the middle,
-    `twist` turns the thumbs in from straight forward (palms toward the thighs), `curl` bends the fingers."""
-    for side, sign, phase in (("Left", 1, phase_left), ("Right", -1, phase_left + 0.5)):
-        c = -math.cos(2 * math.pi * phase)  # +1 when this arm is fully forward
-        shoulder = flex + (swing_fwd if c > 0 else swing_back) * c
-        down = Vector((sign * math.sin(math.radians(abduct)), 0, -math.cos(math.radians(abduct))))
-        upper = rot("X", -shoulder).to_3x3() @ down
-        bend = math.radians(elbow + elbow_swing * max(0.0, c))
-        perp = (FWD - FWD.dot(upper) * upper).normalized()
-        fore = (upper * math.cos(bend) + perp * math.sin(bend)).normalized()
-        fore = (fore + Vector((-sign * math.tan(math.radians(inward)), 0, 0))).normalized()
-        medial = Vector((-sign, 0, 0))
-
-        def thumb(d):
-            ahead = d.cross(LATERAL).normalized()  # forward for a hanging bone, up for one pointing forward
-            m = (medial - medial.dot(d) * d).normalized()
-            return (ahead * math.cos(math.radians(twist)) + m * math.sin(math.radians(twist))).normalized()
-
-        aim(f"{side}Arm", upper, thumb(upper), REST_SIDE[side])
-        aim(f"{side}ForeArm", fore, thumb(fore), REST_SIDE[side])
-        aim(f"{side}Hand", fore, thumb(fore), REST_SIDE[side])
-        for i, f in enumerate(FINGERS):
-            joint = int(f[-1])
-            pose[f"{side}{f}"].rotation_mode = "QUATERNION"
-            pose[f"{side}{f}"].rotation_quaternion = Quaternion((1, 0, 0), math.radians(FINGER_CURL_SIGN[side] * curl * (0.8 if joint == 1 else 1.0)))
-        for f in THUMB:
-            pose[f"{side}{f}"].rotation_mode = "QUATERNION"
-            pose[f"{side}{f}"].rotation_quaternion = Quaternion((1, 0, 0), math.radians(FINGER_CURL_SIGN[side] * curl * 0.3))
+# The outer fingers of a relaxed hand curl more than the index finger.
+FINGER_SHARE = {"Index": 0.8, "Middle": 1.0, "Ring": 1.1, "Pinky": 1.2}
 
 
-ARM_BONES = [f"{side}{b}" for side in ("Left", "Right") for b in ["Arm", "ForeArm", "Hand"] + FINGERS + THUMB]
+def pose_arm(side, shoulder, out, elbow, inward, twist, curl, wrist=0.0):
+    """One arm. Angles in degrees: `shoulder` forward of vertical, `out` away from the body, `inward` brings the forearm
+    toward the middle, `twist` turns the thumb in from straight forward (palm toward the thigh), `curl` bends the
+    fingers, `wrist` tips the hand forward (+) or lets it trail behind (-)."""
+    sign = 1 if side == "Left" else -1
+    down = Vector((sign * math.sin(math.radians(out)), 0, -math.cos(math.radians(out))))
+    upper = rot("X", -shoulder).to_3x3() @ down
+    bend = math.radians(elbow)
+    perp = (FWD - FWD.dot(upper) * upper).normalized()
+    fore = (upper * math.cos(bend) + perp * math.sin(bend)).normalized()
+    fore = (fore + Vector((-sign * math.tan(math.radians(inward)), 0, 0))).normalized()
+    hand = rot("X", -wrist).to_3x3() @ fore
+    medial = Vector((-sign, 0, 0))
+
+    def thumb(d):
+        ahead = d.cross(LATERAL).normalized()  # forward for a hanging bone, up for one pointing forward
+        m = (medial - medial.dot(d) * d).normalized()
+        return (ahead * math.cos(math.radians(twist)) + m * math.sin(math.radians(twist))).normalized()
+
+    aim(f"{side}Arm", upper, thumb(upper), REST_SIDE[side])
+    aim(f"{side}ForeArm", fore, thumb(fore), REST_SIDE[side])
+    aim(f"{side}Hand", hand, thumb(hand), REST_SIDE[side])
+    for f in FINGERS:
+        share = (0.8 if f[-1] == "1" else 1.0) * FINGER_SHARE[f[4:-1]]
+        pose[f"{side}{f}"].rotation_mode = "QUATERNION"
+        pose[f"{side}{f}"].rotation_quaternion = Quaternion((1, 0, 0), math.radians(FINGER_CURL_SIGN[side] * curl * share))
+    for f in THUMB:
+        pose[f"{side}{f}"].rotation_mode = "QUATERNION"
+        pose[f"{side}{f}"].rotation_quaternion = Quaternion((1, 0, 0), math.radians(FINGER_CURL_SIGN[side] * curl * 0.3))
+
+
+def pose_arms(abduct=8.0, flex=0.0, elbow=12.0, twist=15.0, curl=18.0):
+    """Both arms alike (standing, jumping, landing)."""
+    for side in ("Left", "Right"):
+        pose_arm(side, flex, abduct, elbow, 0.0, twist, curl)
+
+
+ARM_BONES = [f"{side}{b}" for side in ("Left", "Right") for b in ["Shoulder", "Arm", "ForeArm", "Hand"] + FINGERS + THUMB]
 
 
 def key(name, frame, location=False):
@@ -250,13 +263,13 @@ reset()
 calibrate_poles()
 
 
-def set_feet(side, ankle, pitch, influence=1.0):
-    """Ankle target (armature space) and foot pitch (degrees; positive lifts the toes)."""
+def set_feet(side, ankle, pitch, influence=1.0, toe_out=0.0, pole=None):
+    """Ankle target (armature space) and foot pitch (degrees; positive lifts the toes). `pole`: where the knee points."""
     sign = 1 if side == "Left" else -1
     targets[side].location = Vector(ankle)
-    poles[side].location = Vector((ankle[0] * 1.1, ankle[1] - 1.0, 0.55))
+    poles[side].location = Vector(pole or (ankle[0] * 1.1, ankle[1] - 1.0, 0.55))
     aim = pose[f"{side}Foot"].constraints["FootAim"].target
-    aim.matrix_world = arm.matrix_world @ rot("X", -pitch) @ rest[f"{side}Foot"].to_3x3().to_4x4()
+    aim.matrix_world = arm.matrix_world @ rot("Z", sign * toe_out) @ rot("X", -pitch) @ rest[f"{side}Foot"].to_3x3().to_4x4()
     pose[f"{side}Leg"].constraints["LegIK"].influence = influence
     pose[f"{side}Foot"].constraints["FootAim"].influence = influence
     for o in (targets[side], poles[side], aim):
@@ -269,29 +282,6 @@ def set_feet(side, ankle, pitch, influence=1.0):
 def smooth(u):
     u = max(0.0, min(1.0, u))
     return u * u * (3 - 2 * u)
-
-
-def gait_foot(phase, stance, front, back, lift, width, sign):
-    """Ankle position and foot pitch for a phase of the cycle (0 = heel strike of this foot)."""
-    x = sign * width
-    if phase < stance:
-        u = phase / stance
-        forward = front + (back - front) * u  # moves back under the body at the clip's speed
-        # Heel strike (toes up), flat, then heel rise toward toe-off.
-        if u < 0.12:
-            pitch = 14 * (1 - u / 0.12)
-        elif u < 0.55:
-            pitch = 0.0
-        else:
-            pitch = -42 * smooth((u - 0.55) / 0.45)
-        rise = 0.12 * math.sin(math.radians(max(0.0, -pitch))) + 0.06 * math.sin(math.radians(max(0.0, pitch)))
-        z = ANKLE_Z + rise
-    else:
-        u = (phase - stance) / (1 - stance)
-        forward = back + (front - back) * smooth(u)
-        z = ANKLE_Z + lift * math.sin(math.pi * min(1.0, u * 1.15)) + 0.05 * (1 - u)
-        pitch = -42 * (1 - smooth(u / 0.35)) + 10 * smooth((u - 0.7) / 0.3)
-    return (x, -forward, z), pitch
 
 
 def bake(name, frames):
@@ -311,41 +301,42 @@ def new_clip(name):
     reset()
 
 
-def locomotion(name, speed, period, stance, front, back, lift, width, hip_drop, bob, sway, pelvis_turn, pelvis_roll,
-               lean, arms, run=False):
-    new_clip(name)
-    frames = round(period * FPS)
-    for f in range(frames + 1):
+def locomotion(gait):
+    """Bakes one stride of ca_gait.py. Phase 0 = left heel strike in every gait, so the app can blend them in step."""
+    new_clip(gait.name)
+    stride = Stride(gait)
+    for f in range(gait.frames + 1):
         bpy.context.scene.frame_set(f)
-        phase = f / frames
-        # Pelvis: lowest at double support when walking (feet apart), lowest mid-stance when running.
-        bob_phase = 4 * math.pi * (phase - (stance / 2 if run else 0))
-        z = -hip_drop - bob * (math.cos(bob_phase) if not run else -math.cos(bob_phase))
-        x = sway * math.sin(2 * math.pi * phase)
-        move_hips((x, 0, z))
-        # The pelvis turns with the stepping leg and dips a little on the swing side; the spine takes both back, so the
-        # chest stays level and faces ahead (shoulders counter-rotate slightly) and the head is steady.
-        yaw = pelvis_turn * math.cos(2 * math.pi * phase)
-        roll = pelvis_roll * math.sin(2 * math.pi * phase)
-        turn("Hips", ("Z", -yaw), ("Y", -roll))
+        phase = f / gait.frames
+        b = stride.body_at(phase)
+        # Pelvis: turned, dropped on the swinging side and tipped forward, its hip joints exactly where the legs expect them.
+        turn("Hips", ("X", b["tilt"]), ("Y", -b["roll"]), ("Z", -b["yaw"]))
+        turned = rot("Z", -b["yaw"]) @ rot("Y", -b["roll"]) @ rot("X", b["tilt"])
+        joints = Vector((b["sway"], -b["surge"], b["z"]))
+        move_hips(joints - turned.to_3x3() @ HIPS_TO_JOINTS - bone_head("Hips"))
         key("Hips", f, location=True)
-        turn("Spine", ("X", lean * 0.4), ("Z", yaw * 0.5), ("Y", roll * 0.6))
-        turn("Spine1", ("X", lean * 0.3), ("Z", yaw * 0.4), ("Y", roll * 0.4))
-        turn("Spine2", ("X", lean * 0.3 + (2 if run else 0)), ("Z", yaw * 0.3))
-        turn("Neck", ("X", -lean * 0.5), ("Z", -yaw * 0.1))
-        turn("Head", ("X", -lean * 0.3), ("Z", -yaw * 0.1))
-        pose_arms(phase, **arms)
-        for b in ["Spine", "Spine1", "Spine2", "Neck", "Head"] + ARM_BONES:
-            key(b, f)
+        # The spine turns the chest from the pelvis' attitude to its own; neck and head give all of it back, so the eyes stay level.
+        yaw, roll, lean = b["chest_yaw"] - b["yaw"], b["chest_roll"] - b["roll"], b["lean"] - b["tilt"]
+        for name, share in (("Spine", 0.3), ("Spine1", 0.35), ("Spine2", 0.35)):
+            turn(name, ("X", lean * share), ("Y", -roll * share), ("Z", -yaw * share))
+        for name, share in (("Neck", 0.45), ("Head", 0.5)):
+            turn(name, ("X", -b["lean"] * share), ("Y", b["chest_roll"] * share), ("Z", b["chest_yaw"] * share))
         for side, sign, offset in (("Left", 1, 0.0), ("Right", -1, 0.5)):
             p = (phase + offset) % 1.0
-            ankle, pitch = gait_foot(p, stance, front, back, lift, width, sign)
-            set_feet(side, ankle, pitch)
-            toe = 28 * smooth((p - stance * 0.7) / (stance * 0.3)) if p < stance else 0
+            a = stride.arm_at(p)
+            # The shoulder blade follows the arm: forward and a little up in front.
+            reach = (a["shoulder"] - gait.arm["middle"]) / 25
+            turn(f"{side}Shoulder", ("Z", -sign * 5 * reach), ("Y", -sign * 1.5 * abs(reach)))
+            pose_arm(side, a["shoulder"], a["out"], a["elbow"], a["forearm_in"], a["twist"], a["curl"], a["wrist"])
+            x, z, pitch, toe, *_ = stride.leg_at(p)
+            out = sign * stride.side_at(p)
+            set_feet(side, (out, -x, z), pitch, toe_out=gait.toe_out, pole=(sign * (HIP_X + 0.03), -1.3, 0.7))
             turn(f"{side}ToeBase", ("X", -toe))
             key(f"{side}ToeBase", f)
-    action = bake(name, frames)
-    return {"speed": speed, "duration": frames / FPS}
+        for name in ["Spine", "Spine1", "Spine2", "Neck", "Head"] + ARM_BONES:
+            key(name, f)
+    bake(gait.name, gait.frames)
+    return {"speed": gait.speed, "duration": gait.frames / FPS, "stance": gait.stance}
 
 
 def standing(name, duration, build):
@@ -415,18 +406,8 @@ def land_pose(t, u):
 
 
 metrics = {"legLength": round(LEG, 4), "hipsHeight": round(HIPS_Z, 4)}
-# Walk: 1.3 m/s at 120 steps a minute; the foot lands 0.33 m ahead of the hip and leaves 0.48 m behind it, so the
-# knee is nearly straight at heel strike and bends about 15-20 degrees through stance (typical adult gait data).
-metrics["Walk"] = locomotion("Walk", speed=1.3, period=1.0, stance=0.62, front=0.33, back=-0.476, lift=0.09, width=0.1,
-                             hip_drop=0.03, bob=0.02, sway=0.01, pelvis_turn=4, pelvis_roll=2.5, lean=3,
-                             arms=dict(abduct=8, swing_fwd=17, swing_back=13, elbow=14, elbow_swing=12, twist=18,
-                                       curl=10))
-# Run: 3.5 m/s at about 176 steps a minute with a flight phase; the body is lowest in mid-stance.
-metrics["Run"] = locomotion("Run", speed=3.5, period=0.68, stance=0.3, front=0.22, back=-0.494, lift=0.22, width=0.07,
-                            hip_drop=0.06, bob=0.035, sway=0.005, pelvis_turn=6, pelvis_roll=2, lean=9,
-                            # Elbows near 90 degrees; the hand swings from the hip to chest height, slightly toward the middle, loose fist.
-                            arms=dict(abduct=10, flex=4, swing_fwd=24, swing_back=26, elbow=72, elbow_swing=8,
-                                      inward=7, twist=10, curl=62), run=True)
+for gait in GAITS:
+    metrics[gait.name] = locomotion(gait)
 metrics["Idle"] = standing("Idle", 8.0, idle_pose)
 metrics["Jump"] = standing("Jump", 0.66, jump_pose)
 metrics["Land"] = standing("Land", 0.4, land_pose)
@@ -441,8 +422,8 @@ arm.animation_data.action = None
 reset()
 bpy.ops.object.mode_set(mode="OBJECT")
 
-# Every clip as its own NLA strip so the exporter writes all five.
-for name in ("Idle", "Walk", "Run", "Jump", "Land"):
+# Every clip as its own NLA strip so the exporter writes them all.
+for name in ("Idle", *(g.name for g in GAITS), "Jump", "Land"):
     action = bpy.data.actions[name]
     action.use_fake_user = True
     track = arm.animation_data.nla_tracks.new()

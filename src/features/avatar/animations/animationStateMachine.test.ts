@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONTROLLER_CONFIG } from "@/features/character/controllers/characterController";
 import {
-  CLIP_REFERENCE_SPEED,
   clipTimeScale,
   JUMP_CLIP_DURATION,
   LOCOMOTION_THRESHOLDS as T,
@@ -77,15 +76,13 @@ describe("stepAnimationMachine", () => {
 });
 
 describe("clipTimeScale", () => {
-  it("scales locomotion playback with speed within limits", () => {
-    expect(clipTimeScale("Walk", CLIP_REFERENCE_SPEED.Walk)).toBeCloseTo(1);
-    expect(clipTimeScale("Run", CLIP_REFERENCE_SPEED.Run)).toBeCloseTo(1);
-    expect(clipTimeScale("Walk", 100)).toBe(1.35);
-    expect(clipTimeScale("Idle", 5)).toBe(1);
+  it("plays the standing and landing clips in their own time", () => {
+    expect(clipTimeScale("Idle")).toBe(1);
+    expect(clipTimeScale("Land")).toBe(1);
   });
 
   it("stretches the jump over the flight time", () => {
     const C = DEFAULT_CONTROLLER_CONFIG;
-    expect(JUMP_CLIP_DURATION / clipTimeScale("Jump", 0)).toBeCloseTo((2 * C.jumpSpeed) / C.gravity);
+    expect(JUMP_CLIP_DURATION / clipTimeScale("Jump")).toBeCloseTo((2 * C.jumpSpeed) / C.gravity);
   });
 });
