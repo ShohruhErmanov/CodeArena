@@ -1,3 +1,4 @@
+import { createAlert } from "@/features/world/people/reactions";
 import { GESTURE_SECONDS, MODELS, type Look } from "@/features/world/people/look";
 import type { Person } from "@/features/world/people/person";
 import type { InteriorSession } from "./interiorState";
@@ -42,7 +43,7 @@ export function createStaff(session: InteriorSession): Person[] {
       id, look: { model: model.model, rig: model.rig, ...colours }, x, z, heading, seated: spec.pose === "sit",
       vx: 0, vz: 0, cruise: 0, pace: 0, gait: 0, moving: 0, idle: id * 1.7, gesture: null, gestureTime: 0, gestureWeight: 0, opacity: 1, activity: "stop",
       left: 0, goal: null, exit: null, leader: null, followers: [], side: 0, partner: null, standX: x, standZ: z, faceX: 0, faceZ: 0, reserved: 0,
-      aimX: x, aimZ: z, aimArrives: true, aimAge: 0, lane: 0, markX: x, markZ: z, markAge: 0, stuck: 0,
+      aimX: x, aimZ: z, aimArrives: true, aimAge: 0, lane: 0, markX: x, markZ: z, markAge: 0, stuck: 0, alert: createAlert(id),
     };
   });
 }

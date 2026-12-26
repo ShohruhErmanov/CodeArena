@@ -3,7 +3,8 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { activeVehicle, useGarageStore } from "@/features/garage/store";
+import { ownedSpots, type OwnedSpot } from "@/features/garage/liveSpot";
+import { useGarageStore } from "@/features/garage/store";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
 import { useSessionStore } from "@/features/session/sessionStore";
@@ -228,11 +229,14 @@ function RepaintShop() {
   const [picked, setPicked] = useState<Paint | null>(null);
   useEffect(() => void loadCatalog(), [loadCatalog]);
   useEffect(() => useGarageStore.setState({ painted: null, problem: null }), []);
-  const car = activeVehicle(garage);
   const at = LOCATIONS_BY_ID.get("auto-service")!.point;
   if (!catalog || !garage) return unread ? <Problem text={unread} /> : <Loading />;
   const { price, colors, radius } = catalog.repaint;
-  const here = car?.place && Math.hypot(car.place.x - at[0], car.place.z - at[1]) <= radius;
+  // Of the player's cars the one that stands nearest to the service.
+  const away = (c: OwnedSpot) => Math.hypot(c.x - at[0], c.z - at[1]);
+  const spot = ownedSpots(garage).sort((a, b) => away(a) - away(b))[0];
+  const car = spot?.vehicle;
+  const here = spot !== undefined && away(spot) <= radius;
   const now = car?.paint ?? "factory";
   return (
     <section aria-labelledby={headingId} className="grid gap-3">

@@ -1,9 +1,10 @@
 import type { Look } from "@/features/world/people/look";
 import type { StaffRole } from "@/features/garage/store";
+import type { DealerMaker } from "./lots";
 import type { CarPiece } from "./site";
 
 /**
- * What stands inside the two showrooms, in metres of the building: x to its left as seen from the road's side facing out,
+ * What stands inside the showrooms, in metres of the building: x to its left as seen from the road's side facing out,
  * z towards its front, turns in degrees from the front. The rooms are walked into through the sliding doors, without a
  * change of scene; the walls themselves are solid in `walls`. The furniture is the office kit of the headquarters.
  */
@@ -65,7 +66,7 @@ const man = (skin: string, hair: string, colours: Partial<Look> = {}): Look => (
 const woman = (skin: string, hair: string, colours: Partial<Look> = {}): Look => ({ model: "Woman_Suit", rig: "Woman", scale: 0.96, skin, hair, ...SUIT, ...colours });
 const NAVY = { top: "#173a66", bottom: "#1f242d" };
 
-export const INSIDE: Record<"mercedes" | "bmw", Inside> = {
+const ROOMS: Record<"mercedes" | "bmw", Inside> = {
   mercedes: {
     floor: 0.245,
     slab: { rect: [-15.5, 15.5, -10.96, 10.96], top: 0.165 },
@@ -176,3 +177,60 @@ export const INSIDE: Record<"mercedes" | "bmw", Inside> = {
     ],
   },
 };
+
+const flip = ([minX, maxX, minZ, maxZ]: Rect): Rect => [-maxX, -minX, minZ, maxZ];
+const GOLD = { top: "#2b2f36", bottom: "#1b1e23" };
+
+/** The store of the BMW dealership the other way round, as its building is (`mirror` in build-dealerships.mjs), with its own furniture. */
+const CHEVROLET: Inside = {
+  ...ROOMS.bmw,
+  slab: { ...ROOMS.bmw.slab, rect: flip(ROOMS.bmw.slab.rect) },
+  room: flip(ROOMS.bmw.room),
+  walls: ROOMS.bmw.walls.map(flip),
+  glass: ROOMS.bmw.glass.map(flip),
+  door: { x: 10, z: 7.49, leaves: ROOMS.bmw.door.leaves.map((leaf) => ({ ...leaf, x: leaf.x + 20 })) },
+  cars: [
+    { piece: "chevrolet-onix", paint: "#b3131b", x: 1.6, z: 3.9, turn: -24 },
+    { piece: "chevrolet-equinox", paint: "#e9edf1", x: -7.4, z: 3.6, turn: -24 },
+    { piece: "chevrolet-cobalt", paint: "#0d56a8", x: -3.2, z: -3.4, turn: -30 },
+  ],
+  furniture: [
+    { piece: "entrance-mat", x: 10, z: 6.2 },
+    { piece: "reception-desk", x: 9.8, z: -0.4 },
+    { piece: "task-chair", x: 8.9, z: -1.5, rot: 12 },
+    { piece: "info-kiosk", x: 6.3, z: 5.8, rot: -20 },
+    { piece: "sofa", x: 13.5, z: 3.6, rot: -90 },
+    { piece: "coffee-table", x: 12.2, z: 3.6, rot: 90 },
+    { piece: "rug", x: 11, z: -7.4 },
+    { piece: "sofa", x: 11, z: -10.3 },
+    { piece: "coffee-table", x: 11, z: -8.4 },
+    { piece: "armchair", x: 12.9, z: -7.6, rot: -90 },
+    { piece: "wall-display", x: 11, z: -10.97, y: 2.6 },
+    { piece: "executive-desk", x: 5, z: -7.4, rot: 180 },
+    { piece: "executive-chair", x: 5, z: -8.5 },
+    { piece: "meeting-chair", x: 4.4, z: -6, rot: 180 },
+    { piece: "meeting-chair", x: 5.6, z: -6, rot: 180 },
+    { piece: "award-shelf", x: 5, z: -10.8 },
+    { piece: "planter-box", x: 7.9, z: -8, rot: 90 },
+    { piece: "workstation", x: -11.6, z: -7.4, rot: 180 },
+    { piece: "task-chair", x: -11.6, z: -8.3 },
+    { piece: "meeting-chair", x: -11.6, z: -6, rot: 180 },
+    { piece: "credenza", x: -6, z: -10.7 },
+    { piece: "coffee-machine", x: -5.7, z: -10.7, y: 0.74 },
+    { piece: "cafe-table", x: -2.4, z: -9.6 },
+    { piece: "cafe-chair", x: -3.2, z: -9.6, rot: 90 },
+    { piece: "cafe-chair", x: -1.6, z: -9.6, rot: -90 },
+    { piece: "bookshelf", x: 1.4, z: -10.8 },
+    { piece: "plant-tall", x: -8.6, z: -10.2 },
+    { piece: "plant-tall", x: -13.8, z: 1.6 },
+    { piece: "plant-tall", x: 13.4, z: 1.2 },
+  ],
+  staff: [
+    { id: "chevrolet-receptionist", role: "receptionist", x: 10.4, z: -1.4, rot: 0, look: woman("#d39f75", "#1c1512", GOLD), talk: [10.1, 0.7] },
+    { id: "chevrolet-advisor", role: "advisor", x: 5.6, z: 2.4, rot: 50, look: man("#d39f75", "#1c1512", GOLD), talk: [6.4, 3.1] },
+    { id: "chevrolet-specialist", role: "specialist", x: 0.8, z: -1.6, rot: 0, look: man("#e6b892", "#33221a", { top: "#8a6a1c", bottom: "#1b1e23" }), talk: [0.9, -0.6] },
+    { id: "chevrolet-manager", role: "manager", x: 5, z: -8.5, rot: 0, seated: true, look: woman("#e6b892", "#6d3a22", { top: "#4a4238" }), talk: [6.7, -6] },
+  ],
+};
+
+export const INSIDE: Record<DealerMaker, Inside> = { ...ROOMS, chevrolet: CHEVROLET };

@@ -1,7 +1,13 @@
 import { createRandom, randomBetween } from "@/three/utils/random";
-import { avoid, pushApart, type Obstacle } from "./avoidance";
+import { avoid, type Obstacle } from "./avoidance";
+import { CarField, type CarBody } from "./cars";
+import { CONTACT, resolveContacts, type Recoil } from "./contact";
+import { goAroundCars, mindCars } from "./danger";
+import { groundOf, type Ground } from "./ground";
+import { NearGrid } from "./nearGrid";
+import { calmDown, createAlert, isDown, stepAlert } from "./reactions";
 import type { Season } from "../climate/season";
-import { createLook, GESTURE_SECONDS, STRIDE } from "./look";
+import { createLook, GESTURE_SECONDS, RUN_STRIDE, runShare, STRIDE } from "./look";
 import type { Gesture, Person } from "./person";
 import type { Place } from "./place";
 import type { RoadRules } from "./roadRules";
@@ -16,14 +22,18 @@ export interface Viewer {
   vz: number;
   lookX: number;
   lookZ: number;
+  /** Sits in a car: people meet the car, not the body in it. */
+  riding?: boolean;
 }
 
 /** Metres, seconds, m/s. */
 export const CROWD = {
   /** Nobody is ever nearer to somebody else than this, middle to middle. */
-  apart: 0.54,
-  playerRadius: 0.36,
+  apart: CONTACT.apart,
+  playerRadius: CONTACT.playerRadius,
   acceleration: 3.5,
+  /** Whoever runs for it, or is on the way out of a car's path, starts faster. */
+  hurry: 11,
   turnRate: 4.5,
   /** People appear this near and are sent home beyond `forget`: the streets around the player are never empty. */
   appear: { from: 16, to: 74, unseenBeyond: 52 },
@@ -48,6 +58,12 @@ export interface Crowd {
   taken: Set<Place>;
   /** Where the player was a step ago. */
   seenFrom: { x: number; z: number };
+  /** Everybody who is out, by place; and the cars. Filled anew every step. */
+  near: NearGrid<Person>;
+  cars: CarField;
+  ground: Ground;
+  /** What bumping into people did to the player since it was last taken. */
+  recoil: Recoil;
 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -67,7 +83,7 @@ export function createPerson(id: number, random: () => number, season: Season = 
     activity: "away", left: 0, goal: null, exit: null, leader: null, followers: [], side: 0, partner: null,
     standX: 0, standZ: 0, faceX: 0, faceZ: 0, reserved: random() * CROWD.talk.pause,
     aimX: 0, aimZ: 0, aimArrives: false, aimAge: Infinity, lane: randomBetween(random, 0.1, 1.1),
-    markX: 0, markZ: 0, markAge: 0, stuck: 0,
+    markX: 0, markZ: 0, markAge: 0, stuck: 0, alert: createAlert(id),
   };
 }
 
@@ -93,7 +109,11 @@ export function createCrowd(count: number, seed: number, viewer: Viewer, season:
   const random = createRandom(seed);
   const people = Array.from({ length: count }, (_, id) => createPerson(id, random, season));
   formGroups(people, random);
-  const crowd: Crowd = { people, random, map: getWalkMap(), taken: new Set(), seenFrom: { x: viewer.x, z: viewer.z } };
+  const map = getWalkMap();
+  const crowd: Crowd = {
+    people, random, map, taken: new Set(), seenFrom: { x: viewer.x, z: viewer.z },
+    near: new NearGrid(), cars: new CarField(), ground: groundOf(map), recoil: { vx: 0, vz: 0, x: 0, z: 0 },
+  };
   // The streets are already busy when the player arrives: nobody has to appear first.
   for (const person of people) if (!person.leader) settle(crowd, person, viewer);
   return crowd;
@@ -193,6 +213,7 @@ function goAway(crowd: Crowd, p: Person): void {
   p.moving = 0;
   p.gesture = null;
   p.gestureWeight = 0;
+  calmDown(p.alert);
   if (p.leader) {
     p.left = Infinity;
     return;
@@ -371,6 +392,15 @@ function followRoute(crowd: Crowd, p: Person, goal: Place, speed: number, dt: nu
     const aim = map.ahead(routeTo(goal), p.x, p.z, 6);
     p.aimAge = 0;
     if (!aim) {
+      // Ran far off the pavement: back to it first.
+      const back = map.nearestWalkable(p.x, p.z, 12);
+      if (back) {
+        p.aimX = back.x;
+        p.aimZ = back.z;
+        p.aimArrives = false;
+        head(p, back.x, back.z, speed);
+        return false;
+      }
       p.stuck = 3;
       return false;
     }
@@ -521,6 +551,7 @@ function setOffFromDoor(crowd: Crowd, p: Person, viewer: Viewer): void {
 /** Notices people who get nowhere: first they choose another way, in the end they are taken out of the street. */
 function checkProgress(crowd: Crowd, p: Person, viewer: Viewer, dt: number): void {
   if (p.activity !== "walk") return;
+  if (p.alert.flight || p.alert.calm > 0 || isDown(p.alert)) p.markAge = 0;
   p.markAge += dt;
   if (p.markAge < 4) return;
   const moved = Math.hypot(p.x - p.markX, p.z - p.markZ);
@@ -541,69 +572,60 @@ function checkProgress(crowd: Crowd, p: Person, viewer: Viewer, dt: number): voi
 
 // ------------------------------------------------------------------ moving
 
-function move(crowd: Crowd, p: Person, dt: number): void {
-  const limit = CROWD.acceleration * dt;
-  const dvx = wanted.vx - p.vx;
-  const dvz = wanted.vz - p.vz;
+/** Takes the body on by one step: towards what is wanted, plus whatever pushed it, and never through a wall. */
+export function move(p: Person, wish: { vx: number; vz: number }, ground: Ground, dt: number, mayCross = false): void {
+  const a = p.alert;
+  const limit = (a.flight || isDown(a) ? CROWD.hurry : CROWD.acceleration) * dt;
+  const dvx = wish.vx - p.vx;
+  const dvz = wish.vz - p.vz;
   const change = Math.hypot(dvx, dvz);
   const share = change > limit ? limit / change : 1;
   p.vx += dvx * share;
   p.vz += dvz * share;
   // The feet wait until the hands have finished.
-  if (p.gestureWeight > 0.05 && isStanding(p)) p.vx = p.vz = 0;
-  const x = p.x + p.vx * dt;
-  const z = p.z + p.vz * dt;
+  if (p.gestureWeight > 0.05 && isStanding(p) && !a.flight) p.vx = p.vz = 0;
+  const x = p.x + (p.vx + a.pushX) * dt;
+  const z = p.z + (p.vz + a.pushZ) * dt;
   if (usesDoor(p)) {
     p.x = x;
     p.z = z;
     return;
   }
-  // A kerb is not crossed by accident, only at a crossing: along it goes on, over it does not.
-  const kept = crowd.map.isRoad(p.x, p.z);
-  if (kept || !crowd.map.isRoad(x, p.z)) p.x = x;
-  if (kept || !crowd.map.isRoad(p.x, z)) p.z = z;
-  const free = crowd.map.keepOutOfSolids(p.x, p.z);
+  // A kerb is not crossed by accident, only at a crossing or to get away: along it goes on, over it does not.
+  const kept = mayCross || a.flight !== null || a.offKerb > 0 || isDown(a) || ground.isRoad(p.x, p.z);
+  if (kept || !ground.isRoad(x, p.z)) p.x = x;
+  if (kept || !ground.isRoad(p.x, z)) p.z = z;
+  const free = ground.keepOut(p.x, p.z);
   p.x = free.x;
   p.z = free.z;
 }
 
-function separate(crowd: Crowd, out: readonly Person[], viewer: Viewer): void {
-  const { map } = crowd;
-  for (let i = 0; i < out.length; i += 1) {
-    const a = out[i]!;
-    for (let j = i + 1; j < out.length; j += 1) {
-      const b = out[j]!;
-      // Whoever stands keeps the place; whoever walks goes around.
-      const give = isStanding(a) === isStanding(b) ? 0.5 : isStanding(a) ? 0.15 : 0.85;
-      const before = { x: a.x, z: a.z, vx: 0, vz: 0 };
-      pushApart(a, b, CROWD.apart, give);
-      pushApart(b, before, CROWD.apart, 1 - give);
-    }
-    pushApart(a, viewer, BODY_RADIUS + CROWD.playerRadius, 1);
-  }
-  for (const p of out) {
-    if (usesDoor(p)) continue;
-    const free = map.keepOutOfSolids(p.x, p.z);
-    p.x = free.x;
-    p.z = free.z;
-  }
-}
-
-function turnTo(p: Person, heading: number, dt: number): void {
+function turnTo(p: Person, heading: number, dt: number, rate: number = CROWD.turnRate): void {
   let difference = (heading - p.heading) % (Math.PI * 2);
   if (difference > Math.PI) difference -= Math.PI * 2;
   if (difference < -Math.PI) difference += Math.PI * 2;
-  p.heading += clamp(difference * Math.min(1, dt * 7), -CROWD.turnRate * dt, CROWD.turnRate * dt);
+  p.heading += clamp(difference * Math.min(1, dt * (rate > CROWD.turnRate ? 14 : 7)), -rate * dt, rate * dt);
 }
 
 /** Pose and visibility follow from what the body really did. */
 export function animate(p: Person, fromX: number, fromZ: number, dt: number): void {
   const covered = Math.hypot(p.x - fromX, p.z - fromZ);
   p.pace += (covered / dt - p.pace) * Math.min(1, dt * 10);
-  p.moving += clamp(clamp((p.pace - 0.08) / 0.4, 0, 1) - p.moving, -dt * 5, dt * 5);
-  if (p.moving > 0.01) p.gait = (p.gait + covered / (STRIDE[p.look.rig] * p.look.scale)) % 1;
+  const a = p.alert;
+  stepAlert(a, p.look.rig, dt);
+  const down = isDown(a);
+  p.moving += clamp((down ? 0 : clamp((p.pace - 0.08) / 0.4, 0, 1)) - p.moving, -dt * 5, dt * 5);
+  if (p.moving > 0.01 && !down) {
+    const running = runShare(p.pace);
+    p.gait = (p.gait + covered / ((STRIDE[p.look.rig] * (1 - running) + RUN_STRIDE[p.look.rig] * running) * p.look.scale)) % 1;
+  }
   p.idle += dt;
-  if (p.pace > 0.3) turnTo(p, Math.atan2(p.vx, p.vz), dt);
+  if (down) {
+    if (a.reaction!.heading !== null) turnTo(p, a.reaction!.heading, dt, 11);
+  } else if (a.flight && p.pace > 0.3) turnTo(p, Math.atan2(p.vx, p.vz), dt, a.flight.run ? 9 : CROWD.turnRate);
+  else if (a.calm > 0 && p.pace < 0.6) turnTo(p, Math.atan2(a.watchX - p.x, a.watchZ - p.z), dt);
+  // Whoever is pushed does not turn into the push.
+  else if (Math.hypot(p.vx, p.vz) > 0.3) turnTo(p, Math.atan2(p.vx, p.vz), dt);
   else if (isStanding(p)) turnTo(p, Math.atan2(p.faceX - p.x, p.faceZ - p.z), dt);
 
   if (p.gesture) {
@@ -618,6 +640,8 @@ export function animate(p: Person, fromX: number, fromZ: number, dt: number): vo
 }
 
 const obstacles: Obstacle[] = [];
+/** Metres in which people take notice of each other. */
+const NOTICE = 5;
 
 /** At the kerb: stands until the light or a gap in the traffic lets this person cross. */
 function mindTraffic(p: Person, rules: RoadRules): void {
@@ -633,9 +657,30 @@ function mindTraffic(p: Person, rules: RoadRules): void {
   p.markAge = 0;
 }
 
-function step(crowd: Crowd, viewer: Viewer, dt: number, moving: readonly Obstacle[], rules: RoadRules | null): void {
+/** Bends the way around everybody near by, from the point of view of one person. */
+export function giveWay(crowd: Crowd, p: Person, wish: { vx: number; vz: number }, viewer: Viewer, ground: Ground): void {
+  obstacles.length = 0;
+  if (!viewer.riding) obstacles.push({ x: viewer.x, z: viewer.z, vx: viewer.vx, vz: viewer.vz, radius: CROWD.playerRadius });
+  for (const other of crowd.near.near(p.x, p.z, NOTICE)) {
+    if (other === p) continue;
+    // Friends walk side by side on purpose.
+    if (other.activity !== "away" && (p.leader === other || other.leader === p || (p.leader !== null && p.leader === other.leader))) continue;
+    obstacles.push({ x: other.x, z: other.z, vx: other.vx, vz: other.vz, radius: BODY_RADIUS });
+  }
+  avoid(p, wish, obstacles, ground);
+}
+
+/** Somebody who has to run cannot go on talking or using their hands. */
+function dropEverything(p: Person): void {
+  p.gesture = null;
+  if (p.partner) endTalk(p);
+}
+
+function step(crowd: Crowd, viewer: Viewer, dt: number, rules: RoadRules | null): void {
   rules?.begin();
+  const { ground, cars, near } = crowd;
   const from = crowd.people.map((p) => ({ x: p.x, z: p.z }));
+  near.fill(crowd.people.filter(isOutside));
   for (const p of crowd.people) {
     if (p.activity !== "talk") p.reserved = Math.max(0, p.reserved - dt);
     if (isStanding(p)) p.left -= dt;
@@ -643,44 +688,38 @@ function step(crowd: Crowd, viewer: Viewer, dt: number, moving: readonly Obstacl
     decide(crowd, p, viewer, dt);
     if (p.activity === "away") continue;
     checkProgress(crowd, p, viewer, dt);
-    if (p.activity === "walk") {
-      obstacles.length = 0;
-      obstacles.push({ x: viewer.x, z: viewer.z, vx: viewer.vx, vz: viewer.vz, radius: CROWD.playerRadius });
-      for (const o of moving) obstacles.push(o);
-      for (const other of crowd.people) {
-        if (other === p || !isOutside(other)) continue;
-        // Friends walk side by side on purpose.
-        if (p.leader === other || other.leader === p || (p.leader !== null && p.leader === other.leader)) continue;
-        obstacles.push({ x: other.x, z: other.z, vx: other.vx, vz: other.vz, radius: BODY_RADIUS });
-      }
-      avoid(p, wanted, obstacles, crowd.map);
+    const afraid = !usesDoor(p) && mindCars(p, wanted, cars, near, ground, distanceBetween(p, viewer), dt);
+    if (afraid) dropEverything(p);
+    else {
+      if (p.activity === "walk") giveWay(crowd, p, wanted, viewer, ground);
+      goAroundCars(p, wanted, cars, ground);
     }
-    if (rules) mindTraffic(p, rules);
-    move(crowd, p, dt);
+    if (rules && !p.alert.flight) mindTraffic(p, rules);
+    move(p, wanted, ground, dt);
     if (!p.leader && distanceBetween(p, viewer) > CROWD.forget && p.activity !== "fade" && !usesDoor(p)) dismiss(p);
   }
   const out = crowd.people.filter(isOutside);
-  // Twice, because moving out of one person's way can lead into another's.
-  separate(crowd, out, viewer);
-  separate(crowd, out, viewer);
+  near.fill(out);
+  resolveContacts(out, near, cars, ground, viewer.riding ? null : viewer, crowd.recoil, dt);
   crowd.people.forEach((p, i) => {
     if (p.activity === "away") return;
     const start = from[i]!;
     // Somebody who has just stepped out of a door did not walk there.
-    const jumped = Math.hypot(p.x - start.x, p.z - start.z) > 1;
+    const jumped = Math.hypot(p.x - start.x, p.z - start.z) > 1.5;
     animate(p, jumped ? p.x : start.x, jumped ? p.z : start.z, dt);
   });
 }
 
 /**
- * Moves everybody on by `delta` seconds, in steps short enough to stay stable after a slow frame. `moving` are things
- * that go where the walk map cannot know, such as the drivable cars: people step out of their way.
+ * Moves everybody on by `delta` seconds, in steps short enough to stay stable after a slow frame. `cars` go where the walk
+ * map cannot know: people walk around those that stand, and get out of the way of those that come.
  */
-export function stepCrowd(crowd: Crowd, viewer: Viewer, delta: number, moving: readonly Obstacle[] = [], rules: RoadRules | null = null): void {
+export function stepCrowd(crowd: Crowd, viewer: Viewer, delta: number, cars: readonly CarBody[] = [], rules: RoadRules | null = null): void {
   if (distanceBetween(crowd.seenFrom, viewer) > CROWD.travel) welcome(crowd, viewer);
   crowd.seenFrom.x = viewer.x;
   crowd.seenFrom.z = viewer.z;
+  crowd.cars.fill(cars);
   const total = Math.min(delta, MAX_DELTA);
   const steps = Math.ceil(total / STEP);
-  for (let i = 0; i < steps; i += 1) step(crowd, viewer, total / steps, moving, rules);
+  for (let i = 0; i < steps; i += 1) step(crowd, viewer, total / steps, rules);
 }

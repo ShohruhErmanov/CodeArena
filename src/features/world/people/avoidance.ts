@@ -1,4 +1,5 @@
-import { BODY_RADIUS, type WalkMap } from "./walkMap";
+import type { Ground } from "./ground";
+import { BODY_RADIUS } from "./walkMap";
 
 /** Anything on the pavement that people walk around: each other, and the player. */
 export interface Body {
@@ -24,7 +25,7 @@ const MAX_SIDE_SPEED = 0.95;
  * Bends the wanted velocity around everybody who would come too close. Whoever meets somebody head-on keeps to the
  * right, so both give way; with no room to the side people slow down and let the other one pass.
  */
-export function avoid(self: Body, wanted: { vx: number; vz: number }, obstacles: Iterable<Obstacle>, map: Pick<WalkMap, "isPassable">): void {
+export function avoid(self: Body, wanted: { vx: number; vz: number }, obstacles: Iterable<Obstacle>, map: Pick<Ground, "isPassable">): void {
   const speed = Math.hypot(wanted.vx, wanted.vz);
   if (speed < 0.05) return;
   const forwardX = wanted.vx / speed;

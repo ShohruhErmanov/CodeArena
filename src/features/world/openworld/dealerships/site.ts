@@ -2,15 +2,16 @@ import type { Collider, WalkableRect } from "@/features/character/physics/collis
 import { sizeOf, type DecorItem, type DecorPiece } from "../decor";
 import { openGroundAt } from "../terrain";
 import { INSIDE, KIT_SIZES, type Inside, type Rect } from "./interior";
-import { LOTS, lotPoint, type DealershipId, type Lot } from "./lots";
+import { LOTS, lotPoint, type DealerMaker, type DealershipId, type Lot } from "./lots";
 import SIZES from "./sizes.json";
 
 /**
- * What stands on the plots of the two dealerships. Buildings, cars and logos come from dealerships.glb, everything green
+ * What stands on the plots of the dealerships. Buildings, cars and logos come from dealerships.glb (Chevrolet:
+ * dealership-chevrolet.glb), everything green
  * and every lamp from the decoration of the open world.
  */
 export type ShowPiece = keyof typeof SIZES;
-export const CAR_PIECES = ["bmw-x5", "bmw-m2", "bmw-m3-e36", "mercedes-amg-gt", "mercedes-300-sl", "mercedes-g-class"] as const;
+export const CAR_PIECES = ["bmw-x5", "bmw-m2", "bmw-m3-e36", "mercedes-amg-gt", "mercedes-300-sl", "mercedes-g-class", "chevrolet-damas", "chevrolet-cobalt", "chevrolet-onix", "chevrolet-equinox", "chevrolet-traverse"] as const;
 export type CarPiece = (typeof CAR_PIECES)[number];
 export const showSize = (piece: ShowPiece) => SIZES[piece].size as unknown as readonly [number, number, number];
 
@@ -39,6 +40,8 @@ export type Line = readonly [readonly [number, number], readonly [number, number
 
 export interface Site {
   lot: Lot;
+  /** The file its building and cars come from. */
+  asset: "dealerships" | "dealershipChevrolet";
   building: { x: number; z: number; width: number; depth: number };
   items: ShowItem[];
   decor: DecorItem[];
@@ -64,8 +67,8 @@ const BAY = { width: 2.8, depth: 5.2 } as const;
 const STAND = 0.22;
 
 type Paint = readonly [CarPiece, string];
+type LogoPiece = "logo-bmw" | "logo-star" | "logo-mercedes" | "logo-chevrolet" | "logo-uzauto";
 interface SitePlan {
-  brand: "mercedes" | "bmw";
   /** Distance of the building's middle from the middle of the plot, along v. */
   back: number;
   door: readonly [u: number, v: number];
@@ -76,15 +79,14 @@ interface SitePlan {
   /** Who is parked, place by place: first the sides, then the middle row. */
   parked: readonly (DecorPiece | Paint | null)[];
   /** Logos: height, size (width in metres) and place on the building. */
-  logos: readonly (readonly [piece: "logo-bmw" | "logo-star" | "logo-mercedes", u: number, y: number, v: number, size: number])[];
+  logos: readonly (readonly [piece: LogoPiece, u: number, y: number, v: number, size: number])[];
   /** Logos on both sides of the sign post, and where it stands. */
-  pylon: { u: number; logos: readonly (readonly [piece: "logo-bmw" | "logo-star" | "logo-mercedes", y: number, size: number])[] };
+  pylon: { u: number; logos: readonly (readonly [piece: LogoPiece, y: number, size: number])[] };
   trees: readonly DecorPiece[];
 }
 
 const PLANS: Record<DealershipId, SitePlan> = {
   "mercedes-dealership": {
-    brand: "mercedes",
     back: -12,
     door: [9.25, 0.6],
     outside: [[-3.2, 4.9, 34, ["mercedes-g-class", "#0e1013"]], [-10.6, 4.9, 34, ["mercedes-300-sl", "#b9bfc6"]], [3.6, 4.9, 34, ["mercedes-amg-gt", "#c99a12"]]],
@@ -95,7 +97,6 @@ const PLANS: Record<DealershipId, SitePlan> = {
     trees: ["tree-fir", "tree-fir"],
   },
   "bmw-dealership": {
-    brand: "bmw",
     back: -16,
     door: [-10, -1.4],
     outside: [[1.4, 1.2, -34, ["bmw-m2", "#14161a"]], [9.4, 1.2, -34, ["bmw-x5", "#0d56a8"]]],
@@ -105,12 +106,25 @@ const PLANS: Record<DealershipId, SitePlan> = {
     pylon: { u: 10.5, logos: [["logo-bmw", 5.55, 2.3]] },
     trees: ["tree-round", "tree-birch"],
   },
+  "chevrolet-dealership": {
+    back: -16,
+    door: [10, -1.4],
+    outside: [[-1.4, 1.2, 34, ["chevrolet-damas", "#e9edf1"]], [-9.4, 1.2, 34, ["chevrolet-traverse", "#7a0f18"]]],
+    parking: { from: 7, sides: 7, middleFrom: 9.4, middle: 5 },
+    parked: [null, "car", null, ["chevrolet-cobalt", "#8b9299"], null, null, "car-suv", null, "car", null, null, ["chevrolet-damas", "#e4e7ea"], null, null, "car-suv", null, null, "car", null, ["chevrolet-onix", "#0d56a8"], null, null, "car", null],
+    logos: [["logo-chevrolet", 10, 11.1, 11.78, 6.4], ["logo-uzauto", 10, 9.9, 11.78, 5.2]],
+    pylon: { u: -10.5, logos: [["logo-chevrolet", 6.3, 2.7], ["logo-uzauto", 5.6, 2.5]] },
+    trees: ["tree-birch", "tree-round"],
+  },
 };
+
+const ASSET: Record<DealerMaker, Site["asset"]> = { mercedes: "dealerships", bmw: "dealerships", chevrolet: "dealershipChevrolet" };
 
 function laySite(lot: Lot): Site {
   const plan = PLANS[lot.id];
   const ground = (u: number, v: number) => openGroundAt(...lotPoint(lot, u, v));
-  const site: Site = { lot, building: { x: 0, z: 0, width: 0, depth: 0 }, items: [], decor: [], stands: [], lines: [], colliders: [], floors: [], inside: INSIDE[plan.brand], level: ground(0, plan.back), inWorld: (x, z) => lotPoint(lot, x, plan.back + z), free: [], places: 0, door: lotPoint(lot, ...plan.door) };
+  const { maker } = lot;
+  const site: Site = { lot, asset: ASSET[maker], building: { x: 0, z: 0, width: 0, depth: 0 }, items: [], decor: [], stands: [], lines: [], colliders: [], floors: [], inside: INSIDE[maker], level: ground(0, plan.back), inWorld: (x, z) => lotPoint(lot, x, plan.back + z), free: [], places: 0, door: lotPoint(lot, ...plan.door) };
   const turned = Math.round(Math.sin(lot.yaw)) !== 0;
 
   /** A box along the world's axes around a rectangle of the plot. */
@@ -140,11 +154,11 @@ function laySite(lot: Lot): Site {
   };
 
   // ── The building ───────────────────────────────────────────────────────────────────────────────
-  const shell = SIZES[`showroom-${plan.brand}`];
+  const shell = SIZES[`showroom-${maker}`];
   const { level, inside } = site;
   const [bu, bv] = [(shell.x[0]! + shell.x[1]!) / 2, plan.back + (shell.z[0]! + shell.z[1]!) / 2];
   const [hu, hv] = [(shell.x[1]! - shell.x[0]!) / 2, (shell.z[1]! - shell.z[0]!) / 2];
-  show(`showroom-${plan.brand}`, 0, level, plan.back);
+  show(`showroom-${maker}`, 0, level, plan.back);
   const rect = ([minX, maxX, minZ, maxZ]: Rect) => [(minX + maxX) / 2, plan.back + (minZ + maxZ) / 2, (maxX - minX) / 2, (maxZ - minZ) / 2] as const;
   inside.walls.forEach((wall, i) => solid(`wall-${i}`, ...rect(wall), level + shell.height));
   inside.glass.forEach((pane, i) => solid(`glass-${i}`, ...rect(pane), level + shell.height));
@@ -244,9 +258,9 @@ function laySite(lot: Lot): Site {
     const [x, z] = lotPoint(lot, tu, tv);
     site.colliders.push({ kind: "cylinder", id: `${lot.id}-tree-${side}`, x, z, radius: 0.3, height: ground(tu, tv) + 5, seeThrough: true });
   }
-  const post = SIZES[`pylon-${plan.brand}`];
+  const post = SIZES[`pylon-${maker}`];
   const postFoot = ground(plan.pylon.u, edge) + 0.1;
-  show(`pylon-${plan.brand}`, plan.pylon.u, postFoot, edge);
+  show(`pylon-${maker}`, plan.pylon.u, postFoot, edge);
   solid("pylon", plan.pylon.u, edge, post.size[0]! / 2, 0.35, postFoot + post.height, true);
   for (const [piece, y, size] of plan.pylon.logos) for (const side of [1, -1]) show(piece, plan.pylon.u, postFoot + y, edge + side * (post.size[2]! / 2 + 0.04), side > 0 ? 0 : Math.PI, { scale: size });
 
@@ -259,5 +273,5 @@ function laySite(lot: Lot): Site {
 }
 
 let cached: readonly Site[] | null = null;
-/** Both dealerships, laid out once. */
+/** All dealerships, laid out once. */
 export const dealershipSites = (): readonly Site[] => (cached ??= LOTS.map(laySite));

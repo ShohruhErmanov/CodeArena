@@ -35,7 +35,7 @@ const FAR_TRIANGLES = 420;
 const HAT_TRIANGLES = { near: 180, far: 44 };
 /** A helmet and a mohawk leave no room for one. */
 const HATLESS = new Set(["Worker", "Street"]);
-const CLIPS = { Walk: "Walk", Idle_Neutral: "Idle", Wave: "Wave", Interact: "Talk" };
+const CLIPS = { Walk: "Walk", Idle_Neutral: "Idle", Wave: "Wave", Interact: "Talk", Run: "Run", HitRecieve: "Stumble", Death: "Fall", Roll: "Tumble" };
 /** Too small to see from a few metres: the hand keeps the relaxed pose these have while standing. */
 const FINGER = /^(Index|Middle|Ring|Pinky|Thumb)\d\.([LR])$/;
 

@@ -64,6 +64,11 @@ useManagedGLTF.preload = (url: string): void => {
   useGLTF.preload(url, USE_DRACO, USE_MESHOPT);
 };
 
+/** A failed download stays in the cache: dropped here, the next use of the URL asks the server again. */
+export function forgetFailedGLTF(url: string): void {
+  if (!refCounts.has(url)) useGLTF.clear(url);
+}
+
 /** Test/diagnostic helper. */
 export function getAssetRefCount(url: string): number {
   return refCounts.get(url) ?? 0;

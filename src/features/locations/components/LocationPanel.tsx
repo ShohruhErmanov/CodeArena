@@ -16,6 +16,7 @@ import { useInteriorStore as useCompanyInteriorStore } from "@/features/company-
 import { InteriorRetry } from "@/features/company-interiors/components/InteriorRetry";
 import { PracticePanel } from "./PracticePanel";
 import { useT } from "@/i18n";
+import { lotOf, type DealershipId } from "@/features/world/openworld/dealerships/lots";
 import { areaName, districtName, placeFeatures, placeText } from "@/i18n/world";
 
 const VenuePanel = lazy(() => import("@/features/economy/components/VenuePanel"));
@@ -25,7 +26,7 @@ const CAREER_LADDER = ["INTERN", "JUNIOR", "MIDDLE", "SENIOR", "TECH_LEAD", "PRI
 
 function visitShop(id: string): void {
   useInteractionStore.getState().close();
-  useGarageStore.getState().open({ kind: "shop", brand: id === "bmw-dealership" ? "BMW" : "MERCEDES_BENZ", model: null });
+  useGarageStore.getState().open({ kind: "shop", brand: lotOf(id as DealershipId).brand, model: null });
 }
 
 function PanelBody({ location }: { location: AnyLocation }) {

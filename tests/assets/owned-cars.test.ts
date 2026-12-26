@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import RIGS from "../../src/features/vehicles/config/ownedCarRigs.json";
 import { ownedCarSpec } from "../../src/features/vehicles/config/ownedCars";
 import { INSIDE, KIT_SIZES } from "../../src/features/world/openworld/dealerships/interior";
-import { MODEL_ASSETS, type OwnedCarCode } from "../../src/three/loaders/assetRegistry";
+import { MODEL_ASSETS, type DealerCarCode } from "../../src/three/loaders/assetRegistry";
 
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder });
@@ -29,7 +29,7 @@ function boxOf(document: Doc, wanted: (name: string) => boolean): Box3 {
 }
 
 describe("the cars that can be bought", () => {
-  const codes = Object.keys(RIGS) as OwnedCarCode[];
+  const codes = Object.keys(RIGS) as DealerCarCode[];
   it("are the six the dealerships show", () => {
     expect([...codes].sort()).toEqual([...INSIDE.mercedes.cars, ...INSIDE.bmw.cars].map((c) => c.piece).sort());
   });

@@ -1,5 +1,6 @@
 import { driver, getVehicleRuntimes, type VehicleRuntime } from "@/features/vehicles/runtime";
 import { pavingHeightAt } from "@/features/world/config/streets";
+import { presentPeople } from "@/features/world/people/present";
 import { inOldCity, openGroundAt } from "@/features/world/openworld/terrain";
 import { placeCars, placePosts, SOLID_CARS, SOLID_POSTS, type SolidCar } from "./colliders";
 import { PAINTS, TRAFFIC_CARS } from "./config/trafficVehicles";
@@ -30,6 +31,7 @@ const CLEARING = 32;
 /** Seconds after which a car that stands still is a parked car to everybody else, empty or with the player in it. */
 const PARKED_AFTER = { empty: 0.6, driven: 9 };
 const PLAYER_RADIUS = 0.4;
+const PERSON_RADIUS = 0.35;
 
 /**
  * The traffic of the running world: the simulation, and everything that ties it to the player. One object for the life
@@ -127,6 +129,11 @@ export class Traffic {
       if (this.isParked(car)) continue;
       const [vx, vz] = [Math.sin(car.state.yaw) * car.state.speed, Math.cos(car.state.yaw) * car.state.speed];
       for (const c of car.colliders) obstacles.push({ x: c.x, z: c.z, r: c.radius, vx, vz });
+    }
+    // Somebody who runs, lies or walks where no crossing is: drivers brake for them too.
+    for (const { x, z, vx, vz, opacity, alert } of presentPeople.list) {
+      if (opacity < 0.5 || (!alert.flight && !alert.reaction && alert.offKerb <= 0)) continue;
+      obstacles.push({ x, z, r: PERSON_RADIUS, vx, vz });
     }
     this.simulation.obstacles = obstacles;
   }

@@ -4,9 +4,10 @@ import { AnimationMixer, Matrix4, SkinnedMesh, Vector3 } from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
-import { createLook, GESTURE_SECONDS, MODELS, STRIDE } from "../../src/features/world/people/look";
+import { createLook, GESTURE_SECONDS, MODELS, RUN_STRIDE, STRIDE } from "../../src/features/world/people/look";
 import { PeopleBatch } from "../../src/features/world/people/peopleBatch";
 import type { Person } from "../../src/features/world/people/person";
+import { createAlert, MOVE_SECONDS, react } from "../../src/features/world/people/reactions";
 import { bakePoses, poseRow } from "../../src/features/world/people/poses";
 import { KEYBOARD_REACH, SEATED_CLIPS, sitDown } from "../../src/features/world/people/seated";
 import { MODEL_ASSETS } from "../../src/three/loaders/assetRegistry";
@@ -50,20 +51,23 @@ describe("city-people.glb", () => {
       const clip = (name: string) => gltf.animations.find((a) => a.name === `${rig}_${name}`)!;
       expect(clip("Wave").duration).toBeCloseTo(GESTURE_SECONDS[rig].Wave, 2);
       expect(clip("Talk").duration).toBeCloseTo(GESTURE_SECONDS[rig].Talk, 2);
-      const mixer = new AnimationMixer(gltf.scene);
-      mixer.clipAction(clip("Walk")).play();
-      const foot = gltf.scene.getObjectByName(`${rig}_FootL`)!;
-      const { duration } = clip("Walk");
-      const path = Array.from({ length: 60 }, (_, i) => {
-        mixer.setTime((i / 60) * duration);
-        gltf.scene.updateMatrixWorld(true);
-        return foot.getWorldPosition(new Vector3());
-      });
-      mixer.stopAllAction();
-      const floor = Math.min(...path.map((p) => p.y));
-      // Speed of the foot over the ground while it carries the body.
-      const speeds = path.flatMap((p, i) => (p.y < floor + 0.02 ? [(p.z - path[(i + 1) % 60]!.z) / (duration / 60)] : [])).sort((a, b) => a - b);
-      expect((speeds[Math.floor(speeds.length / 2)]! * duration) / STRIDE[rig]).toBeCloseTo(1, 1);
+      for (const move of ["Stumble", "Fall", "Tumble"] as const) expect(clip(move).duration, move).toBeCloseTo(MOVE_SECONDS[rig][move], 2);
+      for (const [name, stride] of [["Walk", STRIDE[rig]], ["Run", RUN_STRIDE[rig]]] as const) {
+        const mixer = new AnimationMixer(gltf.scene);
+        mixer.clipAction(clip(name)).play();
+        const foot = gltf.scene.getObjectByName(`${rig}_FootL`)!;
+        const { duration } = clip(name);
+        const path = Array.from({ length: 60 }, (_, i) => {
+          mixer.setTime((i / 60) * duration);
+          gltf.scene.updateMatrixWorld(true);
+          return foot.getWorldPosition(new Vector3());
+        });
+        mixer.stopAllAction();
+        const floor = Math.min(...path.map((p) => p.y));
+        // Speed of the foot over the ground while it carries the body.
+        const speeds = path.flatMap((p, i) => (p.y < floor + 0.02 ? [(p.z - path[(i + 1) % 60]!.z) / (duration / 60)] : [])).sort((a, b) => a - b);
+        expect((speeds[Math.floor(speeds.length / 2)]! * duration) / stride, `${rig} ${name}`).toBeCloseTo(1, 1);
+      }
     }
   });
 });
@@ -71,7 +75,7 @@ describe("city-people.glb", () => {
 const person = (look: Person["look"], change: Partial<Person>): Person => ({
   id: 0, look, x: 0, z: 0, vx: 0, vz: 0, heading: 0, cruise: 1.3, pace: 0, gait: 0, moving: 0, idle: 0, gesture: null, gestureTime: 0, gestureWeight: 0,
   opacity: 1, activity: "walk", left: 0, goal: null, exit: null, leader: null, followers: [], side: 0, partner: null, standX: 0, standZ: 0, faceX: 0, faceZ: 0,
-  reserved: 0, aimX: 0, aimZ: 0, aimArrives: false, aimAge: 0, lane: 0, markX: 0, markZ: 0, markAge: 0, stuck: 0, ...change,
+  reserved: 0, aimX: 0, aimZ: 0, aimArrives: false, aimAge: 0, lane: 0, markX: 0, markZ: 0, markAge: 0, stuck: 0, alert: createAlert(0), ...change,
 });
 
 describe("people batch", () => {
@@ -85,6 +89,29 @@ describe("people batch", () => {
       expect(row(poseRow(Walk, 0.5) | 0)).not.toEqual(row(poseRow(Walk, 0)));
     }
     texture.dispose();
+  });
+
+  it("bakes running and falling for the street only, and draws a fall from the walk to the ground", () => {
+    expect(bakePoses(gltf.scene, gltf.animations).clips.Man.Run).toBeUndefined();
+    const { clips } = bakePoses(gltf.scene, gltf.animations, false, true);
+    let at = 0;
+    const p = person(createLook(() => (at = (at + 0.37) % 1)), { pace: 0 });
+    const batch = new PeopleBatch(gltf.scene, gltf.animations, [p], { castShadow: false, detailReach: 20, contactOpacity: 0.4, groundAt: () => 0, moves: true });
+    const drawn = () => {
+      batch.update([p], new Vector3(), 0.016);
+      return Array.from((batch as unknown as { values: Float32Array }).values.slice(0, 3));
+    };
+    const { Fall, Run } = clips[p.look.rig];
+    p.pace = 4;
+    p.moving = 1;
+    const [, run, running] = drawn();
+    expect([run! >= Run!.row && run! <= Run!.row + Run!.frames, running]).toEqual([true, 1]);
+    react(p.alert, "Fall", 1, null);
+    p.alert.reaction!.time = MOVE_SECONDS[p.look.rig].Fall;
+    const [, row, share] = drawn();
+    expect(row).toBeCloseTo(Fall!.row + Fall!.frames, 1);
+    expect(share).toBe(1);
+    batch.dispose();
   });
 
   it.each([{ seat: 0.48, desk: 0.79, table: 0.75 }, { seat: 0.4, desk: 0.74, table: 0.76 }])("sits down on a seat of $seat m, feet on the floor, hands on the desk", (heights) => {

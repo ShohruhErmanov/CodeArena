@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { Suspense, use, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, use, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Group, Mesh, Quaternion, Vector3, type Object3D } from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { loadSimplifier } from "@/three/geometry/farVersion";
@@ -12,7 +12,8 @@ import { useDistrictStore } from "@/features/world/store/districtStore";
 import type { Vec3 } from "../config/vehicles";
 import { paintModel } from "../paint";
 import { LampSet } from "../lights/lampSet";
-import { getVehicleRuntimes, OWNED_ID, SWAY_PIVOT, type VehicleRuntime } from "../runtime";
+import { isOwnedId } from "../ownedId";
+import { getVehicleRuntimes, SWAY_PIVOT, type VehicleRuntime } from "../runtime";
 import { FarCar } from "../farCar";
 import { doorEase } from "../state/vehicleMachine";
 import { useVehicleStore } from "../store";
@@ -105,7 +106,7 @@ function Vehicle({ runtime, url, castShadow, reach }: { runtime: VehicleRuntime;
   // Only a tier with a finite reach draws far cars and waits for the simplifier.
   const simplifier = Number.isFinite(reach) ? use(loadSimplifier()) : null;
   const parts = useMemo(() => rig(runtime, scene, castShadow), [runtime, scene, castShadow]);
-  const paint = useVehicleStore((s) => (runtime.id === OWNED_ID ? s.ownedPaint : null));
+  const paint = useVehicleStore((s) => s.paints[runtime.id] ?? null);
   const holder = useRef<Group>(null);
   const farRef = useRef<FarCar | null>(null);
   const lampsRef = useRef<LampSet | null>(null);
@@ -113,7 +114,7 @@ function Vehicle({ runtime, url, castShadow, reach }: { runtime: VehicleRuntime;
   // Before the far version is made, so it shares the lamps' own materials and shines with them. The lamps copy the
   // painted materials, so both are put on together and taken off in reverse.
   useLayoutEffect(() => {
-    const unpaint = paintModel(parts.root, paint);
+    const unpaint = paintModel(parts.root, paint, runtime.spec.assetId);
     const lamps = new LampSet(parts.root, parts.sprung, runtime.spec);
     lampsRef.current = lamps;
     return () => {
@@ -160,10 +161,28 @@ function modelUrl({ spec }: VehicleRuntime, variant: "full" | "lite"): string | 
   return asset?.path ? externalAssetUrl(asset, undefined, variant) : null;
 }
 
+/** The player's own cars are loaded from here on, and let go a little further out, metres. */
+const OWNED_LOAD = 170;
+const OWNED_DROP = 210;
+
+/** Which of the player's own cars are near enough to be loaded; looked at twice a second. */
+function useOwnedNear(): ReadonlySet<string> {
+  const [near, setNear] = useState<ReadonlySet<string>>(() => new Set());
+  const clock = useRef(Infinity);
+  useFrame(({ camera }, delta) => {
+    clock.current += delta;
+    if (clock.current < 0.5) return;
+    clock.current = 0;
+    const next = getVehicleRuntimes().filter((v) => isOwnedId(v.id) && Math.hypot(v.state.x - camera.position.x, v.state.z - camera.position.z) < (near.has(v.id) ? OWNED_DROP : OWNED_LOAD));
+    if (next.length !== near.size || next.some((v) => !near.has(v.id))) setNear(new Set(next.map((v) => v.id)));
+  });
+  return near;
+}
+
 /**
  * The drivable cars. High draws the full models, Low and Medium their lite copies (same parts); a parked
  * car beyond `carDetailReach` is drawn as one simplified mesh per material. A car streams with the district it stands in,
- * and is always drawn, in full, while someone is in it.
+ * and is always drawn, in full, while someone is in it. The player's own cars may stand anywhere: they stream by distance.
  */
 export function Vehicles({ profile }: { profile: QualityProfile }) {
   const runtimes = getVehicleRuntimes();
@@ -171,6 +190,7 @@ export function Vehicles({ profile }: { profile: QualityProfile }) {
   const districts = useVehicleStore((s) => s.districts);
   const active = useVehicleStore((s) => s.vehicleId);
   useVehicleStore((s) => s.fleet); // the list above changes in place
+  const near = useOwnedNear();
   const variant = profile.tier === "high" ? "full" : "lite";
   const castShadow = profile.shadows && profile.tier === "high";
 
@@ -178,7 +198,7 @@ export function Vehicles({ profile }: { profile: QualityProfile }) {
     <group name="vehicles">
       {runtimes.map((runtime) => {
         const district = districts[runtime.id];
-        const visible = runtime.id === active || district === null || district === undefined || loaded.has(district);
+        const visible = runtime.id === active || (isOwnedId(runtime.id) ? near.has(runtime.id) : district === null || district === undefined || loaded.has(district));
         if (!visible) return null;
         const url = modelUrl(runtime, variant);
         if (!url) return null;

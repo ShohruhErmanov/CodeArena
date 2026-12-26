@@ -3,7 +3,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { BrandMark } from "@/components/layout/BrandMark";
 import { WorldInfoPanel } from "@/components/layout/WorldInfoPanel";
 import { readDeviceHints, resolveQuality } from "@/features/world/config/quality";
-import { JoinButton } from "@/components/layout/JoinButton";
+import { AccountButton } from "@/components/layout/AccountButton";
 import { MoneyChip } from "@/features/economy/components/MoneyChip";
 import { useJobsStore } from "@/features/economy/jobs";
 import { WeatherBadge } from "@/features/world/climate/WeatherBadge";
@@ -95,8 +95,10 @@ export function WorldPage() {
           )}
         >
           {/* A phone has it in the corner opposite the panel; held sideways, in the middle, where the directions leave room. */}
-          <MoneyChip className="max-md:fixed max-md:top-3 max-md:right-3 max-md:[@media(max-height:32rem)]:right-1/2 max-md:[@media(max-height:32rem)]:translate-x-1/2" />
-          <JoinButton className="max-md:fixed max-md:top-3 max-md:right-3 max-md:[@media(max-height:32rem)]:right-1/2 max-md:[@media(max-height:32rem)]:translate-x-1/2" />
+          <div className="flex items-center gap-1.5 max-md:fixed max-md:top-3 max-md:right-3 max-md:[@media(max-height:32rem)]:right-1/2 max-md:[@media(max-height:32rem)]:translate-x-1/2">
+            <MoneyChip />
+            <AccountButton />
+          </div>
           <WorldInfoPanel />
           <WeatherBadge />
           <CurrentJob />

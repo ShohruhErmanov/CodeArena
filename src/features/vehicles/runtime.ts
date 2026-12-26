@@ -5,6 +5,8 @@ import { VEHICLES, type Vec3, type VehicleSpec } from "./config/vehicles";
 import { createEngine, type EngineState } from "./physics/engine";
 import { createVehicleState, footprint, type VehicleState } from "./physics/vehiclePhysics";
 import { districtAt } from "@/features/world/config/districts";
+import { OWNED_CAR_CODES, type OwnedCarCode } from "@/three/loaders/assetRegistry";
+import { isOwnedId, ownedId } from "./ownedId";
 import { useVehicleStore } from "./store";
 import { createLevels, createLights, type LampLevels, type LightState } from "./state/lights";
 import { createDoor, createDriverMachine, createDriverPose, type DoorState, type DriverMachine, type DriverPose, type Refusal } from "./state/vehicleMachine";
@@ -123,27 +125,39 @@ function createRuntime(id: string, spec: VehicleSpec, { x, z, yaw, y }: VehicleR
   return runtime;
 }
 
-// ── The player's own car ─────────────────────────────────────────────────────────────────────────
+// ── The player's own cars ────────────────────────────────────────────────────────────────────────
 
-/** There is at most one of it, so the rounds that make it solid are always in the world; unused they are far outside. */
-export const OWNED_ID = "owned";
-const ownedRounds = roundsOf(OWNED_ID);
+/** The rounds that make them solid are always in the world, since its list of colliders is fixed; unused they are far outside. */
+const ownedRounds = new Map(OWNED_CAR_CODES.map((code) => [code, roundsOf(ownedId(code))]));
 
-/** Puts the player's car into the world in place of the one that was there, or takes it away. */
-export function setOwnedCar(car: { spec: VehicleSpec; place: VehicleRuntime["parked"]; authorize: NonNullable<VehicleRuntime["authorize"]> } | null): VehicleRuntime | null {
+/** Puts a car of the player into the world, in place of the same one if it is there already, or takes it away. */
+export function setOwnedCar(code: OwnedCarCode, car: { spec: VehicleSpec; place: VehicleRuntime["parked"]; authorize: NonNullable<VehicleRuntime["authorize"]> } | null): VehicleRuntime | null {
+  const id = ownedId(code);
   const all = getVehicleRuntimes();
-  const before = all.findIndex((v) => v.id === OWNED_ID);
+  const before = all.findIndex((v) => v.id === id);
   if (before >= 0) all.splice(before, 1);
-  for (const c of ownedRounds) c.x = c.z = NOWHERE;
-  const runtime = car ? createRuntime(OWNED_ID, car.spec, car.place, ownedRounds) : null;
+  const rounds = ownedRounds.get(code)!;
+  for (const c of rounds) c.x = c.z = NOWHERE;
+  const runtime = car ? createRuntime(id, car.spec, car.place, rounds) : null;
   if (runtime && car) {
     runtime.authorize = car.authorize;
     all.push(runtime);
   }
   const store = useVehicleStore.getState();
-  store.setDistrict(OWNED_ID, runtime ? districtAt(runtime.state.x, runtime.state.z) : null);
+  store.setDistrict(id, runtime ? districtAt(runtime.state.x, runtime.state.z) : null);
   store.set({ fleet: store.fleet + 1 });
   return runtime;
+}
+
+/** Puts a parked car somewhere else at once. */
+export function moveVehicle(v: VehicleRuntime, { x, y, z, yaw }: VehicleRuntime["parked"]): void {
+  Object.assign(v.state, { x, y, z, yaw });
+  v.parked = { x, y, z, yaw };
+  v.lastSafe = { x, z, yaw };
+  snapshot(v.state, v.prev);
+  snapshot(v.state, v.view);
+  syncColliders(v);
+  useVehicleStore.getState().setDistrict(v.id, districtAt(x, z));
 }
 
 function blankView(): VehicleView {
@@ -197,7 +211,7 @@ export function getVehicle(id: string | null): VehicleRuntime | undefined {
 
 /** Collider objects for buildCollisionWorld: the same objects every time, moved by syncColliders. */
 export function vehicleColliders(): CylinderCollider[] {
-  return [...getVehicleRuntimes().filter((v) => v.id !== OWNED_ID).flatMap((v) => v.colliders), ...ownedRounds];
+  return [...getVehicleRuntimes().filter((v) => !isOwnedId(v.id)).flatMap((v) => v.colliders), ...[...ownedRounds.values()].flat()];
 }
 
 export function syncColliders(v: VehicleRuntime): void {
@@ -248,6 +262,7 @@ export function toWorld(matrix: Matrix4, p: Vec3 | readonly number[], out: Vecto
 /** Test helper: forget all cars and the driver. */
 export function resetVehicles(): void {
   runtimes = null;
+  for (const c of [...ownedRounds.values()].flat()) c.x = c.z = NOWHERE;
   driver.machine = createDriverMachine();
   driver.pose = createDriverPose();
 }

@@ -2,7 +2,9 @@ import { Compass, Navigation2, ZoomIn } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useIsTouchDevice } from "@/features/character/input/useIsTouchDevice";
 import { playerSpot } from "@/features/character/playerSpot";
-import { ownedSpot } from "@/features/garage/liveSpot";
+import { ownedSpots } from "@/features/garage/liveSpot";
+import { useGarageStore } from "@/features/garage/store";
+import { ownedId } from "@/features/vehicles/ownedId";
 import { useVehicleStore } from "@/features/vehicles/store";
 import { loadMap, useMapWindow } from "@/features/world/map/mapWindow";
 import { useT } from "@/i18n";
@@ -103,20 +105,21 @@ export function MiniMap() {
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const [w, h] = [Math.round(width * ratio), Math.round(height * ratio)];
       if (w === 0 || h === 0) return;
-      const { phase, speedKmh } = useVehicleStore.getState();
+      const { phase, speedKmh, vehicleId } = useVehicleStore.getState();
       const wide = phase === "seated" ? nearer(CAR_SCALE, FAST.scale, Math.min(1, speedKmh / FAST.kmh)) : WALK_SCALE;
       const scale = wide * ZOOMS[zoom]! * (touch ? 0.75 : 1);
       shown = shown ? { yaw: turnTo(shown.yaw, at.yaw, 1 - Math.exp(-dt * 7)), scale: nearer(shown.scale, scale, 1 - Math.exp(-dt * 2.5)) } : { yaw: at.yaw, scale };
       const { route, waypoint } = useNavigationStore.getState();
-      const parked = phase === "seated" ? null : ownedSpot();
+      // All of the player's cars but the one they sit in, which is where the arrow is.
+      const cars = ownedSpots(useGarageStore.getState().garage).filter((c) => ownedId(c.vehicle.model.code) !== vehicleId);
       // Standing still, nothing has to be drawn again.
-      const state = [at.x.toFixed(2), at.z.toFixed(2), shown.yaw.toFixed(3), shown.scale.toFixed(3), w, h, plan !== null, route?.length, waypoint?.chosenAt, live.along.toFixed(1), parked?.x.toFixed(1), parked?.z.toFixed(1), pictures.current.filter((p) => p.icon).length].join();
+      const state = [at.x.toFixed(2), at.z.toFixed(2), shown.yaw.toFixed(3), shown.scale.toFixed(3), w, h, plan !== null, route?.length, waypoint?.chosenAt, live.along.toFixed(1), ...cars.map((c) => `${c.x.toFixed(1)} ${c.z.toFixed(1)}`), pictures.current.filter((p) => p.icon).length].join();
       if (state === drawn) return;
       drawn = state;
       if (element.width !== w || element.height !== h) [element.width, element.height] = [w, h];
       const picture: MiniMapFrame = {
         width, height, ratio, x: at.x, z: at.z, yaw: shown.yaw, scale: shown.scale, headingUp: orientation === "heading", north,
-        plan, route, passed: live.along, target: waypoint, pois: pictures.current, car: parked,
+        plan, route, passed: live.along, target: waypoint, pois: pictures.current, cars,
       };
       drawMiniMap(ctx, picture);
     };

@@ -1,10 +1,14 @@
 import { AnimationMixer, DataTexture, DataUtils, HalfFloatType, LinearFilter, Matrix4, RGBAFormat, SkinnedMesh, type AnimationClip, type Bone, type Object3D, type Quaternion, type Vector3 } from "three";
 import type { Rig } from "./look";
+import type { Move } from "./reactions";
 import { SEATED_CLIPS, sitDown, type SeatedClip, type SeatHeights } from "./seated";
 import { SIT_SECONDS, sitDown as sitAtDesk } from "./sitting";
 
 export type ClipName = "Walk" | "Idle" | "Wave" | "Talk";
 const CLIP_NAMES: readonly ClipName[] = ["Walk", "Idle", "Wave", "Talk"];
+/** Only the pedestrians run, stumble and fall. */
+export type MoveClip = "Run" | Move;
+const MOVE_CLIPS: readonly MoveClip[] = ["Run", "Stumble", "Fall", "Tumble"];
 const RIGS: readonly Rig[] = ["Man", "Woman"];
 const FRAMES_PER_SECOND = 30;
 
@@ -19,7 +23,7 @@ export interface Poses {
   /** One row per frame, three texels per joint: the upper rows of the matrix that moves a vertex from the bind pose. */
   texture: DataTexture;
   /** The seated clips are computed, not part of the model file: all where the heights of a room's seats were given, only `Sit` for `true`. */
-  clips: Record<Rig, Record<ClipName, BakedClip> & Partial<Record<SeatedClip, BakedClip>>>;
+  clips: Record<Rig, Record<ClipName, BakedClip> & Partial<Record<SeatedClip | MoveClip, BakedClip>>>;
 }
 
 /** Row to read for a moment of a clip, `at` from 0 to 1. Between two rows the GPU blends them. */
@@ -38,9 +42,10 @@ function posedFor(bones: readonly Bone[], pose: () => void, read: () => void): v
   });
 }
 
-const isSeated = (name: ClipName | SeatedClip): name is SeatedClip => name === "Drive" || (SEATED_CLIPS as readonly string[]).includes(name);
+type AnyClip = ClipName | SeatedClip | MoveClip;
+const isSeated = (name: AnyClip): name is SeatedClip => name === "Drive" || (SEATED_CLIPS as readonly string[]).includes(name);
 /** The clip of the file a baked clip is made from. */
-const sourceOf = (name: ClipName | SeatedClip): ClipName => (isSeated(name) ? "Idle" : name);
+const sourceOf = (name: AnyClip): ClipName | MoveClip => (isSeated(name) ? "Idle" : name);
 
 /** Returns a function that puts every node back to where it is now. */
 function rememberPose(scene: Object3D): () => void {
@@ -55,9 +60,10 @@ function rememberPose(scene: Object3D): () => void {
 }
 
 /** Plays every clip once and writes the skeletons into a texture, so the GPU can pose each person on its own. */
-export function bakePoses(scene: Object3D, animations: readonly AnimationClip[], seated: boolean | SeatHeights = false): Poses {
+export function bakePoses(scene: Object3D, animations: readonly AnimationClip[], seated: boolean | SeatHeights = false, moves = false): Poses {
   const seats = typeof seated === "object" ? seated : null;
-  const names: readonly (ClipName | SeatedClip)[] = seats ? [...CLIP_NAMES, ...SEATED_CLIPS, ...(seats.wheel ? (["Drive"] as const) : [])] : CLIP_NAMES;
+  const base: readonly AnyClip[] = seats ? [...CLIP_NAMES, ...SEATED_CLIPS, ...(seats.wheel ? (["Drive"] as const) : [])] : CLIP_NAMES;
+  const names = moves ? [...base, ...MOVE_CLIPS] : base;
   const skeletons = RIGS.map((rig) => {
     let found: SkinnedMesh | null = null;
     scene.traverse((object) => {
@@ -111,7 +117,8 @@ export function bakePoses(scene: Object3D, animations: readonly AnimationClip[],
       const mixer = new AnimationMixer(scene);
       mixer.clipAction(animations.find((a) => a.name === `${rig}_${sourceOf(name)}`)!).play();
       for (let frame = 0; frame <= frames; frame += 1) {
-        mixer.setTime((duration * (frame % frames)) / frames);
+        // A fall ends on the ground; everything else is a loop, or ends as it began.
+        mixer.setTime(name === "Fall" ? Math.min(duration * 0.999, (duration * frame) / frames) : (duration * (frame % frames)) / frames);
         if (seats && isSeated(name)) {
           scene.updateMatrixWorld(true);
           posedFor(bones, () => sitDown(bones, name, (frame % frames) / frames, seats), () => write(row + frame));

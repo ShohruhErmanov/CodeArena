@@ -238,6 +238,12 @@ export const AREA_LOCATIONS: readonly AreaLocation[] = [
     description: "A white showroom with a tall blue entrance portal. BMW X5 cars stand behind the glass, on the forecourt and in the car park.",
     features: ["BMW X5 in several colours", "Large customer car park with a way in from the ring road", "Lit logos and showroom at night"],
   }),
+  dealership("chevrolet-dealership", "shopping", {
+    name: "Chevrolet Showroom (UzAuto Motors)",
+    summary: "Chevrolet dealership on the western ring road.",
+    description: "A graphite showroom with a golden entrance portal, a canopy on columns and a glazed roof lantern. Onix, Cobalt, Equinox, Damas and Traverse stand behind the glass and on the forecourt.",
+    features: ["Damas, Cobalt, Onix, Tracker, Equinox, Traverse and Tahoe", "Large customer car park with a way in from the ring road", "Lit sign and showroom at night"],
+  }),
   // The same points as VENUES in backend/src/config/economy.ts (tests/economy-places.test.ts).
   venue("city-cafe", "shopping", "open-block-236", [110.5, 240.6], Math.PI * 1.5, {
     name: "City Café",

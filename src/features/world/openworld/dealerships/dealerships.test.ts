@@ -24,9 +24,9 @@ const pieceOf = (id: string) => (id.includes("-inside-") ? id.replace(/-(-1|0|1)
 
 describe("the plots", () => {
   it("lie outside the old city, in different quarters, far from each other", () => {
-    expect(LOTS.map((l) => areaAt(l.x, l.z))).toEqual(["business", "shopping"]);
+    expect(LOTS.map((l) => areaAt(l.x, l.z))).toEqual(["business", "shopping", null]);
     for (const l of LOTS) for (const u of [-l.hx, l.hx]) for (const v of [-l.hz, l.hz]) expect(inOldCity(...lotPoint(l, u, v)), l.id).toBe(false);
-    expect(Math.hypot(LOTS[0]!.x - LOTS[1]!.x, LOTS[0]!.z - LOTS[1]!.z)).toBeGreaterThan(500);
+    for (const [i, a] of LOTS.entries()) for (const b of LOTS.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(200);
   });
   it("turn between the plot's axes and the world's without loss", () => {
     for (const l of LOTS) {
@@ -68,7 +68,7 @@ describe("the plots", () => {
 describe("what stands on them", () => {
   it("stays on its plot and never stands in something else", () => {
     for (const site of sites) {
-      const cars = site.items.filter((i) => /^(bmw-(x5|m2|m3-e36)|mercedes-(amg-gt|300-sl|g-class))$/.test(i.piece));
+      const cars = site.items.filter((i) => /^(bmw-(x5|m2|m3-e36)|mercedes-(amg-gt|300-sl|g-class)|chevrolet-[a-z]+)$/.test(i.piece));
       expect(cars.length).toBeGreaterThanOrEqual(4);
       expect(site.places).toBeGreaterThanOrEqual(14);
       for (const c of site.colliders) {
@@ -90,8 +90,10 @@ describe("what stands on them", () => {
     }
   });
   it("shows only its own brand, and buildings that differ", () => {
-    const [mercedes, bmw] = sites.map((s) => new Set(s.items.map((i) => i.piece)));
+    const [mercedes, bmw, chevrolet] = sites.map((s) => new Set(s.items.map((i) => i.piece)));
     expect([...mercedes!].filter((p) => bmw!.has(p))).toEqual([]);
+    expect([...chevrolet!].filter((p) => bmw!.has(p) || mercedes!.has(p))).toEqual([]);
+    expect([...chevrolet!]).toEqual(expect.arrayContaining(["showroom-chevrolet", "chevrolet-cobalt", "chevrolet-onix", "chevrolet-damas", "logo-chevrolet", "logo-uzauto", "pylon-chevrolet"]));
     expect([...mercedes!]).toEqual(expect.arrayContaining(["showroom-mercedes", "mercedes-amg-gt", "mercedes-300-sl", "mercedes-g-class", "logo-star", "logo-mercedes", "pylon-mercedes"]));
     expect([...bmw!]).toEqual(expect.arrayContaining(["showroom-bmw", "bmw-x5", "logo-bmw", "pylon-bmw"]));
     expect(showSize("showroom-mercedes")).not.toEqual(showSize("showroom-bmw"));
@@ -143,7 +145,7 @@ describe("ways in", () => {
       };
       const walk = reached(false);
       expect(walk(...door, 0.6), lot.id).toBe(true);
-      for (const spot of DEALER_SPOTS.filter((s) => (s.brand === "BMW") === (lot.id === "bmw-dealership"))) expect(walk(spot.point[0], spot.point[1], spot.radius), spot.id).toBe(true);
+      for (const spot of DEALER_SPOTS.filter((s) => s.brand === lot.brand)) expect(walk(spot.point[0], spot.point[1], spot.radius), spot.id).toBe(true);
       // With the doorway shut nobody gets in.
       const outside = reached(true);
       expect(outside(...door, 2.5), lot.id).toBe(true);
@@ -160,7 +162,8 @@ describe("as places", () => {
       expect(LOCATIONS_BY_ID.get(l.id)).toBe(l);
       expect(INTERACTIVE_LOCATIONS).toContain(l);
       expect(LOCATIONS.some((o) => o.id === l.id)).toBe(false);
-      expect(areaAt(...l.point)).toBe(l.areaId);
+      // The Chevrolet dealership stands across the ring road from its quarter.
+      expect([l.areaId, null]).toContain(areaAt(...l.point));
     }
   });
   it("takes a traveller to the door, looking at it", () => {

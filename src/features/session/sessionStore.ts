@@ -38,8 +38,9 @@ export const useSessionStore = create<SessionState>()((set) => ({
       adoptServerAvatar(user);
       set({ status: "authenticated", user });
     } catch (error) {
-      // 401: signed out. No response at all: the API is not running; the 3D world still works.
-      set({ status: error instanceof ApiRequestError && error.status === 0 ? "offline" : "anonymous", user: null });
+      // 401: signed out. No response, or a server without its database (5xx): nobody can say who this is; the 3D world still works.
+      const unanswered = error instanceof ApiRequestError && (error.status === 0 || error.status >= 500);
+      set({ status: unanswered ? "offline" : "anonymous", user: null });
     }
   },
   signIn: async (email, password) => {

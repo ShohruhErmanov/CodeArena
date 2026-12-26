@@ -21,7 +21,7 @@ function Preview({ model, paint = null }: { model: VehicleModel; paint?: string 
   const t = useT();
   return (
     <div className="relative h-[34dvh] min-h-44 shrink-0 overflow-hidden rounded-xl border border-line bg-[radial-gradient(ellipse_at_50%_75%,#24365e,#0d1427_70%)] md:h-auto md:min-h-64 md:flex-1">
-      <ErrorBoundary fallback={null}>
+      <ErrorBoundary fallback={<p role="alert" className="absolute inset-0 grid place-content-center p-4 text-center text-sm">{t("garage.shop.previewFailed")}</p>}>
         <Suspense fallback={<LoaderCircle aria-hidden="true" className="absolute top-1/2 left-1/2 size-6 -translate-1/2 text-muted motion-safe:animate-spin" />}>
           <CarPreview code={model.code} paint={paint} label={t("garage.shop.preview", { name: model.name })} />
         </Suspense>
@@ -62,6 +62,7 @@ function Waiting() {
   if (!failed) return <p role="status" className="flex items-center gap-2 p-6 text-sm text-muted"><LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" /> {t("garage.loading")}</p>;
   return (
     <div className="grid justify-items-start gap-3 p-6">
+      <p className="max-w-[60ch] leading-relaxed">{t("garage.failed")}</p>
       <ProblemNote />
       <Button variant="secondary" onClick={() => void load()}><RotateCcw /> {t("garage.retry")}</Button>
     </div>
@@ -112,6 +113,9 @@ function Purchase({ model, owned }: { model: VehicleModel; owned: OwnedVehicle |
   const signedIn = useSignedIn();
   const { garage, busy, bought, buy, spawn, open } = useGarageStore();
   const coins = useEconomyStore((s) => s.wallet?.balance);
+  const walletProblem = useEconomyStore((s) => s.problem);
+  const load = useGarageStore((s) => s.load);
+  const failed = useGarageStore((s) => s.problem !== null);
   const [confirming, setConfirming] = useState<Currency | null>(null);
 
   if (owned) {
@@ -137,7 +141,9 @@ function Purchase({ model, owned }: { model: VehicleModel; owned: OwnedVehicle |
       </div>
     );
   }
-  if (!garage) return null;
+  const again = <Button variant="secondary" onClick={() => void load()}><RotateCcw /> {t("garage.retry")}</Button>;
+  // The reason is told just above.
+  if (!garage) return failed ? <div>{again}</div> : <p role="status" className="text-sm text-muted">{t("garage.loading")}</p>;
   const offers = {
     COINS: { price: model.priceCoins, left: (coins ?? 0) - model.priceCoins },
     XP: { price: model.priceXp, left: garage.xpBalance - model.priceXp },
@@ -164,7 +170,13 @@ function Purchase({ model, owned }: { model: VehicleModel; owned: OwnedVehicle |
           </Button>
         ))}
       </div>
-      {offers.COINS.left < 0 && <p className="text-sm text-accent">{t("garage.shop.missing", { missing: number(-offers.COINS.left), xp: number(Math.max(0, -offers.XP.left)) })}</p>}
+      {coins === undefined && walletProblem && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+          <p>{t("garage.shop.noWallet")} {walletProblem}</p>
+          {again}
+        </div>
+      )}
+      {coins !== undefined && offers.COINS.left < 0 && <p className="text-sm text-accent">{t("garage.shop.missing", { missing: number(-offers.COINS.left), xp: number(Math.max(0, -offers.XP.left)) })}</p>}
     </div>
   );
 }
@@ -177,7 +189,7 @@ function Shop({ view }: { view: Extract<GarageView, { kind: "shop" }> }) {
   if (!catalog) return <Waiting />;
   const models = catalog.filter((m) => m.brand === view.brand);
   const model = models.find((m) => m.code === view.model) ?? models[0];
-  if (!model) return null;
+  if (!model) return <p className="p-6 leading-relaxed">{t("garage.shop.empty")}</p>;
   const ownedOf = (code: string) => garage?.vehicles.find((v) => v.model.code === code);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-5 md:flex-row">
@@ -279,7 +291,7 @@ function MyGarage({ vehicleId }: { vehicleId: string | null }) {
           <Button disabled={busy} onClick={() => void spawn(vehicle)}><CarFront /> {vehicle.status === "ACTIVE" ? t("garage.garage.again") : t("garage.garage.spawn")}</Button>
           {vehicle.status === "ACTIVE" && <Button variant="secondary" disabled={busy} onClick={() => void park(vehicle)}><Warehouse /> {t("garage.garage.park")}</Button>}
         </div>
-        {vehicles.length > 1 && <p className="text-sm text-muted">{t("garage.garage.one")}</p>}
+        <p className="text-sm text-muted">{t("garage.garage.kept")}</p>
       </section>
     </div>
   );

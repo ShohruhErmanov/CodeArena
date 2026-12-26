@@ -27,8 +27,8 @@ interface MapCanvasProps {
   onSelect: (place: MapPlace) => void;
   onLesson: (lesson: number) => void;
   player: PlayerSpot | null;
-  /** The player's own car while it is out; nobody else sees it. */
-  car: MapCar | null;
+  /** The player's own cars in the city; nobody else sees them. */
+  cars: readonly MapCar[];
   /** A click on the plan itself, beside every marker. */
   onPoint: (x: number, z: number) => void;
   waypoint: Waypoint | null;
@@ -60,7 +60,7 @@ function RouteLine({ route, passed }: { route: Route; passed: number }) {
 }
 
 /** The city plan with pan, zoom, markers and the player's arrow. */
-export function MapCanvas({ selected, onSelect, onLesson, player, car, onPoint, waypoint, route, passed }: MapCanvasProps) {
+export function MapCanvas({ selected, onSelect, onLesson, player, cars, onPoint, waypoint, route, passed }: MapCanvasProps) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<MapSize>({ width: 0, height: 0 });
@@ -176,6 +176,7 @@ export function MapCanvas({ selected, onSelect, onLesson, player, car, onPoint, 
     const { left, top } = project(view, size, x, z);
     return { transform: `translate(${left}px, ${top}px)` };
   };
+  const isCar = (id: string) => selected?.kind === "vehicle" && selected.id === id;
   // Seen from far, the old city is small: its places shrink and its district names make room.
   const distant = view.scale < cityScale(size) * 0.62;
   const [w, h] = [size.width / (view.scale || 1), size.height / (view.scale || 1)];
@@ -303,21 +304,22 @@ export function MapCanvas({ selected, onSelect, onLesson, player, car, onPoint, 
             );
           })}
 
-          {car && (
+          {cars.map((car) => (
             <button
+              key={car.id}
               type="button"
               onClick={() => onSelect({ kind: "vehicle", id: car.id, x: car.x, z: car.z })}
               aria-label={t("garage.map.mine", { name: car.name })}
-              aria-pressed={selected?.kind === "vehicle"}
-              className="group absolute top-0 left-0 z-[15] cursor-pointer"
+              aria-pressed={isCar(car.id)}
+              className={cn("group absolute top-0 left-0 cursor-pointer hover:z-[17]", isCar(car.id) ? "z-[16]" : "z-[15]")}
               style={at(car.x, car.z)}
             >
-              <span className="absolute grid size-8 -translate-1/2 place-items-center rounded-full border-2 border-background bg-accent text-background shadow-[0_4px_14px_rgb(2_6_18/0.9)] transition-transform group-hover:scale-115">
+              <span className={cn("absolute grid size-8 -translate-1/2 place-items-center rounded-full border-2 border-background bg-accent text-background shadow-[0_4px_14px_rgb(2_6_18/0.9)] transition-transform group-hover:scale-115", isCar(car.id) ? "ring-4 ring-white/20" : distant && "scale-75")}>
                 <CarFront aria-hidden="true" className="size-4.5" />
               </span>
-              <span className={cn("absolute top-5 -translate-x-1/2 rounded bg-background/90 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap", selected?.kind === "vehicle" ? "block" : "hidden group-hover:block group-focus-visible:block")}>{car.name}</span>
+              <span className={cn("absolute top-5 -translate-x-1/2 rounded bg-background/90 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap", isCar(car.id) ? "block" : "hidden group-hover:block group-focus-visible:block")}>{car.name}</span>
             </button>
-          )}
+          ))}
 
           {waypoint && (
             <div role="img" aria-label={t("navigation.destination")} className="pointer-events-none absolute top-0 left-0 z-20" style={at(waypoint.x, waypoint.z)}>

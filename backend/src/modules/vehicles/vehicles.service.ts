@@ -14,13 +14,15 @@ type Tx = Prisma.TransactionClient;
 
 const MODEL_SELECT = { code: true, brand: true, name: true, category: true, priceXp: true, priceCoins: true } satisfies Prisma.VehicleModelSelect;
 const VEHICLE_SELECT = {
-  id: true, plate: true, purchasePrice: true, paidWith: true, paint: true, purchasedAt: true, status: true, x: true, z: true, yaw: true,
+  id: true, plate: true, purchasePrice: true, paidWith: true, paint: true, purchasedAt: true, updatedAt: true, status: true, x: true, y: true, z: true, yaw: true,
   model: { select: MODEL_SELECT },
 } satisfies Prisma.OwnedVehicleSelect;
 
-function toView({ x, z, yaw, ...vehicle }: Prisma.OwnedVehicleGetPayload<{ select: typeof VEHICLE_SELECT }>) {
-  return { ...vehicle, place: x === null || z === null || yaw === null ? null : { x, z, yaw } };
+function toView({ x, y, z, yaw, ...vehicle }: Prisma.OwnedVehicleGetPayload<{ select: typeof VEHICLE_SELECT }>) {
+  return { ...vehicle, place: x === null || z === null || yaw === null ? null : { x, y, z, yaw } };
 }
+
+const IN_GARAGE = { status: "GARAGED", x: null, y: null, z: null, yaw: null } as const;
 
 /** Vehicles bought with CA Coins or XP. The owner is always the session user; what others own can be neither used nor moved. */
 @Injectable()
@@ -72,28 +74,27 @@ export class VehiclesService {
     return plate;
   }
 
-  /** Puts a vehicle into the world; the owner's other one there goes back to the garage. */
-  async spawn(userId: string, id: string, { x, z, yaw }: VehiclePlaceDto) {
+  /** Puts a vehicle into the world, or to another place of it. The owner's other vehicles stay where they are. */
+  async spawn(userId: string, id: string, { x, y, z, yaw }: VehiclePlaceDto) {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM developer_profiles WHERE user_id = ${userId}::uuid FOR UPDATE`;
       await this.requireOwner(tx, userId, id);
-      await tx.ownedVehicle.updateMany({ where: { ownerId: userId, status: "ACTIVE", id: { not: id } }, data: { status: "GARAGED", x: null, z: null, yaw: null } });
-      await tx.ownedVehicle.update({ where: { id }, data: { status: "ACTIVE", x, z, yaw } });
+      await tx.ownedVehicle.update({ where: { id }, data: { status: "ACTIVE", x, y: y ?? null, z, yaw } });
       return this.garage(userId, tx);
     });
   }
 
   /** Where the vehicle was driven to. */
-  async move(userId: string, id: string, { x, z, yaw }: VehiclePlaceDto) {
+  async move(userId: string, id: string, { x, y, z, yaw }: VehiclePlaceDto) {
     // Not a second look and then a write: the vehicle may be sent to the garage in between.
-    const { count } = await this.prisma.ownedVehicle.updateMany({ where: { id, ownerId: userId, status: "ACTIVE" }, data: { x, z, yaw } });
+    const { count } = await this.prisma.ownedVehicle.updateMany({ where: { id, ownerId: userId, status: "ACTIVE" }, data: { x, y: y ?? null, z, yaw } });
     if (count === 0) await this.requireActive(userId, id);
-    return { id, place: { x, z, yaw } };
+    return { id, place: { x, y: y ?? null, z, yaw } };
   }
 
   async park(userId: string, id: string) {
     await this.requireOwner(this.prisma, userId, id);
-    await this.prisma.ownedVehicle.updateMany({ where: { id, ownerId: userId }, data: { status: "GARAGED", x: null, z: null, yaw: null } });
+    await this.prisma.ownedVehicle.updateMany({ where: { id, ownerId: userId }, data: IN_GARAGE });
     return this.garage(userId);
   }
 

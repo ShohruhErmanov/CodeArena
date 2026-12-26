@@ -278,6 +278,12 @@ const en = {
       description: "A white showroom with a tall blue entrance portal. BMW X5 cars stand behind the glass, on the forecourt and in the car park.",
       features: { f1: "BMW X5 in several colours", f2: "Large customer car park with a way in from the ring road", f3: "Lit logos and showroom at night" },
     },
+    "chevrolet-dealership": {
+      name: "Chevrolet Showroom (UzAuto Motors)",
+      summary: "Chevrolet dealership on the western ring road.",
+      description: "A graphite showroom with a golden entrance portal, a canopy on columns and a glazed roof lantern. Onix, Cobalt, Equinox, Damas and Traverse stand behind the glass and on the forecourt.",
+      features: { f1: "Damas, Cobalt, Onix, Tracker, Equinox, Traverse and Tahoe", f2: "Large customer car park with a way in from the ring road", f3: "Lit sign and showroom at night" },
+    },
     "expressjs-building": {
       name: "Express.js Building",
       summary: "Express.js practice: 12 lessons.",
@@ -561,6 +567,12 @@ const uz: Translation<typeof en> = {
       description: "Baland koʻk kirish portali bor oq salon. BMW X5 mashinalari shisha ortida, maydonda va avtoturargohda turadi.",
       features: { f1: "Bir necha rangdagi BMW X5", f2: "Halqa yoʻldan kiriladigan katta avtoturargoh", f3: "Tunda yoritilgan logotiplar va salon" },
     },
+    "chevrolet-dealership": {
+      name: "Chevrolet saloni (UzAuto Motors)",
+      summary: "Gʻarbiy halqa yoʻldagi Chevrolet avtosaloni.",
+      description: "Oltin rang kirish portali, ustunli soyabon va tomida shisha fonari bor grafit rangli salon. Onix, Cobalt, Equinox, Damas va Traverse shisha ortida va maydonda turadi.",
+      features: { f1: "Damas, Cobalt, Onix, Tracker, Equinox, Traverse va Tahoe", f2: "Halqa yoʻldan kiriladigan katta avtoturargoh", f3: "Tunda yoritilgan yozuv va salon" },
+    },
     "expressjs-building": {
       name: "Express.js binosi",
       summary: "Express.js amaliyoti: 12 ta dars.",
@@ -843,6 +855,12 @@ const ru: Translation<typeof en> = {
       summary: "Автосалон на южной кольцевой дороге.",
       description: "Белый салон с высоким синим порталом входа. BMW X5 стоят за стеклом, на площадке и на парковке.",
       features: { f1: "BMW X5 в нескольких цветах", f2: "Большая парковка с въездом с кольцевой дороги", f3: "Ночная подсветка логотипов и салона" },
+    },
+    "chevrolet-dealership": {
+      name: "Салон Chevrolet (UzAuto Motors)",
+      summary: "Автосалон Chevrolet на западной кольцевой дороге.",
+      description: "Графитовый салон с золотым порталом входа, навесом на колоннах и стеклянным фонарём на крыше. Onix, Cobalt, Equinox, Damas и Traverse стоят за стеклом и на площадке.",
+      features: { f1: "Damas, Cobalt, Onix, Tracker, Equinox, Traverse и Tahoe", f2: "Большая парковка с въездом с кольцевой дороги", f3: "Ночная подсветка вывески и салона" },
     },
     "expressjs-building": {
       name: "Здание Express.js",

@@ -43,7 +43,7 @@ import { VehicleAudio } from "@/features/vehicles/components/VehicleAudio";
 import { VehicleSystem } from "@/features/vehicles/components/VehicleSystem";
 import { VehicleCamera } from "@/features/vehicles/components/VehicleCamera";
 import { useVehicleStore } from "@/features/vehicles/store";
-import { OwnedCar } from "@/features/garage/components/OwnedCar";
+import { OwnedCars } from "@/features/garage/components/OwnedCars";
 import { VenueMarkers } from "@/features/economy/components/VenueMarkers";
 import { RouteGuide } from "@/features/navigation/scene/RouteGuide";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -172,7 +172,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
 
       {exploring ? (
         <>
-          <OwnedCar world={world} />
+          <OwnedCars world={world} />
           <VehicleSystem runtime={runtime} world={world} nodeRef={playerRef} />
           <VehicleAudio />
           <InteriorSystem runtime={runtime} nodeRef={playerRef} />

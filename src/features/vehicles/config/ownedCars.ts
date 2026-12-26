@@ -1,11 +1,11 @@
-import type { OwnedCarCode } from "@/three/loaders/assetRegistry";
+import { CITY_CAR_ASSETS, isCityCar, type DealerCarCode, type OwnedCarCode } from "@/three/loaders/assetRegistry";
 import RIGS from "./ownedCarRigs.json";
 import { mirrorLamps } from "./lamps";
 import { MALIBU_TUNING } from "./tuning";
-import type { Vec3, VehicleSpec, VehicleTuning } from "./vehicles";
+import { VEHICLES_BY_ASSET, type Vec3, type VehicleSpec, type VehicleTuning } from "./vehicles";
 
 /**
- * The cars sold by the dealerships. Their models are bodies with four wheels that turn (scripts/assets/build-owned-cars.mjs);
+ * The cars sold by the dealerships. Chevrolets are the drivable cars of the city; the other models are bodies with four wheels that turn (scripts/assets/build-owned-cars.mjs);
  * doors and cabin are part of the body, so the driver's place is worked out from the size of the car.
  */
 interface Character {
@@ -13,7 +13,7 @@ interface Character {
   seatBack: number;
   tuning: Partial<VehicleTuning>;
 }
-const CHARACTER: Record<OwnedCarCode, Character> = {
+const CHARACTER: Record<DealerCarCode, Character> = {
   "bmw-x5": { seatBack: 0.02, tuning: { maxSpeed: 38, acceleration: 5.6, brake: 10, rollPerG: 0.01 } },
   "bmw-m2": { seatBack: 0.1, tuning: { maxSpeed: 43, acceleration: 7.2, brake: 11.5, grip: 8.6, steerRate: 2.6, yawResponse: 7.5, rollPerG: 0.005 } },
   "bmw-m3-e36": { seatBack: 0.08, tuning: { maxSpeed: 39, acceleration: 6, brake: 10.5, grip: 7.8, steerRate: 2.5, yawResponse: 7, rollPerG: 0.007 } },
@@ -26,6 +26,14 @@ const HEAD_ROOM = 0.95;
 const vec = (v: readonly number[]): Vec3 => [v[0]!, v[1]!, v[2]!];
 
 export function ownedCarSpec(code: OwnedCarCode, name: string): VehicleSpec {
+  if (!isCityCar(code)) return sealedCarSpec(code, name);
+  // The same car as the one in the streets, with its doors, cabin and lamps.
+  const spec = VEHICLES_BY_ASSET.get(CITY_CAR_ASSETS[code]);
+  if (!spec) throw new Error(`${code} has no drivable model`);
+  return { ...spec, name };
+}
+
+function sealedCarSpec(code: DealerCarCode, name: string): VehicleSpec {
   const rig = RIGS[code];
   const [width, height, length] = vec(rig.size);
   const wheels = { fl: vec(rig.wheels.fl), fr: vec(rig.wheels.fr), rl: vec(rig.wheels.rl), rr: vec(rig.wheels.rr) };

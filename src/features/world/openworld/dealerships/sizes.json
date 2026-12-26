@@ -52,5 +52,38 @@
   },
   "logo-mercedes": {
     "size": [1, 0.12, 0]
+  },
+  "showroom-chevrolet": {
+    "size": [33, 13.84, 25.83],
+    "x": [-15.31, 16.17],
+    "z": [-11.6, 11.76],
+    "height": 12.86
+  },
+  "pylon-chevrolet": {
+    "size": [3.5, 8.2, 0.52],
+    "x": [-1.51, 1.51],
+    "z": [-0.17, 0.17],
+    "height": 8.16
+  },
+  "chevrolet-damas": {
+    "size": [1.62, 1.92, 3.47]
+  },
+  "chevrolet-cobalt": {
+    "size": [1.93, 1.54, 4.48]
+  },
+  "chevrolet-onix": {
+    "size": [2.05, 1.69, 4.47]
+  },
+  "chevrolet-equinox": {
+    "size": [2.13, 1.73, 4.61]
+  },
+  "chevrolet-traverse": {
+    "size": [2.26, 1.84, 5.2]
+  },
+  "logo-chevrolet": {
+    "size": [1, 0.13, 0]
+  },
+  "logo-uzauto": {
+    "size": [1, 0.09, 0]
   }
 }

@@ -1,5 +1,6 @@
 import type { AvatarClip } from "@/features/avatar/types/avatar";
 import type { DriverPoseFrame } from "@/features/vehicles/avatar/driverPose";
+import { resolveCircle, type CollisionWorld } from "./physics/collision";
 import type { CharacterState } from "./controllers/characterController";
 import { PerspectiveCamera, type Camera } from "three";
 
@@ -37,6 +38,23 @@ export function recordClip(runtime: CharacterRuntime, clip: AvatarClip): void {
 
 export function recordVehiclePose(runtime: CharacterRuntime, pose: DriverPoseFrame | null): void {
   runtime.vehiclePose = pose;
+}
+
+/** Longest step back in one frame, metres: a shove is never a jump. */
+const STEP_BACK = 0.08;
+
+/** Somebody was bumped into: the player loses speed, and steps back from a body that cannot make room. Empties `shove`. */
+export function shovePlayer({ character: c }: CharacterRuntime, shove: { vx: number; vz: number; x: number; z: number }, world: CollisionWorld): void {
+  c.vx += shove.vx;
+  c.vz += shove.vz;
+  const length = Math.hypot(shove.x, shove.z);
+  if (length > 1e-4 && c.grounded) {
+    const share = Math.min(1, STEP_BACK / length);
+    const free = resolveCircle(world, c.x + shove.x * share, c.z + shove.z * share, 0.35, c.y, 0.4);
+    c.x = free.x;
+    c.z = free.z;
+  }
+  shove.vx = shove.vz = shove.x = shove.z = 0;
 }
 
 export function orbitCamera(runtime: CharacterRuntime, deltaYaw: number, deltaPitch: number, clampPitch: (pitch: number) => number): void {

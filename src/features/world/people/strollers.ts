@@ -2,9 +2,15 @@ import { resolveCircle, type CollisionWorld } from "@/features/character/physics
 import { openLayout } from "../openworld/layout";
 import { CITY_EDGE, ROADS, type RoadSpec } from "../openworld/plan";
 import { halfWidths, openGroundAt, SEGMENTS, surfaceKindAt } from "../openworld/terrain";
-import { animate, clearStreets, CROWD, type Crowd, type Viewer } from "./crowd";
+import type { CarBody } from "./cars";
+import { resolveContacts } from "./contact";
+import { animate, clearStreets, CROWD, giveWay, move, type Crowd, type Viewer } from "./crowd";
+import { goAroundCars, mindCars } from "./danger";
+import type { Ground } from "./ground";
 import type { Person } from "./person";
+import { calmDown, isDown } from "./reactions";
 import type { RoadRules } from "./roadRules";
+import { BODY_RADIUS } from "./walkMap";
 
 /**
  * The same pedestrians in the open world. Its pavements and park paths are long simple lines, so people there follow a line
@@ -103,6 +109,22 @@ function linksOf(rules: RoadRules): ReturnType<typeof layLinks> {
 }
 export const openLinks = (rules: RoadRules): ReadonlyMap<Lane, { start: readonly Link[]; end: readonly Link[] }> => linksOf(rules);
 
+/** Grass, pavement and paths are free for a step aside; water, walls and trees are solids. */
+const solids: CollisionWorld = { colliders: [], walkables: [], bounds: { minX: -1e4, maxX: 1e4, minZ: -1e4, maxZ: 1e4 } };
+const keepOut = (x: number, z: number) => {
+  solids.colliders = openLayout().colliders;
+  return resolveCircle(solids, x, z, BODY_RADIUS, openGroundAt(x, z), 0.35);
+};
+const openGround: Ground = {
+  isPassable: (x, z) => surfaceKindAt(x, z) !== "road" && !keepOut(x, z).collided,
+  isRoad: (x, z) => surfaceKindAt(x, z) === "road",
+  isPavement: (x, z) => {
+    const kind = surfaceKindAt(x, z);
+    return kind !== null && kind !== "road";
+  },
+  keepOut,
+};
+
 interface Walk {
   lane: Lane;
   /** Position along the lane, in points, and the way it is walked. */
@@ -133,7 +155,8 @@ function appear(crowd: Crowd, strollers: Strollers, near: readonly { lane: Lane;
   if (!atOnce && seen && distance < CROWD.appear.unseenBeyond) return;
   if (crowd.people.some((o) => o !== p && o.opacity > 0 && Math.hypot(o.x - x, o.z - z) < 2)) return;
   strollers.walks.set(p, { ...spot, way: crowd.random() < 0.5 ? 1 : -1 });
-  Object.assign(p, { x, z, activity: "walk", opacity: atOnce ? 1 : 0 });
+  Object.assign(p, { x, z, activity: "walk", opacity: atOnce ? 1 : 0, vx: 0, vz: 0, stuck: 0, markAge: 0 });
+  calmDown(p.alert);
 }
 
 /** The next point of the way: along the line, or at its end over a crossing to another one. */
@@ -157,35 +180,72 @@ function arriveAt(walk: Walk): void {
   }
 }
 
+const wanted = { vx: 0, vz: 0 };
+
+/** After a run, or a fall, the way goes on from the nearest point of the line and not from where it was left. */
+function pickUp(p: Person, walk: Walk): void {
+  if (walk.link) return;
+  let best = Infinity;
+  const here = Math.floor(walk.at);
+  for (let at = Math.max(0, here - 8); at <= Math.min(walk.lane.points.length - 1, here + 8); at += 1) {
+    const [x, z] = walk.lane.points[at]!;
+    const distance = Math.hypot(x - p.x, z - p.z);
+    if (distance >= best) continue;
+    best = distance;
+    walk.at = at;
+  }
+}
+
+/** Turns round when something will not let them through; gives up the second time. */
+function checkProgress(p: Person, walk: Walk, dt: number, waits: boolean): boolean {
+  p.markAge = waits ? 0 : p.markAge + dt;
+  if (p.markAge === 0) [p.markX, p.markZ] = [p.x, p.z];
+  if (p.markAge < 4) return true;
+  const moved = Math.hypot(p.x - p.markX, p.z - p.markZ);
+  p.markAge = 0;
+  p.stuck = moved > 0.8 ? 0 : p.stuck + 1;
+  if (p.stuck === 1 && !walk.link) walk.way = walk.way > 0 ? -1 : 1;
+  return p.stuck < 2;
+}
+
+/** One step of somebody on a line; false when the way is over. */
 function follow(crowd: Crowd, p: Person, walk: Walk, viewer: Viewer, dt: number, rules: RoadRules | null): boolean {
+  const wasBusy = p.alert.flight !== null || isDown(p.alert);
   const next = aimOf(walk, crowd.random, rules);
   if (!next) return false;
   const [dx, dz] = [next[0] - p.x, next[1] - p.z];
-  const distance = Math.hypot(dx, dz);
-  if (distance < 0.4) {
+  const distance = Math.hypot(dx, dz) || 1;
+  if (distance < 0.6) {
     arriveAt(walk);
     rules?.mayGoOn(p.x, p.z, p.vx, p.vz, p.cruise);
-    return true;
   }
-  // Waits for a player who stands in the way.
-  const [px, pz] = [viewer.x - p.x, viewer.z - p.z];
-  const blocked = Math.hypot(px, pz) < 1.1 && px * dx + pz * dz > 0;
   const goes = rules?.mayGoOn(p.x, p.z, dx, dz, p.cruise) ?? true;
   // Behind somebody who waits at the kerb.
-  const queues = crowd.people.some((o) => o !== p && o.activity === "walk" && o.pace < 0.25 && Math.hypot(o.x - p.x, o.z - p.z) < 0.75 && (o.x - p.x) * dx + (o.z - p.z) * dz > 0.3 * distance && Math.cos(o.heading - p.heading) > 0.3);
-  const speed = blocked || !goes || queues ? 0 : p.cruise;
-  const k = Math.min(1, dt * 5);
-  p.vx += ((dx / distance) * speed - p.vx) * k;
-  p.vz += ((dz / distance) * speed - p.vz) * k;
-  p.x += p.vx * dt;
-  p.z += p.vz * dt;
-  return true;
+  const queues = crowd.near.near(p.x, p.z, 1).some((o) => o !== p && o.activity === "walk" && o.pace < 0.25 && !isDown(o.alert) && Math.hypot(o.x - p.x, o.z - p.z) < 0.75 && (o.x - p.x) * dx + (o.z - p.z) * dz > 0.3 * distance && Math.cos(o.heading - p.heading) > 0.3);
+  const waits = !goes || queues;
+  const speed = waits ? 0 : p.cruise;
+  wanted.vx = (dx / distance) * speed;
+  wanted.vz = (dz / distance) * speed;
+  const afraid = mindCars(p, wanted, crowd.cars, crowd.near, openGround, Math.hypot(viewer.x - p.x, viewer.z - p.z), dt);
+  if (!afraid) {
+    giveWay(crowd, p, wanted, viewer, openGround);
+    goAroundCars(p, wanted, crowd.cars, openGround);
+  }
+  if (wasBusy && !p.alert.flight && !isDown(p.alert)) pickUp(p, walk);
+  move(p, wanted, openGround, dt, walk.link !== undefined);
+  return checkProgress(p, walk, dt, waits || afraid);
 }
 
 /** One frame in the open world. The first one takes the people over from the old city's streets. */
-export function stepStrollers(crowd: Crowd, strollers: Strollers, viewer: Viewer, delta: number, rules: RoadRules | null = null): void {
-  const dt = Math.min(delta, 0.15);
-  if (dt <= 0) return;
+export function stepStrollers(crowd: Crowd, strollers: Strollers, viewer: Viewer, delta: number, rules: RoadRules | null = null, cars: readonly CarBody[] = []): void {
+  crowd.cars.fill(cars);
+  // Short enough to stay stable after a slow frame.
+  const total = Math.min(delta, 0.15);
+  const steps = Math.ceil(total / 0.05);
+  for (let i = 0; i < steps; i += 1) stepOnce(crowd, strollers, viewer, total / steps, rules);
+}
+
+function stepOnce(crowd: Crowd, strollers: Strollers, viewer: Viewer, dt: number, rules: RoadRules | null): void {
   rules?.begin();
   const travelled = Math.hypot(viewer.x - strollers.seenFrom.x, viewer.z - strollers.seenFrom.z) > CROWD.travel * 2;
   strollers.seenFrom = { x: viewer.x, z: viewer.z };
@@ -203,24 +263,32 @@ export function stepStrollers(crowd: Crowd, strollers: Strollers, viewer: Viewer
         return at % 3 === 0 && d > 6 && d < CROWD.appear.to ? [{ lane, at }] : [];
       }),
     ));
-  for (const p of crowd.people) {
+  const from = crowd.people.map((p) => ({ x: p.x, z: p.z }));
+  crowd.near.fill(crowd.people.filter((p) => strollers.walks.has(p)));
+  for (const [i, p] of crowd.people.entries()) {
     const walk = strollers.walks.get(p);
     if (!walk) {
       p.left -= dt;
       if (!fresh && p.left > 0) continue;
       p.left = 0.5 + crowd.random();
       appear(crowd, strollers, nearby(), p, viewer, fresh);
+      from[i] = { x: p.x, z: p.z };
       continue;
     }
-    const [fromX, fromZ] = [p.x, p.z];
     if (p.activity === "walk" && (!follow(crowd, p, walk, viewer, dt, rules) || Math.hypot(p.x - viewer.x, p.z - viewer.z) > CROWD.forget)) p.activity = "fade";
-    animate(p, fromX, fromZ, dt);
-    if (p.activity === "fade" && p.opacity <= 0) {
-      strollers.walks.delete(p);
-      p.activity = "away";
-      p.left = crowd.random() * 2;
-    }
   }
+  const out = crowd.people.filter((p) => strollers.walks.has(p));
+  crowd.near.fill(out);
+  resolveContacts(out, crowd.near, crowd.cars, openGround, viewer.riding ? null : viewer, crowd.recoil, dt);
+  crowd.people.forEach((p, i) => {
+    if (!strollers.walks.has(p)) return;
+    animate(p, from[i]!.x, from[i]!.z, dt);
+    if (p.activity !== "fade" || p.opacity > 0) return;
+    strollers.walks.delete(p);
+    calmDown(p.alert);
+    p.activity = "away";
+    p.left = crowd.random() * 2;
+  });
 }
 
 /** Back in the old city: its own streets take over. */

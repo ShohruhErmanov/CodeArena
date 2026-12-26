@@ -1,5 +1,6 @@
 import type { Look } from "./look";
 import type { Place } from "./place";
+import type { Alert } from "./reactions";
 import type { SeatedAct } from "./seated";
 
 /**
@@ -66,4 +67,6 @@ export interface Person {
   markZ: number;
   markAge: number;
   stuck: number;
+  /** Danger, bumps and what they do to the body. */
+  alert: Alert;
 }

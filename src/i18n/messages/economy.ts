@@ -16,6 +16,7 @@ const en = {
     SKILL_LEVEL: "Skill confirmed: {name}",
     PROMOTION: "Career: {name}",
     REPAINT: "Car repainted",
+    TEST_GRANT: "Test coins",
   },
   products: { coffee: { name: "Coffee" }, "energy-drink": { name: "Energy drink" }, lunch: { name: "Lunch" }, "running-shoes": { name: "Running shoes" } },
   wallet: {
@@ -120,6 +121,7 @@ const uz: Translation<typeof en> = {
     SKILL_LEVEL: "Koʻnikma tasdiqlandi: {name}",
     PROMOTION: "Karyera: {name}",
     REPAINT: "Mashina qayta boʻyaldi",
+    TEST_GRANT: "Sinov uchun tangalar",
   },
   products: { coffee: { name: "Qahva" }, "energy-drink": { name: "Energetik ichimlik" }, lunch: { name: "Tushlik" }, "running-shoes": { name: "Yugurish poyabzali" } },
   wallet: {
@@ -224,6 +226,7 @@ const ru: Translation<typeof en> = {
     SKILL_LEVEL: "Навык подтверждён: {name}",
     PROMOTION: "Карьера: {name}",
     REPAINT: "Автомобиль перекрашен",
+    TEST_GRANT: "Тестовые монеты",
   },
   products: { coffee: { name: "Кофе" }, "energy-drink": { name: "Энергетик" }, lunch: { name: "Обед" }, "running-shoes": { name: "Кроссовки" } },
   wallet: {

@@ -6,6 +6,12 @@ export type Rig = "Man" | "Woman";
 /** Metres walked during one cycle of the walk clip, at the size of the model: feet then do not slide. */
 export const STRIDE: Record<Rig, number> = { Man: 1.72, Woman: 1.8 };
 
+/** The same for the run clip. Between these paces (m/s) a walk becomes a run; the run clip starts on the other foot. */
+export const RUN_STRIDE: Record<Rig, number> = { Man: 2.5, Woman: 2.5 };
+const RUN = { from: 2.3, to: 3.1 };
+export const RUN_PHASE = 0.33;
+export const runShare = (pace: number): number => Math.min(1, Math.max(0, (pace - RUN.from) / (RUN.to - RUN.from)));
+
 /** Length of the gestures in the model file, seconds. */
 export const GESTURE_SECONDS = { Man: { Wave: 5 / 3, Talk: 1.25 }, Woman: { Wave: 25 / 12, Talk: 19 / 12 } } as const;
 

@@ -8,6 +8,7 @@ import { useCameraStore } from "@/features/character/camera/cameraStore";
 import { inputStore, resetInput } from "@/features/character/input/inputStore";
 import { developerApi } from "@/features/developer/api";
 import { AREA_LOCATIONS, LOCATIONS } from "@/features/locations/registry/locations";
+import { useGarageStore } from "@/features/garage/store";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { useVehicleStore } from "@/features/vehicles/store";
 import { useDistrictStore } from "@/features/world/store/districtStore";
@@ -21,7 +22,7 @@ function keep<T>(store: StoreApi<T>) {
   const initial = store.getState();
   return () => store.setState(initial, true);
 }
-const resets = [keep(useWorldStore), keep(useCameraStore), keep(useLocaleStore), keep(useDistrictStore), keep(useVehicleStore), keep(useNavigationStore)];
+const resets = [keep(useWorldStore), keep(useCameraStore), keep(useLocaleStore), keep(useDistrictStore), keep(useVehicleStore), keep(useNavigationStore), keep(useGarageStore)];
 let host: HTMLElement;
 let app: Root;
 
@@ -146,6 +147,27 @@ describe("world map", () => {
       await click(buttons(`Travel to ${name}`)[0]!);
       expect(useDistrictStore.getState().travelRequest).toEqual({ areaId, locationId: id });
     }
+  });
+
+  it("marks every own car where it stands, and says which one it is", async () => {
+    const cars = [["chevrolet-onix", "Chevrolet Onix", -151.6, 249.4], ["bmw-m3-e36", "BMW M3 (E36)", 397, -310.1]] as const;
+    const garage = {
+      xpBalance: 0,
+      vehicles: cars.map(([code, name, x, z], i) => ({
+        id: `car-${i}`, plate: `CA 00${i} AAA`, paint: null, status: "ACTIVE" as const, place: { x, y: 0, z, yaw: 0 }, purchasedAt: "2026-12-25T10:00:00.000Z", updatedAt: "2026-12-25T11:00:00.000Z",
+        model: { code, name, brand: code.startsWith("bmw") ? "BMW" as const : "CHEVROLET" as const, category: "SEDAN" as const, priceXp: 1, priceCoins: 1 },
+      })),
+    };
+    await act(async () => useGarageStore.setState({ garage: garage as unknown as ReturnType<typeof useGarageStore.getState>["garage"] }));
+    await open();
+    const marks = cars.map(([, name]) => buttons(`My vehicle: ${name}`)[0]!);
+    expect(marks.every(Boolean)).toBe(true);
+    expect(new Set(marks.map((m) => m.style.cssText)).size).toBe(2);
+    await click(marks[0]!);
+    expect(map().textContent).toContain("CA 000 AAA");
+    expect(map().textContent).not.toContain("CA 001 AAA");
+    await act(async () => useGarageStore.setState({ garage: null }));
+    expect(buttons("My vehicle: Chevrolet Onix")).toHaveLength(0);
   });
 
   it("does not travel from a car or without the 3D city", async () => {
