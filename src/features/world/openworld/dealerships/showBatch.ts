@@ -3,7 +3,7 @@ import { applyClimate } from "@/three/materials/climateMaterial";
 import { uNight } from "../decorBatch";
 import { CAR_PIECES, type ShowItem, type ShowPiece } from "./site";
 
-type Finish = "matte" | "gloss" | "paint" | "chrome" | "glass" | "room" | "pane";
+type Finish = "matte" | "gloss" | "paint" | "chrome" | "glass" | "room" | "pane" | "window" | "cabin";
 const CARS: ReadonlySet<ShowPiece> = new Set<ShowPiece>(CAR_PIECES);
 const isLogo = (piece: ShowPiece) => piece.startsWith("logo-");
 
@@ -146,6 +146,7 @@ export function buildShow(scene: Object3D, items: readonly ShowItem[], { lite, c
       const solid = CARS.has(piece) ? finish === "paint" || finish === "matte" : finish !== "pane" && finish !== "room";
       mesh.castShadow = castShadow && !logo && solid;
       mesh.receiveShadow = !logo && finish !== "pane";
+      if (finish === "window") mesh.renderOrder = 1;
       if (finish === "pane") mesh.renderOrder = 2;
       mesh.computeBoundingSphere();
       (CARS.has(piece) ? result.cars : result.fixed).push(mesh);

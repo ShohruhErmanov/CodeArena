@@ -1,4 +1,4 @@
-export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "perchingBirds" | "cityPeople" | "trafficSignals" | "trafficCars" | "seasons" | "openWorldDecor" | "dealerships" | OwnedCarAssetId | "officeKit" | "venueKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
+export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "perchingBirds" | "cityPeople" | "trafficSignals" | "trafficCars" | "seasons" | "openWorldDecor" | "dealerships" | "dealershipChevrolet" | OwnedCarAssetId | "officeKit" | "venueKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
 /** The nine buildings with a Blender-made facade and rooms behind their door. */
 export type LandmarkAssetId =
   | "developerTower"
@@ -23,9 +23,25 @@ export type InteriorAssetId =
   | "nodejsBuildingInterior";
 export type SettingAssetId = "settingPlaza" | "settingTech" | "settingLearning" | "settingCompetition" | "settingCompany" | "settingMarketplace";
 
-/** The cars of the dealerships, one file each, with wheels that turn (the codes of the API's catalogue). */
-export type OwnedCarCode = "bmw-x5" | "bmw-m2" | "bmw-m3-e36" | "mercedes-amg-gt" | "mercedes-300-sl" | "mercedes-g-class";
-export type OwnedCarAssetId = `car:${OwnedCarCode}`;
+/** Cars of the dealerships with a file of their own under assets/3d/vehicles (the codes of the API's catalogue). */
+export type DealerCarCode = "bmw-x5" | "bmw-m2" | "bmw-m3-e36" | "mercedes-amg-gt" | "mercedes-300-sl" | "mercedes-g-class";
+export type OwnedCarAssetId = `car:${DealerCarCode}`;
+/** Cars of the dealerships whose models also stand in the city: external-assets.json, by the id there. */
+export const CITY_CAR_ASSETS = {
+  "chevrolet-damas": "chevrolet-damas-70f855",
+  "chevrolet-cobalt": "chevrolet-cobalt-ltz-2014-f91cbe",
+  "chevrolet-onix": "chevrolet-onix-bfd798",
+  "chevrolet-tracker": "2022-chevrolet-tracker-rs-335t-43e737",
+  "chevrolet-equinox": "chevrolet-equinox-rs-5ce094",
+  "chevrolet-traverse": "2025-chevrolet-traverse-lt-da39e6",
+  "chevrolet-tahoe": "chevrolet-tahoe-1dd788",
+} as const;
+export type CityCarCode = keyof typeof CITY_CAR_ASSETS;
+/** Every car a player can own. */
+export type OwnedCarCode = DealerCarCode | CityCarCode;
+export const DEALER_CAR_CODES: readonly DealerCarCode[] = ["mercedes-g-class", "mercedes-amg-gt", "mercedes-300-sl", "bmw-m3-e36", "bmw-x5", "bmw-m2"];
+export const OWNED_CAR_CODES: readonly OwnedCarCode[] = [...DEALER_CAR_CODES, ...(Object.keys(CITY_CAR_ASSETS) as CityCarCode[])];
+export const isCityCar = (code: OwnedCarCode): code is CityCarCode => code in CITY_CAR_ASSETS;
 
 export interface ModelAsset {
   id: AssetId;
@@ -38,9 +54,9 @@ export interface ModelAsset {
 }
 
 /** Third-party CC BY models: assets-src/third-party/dealerships/sources.json. Loaded for a preview, or for a car that is out. */
-function ownedCar<Code extends OwnedCarCode>(code: Code, label: string) {
+function ownedCar<Code extends DealerCarCode>(code: Code, label: string) {
   const id = `car:${code}` as const;
-  const asset: ModelAsset = { id, label, path: `assets/3d/vehicles/${code}.glb`, maxBytes: 230_000, maxTriangles: 13_100 };
+  const asset: ModelAsset = { id, label, path: `assets/3d/vehicles/${code}.glb`, maxBytes: 300_000, maxTriangles: 18_100 };
   return { [id]: asset } as { [K in typeof id]: ModelAsset };
 }
 
@@ -180,7 +196,7 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     id: "cityPeople",
     label: "City people",
     path: "assets/3d/characters/city-people.glb",
-    maxBytes: 460_000,
+    maxBytes: 590_000,
     maxTriangles: 33_300,
   },
   // Traffic lights and road signs, and the cars of the city's traffic (src/features/traffic).
@@ -211,8 +227,15 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
     id: "dealerships",
     label: "Car dealerships",
     path: "assets/3d/districts/dealerships.glb",
-    maxBytes: 1_500_000,
-    maxTriangles: 118_000,
+    maxBytes: 1_900_000,
+    maxTriangles: 142_000,
+  },
+  dealershipChevrolet: {
+    id: "dealershipChevrolet",
+    label: "Chevrolet dealership",
+    path: "assets/3d/districts/dealership-chevrolet.glb",
+    maxBytes: 1_750_000,
+    maxTriangles: 125_000,
   },
   seasons: {
     id: "seasons",

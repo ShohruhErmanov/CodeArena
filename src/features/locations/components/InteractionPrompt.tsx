@@ -1,6 +1,6 @@
 import { useJobsStore } from "@/features/economy/jobs";
 import { useGarageStore } from "@/features/garage/store";
-import { MODEL_ASSETS } from "@/three/loaders/assetRegistry";
+import { ownedCarLabel } from "@/features/vehicles/ownedCarUrl";
 import { dealerSpot } from "@/features/world/openworld/dealerships/dealerSpots";
 import { interact } from "@/features/interiors/interact";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
@@ -36,7 +36,7 @@ export function InteractionPrompt({ touch }: { touch: boolean }) {
   const computer = nearbyId ? computerById(nearbyId) : undefined;
   const moving = useInteriorStore((s) => s.phase !== "idle");
   const lessonText = useLessonPromptText(location?.lessonNumber ?? null);
-  const name = dealer ? (dealer.kind === "car" ? MODEL_ASSETS[`car:${dealer.model}`].label : t(`garage.roles.${dealer.role}`)) : computer ? t("world.computer.tap") : spot ? t(`world.interior.${spot.kind}.name`) : (lessonText?.name ?? (location ? placeText(t, location.id, "name", location.name) : ""));
+  const name = dealer ? (dealer.kind === "car" ? ownedCarLabel(dealer.model) : t(`garage.roles.${dealer.role}`)) : computer ? t("world.computer.tap") : spot ? t(`world.interior.${spot.kind}.name`) : (lessonText?.name ?? (location ? placeText(t, location.id, "name", location.name) : ""));
   const summary = dealer
     ? (dealer.kind === "car" ? t("garage.spot.carSummary") : t("garage.spot.staffSummary", { brand: t(`garage.brands.${dealer.brand}`) }))
     : spot

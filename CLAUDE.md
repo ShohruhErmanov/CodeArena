@@ -56,9 +56,11 @@ non-commercial; its link beside the values and the CC BY credits in the info pan
 The open world around the old city (2026-12-24, `src/features/world/openworld/`, `docs/3d/OPEN_WORLD.md`): roads, river, lakes, areas and hills all come from
 `plan.ts`, read alike by drawing, collision, map and pedestrians. The old city (±150 m) keeps its coordinates; areas are not districts and hold no gameplay.
 Its decoration, shops, suburb houses and trees are third-party models (`docs/3d/OPEN_WORLD_DECOR.md`, `asset:open-world`, CC0 and CC BY 3.0); `/credits` lists them and must stay.
-Two car dealerships stand in it (2026-12-24, `openworld/dealerships/`, `docs/3d/DEALERSHIPS.md`, `asset:dealerships`): places of an area (`AREA_LOCATIONS`), not of a district;
+Car dealerships stand in it (2026-12-24, `openworld/dealerships/`, `docs/3d/DEALERSHIPS.md`, `asset:dealerships`): places of an area (`AREA_LOCATIONS`), not of a district;
 one walks in and buys cars with XP from the staff (`src/features/garage/`, `backend/src/modules/vehicles`): the server owns prices, balance, ownership and who drives;
 `xp` is all XP earned (ranks count it), `xpSpent` what was paid, so spend only through `XpLedgerService.spend`. Seed: `npm --prefix backend run db:seed:vehicles`.
+A third, Chevrolet (2026-12-25, `chevrolet-dealership`, `dealership-chevrolet.glb`), sells the city's own Chevrolets. Every bought car stays in the city where it was left
+(`garage/ownedCar.ts`; many `ACTIVE` rows per owner, never garage or move one on restore). Windows of cars are see-through; X5, M2, AMG GT and G-Class carry the Tahoe's cabin.
 BMW and Mercedes logos are trademarks, so the disclaimers in the panel and on `/credits` must stay.
 Economy (2026-12-25, `backend/src/modules/economy` and `jobs`, client `src/features/economy/`, `docs/phase-3/ECONOMY.md`): CA Coins change only through
 `WalletService` (append-only `coin_transactions`, one idempotency key per payment; lock the profile before the wallet); every number is in
@@ -68,6 +70,8 @@ at run time, so a new road needs no extra data; planning happens five times a se
 AI traffic with working lights (2026-12-25, `src/features/traffic/`, `docs/traffic/`, start with `AI_TRAFFIC_SYSTEM.md`; `asset:traffic-signals`, `asset:traffic-cars`): the lane graph
 is computed from `streets.ts` and `plan.ts`, the simulation runs in fixed steps without three.js or React, and one controller per junction feeds lenses, drivers, people,
 the player's red-light stop and the display. Its cars are light copies of five CC BY cars only: never add one with a non-commercial licence. F8 (dev or `?debug`) shows its inner life.
+Pedestrian contact and danger (2026-12-26, `docs/3d/PEDESTRIANS.md`, `src/features/world/people/`): `crowd.ts` and `strollers.ts` share `danger.ts` (cars) and
+`contact.ts` (bumps, falls); no physics engine. New movers that people must meet become a `CarBody` in `streetCars.ts`; every `Person` needs `alert: createAlert(id)`.
 Performance (2026-12-25, `docs/performance/`, start with `PERFORMANCE_FINAL_REPORT.md`): shaders are compiled beside the page by `ProgramGate` (`src/three/utils/programGate.ts`);
 call `prepareToShow` before showing something hidden with new materials. Heavy arithmetic goes through `workerClient` or `inSteps`. F9 (dev or `?debug`) shows the performance
 panel; `npm run perf:startup|perf:play|perf:memory|perf:session` measure a build served by `vite preview`. Compare builds by turns, with nothing else running.

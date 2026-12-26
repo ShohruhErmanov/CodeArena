@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Turns the ready-made models of the two car dealerships (assets-src/third-party/dealerships/, sources and licences in
+ * Turns the ready-made models of the car dealerships (assets-src/third-party/dealerships/, sources and licences in
  * sources.json there) into one file. The buildings and cars are downloads: here they are recoloured, turned to face +Z, put
  * on the ground at their size in metres and simplified. Added are only glass in the empty window frames, a floor, wall
  * faces and a lit ceiling behind them, a door frame in the portal, and planes that carry the logos.
@@ -8,29 +8,35 @@
  * A piece is one mesh per finish, named `<piece>__<finish>`; cars take their paint from the app
  * (src/features/world/openworld/dealerships/showBatch.ts). The alpha of a vertex colour says how much it glows at night.
  *
- * Stages .cache/assets/dealerships.glb and writes the sizes the layout works with (dealerships/sizes.json) and the credits
+ * Stages .cache/assets/dealerships.glb (Mercedes-Benz and BMW) and dealership-chevrolet.glb, a file of its own so that nobody
+ * loads the cars of a dealership they are not at, and writes the sizes the layout works with (dealerships/sizes.json) and the credits
  * (src/three/loaders/dealershipCredits.json). Publish:
- * `npm run asset:optimize -- .cache/assets/dealerships.glb public/assets/3d/districts/dealerships.glb`.
+ * `npm run asset:optimize -- .cache/assets/dealerships.glb public/assets/3d/districts/dealerships.glb`, the other likewise.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { Document, NodeIO } from "@gltf-transform/core";
 import { EXTTextureWebP } from "@gltf-transform/extensions";
 import sharp from "sharp";
-import { CARS, readCar, SOURCES } from "./lib/dealership-cars.mjs";
+import { CARS, PALETTE_CARS, readCar, readPaletteCar, SOURCES } from "./lib/dealership-cars.mjs";
 import { hexToLinear, place, readCorners, simplify, weld } from "./lib/pieces.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const OUTPUT = path.join(ROOT, ".cache/assets/dealerships.glb");
 const known = new Map(JSON.parse(readFileSync(path.join(SOURCES, "sources.json"), "utf8")).map((s) => [s.file, s]));
 
-const output = new Document();
-const buffer = output.createBuffer();
-output.createExtension(EXTTextureWebP).setRequired(true);
-const scene = output.createScene("Dealerships");
-/** Roughness, metalness and opacity of the finishes. */
-const FINISHES = { matte: [0.82, 0, 1], gloss: [0.24, 0.08, 1], paint: [0.26, 0.3, 1], chrome: [0.2, 1, 1], glass: [0.07, 0.1, 1], room: [0.35, 0, 1], pane: [0.05, 0, 0.16] };
+let output, buffer, scene, total;
 const materials = new Map();
+/** The meshes added from here on go to this file. */
+function open(title) {
+  output = new Document();
+  buffer = output.createBuffer();
+  output.createExtension(EXTTextureWebP).setRequired(true);
+  scene = output.createScene(title);
+  materials.clear();
+  total = 0;
+}
+/** Roughness, metalness and opacity of the finishes. */
+const FINISHES = { matte: [0.82, 0, 1], gloss: [0.24, 0.08, 1], paint: [0.26, 0.3, 1], chrome: [0.2, 1, 1], glass: [0.07, 0.1, 1], room: [0.35, 0, 1], pane: [0.05, 0, 0.16], window: [0.04, 0.05, 0.42], cabin: [0.75, 0, 1] };
 const materialOf = (finish) => {
   if (!materials.has(finish)) {
     const [roughness, metalness, opacity] = FINISHES[finish];
@@ -72,6 +78,34 @@ const level = ([x0, x1], [z0, z1], y, colour, glow, down = false) =>
 const bar = (xs, ys, [z0, z1], colour) => [
   ...across(xs, ys, z1, "matte", colour), ...across(xs, ys, z0, "matte", colour, 0, true),
   ...along([z0, z1], ys, xs[1], "matte", colour), ...along([z0, z1], ys, xs[0], "matte", colour, 0, true),
+];
+
+/** A block seen from all sides but below. */
+const block = (xs, ys, [z0, z1], finish, colour, glow = 0) => [
+  ...across(xs, ys, z1, finish, colour, glow), ...across(xs, ys, z0, finish, colour, glow, true),
+  ...along([z0, z1], ys, xs[1], finish, colour, glow), ...along([z0, z1], ys, xs[0], finish, colour, glow, true),
+  ...quad([[xs[0], ys[1], z1], [xs[1], ys[1], z1], [xs[1], ys[1], z0], [xs[0], ys[1], z0]], finish, colour, glow),
+  ...quad([[xs[0], ys[0], z0], [xs[1], ys[0], z0], [xs[1], ys[0], z1], [xs[0], ys[0], z1]], finish, colour, glow),
+];
+
+/** What the store with the portal has behind its frames: glass, floor, ceiling and the faces of the walls. */
+const portalRoom = ({ frame, floor, ceiling, wall, stripe }) => [
+  ...across([-4.05, 12.9], [0.12, 8.04], 8.41, "pane", GLASS),
+  // Behind the portal, with the opening for the doors.
+  ...across([-14.55, -11.25], [0.12, 8.04], 7.49, "pane", GLASS),
+  ...across([-8.75, -4.05], [0.12, 8.04], 7.49, "pane", GLASS),
+  ...across([-11.25, -8.75], [3.14, 8.04], 7.49, "pane", GLASS),
+  ...bar([-11.33, -11.23], [0.17, 3.22], [7.43, 7.55], frame),
+  ...bar([-8.77, -8.67], [0.17, 3.22], [7.43, 7.55], frame),
+  ...bar([-11.23, -8.77], [3.12, 3.22], [7.43, 7.55], frame),
+  ...along([2.88, 6.2], [0.12, 8.04], -14.55, "pane", GLASS, 0, true),
+  ...along([2.88, 6.2], [0.12, 8.04], 14.93, "pane", GLASS),
+  ...level([-14.36, 14.75], [-11.1, 8.22], 0.25, floor, 0.3),
+  ...level([-14.36, 14.75], [-11.1, 8.22], 7.93, ceiling, 0.9, true),
+  ...across([-14.27, 14.65], [0.25, 7.93], -11.05, "room", wall, 0.35),
+  ...across([-14.27, 14.65], [5.1, 6.2], -11.02, "room", stripe, 0.5),
+  ...along([-11.05, 2.95], [0.25, 7.93], -14.26, "room", wall, 0.35),
+  ...along([-11.05, 2.95], [0.25, 7.93], 14.64, "room", wall, 0.35, true),
 ];
 
 /**
@@ -117,38 +151,46 @@ const SHOWROOMS = {
       if (colour === "#b6b6b6") return ["matte", "#d5d9dd"];
       return colour === "#b1b1b1" ? ["matte", x > 40 ? "#e9ecef" : "#e3e6ea"] : ["matte", "#8d9298"];
     },
+    extra: portalRoom({ frame: "#24282d", floor: "#e6e9ec", ceiling: "#f2f5f8", wall: "#e9edf1", stripe: "#0f5fbf" }),
+  },
+  // The same store the other way round, in graphite with a golden portal, a canopy on columns before the glass front
+  // and a glazed lantern on the roof.
+  "showroom-chevrolet": {
+    of: "chevrolet", file: "portal-store.glb", length: 33, turn: -90, ground: -18, mirror: true,
+    look: (colour, [x, y]) => {
+      if (colour === "#19025d") return ["gloss", "#d9a21b"];
+      if (colour === "#262626") return y > 25.5 ? ["gloss", "#23272c"] : ["matte", "#1b1e22"];
+      if (colour === "#b6b6b6") return ["matte", "#6d737a"];
+      return colour === "#b1b1b1" ? ["matte", x > 40 ? "#454b52" : "#565c64"] : ["matte", "#8d9298"];
+    },
     extra: [
-      ...across([-4.05, 12.9], [0.12, 8.04], 8.41, "pane", GLASS),
-      // Behind the portal, with the opening for the doors.
-      ...across([-14.55, -11.25], [0.12, 8.04], 7.49, "pane", GLASS),
-      ...across([-8.75, -4.05], [0.12, 8.04], 7.49, "pane", GLASS),
-      ...across([-11.25, -8.75], [3.14, 8.04], 7.49, "pane", GLASS),
-      ...bar([-11.33, -11.23], [0.17, 3.22], [7.43, 7.55], "#24282d"),
-      ...bar([-8.77, -8.67], [0.17, 3.22], [7.43, 7.55], "#24282d"),
-      ...bar([-11.23, -8.77], [3.12, 3.22], [7.43, 7.55], "#24282d"),
-      ...along([2.88, 6.2], [0.12, 8.04], -14.55, "pane", GLASS, 0, true),
-      ...along([2.88, 6.2], [0.12, 8.04], 14.93, "pane", GLASS),
-      ...level([-14.36, 14.75], [-11.1, 8.22], 0.25, "#e6e9ec", 0.3),
-      ...level([-14.36, 14.75], [-11.1, 8.22], 7.93, "#f2f5f8", 0.9, true),
-      ...across([-14.27, 14.65], [0.25, 7.93], -11.05, "room", "#e9edf1", 0.35),
-      ...across([-14.27, 14.65], [5.1, 6.2], -11.02, "room", "#0f5fbf", 0.5),
-      ...along([-11.05, 2.95], [0.25, 7.93], -14.26, "room", "#e9edf1", 0.35),
-      ...along([-11.05, 2.95], [0.25, 7.93], 14.64, "room", "#e9edf1", 0.35, true),
+      ...portalRoom({ frame: "#1b1e22", floor: "#d8d5cf", ceiling: "#f4f1ea", wall: "#ded9cf", stripe: "#d9a21b" }),
+      ...block([-3.4, 12.6], [5.35, 5.65], [8.6, 11.4], "gloss", "#23272c"),
+      ...block([-3.4, 12.6], [5.4, 5.6], [11.4, 11.46], "gloss", "#d9a21b", 0.6),
+      ...[-3, 4.6, 12.2].flatMap((x) => block([x - 0.14, x + 0.14], [0.05, 5.35], [11, 11.28], "chrome", "#a9afb5")),
+      ...block([-1, 11], [9, 11.7], [-7, 1.5], "gloss", "#dcebf2", 0.55),
+      ...block([-1.5, 11.5], [11.7, 12.05], [-7.5, 2], "gloss", "#23272c"),
     ],
   },
   // The sign post that comes with the first store, once for each brand.
   "pylon-mercedes": { file: "car-store.glb", height: 9, ground: -3, look: (colour, [x]) => (x < -40 && colour !== "#971c1c" ? (colour === "#2e2f35" ? ["gloss", "#0b0d10"] : ["chrome", "#a9afb5"]) : null) },
+  "pylon-chevrolet": { of: "chevrolet", file: "car-store.glb", height: 8.2, ground: -3, look: (colour, [x]) => (x < -40 && colour !== "#971c1c" ? (colour === "#2e2f35" ? ["gloss", "#23272c"] : ["gloss", "#d9a21b"]) : null) },
   "pylon-bmw": { file: "car-store.glb", height: 7.5, ground: -3, look: (colour, [x]) => (x < -40 && colour !== "#971c1c" ? (colour === "#2e2f35" ? ["gloss", "#eef1f4"] : ["gloss", "#0f5fbf"]) : null) },
 };
 
 const sizes = {};
 const round = (v) => Math.round(v * 100) / 100;
-let total = 0;
+/** The other way round: x changes its sign, and so does the order of the corners. */
+function mirrored(corners) {
+  const turned = [];
+  for (let i = 0; i < corners.length; i += 3) for (const k of [0, 2, 1]) turned.push({ ...corners[i + k], p: [-corners[i + k].p[0], ...corners[i + k].p.slice(1)], n: [-corners[i + k].n[0], ...corners[i + k].n.slice(1)] });
+  return turned;
+}
 
-for (const [name, { file, look, extra = [], door, doorPane = [], ground, ...size }] of Object.entries(SHOWROOMS)) {
+async function addShowroom(name, { file, look, extra = [], door, doorPane = [], ground, mirror = false, of: _, ...size }) {
   if (!known.has(file)) throw new Error(`${name}: ${file} has no entry in sources.json`);
   const source = await readCorners(path.join(SOURCES, file));
-  const corners = [];
+  let corners = [];
   for (let i = 0; i < source.length; i += 3) {
     const own = source.slice(i, i + 3);
     const finish = look(hex(own[0].c), [0, 1, 2].map((k) => (own[0].p[k] + own[1].p[k] + own[2].p[k]) / 3));
@@ -173,6 +215,7 @@ for (const [name, { file, look, extra = [], door, doorPane = [], ground, ...size
     for (const finish of new Set(leaf.map((c) => c.finish))) total += addMesh(`${piece}__${finish}`, materialOf(finish), weld(leaf.filter((c) => c.finish === finish)));
   }
   corners.push(...extra);
+  if (mirror) corners = mirrored(corners);
   // What is in the way of a body: walls and pillars, not the wide foundation and roof.
   const solid = corners.filter((_, i) => {
     const heights = corners.slice(i - (i % 3), i - (i % 3) + 3).map((c) => c.p[1]);
@@ -193,16 +236,22 @@ const TRIANGLES = {
   "mercedes-amg-gt": [14000, 6000],
   "mercedes-300-sl": [14000, 6000],
   "mercedes-g-class": [10000, 5000],
+  "chevrolet-damas": [22000, 8000],
+  "chevrolet-cobalt": [14000, 6000],
+  "chevrolet-onix": [14000, 6000],
+  "chevrolet-equinox": [14000, 6000],
+  "chevrolet-traverse": [14000, 6000],
 };
-for (const [name, { file }] of Object.entries(CARS)) {
-  if (!known.has(file)) throw new Error(`${name}: ${file} has no entry in sources.json`);
-  const { corners, size } = await readCar(name);
+/** Of a cabin that another car lent, besides. */
+const CABIN = [4000, 1200];
+function addCar(name, { corners, size }) {
+  const outside = corners.filter((c) => c.finish !== "cabin").length;
   sizes[name] = { size: size.map(round) };
   for (const [lod, most] of TRIANGLES[name].entries()) {
     let sum = 0;
     for (const finish of new Set(corners.map((c) => c.finish))) {
       const own = corners.filter((c) => c.finish === finish);
-      sum += addMesh(`${name}${lod ? "-lite" : ""}__${finish}`, materialOf(finish), simplify(weld(own), Math.ceil((own.length / corners.length) * most), 0.05));
+      sum += addMesh(`${name}${lod ? "-lite" : ""}__${finish}`, materialOf(finish), simplify(weld(own), finish === "cabin" ? CABIN[lod] : Math.ceil((own.length / outside) * most), 0.05));
     }
     total += sum;
     console.log(`${name}${lod ? "-lite" : ""}: ${corners.length / 3} -> ${sum} triangles, ${size.map(round).join(" x ")} m`);
@@ -220,13 +269,17 @@ const wordmark = async () => {
   for (let i = 0; i < data.length; i += 4) data.fill(255, i, i + 3);
   return sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).resize(512);
 };
+/** A name in plain bold letters, on nothing. */
+const lettering = (text, colour = "white") => () =>
+  sharp({ text: { text: `<span foreground="${colour}">${text}</span>`, font: "Helvetica Bold", rgba: true, dpi: 900 } }).trim().resize(512);
+/** Chevrolet and UzAuto Motors are written as plain names: no free logo file is among the sources. */
+const NAMES = { "logo-chevrolet": lettering("CHEVROLET"), "logo-uzauto": lettering("UZAUTO MOTORS", "#f2c14b") };
 const LOGOS = {
   "logo-bmw": ["bmw-roundel.svg", () => sharp(path.join(SOURCES, "bmw-roundel.svg"), { density: 72 }).resize(384, 384)],
   "logo-star": ["mercedes-star.svg", () => sharp(path.join(SOURCES, "mercedes-star.svg"), { density: 600 }).resize(384, 384)],
   "logo-mercedes": ["mercedes-wordmark.svg", wordmark],
 };
-for (const [name, [file, draw]] of Object.entries(LOGOS)) {
-  if (!known.has(file)) throw new Error(`${name}: ${file} has no entry in sources.json`);
+async function addLogo(name, draw) {
   const { data, info } = await (await draw()).webp({ quality: 90, alphaQuality: 90 }).toBuffer({ resolveWithObject: true });
   const h = info.height / info.width / 2;
   const material = output.createMaterial(`CA_Dealer_${name}`).setAlphaMode("BLEND").setBaseColorTexture(output.createTexture(name).setImage(data).setMimeType("image/webp"));
@@ -235,10 +288,39 @@ for (const [name, [file, draw]] of Object.entries(LOGOS)) {
   sizes[name] = { size: [1, round(h * 2), 0] };
 }
 
-output.getRoot().getAsset().copyright = "BMW X5: BMW (digital-car-3d), CC BY 4.0; M2: Manuel Contento, CC BY 4.0; M3 E36: Martin Trafas, CC BY 4.0; AMG GT: Yan Carvalho, CC BY 4.0; 300 SL and G-class: Lexyc16, CC BY 4.0; showrooms: Mrhadley, CC BY 3.0; modified; logos are trademarks of their owners; list in assets-src/third-party/README.md";
-mkdirSync(path.dirname(OUTPUT), { recursive: true });
-await new NodeIO().registerExtensions([EXTTextureWebP]).write(OUTPUT, output);
+// ── The two files ──────────────────────────────────────────────────────────────────────────────────
+
+const STAGE = path.join(ROOT, ".cache/assets");
+async function save(file, copyright) {
+  output.getRoot().getAsset().copyright = copyright;
+  mkdirSync(STAGE, { recursive: true });
+  const target = path.join(STAGE, file);
+  await new NodeIO().registerExtensions([EXTTextureWebP]).write(target, output);
+  console.log(`staged ${path.relative(ROOT, target)}: ${total} triangles, ${readFileSync(target).length} bytes`);
+}
+const showrooms = (maker) => Object.entries(SHOWROOMS).filter(([, spec]) => spec.of === maker);
+const isKnown = (name, file) => {
+  if (!known.has(file)) throw new Error(`${name}: ${file} has no entry in sources.json`);
+};
+
+open("Dealerships");
+for (const [name, spec] of showrooms(undefined)) await addShowroom(name, spec);
+for (const [name, { file }] of Object.entries(CARS)) {
+  isKnown(name, file);
+  addCar(name, await readCar(name));
+}
+for (const [name, [file, draw]] of Object.entries(LOGOS)) {
+  isKnown(name, file);
+  await addLogo(name, draw);
+}
+await save("dealerships.glb", "BMW X5: BMW (digital-car-3d), CC BY 4.0; M2: Manuel Contento, CC BY 4.0; M3 E36: Martin Trafas, CC BY 4.0; AMG GT: Yan Carvalho, CC BY 4.0; 300 SL and G-class: Lexyc16, CC BY 4.0; four cabins from a Chevrolet Tahoe of external-assets.json, CC BY 4.0; showrooms: Mrhadley, CC BY 3.0; modified; logos are trademarks of their owners; list in assets-src/third-party/README.md");
+
+open("Chevrolet dealership");
+for (const [name, spec] of showrooms("chevrolet")) await addShowroom(name, spec);
+for (const name of Object.keys(PALETTE_CARS)) addCar(name, await readPaletteCar(name));
+for (const [name, draw] of Object.entries(NAMES)) await addLogo(name, draw);
+await save("dealership-chevrolet.glb", "Showroom: Mrhadley, CC BY 3.0; cars: CC BY 4.0, authors in src/three/loaders/external-assets.json; modified; names are trademarks of their owners");
+
 writeFileSync(path.join(ROOT, "src/features/world/openworld/dealerships/sizes.json"), `${JSON.stringify(sizes, null, 2).replace(/\[\s+([-\d.]+),\s+([-\d.]+)(?:,\s+([-\d.]+))?\s+\]/g, (_, a, b, c) => `[${[a, b, c].filter((v) => v !== undefined).join(", ")}]`)}\n`);
 const credits = [...known.values()].map(({ title, author, source, licence, licenceUrl }) => ({ title, author, source, licence, licenceUrl }));
 writeFileSync(path.join(ROOT, "src/three/loaders/dealershipCredits.json"), `${JSON.stringify(credits, null, 2)}\n`);
-console.log(`staged ${path.relative(ROOT, OUTPUT)}: ${total} triangles, ${readFileSync(OUTPUT).length} bytes`);

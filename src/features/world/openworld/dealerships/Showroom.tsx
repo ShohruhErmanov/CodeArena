@@ -16,11 +16,12 @@ import type { SurfaceGroup } from "@/three/materials/surfaceGroups";
 import { useMaterialLibrary } from "@/three/materials/useMaterialLibrary";
 import type { QualityProfile } from "../../config/quality";
 import type { KitPiece } from "./interior";
+import type { DealerMaker } from "./lots";
 import { lit, shapeOf } from "./showBatch";
 import type { Site } from "./site";
 
-/** Dark wood and leather for one brand, light and cool for the other. */
-const STYLE: Record<"mercedes" | "bmw", ArchetypeId> = { mercedes: "enterprise", bmw: "research" };
+/** Dark wood and leather, light and cool, or warm and bright. */
+const STYLE: Record<DealerMaker, ArchetypeId> = { mercedes: "enterprise", bmw: "research", chevrolet: "academic" };
 const BRIGHTNESS = 1.9;
 const UP = new Vector3(0, 1, 0);
 /** The doors open for somebody this near, metres, and take about half a second. */
@@ -30,7 +31,7 @@ const DOOR_RATE = 5;
 const NOTICE = 4.2;
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
-const styleOf = (site: Site): ArchetypeId => STYLE[site.lot.id === "bmw-dealership" ? "bmw" : "mercedes"];
+const styleOf = (site: Site): ArchetypeId => STYLE[site.lot.maker];
 
 interface Room {
   group: Group;
@@ -200,7 +201,7 @@ function Staff({ site, profile }: { site: Site; profile: QualityProfile }) {
 
 function Furniture({ site, profile }: { site: Site; profile: QualityProfile }) {
   const kit = useManagedGLTF(assetUrl(MODEL_ASSETS.officeKit)).scene;
-  const shell = useManagedGLTF(assetUrl(MODEL_ASSETS.dealerships)).scene;
+  const shell = useManagedGLTF(assetUrl(MODEL_ASSETS[site.asset])).scene;
   const library = useMaterialLibrary(profile.surfaceDetail);
   const host = useRef<Group>(null);
   const room = useRef<Room | null>(null);

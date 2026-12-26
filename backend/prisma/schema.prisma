@@ -909,6 +909,8 @@ model JobShift {
 enum VehicleBrand {
   MERCEDES_BENZ
   BMW
+  CHEVROLET
+  BYD
 }
 
 enum VehicleCategory {
@@ -917,6 +919,8 @@ enum VehicleCategory {
   SUV
   SPORTS
   CLASSIC
+  HATCHBACK
+  MINIVAN
 }
 
 enum Currency {
@@ -948,8 +952,8 @@ model VehicleModel {
   @@map("vehicle_models")
 }
 
-/// A bought vehicle. Owner, model, plate, price and date never change and rows are never deleted (trigger in migration);
-/// at most one vehicle of an owner is ACTIVE (partial unique index in migration).
+/// A bought vehicle. Owner, model, plate, price and date never change and rows are never deleted (trigger in migration).
+/// Any number of an owner's vehicles may be ACTIVE, each at its own place.
 model OwnedVehicle {
   id            String        @id @default(uuid()) @db.Uuid
   ownerId       String        @map("owner_id") @db.Uuid
@@ -965,6 +969,8 @@ model OwnedVehicle {
   status        VehicleStatus @default(GARAGED)
   /// Place in the world, metres and radians; only while ACTIVE (CHECK in migration).
   x             Float?
+  /// Height; null for vehicles parked before it was stored.
+  y             Float?
   z             Float?
   yaw           Float?
   updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -974,6 +980,7 @@ model OwnedVehicle {
 
   @@unique([ownerId, modelCode])
   @@index([modelCode])
+  @@index([ownerId, status])
   @@map("owned_vehicles")
 }
 

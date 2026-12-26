@@ -2,7 +2,7 @@
 /**
  * The cars of the dealerships as cars to drive: the same ready-made models (lib/dealership-cars.mjs, licences in
  * assets-src/third-party/dealerships/sources.json), each in a file of its own, painted, with the four wheels as nodes of
- * their own (`body`, `wheel_fl` …) so that they can turn. Windows are dark; no cabin, door or steering wheel moves.
+ * their own (`body`, `wheel_fl` …) so that they can turn. Windows are tinted glass over a cabin; no door or steering wheel moves.
  *
  * Stages .cache/assets/cars/<car>.glb and writes where the wheels are to src/features/vehicles/config/ownedCarRigs.json.
  * Publish each with `npm run asset:optimize -- .cache/assets/cars/<car>.glb public/assets/3d/vehicles/<car>.glb`.
@@ -16,10 +16,12 @@ import { hexToLinear, simplify, weld } from "./lib/pieces.mjs";
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const STAGE = path.join(ROOT, ".cache/assets/cars");
 const TRIANGLES = 13000;
+/** Of a cabin that another car lent, besides. */
+const CABIN = 5000;
 /** The colour a car is sold in. */
 const PAINT = { "bmw-x5": "#0d56a8", "bmw-m2": "#1f7fd1", "bmw-m3-e36": "#b3131b", "mercedes-amg-gt": "#c99a12", "mercedes-300-sl": "#b9bfc6", "mercedes-g-class": "#16181c" };
-/** Roughness and metalness. */
-const FINISHES = { matte: [0.82, 0], paint: [0.26, 0.3], chrome: [0.2, 1], glass: [0.07, 0.1] };
+/** Roughness, metalness and opacity. */
+const FINISHES = { matte: [0.82, 0], paint: [0.26, 0.3], chrome: [0.2, 1], glass: [0.07, 0.1], cabin: [0.75, 0], window: [0.04, 0.05, 0.42] };
 
 const tyre = hexToLinear(TYRE);
 const isTyre = ({ finish, c }) => finish === "matte" && c.slice(0, 3).every((v, k) => Math.abs(v - tyre[k]) < 1e-4);
@@ -54,14 +56,18 @@ for (const name of Object.keys(CARS)) {
   const document = new Document();
   const buffer = document.createBuffer();
   const scene = document.createScene(name);
-  const materials = Object.fromEntries(Object.entries(FINISHES).map(([finish, [roughness, metalness]]) => [finish, document.createMaterial(`CA_Car_${finish}`).setRoughnessFactor(roughness).setMetallicFactor(metalness)]));
+  const materials = Object.fromEntries(Object.entries(FINISHES).map(([finish, [roughness, metalness, opacity = 1]]) => {
+    const material = document.createMaterial(`CA_Car_${finish}`).setRoughnessFactor(roughness).setMetallicFactor(metalness).setBaseColorFactor([1, 1, 1, opacity]);
+    return [finish, opacity < 1 ? material.setAlphaMode("BLEND") : material];
+  }));
   const paint = hexToLinear(PAINT[name]);
+  const outside = corners.filter((c) => c.finish !== "cabin").length;
   let total = 0;
   for (const [part, own] of parts) {
     const mesh = document.createMesh(part);
     for (const finish of new Set(own.map((t) => t[0].finish))) {
       const some = own.filter((t) => t[0].finish === finish).flat().map((c) => (finish === "paint" ? { ...c, c: [...paint, 0] } : { ...c, c: [...c.c.slice(0, 3), 0] }));
-      const { vertices, indices } = simplify(weld(some), Math.ceil((some.length / corners.length) * TRIANGLES), 0.05);
+      const { vertices, indices } = simplify(weld(some), finish === "cabin" ? CABIN : Math.ceil((some.length / outside) * TRIANGLES), 0.05);
       const accessor = (type, from, to) => document.createAccessor().setType(type).setArray(Float32Array.from(vertices.flatMap((v) => v.slice(from, to)))).setBuffer(buffer);
       mesh.addPrimitive(document.createPrimitive().setMaterial(materials[finish]).setIndices(document.createAccessor().setType("SCALAR").setArray(Uint16Array.from(indices)).setBuffer(buffer))
         .setAttribute("POSITION", accessor("VEC3", 0, 3)).setAttribute("NORMAL", accessor("VEC3", 3, 6)).setAttribute("COLOR_0", accessor("VEC3", 6, 9)));
@@ -69,6 +75,7 @@ for (const name of Object.keys(CARS)) {
     }
     scene.addChild(document.createNode(part).setMesh(mesh));
   }
+  for (const material of Object.values(materials)) if (material.listParents().length === 1) material.dispose();
   document.getRoot().getAsset().copyright = "See assets-src/third-party/dealerships/sources.json";
   await new NodeIO().write(path.join(STAGE, `${name}.glb`), document);
   // The body without its mirrors is what bumps into things.

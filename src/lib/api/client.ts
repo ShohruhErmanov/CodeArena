@@ -31,7 +31,7 @@ export interface Page<T> {
 
 const SAFE_METHODS = new Set(["GET", "HEAD"]);
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<{ data: T; meta?: Page<unknown>["meta"] }> {
+async function call<T>(method: string, path: string, body?: unknown, { keepalive = false }: { keepalive?: boolean } = {}): Promise<{ data: T; meta?: Page<unknown>["meta"] }> {
   // The server answers errors and translated content in this language.
   const headers: Record<string, string> = { accept: "application/json", "accept-language": getLocale() };
   if (body !== undefined) headers["content-type"] = "application/json";
@@ -43,6 +43,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<{ 
       method,
       headers,
       credentials: "same-origin",
+      keepalive,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -71,7 +72,7 @@ export const api = {
   },
   post: async <T>(path: string, body?: unknown) => (await call<T>("POST", path, body)).data,
   patch: async <T>(path: string, body?: unknown) => (await call<T>("PATCH", path, body)).data,
-  put: async <T>(path: string, body?: unknown) => (await call<T>("PUT", path, body)).data,
+  put: async <T>(path: string, body?: unknown, options?: { keepalive?: boolean }) => (await call<T>("PUT", path, body, options)).data,
 };
 
 /** User-facing text for an error: validation details when present, otherwise the server message. */

@@ -13,14 +13,15 @@ import { developerApi } from "@/features/developer/api";
 import { useCatalogStore } from "@/features/frontend-city/catalogStore";
 import { LessonDialog } from "@/features/frontend-city/components/FrontendMap";
 import { useSelectionStore } from "@/features/frontend-city/selectionStore";
-import { ownedSpot } from "@/features/garage/liveSpot";
-import { activeVehicle, useGarageStore } from "@/features/garage/store";
+import { ownedSpots, type OwnedSpot } from "@/features/garage/liveSpot";
+import { useGarageStore } from "@/features/garage/store";
 import { AREA_LOCATIONS, LOCATIONS, LOCATIONS_BY_ID, type AnyLocation } from "@/features/locations/registry/locations";
 import { RouteButton, RoutePanel } from "@/features/navigation/components/RoutePanel";
 import { navigateToPoint } from "@/features/navigation/destination";
 import { live as liveRoute } from "@/features/navigation/live";
 import { useNavigationStore } from "@/features/navigation/store";
 import { useSessionStore } from "@/features/session/sessionStore";
+import { ownedId } from "@/features/vehicles/ownedId";
 import { useVehicleStore } from "@/features/vehicles/store";
 import { useI18n, useT } from "@/i18n";
 import { areaDescription, areaName, districtDescription, districtName, placeText } from "@/i18n/world";
@@ -32,7 +33,7 @@ import type { QualitySetting } from "../config/quality";
 import { AREA_ORDER, areaLabelAt, type AreaId } from "../openworld/areas";
 import { useDistrictStore } from "../store/districtStore";
 import { isRendererUnavailable, useWorldStore } from "../store/worldStore";
-import { MapCanvas, type MapCar } from "./MapCanvas";
+import { MapCanvas } from "./MapCanvas";
 import { currentSpot } from "./currentSpot";
 import { PLACE_ICONS, type MapPlace } from "./places";
 
@@ -206,8 +207,28 @@ function AreaCard({ id, placeId, onTravel }: { id: AreaId; placeId?: string; onT
   );
 }
 
-/** The player's own vehicles: where the one in the city is, and which are stored. Only their owner gets this list. */
-function MyVehicles({ car, selected, onSelect, onManage }: { car: MapCar | null; selected: MapPlace | null; onSelect: (place: MapPlace) => void; onManage: () => void }) {
+/** One of the player's cars: what it is, and since when it has stood where it is. */
+function VehicleCard({ car: { vehicle } }: { car: OwnedSpot }) {
+  const { t, dateTime } = useI18n();
+  const driven = useVehicleStore((s) => s.vehicleId === ownedId(vehicle.model.code));
+  return (
+    <section aria-live="polite" className="border-l-2 border-accent bg-white/[0.04] px-4 py-4">
+      <p className="text-xs text-muted">{t(`garage.brands.${vehicle.model.brand}`)}</p>
+      <h3 className="font-display text-xl leading-tight font-semibold tracking-wide">{vehicle.model.name}</h3>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        <dt className="text-muted">{t("garage.garage.plate")}</dt>
+        <dd className="font-mono">{vehicle.plate}</dd>
+        <dt className="text-muted">{t("garage.garage.status")}</dt>
+        <dd>{t(driven ? "garage.map.driven" : "garage.map.parked")}</dd>
+        <dt className="text-muted">{t("garage.map.saved")}</dt>
+        <dd>{dateTime(vehicle.updatedAt)}</dd>
+      </dl>
+    </section>
+  );
+}
+
+/** The player's own vehicles: where those in the city are, and which are stored. Only their owner gets this list. */
+function MyVehicles({ cars, selected, onSelect, onManage }: { cars: readonly OwnedSpot[]; selected: MapPlace | null; onSelect: (place: MapPlace) => void; onManage: () => void }) {
   const t = useT();
   const vehicles = useGarageStore((s) => s.garage?.vehicles);
   if (!vehicles || vehicles.length === 0) return null;
@@ -215,7 +236,8 @@ function MyVehicles({ car, selected, onSelect, onManage }: { car: MapCar | null;
     <Section title={t("garage.map.title")}>
       <ul className="-mx-2">
         {vehicles.map((v) => {
-          const out = car?.id === v.id;
+          const out = cars.find((c) => c.id === v.id);
+          const chosen = selected?.kind === "vehicle" && selected.id === v.id;
           const row = (
             <>
               <CarFront aria-hidden="true" className={cn("size-4 shrink-0", out ? "text-accent" : "text-muted")} />
@@ -226,7 +248,7 @@ function MyVehicles({ car, selected, onSelect, onManage }: { car: MapCar | null;
           return (
             <li key={v.id}>
               {out ? (
-                <button type="button" aria-pressed={selected?.kind === "vehicle"} className={cn(ROW, selected?.kind === "vehicle" && "bg-primary/20")} onClick={() => onSelect({ kind: "vehicle", id: v.id, x: car.x, z: car.z })}>{row}</button>
+                <button type="button" aria-pressed={chosen} className={cn(ROW, chosen && "bg-primary/20")} onClick={() => onSelect({ kind: "vehicle", id: v.id, x: out.x, z: out.z })}>{row}</button>
               ) : (
                 <p className={cn(ROW, "text-foreground/85 hover:bg-transparent")}>{row}</p>
               )}
@@ -324,14 +346,17 @@ export default function WorldMap({ open, onClose }: { open: boolean; onClose: ()
   const [selected, setSelected] = useState<MapPlace | null>(null);
   const [lesson, setLesson] = useState<number | null>(null);
   const [player, setPlayer] = useState(currentSpot);
-  const [live, setLive] = useState(ownedSpot);
   const [passed, setPassed] = useState(liveRoute.along);
   const waypoint = useNavigationStore((s) => s.waypoint);
   const route = useNavigationStore((s) => s.route);
-  const active = useGarageStore((s) => activeVehicle(s.garage));
-  // Without a 3D world the car is where the server last heard of it.
-  const spot = live ?? active?.place;
-  const car: MapCar | null = active && spot ? { ...spot, id: active.id, name: active.model.name } : null;
+  const garage = useGarageStore((s) => s.garage);
+  const [cars, setCars] = useState(() => ownedSpots(garage));
+  // One that has just come out or gone to the garage shows at once, not with the next look.
+  const [known, setKnown] = useState(garage);
+  if (known !== garage) {
+    setKnown(garage);
+    setCars(ownedSpots(garage));
+  }
   const canTour = useWorldStore((s) => !isRendererUnavailable(s.rendererStatus));
 
   const openLesson = useCallback((number: number) => {
@@ -350,7 +375,7 @@ export default function WorldMap({ open, onClose }: { open: boolean; onClose: ()
     // A car may still be rolling.
     const timer = setInterval(() => {
       setPlayer(currentSpot());
-      setLive(ownedSpot());
+      setCars(ownedSpots(useGarageStore.getState().garage));
       setPassed(liveRoute.along);
     }, 500);
     return () => {
@@ -386,6 +411,7 @@ export default function WorldMap({ open, onClose }: { open: boolean; onClose: ()
   };
   const travel = (districtId: DistrictId, locationId?: string) => goTo(() => useDistrictStore.getState().requestTravel(districtId, locationId));
   const travelToArea = (id: AreaId, placeId?: string) => goTo(() => useDistrictStore.getState().requestAreaTravel(id, placeId));
+  const chosenCar = selected?.kind === "vehicle" ? cars.find((c) => c.id === selected.id) : undefined;
   const openPlace = selected?.kind === "location" ? AREA_LOCATIONS.find((l) => l.id === selected.id) : undefined;
 
   return (
@@ -422,17 +448,17 @@ export default function WorldMap({ open, onClose }: { open: boolean; onClose: ()
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row [@media(max-height:32rem)]:flex-row">
-        <MapCanvas selected={selected} onSelect={setSelected} onLesson={openLesson} player={player} car={car} onPoint={navigateToPoint} waypoint={waypoint} route={route} passed={passed} />
+        <MapCanvas selected={selected} onSelect={setSelected} onLesson={openLesson} player={player} cars={cars.map(({ vehicle, ...at }) => ({ ...at, name: vehicle.model.name }))} onPoint={navigateToPoint} waypoint={waypoint} route={route} passed={passed} />
         <aside
           aria-label={t("world.map.places")}
           className="h-[40dvh] shrink-0 overflow-y-auto overscroll-contain border-t border-white/10 bg-surface-solid/80 lg:h-auto lg:w-80 lg:border-t-0 lg:border-l [@media(max-height:32rem)]:h-auto [@media(max-height:32rem)]:w-72"
         >
           <RoutePanel />
-          {selected?.kind === "area" ? <AreaCard id={selected.id} onTravel={travelToArea} /> : openPlace ? <AreaCard id={openPlace.areaId} placeId={openPlace.id} onTravel={travelToArea} /> : selected && selected.kind !== "vehicle" ? <PlaceCard place={selected} onTravel={travel} /> : <p className="px-4 py-3 text-sm text-muted">{t("world.map.hint")}</p>}
+          {selected?.kind === "area" ? <AreaCard id={selected.id} onTravel={travelToArea} /> : openPlace ? <AreaCard id={openPlace.areaId} placeId={openPlace.id} onTravel={travelToArea} /> : selected && selected.kind !== "vehicle" ? <PlaceCard place={selected} onTravel={travel} /> : chosenCar ? <VehicleCard car={chosenCar} /> : <p className="px-4 py-3 text-sm text-muted">{t("world.map.hint")}</p>}
           {selected && <div className="px-4 pb-4"><RouteButton place={selected} /></div>}
           <PlayerProgress />
           <MyVehicles
-            car={car}
+            cars={cars}
             selected={selected}
             onSelect={setSelected}
             onManage={() => {

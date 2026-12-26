@@ -2,7 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import { Suspense, use, useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { Vector3, type Camera, type Group } from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import type { CharacterRuntime } from "@/features/character/runtime";
+import { shovePlayer, type CharacterRuntime } from "@/features/character/runtime";
 import type { CollisionWorld } from "@/features/character/physics/collision";
 import { assetUrl, describeAssetError, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
@@ -14,9 +14,10 @@ import { useWorldStore } from "../store/worldStore";
 import { useCalendar } from "../climate/calendarStore";
 import { loadRoutes } from "./places";
 import { createCrowd, stepCrowd, type Crowd, type Viewer } from "./crowd";
-import type { Obstacle } from "./avoidance";
+import { streetCars } from "./streetCars";
+import { inPassage } from "@/features/company-interiors/systems/interiorState";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
-import { getVehicleRuntimes } from "@/features/vehicles/runtime";
+import { driver } from "@/features/vehicles/runtime";
 import { PeopleBatch } from "./peopleBatch";
 import { presentPeople } from "./present";
 import { getTraffic } from "@/features/traffic/runtime";
@@ -31,26 +32,13 @@ interface PeopleProps {
   playerRef: RefObject<Group | null>;
 }
 
-const cars: Obstacle[] = [];
-
-/** The drivable cars as moving obstacles: their footprint circles with the car's velocity. */
-function carObstacles(): readonly Obstacle[] {
-  cars.length = 0;
-  for (const car of getVehicleRuntimes()) {
-    const vx = Math.sin(car.state.yaw) * car.state.speed;
-    const vz = Math.cos(car.state.yaw) * car.state.speed;
-    for (const c of car.colliders) cars.push({ x: c.x, z: c.z, vx, vz, radius: c.radius });
-  }
-  return cars;
-}
-
 /** The city is peopled around the player, and changes out of sight of the camera. */
 function viewerOf(runtime: CharacterRuntime, camera: Camera | null, look: Vector3): Viewer {
   const { x, z, vx, vz } = runtime.character;
   if (camera) camera.getWorldDirection(look);
   else look.set(-Math.sin(runtime.cameraYaw), 0, -Math.cos(runtime.cameraYaw));
   const length = Math.hypot(look.x, look.z) || 1;
-  return { x, z, vx, vz, lookX: look.x / length, lookZ: look.z / length };
+  return { x, z, vx, vz, lookX: look.x / length, lookZ: look.z / length, riding: driver.machine.phase !== "onFoot" };
 }
 
 function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
@@ -71,6 +59,7 @@ function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
       castShadow: shadows,
       detailReach: peopleDetailReach,
       contactOpacity: shadows ? 0.35 : 0.6,
+      moves: true,
       groundAt: (x, z) => visualGroundHeight(world, x, z),
       prepareMaterial: seeThrough.apply,
     });
@@ -93,11 +82,13 @@ function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
     if (!streets || useInteriorStore.getState().insideId) return;
     const viewer = viewerOf(runtime, camera, streets.look);
     const rules = getTraffic()?.rules ?? null;
-    if (isOut(streets.strollers, viewer)) stepStrollers(streets.crowd, streets.strollers, viewer, delta, rules);
+    if (isOut(streets.strollers, viewer)) stepStrollers(streets.crowd, streets.strollers, viewer, delta, rules, streetCars(viewer));
     else {
       endStroll(streets.crowd, streets.strollers);
-      stepCrowd(streets.crowd, viewer, delta, carObstacles(), rules);
+      stepCrowd(streets.crowd, viewer, delta, streetCars(viewer), rules);
     }
+    if (viewer.riding || inPassage()) Object.assign(streets.crowd.recoil, { vx: 0, vz: 0, x: 0, z: 0 });
+    else shovePlayer(runtime, streets.crowd.recoil, world);
     streets.batch.update(streets.crowd.people, camera.position, delta);
     streets.seeThrough.update(camera, playerRef.current?.position ?? null);
   });
@@ -106,8 +97,8 @@ function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {
 }
 
 /**
- * Pedestrians. Mount them only while frames run continuously: on demand they would freeze in mid-step. They never block
- * the player, they make way. Without their file the streets are simply empty.
+ * Pedestrians. Mount them only while frames run continuously: on demand they would freeze in mid-step. They make way
+ * for the player and for cars, and can be bumped into; the rules are in crowd.ts, danger.ts and contact.ts. Without their file the streets are simply empty.
  */
 export function People(props: PeopleProps) {
   const setAssetState = useWorldStore((s) => s.setAssetState);

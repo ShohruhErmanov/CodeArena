@@ -74,7 +74,7 @@ const CAR_REACH = { low: 90, medium: 150, high: 210 } as const;
 const ROOM_REACH = { low: 60, medium: 85, high: 110 } as const;
 
 function SiteModels({ site, profile }: { site: Site; profile: QualityProfile }) {
-  const { scene } = useManagedGLTF(assetUrl(MODEL_ASSETS.dealerships));
+  const { scene } = useManagedGLTF(assetUrl(MODEL_ASSETS[site.asset]));
   const group = useRef<Group>(null);
   const batches = useRef<ShowBatches | null>(null);
   const invalidate = useThree((s) => s.invalidate);
@@ -130,7 +130,7 @@ function DealershipSite({ site, profile }: { site: Site; profile: QualityProfile
   );
 }
 
-/** The two car dealerships of the outer quarters. Nothing of them is loaded before the player comes near. */
+/** The car dealerships of the outer quarters. Nothing of them is loaded before the player comes near. */
 export function Dealerships({ profile }: { profile: QualityProfile }) {
   return dealershipSites().map((site) => <DealershipSite key={site.lot.id} site={site} profile={profile} />);
 }

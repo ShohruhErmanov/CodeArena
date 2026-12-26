@@ -1,4 +1,4 @@
-import { activeVehicle, useGarageStore } from "@/features/garage/store";
+import { useGarageStore } from "@/features/garage/store";
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
 import type { DistrictId } from "@/features/world/config/districts";
 import type { AreaId } from "@/features/world/openworld/areas";
@@ -15,7 +15,7 @@ export function placeName(t: TFunction, place: Waypoint["place"]): string {
     case "area":
       return areaName(t, place.id as AreaId);
     case "vehicle":
-      return activeVehicle(useGarageStore.getState().garage)?.model.name ?? t("navigation.destination");
+      return useGarageStore.getState().garage?.vehicles.find((v) => v.id === place.id)?.model.name ?? t("navigation.destination");
     case "point":
       return t("navigation.point");
   }

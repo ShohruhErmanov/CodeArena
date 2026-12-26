@@ -51,13 +51,14 @@ interface VehicleUiState extends DashFacts {
   notice: { reason: Refusal; serial: number } | null;
   /** District each car stands in (null outside every district), for streaming its model. */
   districts: Record<string, DistrictId | null>;
-  /** Grows when the player's own car comes into the world or leaves it. */
+  /** Grows when a car of the player comes into the world or leaves it. */
   fleet: number;
-  /** Colour of the player's own car from the auto service; null: as it was sold. */
-  ownedPaint: string | null;
-  set: (patch: Partial<Omit<VehicleUiState, "set" | "notify" | "setDistrict">>) => void;
+  /** Colours of the player's own cars from the auto service, by car; null: as it was sold. */
+  paints: Record<string, string | null>;
+  set: (patch: Partial<Omit<VehicleUiState, "set" | "notify" | "setDistrict" | "setPaint">>) => void;
   notify: (reason: Refusal) => void;
   setDistrict: (id: string, district: DistrictId | null) => void;
+  setPaint: (id: string, paint: string | null) => void;
 }
 
 export const useVehicleStore = create<VehicleUiState>()((set, get) => ({
@@ -87,7 +88,7 @@ export const useVehicleStore = create<VehicleUiState>()((set, get) => ({
   notice: null,
   districts: {},
   fleet: 0,
-  ownedPaint: null,
+  paints: {},
   set: (patch) => {
     const state = get();
     const changed = (Object.keys(patch) as Array<keyof typeof patch>).some((k) => {
@@ -102,5 +103,8 @@ export const useVehicleStore = create<VehicleUiState>()((set, get) => ({
   setDistrict: (id, district) => {
     if (get().districts[id] === district && id in get().districts) return;
     set({ districts: { ...get().districts, [id]: district } });
+  },
+  setPaint: (id, paint) => {
+    if ((get().paints[id] ?? null) !== paint) set({ paints: { ...get().paints, [id]: paint } });
   },
 }));

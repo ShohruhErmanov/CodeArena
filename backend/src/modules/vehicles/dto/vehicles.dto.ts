@@ -3,6 +3,8 @@ import { IsIn, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min } fr
 
 /** Nothing stands further out than this (the open world's edge), metres. */
 const WORLD = 600;
+/** No ground lies higher or lower than this, metres. */
+const HEIGHT = 200;
 const FINITE = { allowNaN: false, allowInfinity: false } as const;
 
 export class PurchaseVehicleDto {
@@ -40,6 +42,14 @@ export class VehiclePlaceDto {
   @Min(-WORLD)
   @Max(WORLD)
   z!: number;
+
+  /** Height of the ground it stands on, metres; the ground of the world decides when absent. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber(FINITE)
+  @Min(-HEIGHT)
+  @Max(HEIGHT)
+  y?: number;
 
   /** Heading, radians. */
   @ApiProperty()

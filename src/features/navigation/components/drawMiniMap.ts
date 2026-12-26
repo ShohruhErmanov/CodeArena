@@ -27,7 +27,8 @@ export interface MiniMapFrame {
   passed: number;
   target: { x: number; z: number } | null;
   pois: readonly MiniMapPoi[];
-  car: { x: number; z: number } | null;
+  /** The player's own cars. */
+  cars: readonly { x: number; z: number }[];
 }
 
 const MARGIN = 11;
@@ -90,6 +91,32 @@ function strokeRoute(ctx: CanvasRenderingContext2D, f: MiniMapFrame, route: Rout
   stroke(ROUTE_COLOR, 4.5);
 }
 
+/** A small car seen from its front, on a violet disc. */
+function drawCar(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.beginPath();
+  ctx.arc(x, y, 7.5, 0, Math.PI * 2);
+  ctx.fillStyle = "#8b5cf6";
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  // Roof, body and two wheels.
+  ctx.moveTo(x - 2.4, y - 3.4);
+  ctx.lineTo(x + 2.4, y - 3.4);
+  ctx.lineTo(x + 3.4, y - 0.4);
+  ctx.lineTo(x + 4.2, y + 0.4);
+  ctx.lineTo(x + 4.2, y + 2.4);
+  ctx.lineTo(x - 4.2, y + 2.4);
+  ctx.lineTo(x - 4.2, y + 0.4);
+  ctx.lineTo(x - 3.4, y - 0.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillRect(x - 3.8, y + 2.2, 1.7, 1.6);
+  ctx.fillRect(x + 2.1, y + 2.2, 1.7, 1.6);
+}
+
 /** One picture of the mini-map. Everything heavy (the plan) is ready; this only places it. */
 export function drawMiniMap(ctx: CanvasRenderingContext2D, f: MiniMapFrame): void {
   const { ratio } = f;
@@ -127,15 +154,10 @@ export function drawMiniMap(ctx: CanvasRenderingContext2D, f: MiniMapFrame): voi
     ctx.stroke();
     if (poi.icon) ctx.drawImage(poi.icon, p.left - 5.5, p.top - 5.5, 11, 11);
   }
-  if (f.car) {
-    const p = toMiniMap(f, f.car.x, f.car.z);
-    ctx.beginPath();
-    ctx.arc(p.left, p.top, 5, 0, Math.PI * 2);
-    ctx.fillStyle = "#8b5cf6";
-    ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = "#ffffff";
-    ctx.stroke();
+  for (const car of f.cars) {
+    const p = toMiniMap(f, car.x, car.z);
+    if (p.left < -10 || p.top < -10 || p.left > f.width + 10 || p.top > f.height + 10) continue;
+    drawCar(ctx, p.left, p.top);
   }
   if (f.target) {
     const p = clampToEdge(f, toMiniMap(f, f.target.x, f.target.z));

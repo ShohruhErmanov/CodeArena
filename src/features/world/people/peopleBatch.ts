@@ -4,8 +4,9 @@ import {
 } from "three";
 import { floatsOf, ownIndex } from "@/three/geometry/attributes";
 import { createContactShadowGeometry } from "../../character/visual/contactShadow";
-import { MODELS, type Look } from "./look";
+import { MODELS, RUN_PHASE, runShare, type Look } from "./look";
 import type { Person } from "./person";
+import { reactionPose, type Alert } from "./reactions";
 import type { SeatedAct, SeatHeights } from "./seated";
 import { createPersonMaterials, STATE_TEXELS, type PersonMaterials } from "./personMaterial";
 import { bakePoses, poseRow, type Poses } from "./poses";
@@ -14,6 +15,9 @@ import { bakePoses, poseRow, type Poses } from "./poses";
 export interface Figure extends Pick<Person, "look" | "x" | "z" | "heading" | "gait" | "moving" | "idle" | "gesture" | "gestureTime" | "gestureWeight" | "opacity"> {
   /** On a chair: `true` needs `seated` in the options, a clip that is blended over "Sit" needs `seats`. */
   seated?: boolean | SeatedAct;
+  /** For those who run, stumble and fall; needs `moves` in the options. */
+  pace?: number;
+  alert?: Pick<Alert, "reaction">;
   /** Height of the feet, for somebody who does not stand on the ground (in a car). */
   y?: number;
 }
@@ -26,6 +30,8 @@ export interface PeopleBatchOptions {
   contactOpacity: number;
   /** Height of what is drawn under a point. */
   groundAt: (x: number, z: number) => number;
+  /** Prepares the clips for running and for being pushed. */
+  moves?: boolean;
   /** Prepares the seated pose too, for people at desks. */
   seated?: boolean;
   /** Adjusts the material before it is first drawn. */
@@ -84,7 +90,7 @@ export class PeopleBatch {
   private readonly scale = new Vector3();
 
   constructor(scene: Object3D, animations: readonly AnimationClip[], people: readonly Figure[], private readonly options: PeopleBatchOptions) {
-    this.poses = bakePoses(scene, animations, options.seats ?? options.seated);
+    this.poses = bakePoses(scene, animations, options.seats ?? options.seated, options.moves);
     this.values = new Float32Array(people.length * STATE_TEXELS * 4);
     this.state = new DataTexture(this.values, STATE_TEXELS, people.length, RGBAFormat, FloatType);
     this.state.minFilter = this.state.magFilter = NearestFilter;
@@ -168,6 +174,19 @@ export class PeopleBatch {
     if (typeof p.seated === "object" && clips.Sit) {
       const act = clips[p.seated.clip] ?? clips.Sit;
       this.writeRows(index, poseRow(clips.Sit, (p.idle / clips.Sit.duration) % 1), poseRow(act, (p.idle / act.duration) % 1), p.seated.share, p.opacity);
+      return;
+    }
+    const running = clips.Run && !p.seated ? runShare(p.pace ?? 0) : 0;
+    const reaction = p.alert?.reaction;
+    const move = reaction && clips[reaction.move];
+    if (reaction && move) {
+      const { at, share } = reactionPose(reaction, p.look.rig);
+      const under = running > 0.5 ? poseRow(clips.Run!, (p.gait + RUN_PHASE) % 1) : p.moving > 0.5 ? poseRow(clips.Walk, p.gait) : poseRow(clips.Idle, (p.idle / clips.Idle.duration) % 1);
+      this.writeRows(index, under, poseRow(move, at), share, p.opacity);
+      return;
+    }
+    if (running > 0) {
+      this.writeRows(index, poseRow(clips.Walk, p.gait), poseRow(clips.Run!, (p.gait + RUN_PHASE) % 1), running, p.opacity);
       return;
     }
     const rest = (p.seated && clips.Sit) || clips.Idle;

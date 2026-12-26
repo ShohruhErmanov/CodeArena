@@ -1,11 +1,23 @@
-import type { VehiclePlace } from "./api";
+import type { Garage, OwnedVehicle, VehiclePlace } from "./api";
 
-let source: Readonly<VehiclePlace> | null = null;
+const bodies = new Map<string, Readonly<VehiclePlace>>();
 
-/** The player's car in the 3D world registers its body here, so the 2D map can follow it without loading three.js. */
-export function setOwnedSource(body: Readonly<VehiclePlace> | null): void {
-  source = body;
+/** The player's cars in the 3D world register their bodies here, so the 2D maps can follow them without loading three.js. */
+export function setOwnedSource(id: string, body: Readonly<VehiclePlace> | null): void {
+  if (body) bodies.set(id, body);
+  else bodies.delete(id);
 }
 
-/** Where the player's car is now; null while it is not in a 3D world. */
-export const ownedSpot = (): VehiclePlace | null => (source ? { x: source.x, z: source.z, yaw: source.yaw } : null);
+export interface OwnedSpot extends VehiclePlace {
+  id: string;
+  vehicle: OwnedVehicle;
+}
+
+/** The player's own cars in the city, each where it is now: live in the 3D world, else as it was last saved. */
+export function ownedSpots(garage: Garage | null): OwnedSpot[] {
+  return (garage?.vehicles ?? []).flatMap((vehicle) => {
+    if (vehicle.status !== "ACTIVE") return [];
+    const at = bodies.get(vehicle.id) ?? vehicle.place;
+    return at ? [{ id: vehicle.id, vehicle, x: at.x, z: at.z, yaw: at.yaw }] : [];
+  });
+}

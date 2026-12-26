@@ -10,6 +10,7 @@ import { describeApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { economyApi, type CoinTransaction } from "../api";
 import { useEconomyStore, type WalletTab } from "../store";
+import { LOTS } from "@/features/world/openworld/dealerships/lots";
 import { clock, useNow } from "../useNow";
 import { VENUE_IDS } from "../venues";
 import { productName, signed, transactionText } from "../words";
@@ -139,7 +140,7 @@ function Places() {
     <div className="grid gap-3">
       <p className="text-sm text-foreground/85">{t("economy.wallet.placesNote")}</p>
       <ul className="grid gap-2">
-        {[...VENUE_IDS, "bmw-dealership", "mercedes-dealership"].map((id) => {
+        {[...VENUE_IDS, ...LOTS.map((lot) => lot.id)].map((id) => {
           const place = LOCATIONS_BY_ID.get(id);
           if (!place) return null;
           return (

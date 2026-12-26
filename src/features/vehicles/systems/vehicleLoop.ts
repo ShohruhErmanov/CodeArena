@@ -421,12 +421,13 @@ function lerpAngle(a: number, b: number, t: number): number {
 /** Room for the edge of the open door, metres. */
 const DOOR_EDGE = 0.12;
 
-/** The spot beside the driver's door, and the place the door swings to, must be free of walls and other cars. */
+/** The spot beside the driver's door, and the place the door swings to, must be free of walls and other cars. A sealed car has no door that swings. */
 export function doorClear(car: VehicleRuntime, collisionWorld: CollisionWorld): boolean {
   const others = worldFor(collisionWorld, colliderPrefix(car.id));
   const free = (radius: number) => !resolveCircle(others, w.x, w.z, radius, terrainAt(collisionWorld, w.x, w.z), 0.35).collided;
   doorsideWorld(car, w);
   if (!free(CHARACTER_RADIUS)) return false;
+  if (car.spec.sealed) return true;
   carRootMatrix(car.state, rootMatrix);
   doorPointWorld(car.spec, car.spec.door.pushPoint, 1, rootMatrix, w);
   return free(DOOR_EDGE);

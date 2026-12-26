@@ -1,11 +1,18 @@
+import type { VehicleBrand } from "@/features/garage/api";
+
 /**
- * Where the two car dealerships stand: free ground of the business quarter and of the gallery quarter, on which the layout
- * of the open world had put no building. Only numbers: plan.ts levels the ground here, terrain.ts paves it.
+ * Where the car dealerships stand: free ground of the business quarter, of the gallery quarter and beside the ring road
+ * west of it, on which the layout of the open world had put no building. Only numbers: plan.ts levels the ground here, terrain.ts paves it.
  */
-export type DealershipId = "mercedes-dealership" | "bmw-dealership";
+export type DealershipId = "mercedes-dealership" | "bmw-dealership" | "chevrolet-dealership";
+/** Whose building it is: names its pieces, plan and rooms. */
+export type DealerMaker = "mercedes" | "bmw" | "chevrolet";
 
 export interface Lot {
   id: DealershipId;
+  maker: DealerMaker;
+  /** What it sells, as the API names it. */
+  brand: VehicleBrand;
   /** Middle of the plot, and the direction in which its front looks (0 = +Z): towards the road. */
   x: number;
   z: number;
@@ -18,8 +25,9 @@ export interface Lot {
 }
 
 export const LOTS: readonly Lot[] = [
-  { id: "mercedes-dealership", x: 378, z: -325, yaw: Math.PI / 2, hx: 18, hz: 24, drive: { half: 4.5, paved: 2.2, toRoad: 4.4 } },
-  { id: "bmw-dealership", x: 42, z: 383, yaw: 0, hx: 20, hz: 30, drive: { half: 4.5, paved: 8, toRoad: 11.5 } },
+  { id: "mercedes-dealership", maker: "mercedes", brand: "MERCEDES_BENZ", x: 378, z: -325, yaw: Math.PI / 2, hx: 18, hz: 24, drive: { half: 4.5, paved: 2.2, toRoad: 4.4 } },
+  { id: "bmw-dealership", maker: "bmw", brand: "BMW", x: 42, z: 383, yaw: 0, hx: 20, hz: 30, drive: { half: 4.5, paved: 8, toRoad: 11.5 } },
+  { id: "chevrolet-dealership", maker: "chevrolet", brand: "CHEVROLET", x: -161, z: 238, yaw: Math.PI / 2, hx: 20, hz: 30, drive: { half: 4.5, paved: 4, toRoad: 8 } },
 ];
 export const lotOf = (id: DealershipId): Lot => LOTS.find((l) => l.id === id)!;
 

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { useT } from "@/i18n";
 import { useGarageStore } from "../store";
@@ -6,14 +6,35 @@ import { useGarageStore } from "../store";
 const GarageWindow = lazy(() => import("./GarageWindow"));
 const NEWS_MS = 6000;
 
-/** The garage follows the account: loaded on sign-in, forgotten on sign-out. */
+const RETRY_MS = 3000;
+const RETRY_MAX_MS = 60_000;
+
+/**
+ * The garage follows the account: loaded on sign-in, forgotten on sign-out. While the server does not answer it is asked
+ * again and again, ever more rarely, since the player's cars stand in the city only once it is known where.
+ */
 function useAccountGarage(): void {
-  const userId = useSessionStore((s) => (s.status === "authenticated" ? (s.user?.id ?? null) : null));
+  const status = useSessionStore((s) => s.status);
+  const userId = useSessionStore((s) => s.user?.id ?? null);
+  const missing = useGarageStore((s) => s.garage === null);
+  const owner = useRef<string | null>(null);
   useEffect(() => {
-    if (!userId) return;
-    void useGarageStore.getState().load();
-    return () => useGarageStore.getState().forget();
-  }, [userId]);
+    // An unanswered question about the session is no sign-out.
+    if (status === "unknown" || status === "offline") return;
+    if (owner.current && owner.current !== userId) useGarageStore.getState().forget();
+    if (userId && owner.current !== userId) void useGarageStore.getState().load();
+    owner.current = userId;
+  }, [status, userId]);
+  useEffect(() => {
+    if (!missing || (status !== "authenticated" && status !== "offline")) return;
+    let wait = RETRY_MS;
+    let timer = setTimeout(async function again() {
+      await useGarageStore.getState().load();
+      wait = Math.min(RETRY_MAX_MS, wait * 2);
+      timer = setTimeout(again, wait);
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [missing, status]);
 }
 
 function News() {

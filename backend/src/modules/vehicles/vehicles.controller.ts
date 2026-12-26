@@ -43,7 +43,7 @@ export class VehiclesController {
   @Post(":id/spawn")
   @HttpCode(200)
   @Throttle(WRITE_LIMIT)
-  @ApiOperation({ summary: "GARAGED → ACTIVE at a place in the world; your other active vehicle returns to the garage" })
+  @ApiOperation({ summary: "GARAGED → ACTIVE at a place in the world, or to another place; your other vehicles stay where they are" })
   spawn(@CurrentUser() user: RequestUser, @Param("id", uuid) id: string, @Body() dto: VehiclePlaceDto) {
     return this.vehicles.spawn(user.id, id, dto);
   }

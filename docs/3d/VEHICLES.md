@@ -210,9 +210,10 @@ the rim (mean 2 cm from the 9 and 3 o'clock points).
 
 ## Cars of the dealerships (2026-12-24)
 
-The six cars sold by the dealerships (`DEALERSHIPS.md`) drive with the same physics, states and cameras. `config/ownedCars.ts` works out
-each specification from `ownedCarRigs.json`, which `npm run asset:owned-cars` writes together with the models. At most one is in the world,
-under the id `owned` (`setOwnedCar`), and `authorize` asks the server before anybody gets in. Their doors and cabin are part of the
+The BMW and Mercedes-Benz cars sold by the dealerships (`DEALERSHIPS.md`) drive with the same physics, states and cameras. `config/ownedCars.ts` works out
+each specification from `ownedCarRigs.json`, which `npm run asset:owned-cars` writes together with the models. The Chevrolets
+for sale use the specification of the same model in the city. All bought cars are in the world at once, each under the id `owned:<code>`
+(`setOwnedCar`), and stay where they were left (`garage/ownedCar.ts`, `DEALERSHIPS.md`); `authorize` asks the server before anybody gets in. Doors and cabin of the BMW and Mercedes-Benz cars are part of the
 body (`sealed`): the driver reaches for the handle and is not drawn while in the car, and there is no cockpit camera.
 
 ## On the screen (2026-12-25)

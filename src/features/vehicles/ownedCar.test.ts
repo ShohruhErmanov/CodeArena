@@ -3,11 +3,14 @@ import { surfaceAt } from "@/features/world/config/streets";
 import { buildOpenWorld } from "@/features/world/config/worldLayout";
 import { inOldCity, surfaceKindAt } from "@/features/world/openworld/terrain";
 import { dealershipSites } from "@/features/world/openworld/dealerships/site";
+import { OWNED_CAR_CODES, type OwnedCarCode } from "@/three/loaders/assetRegistry";
 import { ownedCarSpec } from "./config/ownedCars";
-import { driver, getVehicleRuntimes, OWNED_ID, requestVehicleEntry, setOwnedCar } from "./runtime";
+import { ownedId } from "./ownedId";
+import { driver, getVehicleRuntimes, requestVehicleEntry, setOwnedCar } from "./runtime";
 import { findSpawn, isClear } from "./spawnPoint";
 import { enterTimeline, exitTimeline } from "./state/vehicleMachine";
 import { useVehicleStore } from "./store";
+import { doorClear } from "./systems/vehicleLoop";
 
 const spec = ownedCarSpec("bmw-m2", "BMW M2");
 const place = { x: 20, z: 300, yaw: 0, y: 0 };
@@ -43,13 +46,37 @@ describe("where a car is handed over", () => {
   });
 });
 
+describe("getting into the own car where it was handed over", () => {
+  const world = buildOpenWorld(Infinity);
+  const canGetIn = (code: OwnedCarCode, at: { x: number; z: number; yaw: number }) => doorClear(setOwnedCar(code, { spec: ownedCarSpec(code, code), place: { ...at, y: 0 }, authorize: async () => null })!, world);
+  afterEach(() => {
+    for (const code of OWNED_CAR_CODES) setOwnedCar(code, null);
+  });
+
+  it("works between two parked cars: the door is part of the body and needs no room to swing", () => {
+    expect(canGetIn("bmw-m3-e36", { x: 44.6, z: 396.6, yaw: Math.PI / 2 })).toBe(true);
+  });
+  it("works for every model in every parking place that counts as free", () => {
+    for (const code of OWNED_CAR_CODES) {
+      const model = ownedCarSpec(code, code);
+      for (const bay of dealershipSites().flatMap((s) => s.free)) if (isClear(world, model, bay)) expect(canGetIn(code, bay), `${code} ${bay.x} ${bay.z}`).toBe(true);
+      setOwnedCar(code, null);
+    }
+  });
+  it("is still refused with a wall right at the driver's side", () => {
+    const { building } = dealershipSites()[0]!;
+    // The car's left (+X at yaw 0) is against the west wall.
+    expect(canGetIn("bmw-m2", { x: building.x - building.width / 2 - 1.2, z: building.z, yaw: 0 })).toBe(false);
+  });
+});
+
 describe("the own car in the world", () => {
   const initial = useVehicleStore.getState();
   beforeEach(() => {
     driver.request = null;
   });
   afterEach(() => {
-    setOwnedCar(null);
+    setOwnedCar("bmw-m2", null);
     driver.request = null;
     useVehicleStore.setState(initial, true);
   });
@@ -58,24 +85,24 @@ describe("the own car in the world", () => {
   it("is there once, however often it is brought", () => {
     const before = getVehicleRuntimes().length;
     const authorize = async () => null;
-    setOwnedCar({ spec, place, authorize });
-    setOwnedCar({ spec, place: { ...place, x: 40 }, authorize });
-    const own = getVehicleRuntimes().filter((v) => v.id === OWNED_ID);
+    setOwnedCar("bmw-m2", { spec, place, authorize });
+    setOwnedCar("bmw-m2", { spec, place: { ...place, x: 40 }, authorize });
+    const own = getVehicleRuntimes().filter((v) => v.id === ownedId("bmw-m2"));
     expect(own).toHaveLength(1);
     expect(own[0]!.state.x).toBe(40);
-    setOwnedCar(null);
+    setOwnedCar("bmw-m2", null);
     expect(getVehicleRuntimes()).toHaveLength(before);
   });
   it("lets the driver in only when the server agrees", async () => {
     const authorize = vi.fn(async (): Promise<"notOwner" | "unconfirmed" | null> => "notOwner");
-    setOwnedCar({ spec, place, authorize });
-    requestVehicleEntry(OWNED_ID);
+    setOwnedCar("bmw-m2", { spec, place, authorize });
+    requestVehicleEntry(ownedId("bmw-m2"));
     await settle();
     expect(authorize).toHaveBeenCalledTimes(1);
     expect(driver.request).toBeNull();
     authorize.mockResolvedValue(null);
-    requestVehicleEntry(OWNED_ID);
-    await vi.waitFor(() => expect(driver.request).toBe(OWNED_ID));
+    requestVehicleEntry(ownedId("bmw-m2"));
+    await vi.waitFor(() => expect(driver.request).toBe(ownedId("bmw-m2")));
   });
   it("hides the driver, who cannot open a door that is part of the body", () => {
     const [enter, exit] = [enterTimeline(spec), exitTimeline(spec)];

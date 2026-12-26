@@ -4,12 +4,15 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { inputStore, resetInput } from "@/features/character/input/inputStore";
+import { useEconomyStore } from "@/features/economy/store";
+import { economyApi } from "@/features/economy/api";
 import { useSessionStore } from "@/features/session/sessionStore";
+import { developerApi, type SessionUser } from "@/features/developer/api";
 import { useLocaleStore } from "@/i18n";
 import { ApiRequestError } from "@/lib/api/client";
 import { vehiclesApi, type Garage, type OwnedVehicle, type VehicleModel } from "./api";
 import GarageWindow from "./components/GarageWindow";
-import { activeVehicle, useGarageStore, type WorldBridge } from "./store";
+import { useGarageStore, type WorldBridge } from "./store";
 
 vi.mock("./components/CarPreview", () => ({ default: () => null }));
 
@@ -17,7 +20,7 @@ const M3: VehicleModel = { code: "bmw-m3-e36", brand: "BMW", name: "BMW M3 (E36)
 const X5: VehicleModel = { code: "bmw-x5", brand: "BMW", name: "BMW X5", category: "SUV", priceXp: 900, priceCoins: 27000 };
 const AMG: VehicleModel = { code: "mercedes-amg-gt", brand: "MERCEDES_BENZ", name: "Mercedes-AMG GT", category: "SPORTS", priceXp: 1900, priceCoins: 57000 };
 const car = (model: VehicleModel, status: OwnedVehicle["status"] = "GARAGED"): OwnedVehicle => ({
-  id: `id-${model.code}`, plate: "CA 123 ABC", purchasePrice: model.priceXp, paidWith: "XP", paint: null, purchasedAt: "2026-12-24T10:00:00Z", status, model, place: status === "ACTIVE" ? { x: 1, z: 2, yaw: 0 } : null,
+  id: `id-${model.code}`, plate: "CA 123 ABC", purchasePrice: model.priceXp, paidWith: "XP", paint: null, purchasedAt: "2026-12-24T10:00:00Z", updatedAt: "2026-12-24T10:00:00Z", status, model, place: status === "ACTIVE" ? { x: 1, z: 2, yaw: 0 } : null,
 });
 const garage = (xpBalance: number, ...vehicles: OwnedVehicle[]): Garage => ({ xpBalance, vehicles });
 
@@ -69,6 +72,17 @@ describe("buying", () => {
     expect(text()).toContain("Available: 100 XP");
     expect(text()).toContain("CA 123 ABC");
   });
+  it("hands the new car over in the city at once, and keeps it in the garage when that fails", async () => {
+    vi.spyOn(vehiclesApi, "purchase").mockResolvedValue({ ...garage(100, car(M3)), purchasedId: car(M3).id });
+    const spawn = vi.spyOn(vehiclesApi, "spawn").mockResolvedValueOnce(garage(100, car(M3, "ACTIVE")));
+    store().setBridge(bridge());
+    await store().buy("bmw-m3-e36", "XP");
+    expect(spawn).toHaveBeenCalledExactlyOnceWith(car(M3).id, { x: 5, z: 6, yaw: 0 });
+    expect(store().garage?.vehicles[0]?.status).toBe("ACTIVE");
+    spawn.mockRejectedValue(new ApiRequestError(500, "INTERNAL_ERROR", "down"));
+    await store().buy("bmw-m3-e36", "XP");
+    expect(store()).toMatchObject({ problem: null, bought: car(M3).id, garage: { vehicles: [{ status: "GARAGED" }] } });
+  });
   it("sends one request for two clicks", async () => {
     const purchase = vi.spyOn(vehiclesApi, "purchase").mockResolvedValue({ ...garage(100, car(M3)), purchasedId: car(M3).id });
     await Promise.all([store().buy("bmw-m3-e36", "XP"), store().buy("bmw-m3-e36", "XP")]);
@@ -96,14 +110,75 @@ describe("buying", () => {
   });
 });
 
+describe("when something cannot be read", () => {
+  const down = () => new ApiRequestError(500, "INTERNAL_ERROR", "Something went wrong on our side");
+  beforeEach(() => {
+    useGarageStore.setState({ catalog: null, garage: null });
+    vi.spyOn(economyApi, "wallet").mockRejectedValue(down());
+  });
+  afterEach(() => useEconomyStore.getState().forget());
+
+  it("says so, and trying again brings the cars without a trace of the failure", async () => {
+    const catalog = vi.spyOn(vehiclesApi, "catalog").mockRejectedValue(down());
+    const mine = vi.spyOn(vehiclesApi, "mine").mockRejectedValue(down());
+    await shop(M3);
+    expect(text()).toContain("could not be loaded");
+    let answer!: (models: VehicleModel[]) => void;
+    catalog.mockReturnValue(new Promise((r) => { answer = r; }));
+    mine.mockResolvedValue(garage(500));
+    await click("Try again");
+    expect(text()).toContain("Loading");
+    await act(async () => answer([M3, AMG]));
+    expect(text()).toContain(M3.name);
+    expect(store().problem).toBeNull();
+  });
+  it("offers another try when only the garage is missing, instead of silence", async () => {
+    vi.spyOn(vehiclesApi, "catalog").mockResolvedValue([M3]);
+    const mine = vi.spyOn(vehiclesApi, "mine").mockRejectedValue(down());
+    await shop(M3);
+    expect(text()).toContain(M3.name);
+    expect(host.querySelector('[role="alert"]')).not.toBeNull();
+    mine.mockResolvedValue(garage(500));
+    await click("Try again");
+    expect(button("Buy for 400 XP").disabled).toBe(false);
+    // An unknown balance is not an empty one.
+    expect(text()).toContain("CA Coins could not be read");
+    expect(text()).not.toContain("more CA Coins");
+  });
+  it("knows the signed-in player again once the server is back", async () => {
+    const session = vi.spyOn(developerApi, "session").mockRejectedValue(down());
+    const catalog = vi.spyOn(vehiclesApi, "catalog").mockRejectedValue(down());
+    vi.spyOn(vehiclesApi, "mine").mockResolvedValue(garage(500));
+    await useSessionStore.getState().refresh();
+    expect(useSessionStore.getState().status).toBe("offline");
+    await shop(M3);
+    session.mockResolvedValue({ id: "u1", email: "a@example.test", role: "STUDENT", profile: null } as unknown as SessionUser);
+    catalog.mockResolvedValue([M3]);
+    await click("Try again");
+    expect(useSessionStore.getState().status).toBe("authenticated");
+    expect(button("Buy for 400 XP").disabled).toBe(false);
+  });
+  it("asks nothing about a visitor, and tells an empty showroom from a failure", async () => {
+    useSessionStore.setState({ status: "anonymous", user: null });
+    vi.spyOn(vehiclesApi, "catalog").mockResolvedValue([]);
+    const mine = vi.spyOn(vehiclesApi, "mine");
+    await shop(M3);
+    expect(text()).toContain("no cars for sale");
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(mine).not.toHaveBeenCalled();
+    expect(economyApi.wallet).not.toHaveBeenCalled();
+  });
+});
+
 describe("the garage", () => {
   it("brings a car to a place the world finds, and stores the one the server says", async () => {
-    const spawn = vi.spyOn(vehiclesApi, "spawn").mockResolvedValue(garage(0, car(M3), car(X5, "ACTIVE")));
+    const spawn = vi.spyOn(vehiclesApi, "spawn").mockResolvedValue(garage(0, car(M3, "ACTIVE"), car(X5, "ACTIVE")));
     useGarageStore.setState({ garage: garage(0, car(M3, "ACTIVE"), car(X5)), bridge: bridge() });
     await store().spawn(car(X5));
     expect(spawn).toHaveBeenCalledWith(car(X5).id, { x: 5, z: 6, yaw: 0 });
-    expect(activeVehicle(store().garage)?.model.code).toBe("bmw-x5");
-    expect(store()).toMatchObject({ view: null, deliveries: 1, news: { kind: "delivered" } });
+    // The other car stays out, and only the one that was called is put somewhere new.
+    expect(store().garage?.vehicles.map((v) => v.status)).toEqual(["ACTIVE", "ACTIVE"]);
+    expect(store()).toMatchObject({ view: null, deliveries: { [car(X5).id]: 1 }, news: { kind: "delivered" } });
   });
   it("asks nothing of the server without a world, without a place, or from the driver's seat", async () => {
     const [spawn, park] = [vi.spyOn(vehiclesApi, "spawn"), vi.spyOn(vehiclesApi, "park")];

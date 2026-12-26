@@ -6,8 +6,9 @@ const en = {
   balance: "Available: {value} XP",
   loading: "Loading…",
   retry: "Try again",
-  brands: { MERCEDES_BENZ: "Mercedes-Benz", BMW: "BMW" },
-  categories: { SEDAN: "Sedans", COUPE: "Coupés", SUV: "SUVs", SPORTS: "Sports cars", CLASSIC: "Classics" },
+  failed: "The vehicles could not be loaded. The server may be unavailable for a moment.",
+  brands: { MERCEDES_BENZ: "Mercedes-Benz", BMW: "BMW", CHEVROLET: "Chevrolet", BYD: "BYD" },
+  categories: { SEDAN: "Sedans", COUPE: "Coupés", SUV: "SUVs", SPORTS: "Sports cars", CLASSIC: "Classics", HATCHBACK: "Hatchbacks", MINIVAN: "Minivans" },
   models: {
     "mercedes-g-class": "The square off-roader. High seat, plenty of room and calm handling; it rolls a little in bends.",
     "mercedes-amg-gt": "A long bonnet, a low roof and the most power in this showroom. Brake early: it is quick.",
@@ -15,6 +16,13 @@ const en = {
     "bmw-m3-e36": "The coupé of the 1990s: light, honest and easy to drive. A good first car.",
     "bmw-x5": "A large SUV that is easy to live with: strong, comfortable and simple to park.",
     "bmw-m2": "Short, wide and eager. It turns in at once and grips hard.",
+    "chevrolet-damas": "The small van that carries half the country. Seven seats, a tight turning circle, no hurry.",
+    "chevrolet-cobalt": "The sedan one meets on every street here: roomy, plain and undemanding.",
+    "chevrolet-onix": "A modern sedan, light on its feet and easy in town.",
+    "chevrolet-tracker": "A compact crossover: you sit higher and still find a parking space.",
+    "chevrolet-equinox": "A family SUV with a calm ride and a big boot.",
+    "chevrolet-traverse": "Three rows of seats and long legs for long roads.",
+    "chevrolet-tahoe": "The largest car in this showroom. It fills its lane, and its V8 pulls anything.",
   },
   spot: { talk: "Talk", look: "View", carSummary: "On display in this showroom", staffSummary: "{brand} showroom" },
   roles: { receptionist: "Receptionist", advisor: "Sales advisor", specialist: "Product specialist", manager: "Showroom manager" },
@@ -36,6 +44,9 @@ const en = {
     price: "It costs {price} CA Coins, or {xp} XP.",
   },
   shop: {
+    empty: "This showroom has no cars for sale at the moment.",
+    previewFailed: "The 3D model of this car could not be loaded.",
+    noWallet: "Your CA Coins could not be read.",
     title: "{brand} showroom",
     list: "Vehicles",
     price: "{value} XP",
@@ -59,7 +70,7 @@ const en = {
   },
   garage: {
     title: "My garage",
-    empty: "You have no vehicles yet. Visit the Mercedes-Benz or BMW dealership on the map to buy one.",
+    empty: "You have no vehicles yet. Visit a car dealership on the map to buy one.",
     signIn: "Sign in to see your vehicles.",
     stored: "In the garage",
     active: "In the city",
@@ -70,7 +81,7 @@ const en = {
     spawn: "Bring it to me",
     again: "Bring it here",
     park: "Return to garage",
-    one: "One vehicle can be out at a time. Calling another one returns the first to the garage.",
+    kept: "Every car stays exactly where you leave it, also after you close the game. Any number of them can stand in the city.",
   },
   problems: {
     no3D: "Open the 3D city first: a car can only be brought there.",
@@ -78,7 +89,7 @@ const en = {
     noPlace: "There is no safe place for a car near you. Walk to a road and try again.",
   },
   news: { delivered: "{name} is waiting nearby. It is marked on the map.", parked: "{name} is back in the garage." },
-  map: { title: "My vehicles", locate: "Show on the map", mine: "My vehicle: {name}", manage: "Open my garage" },
+  map: { title: "My vehicles", locate: "Show on the map", mine: "My vehicle: {name}", manage: "Open my garage", parked: "Parked", driven: "You are driving it", saved: "Last saved" },
 };
 
 const uz: Translation<typeof en> = {
@@ -86,8 +97,9 @@ const uz: Translation<typeof en> = {
   balance: "Mavjud: {value} XP",
   loading: "Yuklanmoqda…",
   retry: "Qayta urinish",
-  brands: { MERCEDES_BENZ: "Mercedes-Benz", BMW: "BMW" },
-  categories: { SEDAN: "Sedanlar", COUPE: "Kupelar", SUV: "Yoʻltanlamaslar", SPORTS: "Sport mashinalar", CLASSIC: "Klassika" },
+  failed: "Mashinalar roʻyxatini yuklab boʻlmadi. Server vaqtincha ishlamayotgan boʻlishi mumkin.",
+  brands: { MERCEDES_BENZ: "Mercedes-Benz", BMW: "BMW", CHEVROLET: "Chevrolet", BYD: "BYD" },
+  categories: { SEDAN: "Sedanlar", COUPE: "Kupelar", SUV: "Yoʻltanlamaslar", SPORTS: "Sport mashinalar", CLASSIC: "Klassika", HATCHBACK: "Xetchbeklar", MINIVAN: "Minivenlar" },
   models: {
     "mercedes-g-class": "Toʻrtburchak shaklli yoʻltanlamas. Oʻrindigʻi baland, ichi keng, yurishi vazmin; burilishda biroz ogʻadi.",
     "mercedes-amg-gt": "Uzun kapot, past tom va shu salondagi eng katta quvvat. Tormozni ertaroq bosing: juda tez.",
@@ -95,6 +107,13 @@ const uz: Translation<typeof en> = {
     "bmw-m3-e36": "1990-yillar kupesi: yengil va boshqarishga oson. Birinchi mashina uchun yaxshi tanlov.",
     "bmw-x5": "Har kunga qulay katta yoʻltanlamas: kuchli, shinam va toʻxtatish oson.",
     "bmw-m2": "Kalta, keng va chaqqon. Rulga darhol javob beradi va yoʻlni mahkam ushlaydi.",
+    "chevrolet-damas": "Yarim mamlakatni tashiydigan kichik furgon. Yetti oʻrin, tor joyda oson buriladi, shoshilmaydi.",
+    "chevrolet-cobalt": "Bu yerda har koʻchada uchraydigan sedan: keng, sodda va kam xarj.",
+    "chevrolet-onix": "Zamonaviy sedan: yengil yuradi, shaharda qulay.",
+    "chevrolet-tracker": "Ixcham krossover: balandroq oʻtirasiz, joy topish esa baribir oson.",
+    "chevrolet-equinox": "Oilaviy yoʻltanlamas: ravon yuradi, yukxonasi katta.",
+    "chevrolet-traverse": "Uch qator oʻrindiq, uzoq yoʻl uchun ayni muddao.",
+    "chevrolet-tahoe": "Bu salondagi eng katta mashina. Butun qatorni egallaydi, V8 dvigateli hammasini tortadi.",
   },
   spot: { talk: "Gaplashish", look: "Koʻrish", carSummary: "Shu salonda namoyishda", staffSummary: "{brand} saloni" },
   roles: { receptionist: "Qabulxona xodimi", advisor: "Savdo maslahatchisi", specialist: "Mahsulot mutaxassisi", manager: "Salon menejeri" },
@@ -116,6 +135,9 @@ const uz: Translation<typeof en> = {
     price: "Narxi {price} CA Coins yoki {xp} XP.",
   },
   shop: {
+    empty: "Bu salonda hozircha sotuvda mashina yoʻq.",
+    previewFailed: "Bu mashinaning 3D modelini yuklab boʻlmadi.",
+    noWallet: "CA Coins hisobingizni oʻqib boʻlmadi.",
     title: "{brand} saloni",
     list: "Mashinalar",
     price: "{value} XP",
@@ -139,7 +161,7 @@ const uz: Translation<typeof en> = {
   },
   garage: {
     title: "Mening garajim",
-    empty: "Hozircha mashinangiz yoʻq. Xaritadagi Mercedes-Benz yoki BMW saloniga borib, sotib oling.",
+    empty: "Hozircha mashinangiz yoʻq. Xaritadagi avtosalonlardan biriga borib, sotib oling.",
     signIn: "Mashinalaringizni koʻrish uchun hisobingizga kiring.",
     stored: "Garajda",
     active: "Shaharda",
@@ -150,7 +172,7 @@ const uz: Translation<typeof en> = {
     spawn: "Yonimga keltirish",
     again: "Shu yerga keltirish",
     park: "Garajga qaytarish",
-    one: "Bir vaqtda bitta mashina shaharda boʻladi. Boshqasini chaqirsangiz, avvalgisi garajga qaytadi.",
+    kept: "Har bir mashina qoldirgan joyingizda turadi, oʻyinni yopsangiz ham. Shaharda bir nechta mashinangiz turishi mumkin.",
   },
   problems: {
     no3D: "Avval 3D shaharni oching: mashina faqat oʻsha yerga keltiriladi.",
@@ -158,7 +180,7 @@ const uz: Translation<typeof en> = {
     noPlace: "Yaqiningizda mashina uchun xavfsiz joy yoʻq. Yoʻl yoniga borib, qayta urinib koʻring.",
   },
   news: { delivered: "{name} yaqin joyda kutmoqda. U xaritada belgilangan.", parked: "{name} garajga qaytarildi." },
-  map: { title: "Mening mashinalarim", locate: "Xaritada koʻrsatish", mine: "Mening mashinam: {name}", manage: "Garajimni ochish" },
+  map: { title: "Mening mashinalarim", locate: "Xaritada koʻrsatish", mine: "Mening mashinam: {name}", manage: "Garajimni ochish", parked: "Turibdi", driven: "Siz haydayapsiz", saved: "Oxirgi saqlangan" },
 };
 
 const ru: Translation<typeof en> = {
@@ -166,8 +188,9 @@ const ru: Translation<typeof en> = {
   balance: "Доступно: {value} XP",
   loading: "Загрузка…",
   retry: "Повторить",
-  brands: { MERCEDES_BENZ: "Mercedes-Benz", BMW: "BMW" },
-  categories: { SEDAN: "Седаны", COUPE: "Купе", SUV: "Внедорожники", SPORTS: "Спортивные", CLASSIC: "Классика" },
+  failed: "Не удалось загрузить автомобили. Возможно, сервер временно недоступен.",
+  brands: { MERCEDES_BENZ: "Mercedes-Benz", BMW: "BMW", CHEVROLET: "Chevrolet", BYD: "BYD" },
+  categories: { SEDAN: "Седаны", COUPE: "Купе", SUV: "Внедорожники", SPORTS: "Спортивные", CLASSIC: "Классика", HATCHBACK: "Хэтчбеки", MINIVAN: "Минивэны" },
   models: {
     "mercedes-g-class": "Угловатый внедорожник. Высокая посадка, много места и спокойный ход; в поворотах немного кренится.",
     "mercedes-amg-gt": "Длинный капот, низкая крыша и самая большая мощность в этом салоне. Тормозите заранее: он быстрый.",
@@ -175,6 +198,13 @@ const ru: Translation<typeof en> = {
     "bmw-m3-e36": "Купе 1990-х: лёгкое и простое в управлении. Хороший первый автомобиль.",
     "bmw-x5": "Большой внедорожник на каждый день: сильный, удобный, легко парковать.",
     "bmw-m2": "Короткий, широкий и резвый. Сразу отзывается на руль и крепко держит дорогу.",
+    "chevrolet-damas": "Маленький фургон, который возит полстраны. Семь мест, легко разворачивается, никуда не спешит.",
+    "chevrolet-cobalt": "Седан, который здесь встретишь на каждой улице: просторный, простой, неприхотливый.",
+    "chevrolet-onix": "Современный седан: лёгкий на ходу и удобный в городе.",
+    "chevrolet-tracker": "Компактный кроссовер: сидишь выше, а место для парковки всё равно найдёшь.",
+    "chevrolet-equinox": "Семейный кроссовер: спокойный ход и большой багажник.",
+    "chevrolet-traverse": "Три ряда сидений и всё для дальней дороги.",
+    "chevrolet-tahoe": "Самая большая машина в этом салоне. Занимает всю полосу, а её V8 тянет что угодно.",
   },
   spot: { talk: "Поговорить", look: "Посмотреть", carSummary: "Выставлен в этом салоне", staffSummary: "Салон {brand}" },
   roles: { receptionist: "Администратор", advisor: "Консультант по продажам", specialist: "Специалист по моделям", manager: "Менеджер салона" },
@@ -196,6 +226,9 @@ const ru: Translation<typeof en> = {
     price: "Он стоит {price} CA Coins или {xp} XP.",
   },
   shop: {
+    empty: "Сейчас в этом салоне нет автомобилей в продаже.",
+    previewFailed: "Не удалось загрузить 3D-модель этого автомобиля.",
+    noWallet: "Не удалось узнать ваш баланс CA Coins.",
     title: "Салон {brand}",
     list: "Автомобили",
     price: "{value} XP",
@@ -219,7 +252,7 @@ const ru: Translation<typeof en> = {
   },
   garage: {
     title: "Мой гараж",
-    empty: "У вас пока нет автомобилей. Купите первый в салоне Mercedes-Benz или BMW: они отмечены на карте.",
+    empty: "У вас пока нет автомобилей. Купите первый в одном из автосалонов: они отмечены на карте.",
     signIn: "Войдите, чтобы увидеть свои автомобили.",
     stored: "В гараже",
     active: "В городе",
@@ -230,7 +263,7 @@ const ru: Translation<typeof en> = {
     spawn: "Подать ко мне",
     again: "Подать сюда",
     park: "Вернуть в гараж",
-    one: "В городе может быть один автомобиль. Если вызвать другой, первый вернётся в гараж.",
+    kept: "Каждая машина остаётся ровно там, где вы её оставили, даже после выхода из игры. В городе могут стоять сразу несколько.",
   },
   problems: {
     no3D: "Сначала откройте 3D-город: автомобиль подаётся только туда.",
@@ -238,7 +271,7 @@ const ru: Translation<typeof en> = {
     noPlace: "Рядом нет безопасного места для автомобиля. Подойдите к дороге и повторите.",
   },
   news: { delivered: "{name} ждёт поблизости. Он отмечен на карте.", parked: "{name} снова в гараже." },
-  map: { title: "Мои автомобили", locate: "Показать на карте", mine: "Мой автомобиль: {name}", manage: "Открыть мой гараж" },
+  map: { title: "Мои автомобили", locate: "Показать на карте", mine: "Мой автомобиль: {name}", manage: "Открыть мой гараж", parked: "Стоит на месте", driven: "Вы за рулём", saved: "Сохранено" },
 };
 
 export const garage = { en, uz, ru };
