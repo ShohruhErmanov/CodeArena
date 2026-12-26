@@ -1,12 +1,9 @@
 import { driver, getVehicleRuntimes, type VehicleRuntime } from "@/features/vehicles/runtime";
 import { pavingHeightAt } from "@/features/world/config/streets";
-<<<<<<< HEAD
 import { presentPeople } from "@/features/world/people/present";
-=======
 import { useCalendar } from "@/features/world/climate/calendarStore";
 import { climate } from "@/features/world/climate/climateState";
 import { sightIn, streetGrip } from "@/features/world/climate/roadSurface";
->>>>>>> 7c98d430a72d788d1d898d4fa1f23f8cfccc2884
 import { inOldCity, openGroundAt } from "@/features/world/openworld/terrain";
 import { placeCars, placePosts, SOLID_CARS, SOLID_POSTS, type SolidCar } from "./colliders";
 import { PAINTS, TRAFFIC_CARS } from "./config/trafficVehicles";

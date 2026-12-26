@@ -59,26 +59,22 @@ function rememberPose(scene: Object3D): () => void {
   };
 }
 
-<<<<<<< HEAD
-/** Plays every clip once and writes the skeletons into a texture, so the GPU can pose each person on its own. */
-export function bakePoses(scene: Object3D, animations: readonly AnimationClip[], seated: boolean | SeatHeights = false, moves = false): Poses {
-=======
 interface Baked {
   data: Uint16Array<ArrayBuffer>;
   width: number;
   rows: number;
   clips: Poses["clips"];
 }
-/** One table per loaded file and kind of seat: every building the player comes near asks for the same one. */
+/** One table per loaded file and kind of clips: every building the player comes near asks for the same one. */
 const tables = new WeakMap<readonly AnimationClip[], Map<string, Baked>>();
 
 /** Every clip as a texture of skeletons, so the GPU can pose each person on its own. */
-export function bakePoses(scene: Object3D, animations: readonly AnimationClip[], seated: boolean | SeatHeights = false): Poses {
+export function bakePoses(scene: Object3D, animations: readonly AnimationClip[], seated: boolean | SeatHeights = false, moves = false): Poses {
   let known = tables.get(animations);
   if (!known) tables.set(animations, (known = new Map()));
-  const key = JSON.stringify(seated);
+  const key = JSON.stringify([seated, moves]);
   let table = known.get(key);
-  if (!table) known.set(key, (table = playClips(scene, animations, seated)));
+  if (!table) known.set(key, (table = playClips(scene, animations, seated, moves)));
   const texture = new DataTexture(table.data, table.width, table.rows, RGBAFormat, HalfFloatType);
   // Texels are read at their middle across, and between two frames down: only frames blend.
   texture.magFilter = LinearFilter;
@@ -88,8 +84,7 @@ export function bakePoses(scene: Object3D, animations: readonly AnimationClip[],
 }
 
 /** Plays every clip once and writes down the skeletons. */
-function playClips(scene: Object3D, animations: readonly AnimationClip[], seated: boolean | SeatHeights): Baked {
->>>>>>> 7c98d430a72d788d1d898d4fa1f23f8cfccc2884
+function playClips(scene: Object3D, animations: readonly AnimationClip[], seated: boolean | SeatHeights, moves: boolean): Baked {
   const seats = typeof seated === "object" ? seated : null;
   const base: readonly AnyClip[] = seats ? [...CLIP_NAMES, ...SEATED_CLIPS, ...(seats.wheel ? (["Drive"] as const) : [])] : CLIP_NAMES;
   const names = moves ? [...base, ...MOVE_CLIPS] : base;

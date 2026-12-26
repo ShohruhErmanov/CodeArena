@@ -1,9 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-<<<<<<< HEAD
-import { Suspense, use, useLayoutEffect, useMemo, useRef, useState } from "react";
-=======
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
->>>>>>> 7c98d430a72d788d1d898d4fa1f23f8cfccc2884
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Group, Mesh, Quaternion, Vector3, type Object3D } from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { farVersionInWorker } from "@/three/geometry/farVersion";

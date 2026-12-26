@@ -68,10 +68,8 @@ at run time, so a new road needs no extra data; planning happens five times a se
 AI traffic with working lights (2026-12-25, `src/features/traffic/`, `docs/traffic/`, start with `AI_TRAFFIC_SYSTEM.md`; `asset:traffic-signals`, `asset:traffic-cars`): the lane graph
 is computed from `streets.ts` and `plan.ts`, the simulation runs in fixed steps without three.js or React, and one controller per junction feeds lenses, drivers, people,
 the player's red-light stop and the display. Its cars are light copies of five CC BY cars only: never add one with a non-commercial licence. F8 (dev or `?debug`) shows its inner life.
-<<<<<<< HEAD
 Pedestrian contact and danger (2026-12-26, `docs/3d/PEDESTRIANS.md`, `src/features/world/people/`): `crowd.ts` and `strollers.ts` share `danger.ts` (cars) and
 `contact.ts` (bumps, falls); no physics engine. New movers that people must meet become a `CarBody` in `streetCars.ts`; every `Person` needs `alert: createAlert(id)`.
-=======
 Performance (2026-12-25, `docs/performance/`, start with `PERFORMANCE_FINAL_REPORT.md`): shaders are compiled beside the page by `ProgramGate` (`src/three/utils/programGate.ts`);
 call `prepareToShow` before showing something hidden with new materials. Heavy arithmetic goes through `workerClient` or `inSteps`. F9 (dev or `?debug`) shows the performance
 panel; `npm run perf:startup|perf:play|perf:memory|perf:session` measure a build served by `vite preview`. Compare builds by turns, with nothing else running.
@@ -79,7 +77,6 @@ Vehicle dynamics (2026-12-26, `docs/vehicles/`, start with `REALISTIC_VEHICLE_PH
 car is in `src/features/vehicles/config/profiles.ts`; mark what no source gives as `estimated`, never invent a source. Player, AI traffic, sound, marks and dashboard read one state; the road under a
 tyre comes only from `world/climate/roadSurface.ts`, whose noise (`groundNoise.ts`) must stay equal to the shader's (`climateMaterial.ts`). Speed limits: `traffic/network/cityRoads.ts`.
 After changing physics run `src/features/vehicles` and `src/features/traffic` and update `PHYSICS_VALIDATION_REPORT.md`. Weather trials (the badge) are per player and never stored.
->>>>>>> 7c98d430a72d788d1d898d4fa1f23f8cfccc2884
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`
