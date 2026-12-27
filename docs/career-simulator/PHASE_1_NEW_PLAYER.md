@@ -46,6 +46,7 @@ What the server can prove, it proves (order, questions, one payment). That someb
 - **Messages:** the bell in the city and in the page header. **Tutorial again:** map, view settings, "Tutorial and missions".
 - **Name label:** `scene/NameLabel.tsx`, one canvas picture; on foot in the city only.
 - **Not done here:** "professional experience" is always "none yet", because nothing can give any before Phase 4.
+- **After the last mission** the notice "Earn money!" of the introduction ([ONBOARDING.md](../phase-3/ONBOARDING.md)) leads to a campus. It waits while a mission is open.
 
 ## Starter home
 

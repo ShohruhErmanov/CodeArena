@@ -31,6 +31,8 @@ interface WorldState {
   sceneReady: boolean;
   /** Shaders are being compiled in the background and what needs them is not drawn yet. */
   compiling: boolean;
+  /** The loading screen has gone: the player sees the city. */
+  cityOpen: boolean;
   assets: Partial<Record<AssetId, AssetState>>;
   stats: RendererStats | null;
   infoPanelOpen: boolean;
@@ -60,6 +62,7 @@ export const useWorldStore = create<WorldState>()((set) => ({
   rendererError: null,
   sceneReady: false,
   compiling: true,
+  cityOpen: false,
   assets: {},
   stats: null,
   // Collapsed by default so the city stays visible.

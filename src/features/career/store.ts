@@ -45,6 +45,9 @@ export const currentStep = (tutorial: Tutorial | null): StepCode | null => {
   return mission?.steps[mission.step] ?? null;
 };
 
+/** A mission waits for the player, or it is not known yet whether one does. A server that does not answer keeps nobody waiting. */
+export const tutorialRuns = ({ tutorial, problem }: Pick<CareerState, "tutorial" | "problem">): boolean => (tutorial ? tutorial.current !== null : problem === null);
+
 /** After silence the server is told again this much later. */
 const AGAIN_MS = 5000;
 

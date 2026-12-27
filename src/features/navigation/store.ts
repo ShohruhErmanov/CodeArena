@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { Direction } from "@/features/onboarding/api";
 import type { MapPlace } from "@/features/world/map/places";
 import type { Transport } from "./graph/graph";
 import { readPrefs, writePrefs, type NavigationPrefs } from "./prefs";
@@ -9,8 +10,11 @@ export interface Waypoint {
   x: number;
   y: number;
   z: number;
-  /** What was chosen, so that its name follows the interface language; "point" is any other spot of the map. */
-  place: { kind: MapPlace["kind"]; id: string } | { kind: "point" };
+  /**
+   * What was chosen, so that its name follows the interface language; "point" is any other spot of the map,
+   * "education" a learning district the introduction leads to, with a marker of its own.
+   */
+  place: { kind: MapPlace["kind"]; id: string } | { kind: "education"; id: Direction } | { kind: "point" };
   chosenAt: number;
 }
 
@@ -62,3 +66,5 @@ export const useNavigationStore = create<NavigationState>()((set, get) => ({
 }));
 
 export const ROUTE_COLOR = "#ffc93c";
+/** Marker of a learning destination: unlike the route, the player's cars and the places. */
+export const EDUCATION_COLOR = "#22d3ee";

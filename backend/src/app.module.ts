@@ -21,6 +21,7 @@ import { EconomyModule } from "./modules/economy/economy.module.js";
 import { HealthController } from "./modules/health/health.controller.js";
 import { JobsModule } from "./modules/jobs/jobs.module.js";
 import { NotificationsModule } from "./modules/notifications/notifications.module.js";
+import { OnboardingModule } from "./modules/onboarding/onboarding.module.js";
 import { PracticeModule } from "./modules/practice/practice.module.js";
 import { ProjectsModule } from "./modules/projects/projects.module.js";
 import { TutorialModule } from "./modules/tutorial/tutorial.module.js";
@@ -58,6 +59,7 @@ class ConfigModule {}
     CompaniesModule,
     NotificationsModule,
     TutorialModule,
+    OnboardingModule,
     AdminModule,
   ],
   controllers: [HealthController],

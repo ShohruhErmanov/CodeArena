@@ -33,6 +33,10 @@ export function LoadingOverlay() {
   // For the browser's performance tools and scripts/perf: how long the models and then the shaders took.
   useEffect(() => void (modelsReady && performance.mark("codearena:models")), [modelsReady]);
   useEffect(() => void (done && performance.mark("codearena:open")), [done]);
+  useEffect(() => {
+    useWorldStore.setState({ cityOpen: done });
+    return () => useWorldStore.setState({ cityOpen: false });
+  }, [done]);
   const [mounted, setMounted] = useState(true);
   const [furthest, setFurthest] = useState(0);
 

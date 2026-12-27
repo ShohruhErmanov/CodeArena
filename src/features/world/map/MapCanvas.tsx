@@ -1,9 +1,10 @@
-import { CarFront, LocateFixed, MapPin, Minus, Navigation2, Plus } from "lucide-react";
+import { CarFront, GraduationCap, LocateFixed, MapPin, Minus, Navigation2, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Button } from "@/components/ui/button";
 import type { PlayerSpot } from "@/features/character/playerSpot";
 import { AREA_LOCATIONS, LOCATIONS } from "@/features/locations/registry/locations";
-import { ROUTE_COLOR, type Waypoint } from "@/features/navigation/store";
+import { placeName } from "@/features/navigation/names";
+import { EDUCATION_COLOR, ROUTE_COLOR, type Waypoint } from "@/features/navigation/store";
 import type { Route } from "@/features/navigation/route/route";
 import { pointAt } from "@/features/navigation/graph/graph";
 import { useT } from "@/i18n";
@@ -321,7 +322,16 @@ export function MapCanvas({ selected, onSelect, onLesson, player, cars, onPoint,
             </button>
           ))}
 
-          {waypoint && (
+          {waypoint?.place.kind === "education" && (
+            <div role="img" aria-label={`${t("navigation.destination")}: ${placeName(t, waypoint.place)}`} className="pointer-events-none absolute top-0 left-0 z-20" style={at(waypoint.x, waypoint.z)}>
+              <span className="absolute size-14 -translate-1/2 rounded-full opacity-35 motion-safe:animate-ping" style={{ background: EDUCATION_COLOR }} />
+              <span className="absolute grid size-10 -translate-1/2 place-items-center rounded-full border-2 border-white text-[#0b1020] shadow-[0_4px_14px_#070b16]" style={{ background: EDUCATION_COLOR }}>
+                <GraduationCap aria-hidden="true" className="size-6" strokeWidth={2.2} />
+              </span>
+              <span className="absolute top-6 -translate-x-1/2 rounded-md border border-white/25 bg-background/90 px-2 py-0.5 text-xs font-semibold whitespace-nowrap">{placeName(t, waypoint.place)}</span>
+            </div>
+          )}
+          {waypoint && waypoint.place.kind !== "education" && (
             <div role="img" aria-label={t("navigation.destination")} className="pointer-events-none absolute top-0 left-0 z-20" style={at(waypoint.x, waypoint.z)}>
               <MapPin aria-hidden="true" className="absolute size-9 -translate-x-1/2 -translate-y-[92%] stroke-[#0b1020] stroke-[1.5] drop-shadow-[0_3px_5px_#070b16]" style={{ fill: ROUTE_COLOR }} />
             </div>

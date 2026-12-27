@@ -109,3 +109,11 @@ New enums: `CoinTransactionType`, `JobShiftStatus`, `Currency`; `AuditAction` ha
 ## Planned tables (later slices, not created yet)
 
 The slice order is in [PHASE_3_ROADMAP.md](PHASE_3_ROADMAP.md); each slice documents its tables here when built. Expected areas: project quality scores and an append-only XP/REP ledger with idempotency keys (3.2); activity, achievements and notifications (3.3); companies, departments and memberships (3.4); vacancies and applications (3.5); contracts and milestones (3.6); CA Coin ledger, shop, purchases and inventory (3.7); offices (3.8).
+
+## Migration `20261226200000_player_onboarding`
+
+Additive only: one new table. Existing accounts get no row, which is what marks them as not new (`ONBOARDING.md`).
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `player_onboarding` | How far a new player is with the introduction | `user_id` primary key and FK (cascade); `status`, `direction` enums; CHECK: a direction is known from the choice on |
