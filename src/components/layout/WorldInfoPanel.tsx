@@ -211,7 +211,7 @@ export function WorldInfoPanel() {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-white/5 focus-visible:-outline-offset-2"
+        className="flex items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-white/5 focus-visible:-outline-offset-2 max-md:[@media(min-height:32rem)]:max-w-[calc(100vw-10rem)]"
       >
         <MapPin aria-hidden="true" className="size-4 shrink-0 text-violet-200" />
         <span className="flex-1 font-display text-sm leading-tight font-semibold tracking-wide">{title}</span>

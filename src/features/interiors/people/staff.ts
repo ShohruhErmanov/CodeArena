@@ -8,8 +8,7 @@ import { BODY_RADIUS } from "@/features/world/people/walkMap";
 import { createRandom, randomBetween } from "@/three/utils/random";
 import { INTERIORS } from "../plans";
 import { FLOOR_Y, interiorWorld, toWorld } from "../room";
-import type { InteriorId } from "../types";
-import { CREWS, type Stop, type Walking } from "./crew";
+import { CREWS, type OfficeId, type Stop, type Walking } from "./crew";
 import { RoomMap, type Point } from "./roomMap";
 
 /** Somebody who works in an office. World coordinates; plain numbers, changed in place. */
@@ -57,7 +56,7 @@ const EYES = { sitting: 1.15, standing: 1.6 } as const;
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 const between = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 
-export function createStaff(id: InteriorId, seed: number, light = false): Staff {
+export function createStaff(id: OfficeId, seed: number, light = false): Staff {
   const plan = INTERIORS[id];
   const crew = CREWS[id];
   const random = createRandom(seed);

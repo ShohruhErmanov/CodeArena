@@ -58,6 +58,7 @@ const computersOf = (plan: InteriorPlan): Computer[] => [...plan.screens.filter(
 export const COMPUTERS: Readonly<Record<InteriorId, readonly Computer[]>> = {
   "nodejs-building": computersOf(INTERIORS["nodejs-building"]),
   "expressjs-building": computersOf(INTERIORS["expressjs-building"]),
+  "starter-home": computersOf(INTERIORS["starter-home"]),
 };
 
 const BY_ID = new Map(Object.values(COMPUTERS).flat().map((c) => [c.id, c]));

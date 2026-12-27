@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useCompany, useTenant, type Company, type CompanyPerson } from "@/features/companies/api";
+import { TenantNote, VacancyRows } from "@/features/companies/parts";
 import { developerApi, type Career } from "@/features/developer/api";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
@@ -101,30 +103,41 @@ function Planned({ companyId }: { companyId: string }) {
           </li>
         ))}
       </ul>
-      {companyId === JOBS_AT && <JobsNote />}
+      <TenantNote buildingId={companyId} className="mt-4" />
     </section>
   );
 }
 
-/** Jobs and company management belong to one building and are not open yet. */
-const JOBS_AT = "company-hq";
-function JobsNote() {
+/** The company of this building, and which of its people somebody of the staff is. Without the server they are only roles. */
+function useColleague(buildingId: string, staffId: string | undefined): { company?: Company; person?: CompanyPerson } {
+  const tenant = useTenant(buildingId);
+  const { data: company } = useCompany(staffId && tenant ? tenant.code : null);
+  return { company, person: company?.people.find((p) => p.staffId === staffId) };
+}
+
+/** A recruiter names what is open and leads to it. */
+function OpenPositions({ company }: { company: Company }) {
   const t = useT();
-  return <p className="mt-4 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm">{t("interiors.panel.jobs")}</p>;
+  return (
+    <section className="mt-5 grid gap-3">
+      <h3 className="text-sm font-semibold">{t("companies.company.vacancies")}</h3>
+      <VacancyRows vacancies={company.vacancies.filter((v) => v.isOpen)} />
+      {!company.applicationsOpen && <p className="text-sm text-muted">{t("companies.vacancy.applyLater")}</p>}
+      <p className="text-xs text-muted">{t("companies.notice")}</p>
+    </section>
+  );
 }
 
 /** What the desk clerk says: this building in its own words, and the way to everything it offers. */
-function Reception({ companyId }: { companyId: string }) {
+function Reception({ companyId, person }: { companyId: string; person?: CompanyPerson }) {
   const t = useT();
   const open = useInteractionStore((s) => s.open);
   const storeys = getSession()?.plan.layout.floors.length ?? 1;
   return (
     <>
-      <Text>
-        {t("interiors.panel.welcome")} {placeText(t, companyId, "description", LOCATIONS_BY_ID.get(companyId)?.description ?? "")}
-      </Text>
+      <Text>{person?.says ?? `${t("interiors.panel.welcome")} ${placeText(t, companyId, "description", LOCATIONS_BY_ID.get(companyId)?.description ?? "")}`}</Text>
       {storeys > 1 && <Text>{t("interiors.panel.storeys", { count: storeys })}</Text>}
-      {companyId === JOBS_AT && <JobsNote />}
+      <TenantNote buildingId={companyId} className="mt-4" />
       <Button className="mt-4" variant="secondary" onClick={() => open(companyId)}>
         {t("interiors.panel.about")}
       </Button>
@@ -246,7 +259,7 @@ function SkillsLink() {
   );
 }
 
-function Body({ station, companyId, close }: { station: Station; companyId: string; close: () => void }) {
+function Body({ station, companyId, close, colleague: { company, person } }: { station: Station; companyId: string; close: () => void; colleague: ReturnType<typeof useColleague> }) {
   const t = useT();
   const staff = getSession()?.plan.layout.staff.find((s) => s.id === station.object?.staff);
   const virtual = staff && <p className="mt-4 text-xs text-muted">{t("interiors.virtualStaff")}</p>;
@@ -256,7 +269,7 @@ function Body({ station, companyId, close }: { station: Station; companyId: stri
     case "reception":
       return (
         <>
-          <Reception companyId={companyId} />
+          <Reception companyId={companyId} person={person} />
           {virtual}
         </>
       );
@@ -307,6 +320,7 @@ function Body({ station, companyId, close }: { station: Station; companyId: stri
     case "career":
       return (
         <>
+          {person && <Text>{person.says}</Text>}
           <Text>{t("interiors.panel.careerText")}</Text>
           <CareerView />
           {virtual}
@@ -315,7 +329,8 @@ function Body({ station, companyId, close }: { station: Station; companyId: stri
     case "staff":
       return (
         <>
-          <Text>{staffText(t, staff?.role)}</Text>
+          <Text>{person?.says ?? staffText(t, staff?.role)}</Text>
+          {staff?.role === "recruiter" && company && <OpenPositions company={company} />}
           {virtual}
         </>
       );
@@ -348,10 +363,12 @@ export function InteriorPanel() {
   }, [station, close]);
 
   const session = getSession();
+  const colleague = useColleague(session?.plan.company.id ?? "", station?.object?.staff);
   if (!station || !session) return null;
   const { company, layout } = session.plan;
+  const { person } = colleague;
   const role = layout.staff.find((s) => s.id === station.object?.staff)?.role;
-  const title = station.kind === "lift-cab" ? t("interiors.lift.title") : station.kind === "staff" && role ? t(`interiors.roles.${role}`) : t(`interiors.actions.${station.kind}.name`);
+  const title = person ? person.name : station.kind === "lift-cab" ? t("interiors.lift.title") : station.kind === "staff" && role ? t(`interiors.roles.${role}`) : t(`interiors.actions.${station.kind}.name`);
   return (
     <div className="absolute inset-0 z-40 flex items-end justify-center bg-background/55 p-3 backdrop-blur-[2px] sm:items-center" onClick={close}>
       <div
@@ -368,13 +385,13 @@ export function InteriorPanel() {
             <h2 id={titleId} className="font-display text-2xl leading-tight font-semibold tracking-wide">
               {title}
             </h2>
-            <p className="mt-1 text-sm text-muted">{placeText(t, company.id, "name", company.id)}</p>
+            <p className="mt-1 text-sm text-muted">{person && colleague.company ? `${person.title}, ${colleague.company.name}` : placeText(t, company.id, "name", company.id)}</p>
           </div>
           <Button variant="ghost" size="icon" onClick={close} aria-label={t("common.close")}>
             <X />
           </Button>
         </div>
-        <Body station={station} companyId={company.id} close={close} />
+        <Body station={station} companyId={company.id} close={close} colleague={colleague} />
         <div className="mt-6 flex justify-end">
           <Button variant="secondary" onClick={close}>
             {t("interiors.panel.back")}

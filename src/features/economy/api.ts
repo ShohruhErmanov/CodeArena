@@ -2,7 +2,7 @@ import { api } from "@/lib/api/client";
 
 /** Economy and jobs API. The server owns every balance, price, pay and answer; the client sends only wishes. */
 export type CoinTransactionType = "INITIAL_BALANCE" | "SALARY" | "EDUCATION_REWARD" | "JOB_REWARD" | "PURCHASE" | "SERVICE_PAYMENT" | "OTHER_REWARD";
-export type CoinSource = "REGISTRATION" | "PRACTICE_CHALLENGE" | "PRACTICE_FIRST_TRY" | "PRACTICE_LESSON" | "SKILL_LEVEL" | "PROMOTION" | "JOB" | "VEHICLE" | "PRODUCT" | "REPAINT";
+export type CoinSource = "REGISTRATION" | "PRACTICE_CHALLENGE" | "PRACTICE_FIRST_TRY" | "PRACTICE_LESSON" | "SKILL_LEVEL" | "PROMOTION" | "JOB" | "VEHICLE" | "PRODUCT" | "REPAINT" | "TUTORIAL";
 export type ProductCode = "coffee" | "energy-drink" | "lunch" | "running-shoes";
 export type JobCode = "courier" | "express-courier" | "taxi-driver" | "shop-assistant" | "office-clerk";
 export type VenueId = "city-cafe" | "courier-depot" | "taxi-office" | "city-office" | "auto-service";

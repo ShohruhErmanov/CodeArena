@@ -1,6 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Prisma } from "../src/generated/prisma/client.js";
 import { parseRequirementParams } from "../src/modules/career/domain/requirements.js";
+import { writeCompanies } from "./company-seed.js";
 import { writePracticeContent } from "./practice-seed.js";
 import { PRACTICE_CHALLENGES, PRACTICE_LESSONS, PRACTICE_MATERIALS, validatePracticeContent } from "./seed-data/practice/index.js";
 import { RANKS } from "./seed-data/ranks.js";
@@ -48,6 +49,7 @@ async function main(): Promise<void> {
     await seedTechnologies(prisma);
     await seedPractice(prisma);
     await writeVehicleModels(prisma);
+    await writeCompanies(prisma);
   } finally {
     await prisma.$disconnect();
   }

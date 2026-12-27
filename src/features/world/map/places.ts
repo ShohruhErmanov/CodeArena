@@ -13,6 +13,7 @@ export const PLACE_ICONS: Record<LocationPanelKind, LucideIcon> = {
   practice: CodeXml,
   dealership: CarFront,
   venue: Store,
+  home: House,
   "practice-lesson": CodeXml,
 };
 

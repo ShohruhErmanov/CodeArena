@@ -2,7 +2,9 @@ import type { Locale, MessageTree } from "../core";
 import { admin } from "./admin";
 import { auth } from "./auth";
 import { authoring } from "./authoring";
+import { career } from "./career";
 import { common } from "./common";
+import { companies } from "./companies";
 import { content } from "./content";
 import { credits } from "./credits";
 import { developer } from "./developer";
@@ -23,7 +25,7 @@ import { world } from "./world";
  * One file per area, each holding en/uz/ru side by side. Add a namespace here and the
  * typed `t()` keys (and the uz/ru completeness checks) follow automatically.
  */
-const NAMESPACES = { admin, auth, authoring, common, content, credits, developer, economy, frontendCity, garage, interiors, mentor, navigation, practice, projects, skills, traffic, vehicles, world } as const;
+const NAMESPACES = { admin, auth, authoring, career, common, companies, content, credits, developer, economy, frontendCity, garage, interiors, mentor, navigation, practice, projects, skills, traffic, vehicles, world } as const;
 
 type Namespaces = typeof NAMESPACES;
 export type Messages = { [N in keyof Namespaces]: Namespaces[N]["en"] };

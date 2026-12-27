@@ -19,6 +19,7 @@ import type { CollisionWorld } from "../physics/collision";
 import { drawnHeight } from "@/features/world/config/worldLayout";
 import { absorbStep, decayStep } from "../visual/stepSmoothing";
 import type { CharacterRuntime } from "../runtime";
+import { GUIDE_SPOT } from "@/features/career/guidePlace";
 import { driver, requestVehicleEntry } from "@/features/vehicles/runtime";
 import { useVehicleStore } from "@/features/vehicles/store";
 import { carriedHeight, carryRider, controllerConfig, inPassage, isInside, playerWorld, requestEntry, stationsFor } from "@/features/company-interiors/systems/interiorState";
@@ -27,6 +28,9 @@ import { activateStation, leaveAtOnce } from "@/features/company-interiors/syste
 /** Simulation rate. Fixed steps make movement identical at 30, 60 or 144 Hz. */
 export const SIMULATION_STEP = 1 / 60;
 const MAX_FRAME = 0.1; // after a stall, simulate at most 100 ms instead of jumping ahead
+
+/** People one can talk to, and the cars on show. */
+const TALKS = [GUIDE_SPOT, ...DEALER_SPOTS];
 
 interface CharacterSystemProps {
   runtime: CharacterRuntime;
@@ -139,7 +143,7 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
       : insideId
         ? (findComputer(COMPUTERS[insideId], world, c.x, c.z, runtime.cameraYaw, interaction.nearbyId) ??
           findNearestInteractable(INTERIOR_SPOTS[insideId], c.x, c.z, interaction.nearbyId))
-        : (findNearestInteractable(DEALER_SPOTS, c.x, c.z, interaction.nearbyId, 0.3) ?? findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId));
+        : (findNearestInteractable(TALKS, c.x, c.z, interaction.nearbyId, 0.3) ?? findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId));
     interaction.setNearby(nearby?.id ?? null);
     if (input.interactPressed && interaction.openId === null) {
       if (inside) {

@@ -1,3 +1,4 @@
+import { missionTitle } from "@/features/career/words";
 import type { TFunction } from "@/i18n";
 import type { CoinTransaction, JobCode, ProductCode } from "./api";
 
@@ -13,6 +14,8 @@ export function transactionText(t: TFunction, { source, code, description }: Coi
       return jobName(t, code as JobCode);
     case "PRACTICE_LESSON":
       return t("economy.sources.PRACTICE_LESSON", { number: code });
+    case "TUTORIAL":
+      return t("economy.sources.TUTORIAL", { name: missionTitle(t, code) });
     case "REPAINT":
       return t("economy.sources.REPAINT");
     case "REGISTRATION":

@@ -6,6 +6,7 @@ import type { SessionClaims } from "../../common/auth/session.js";
 import { APP_CONFIG, type AppConfig } from "../../config/env.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
+import { CareerIdentityService } from "../career-identity/career-identity.service.js";
 import { WalletService } from "../economy/wallet.service.js";
 import type { LoginDto, RegisterDto } from "./dto/auth.dto.js";
 import { newAccount } from "./new-account.js";
@@ -23,12 +24,13 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly audit: AuditService,
     private readonly wallets: WalletService,
+    private readonly identities: CareerIdentityService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   /**
-   * Creates the account, its developer profile (Intern rank), the first career event
-   * and the wallet with its starting balance in one transaction. Role is always STUDENT: elevated roles are granted
+   * Creates the account, its developer profile (Intern rank), the first career event,
+   * the wallet with its starting balance, the career identity and the starter home in one transaction. Role is always STUDENT: elevated roles are granted
    * only by an operator (scripts/grant-role) and are audited.
    */
   async register(dto: RegisterDto, ip: string | null): Promise<SessionResult> {
@@ -42,6 +44,7 @@ export class AuthService {
         });
         await this.audit.record({ actorUserId: created.id, action: "USER_REGISTERED", entityType: "User", entityId: created.id, ipAddress: ip }, tx);
         await this.wallets.open(tx, created.id);
+        await this.identities.open(tx, created.id);
         return created;
       });
       return { token: await this.sign({ sub: user.id, tv: user.tokenVersion }), userId: user.id };

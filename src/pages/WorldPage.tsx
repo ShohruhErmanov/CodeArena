@@ -4,6 +4,8 @@ import { BrandMark } from "@/components/layout/BrandMark";
 import { WorldInfoPanel } from "@/components/layout/WorldInfoPanel";
 import { readDeviceHints, resolveQuality } from "@/features/world/config/quality";
 import { AccountButton } from "@/components/layout/AccountButton";
+import { MessagesChip } from "@/features/career/components/MessagesChip";
+import { useCareerStore } from "@/features/career/store";
 import { MoneyChip } from "@/features/economy/components/MoneyChip";
 import { useJobsStore } from "@/features/economy/jobs";
 import { WeatherBadge } from "@/features/world/climate/WeatherBadge";
@@ -20,6 +22,18 @@ const World3D = lazy(() => import("@/features/world/World3D"));
 const CityMap2D = lazy(() => import("@/features/world/components/CityMap2D").then((m) => ({ default: m.CityMap2D })));
 
 const JobTracker = lazy(() => import("@/features/economy/components/JobTracker"));
+
+const MissionTracker = lazy(() => import("@/features/career/components/MissionTracker"));
+
+/** The mission of the tutorial; its module comes only when there is one. */
+function CurrentMission() {
+  const playing = useCareerStore((s) => Boolean(s.tutorial?.current));
+  return playing && (
+    <Suspense fallback={null}>
+      <MissionTracker />
+    </Suspense>
+  );
+}
 
 /** The running shift, and its result; its module comes only when there is one. */
 function CurrentJob() {
@@ -103,12 +117,15 @@ export function WorldPage() {
         >
           {/* A phone has it in the corner opposite the panel; held sideways, in the middle, where the directions leave room. */}
           <div className="flex items-center gap-1.5 max-md:fixed max-md:top-3 max-md:right-3 max-md:[@media(max-height:32rem)]:right-1/2 max-md:[@media(max-height:32rem)]:translate-x-1/2">
+            {/* On a phone the bell hangs under the account: beside it there is no room for a long place name. */}
+            <MessagesChip className="max-md:[@media(min-height:32rem)]:absolute max-md:[@media(min-height:32rem)]:top-full max-md:[@media(min-height:32rem)]:right-0 max-md:[@media(min-height:32rem)]:mt-1.5" />
             <MoneyChip />
             <AccountButton />
           </div>
           <WorldInfoPanel />
           <WeatherBadge />
           <CurrentJob />
+          {exploring && <CurrentMission />}
         </div>
       </main>
     </>

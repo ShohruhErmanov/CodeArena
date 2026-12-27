@@ -229,7 +229,8 @@
     {"id":"engineer","role":"engineer","floor":"operations","at":[2.6,-8.6],"rot":180,"pose":"stand","model":"Man_Worker"},
     {"id":"engineer-2","role":"engineer","floor":"infrastructure","at":[3.6,3.9],"rot":0,"pose":"stand","model":"Woman_Backpacker"},
     {"id":"team-lead","role":"teamLead","floor":"infrastructure","at":[-1.6,6.5],"rot":0,"pose":"stand","model":"Man_Casual"},
-    {"id":"developer-1","role":"developer","floor":"infrastructure","at":[-4.4,10],"rot":180,"pose":"sit","model":"Woman_Street"}
+    {"id":"developer-1","role":"developer","floor":"infrastructure","at":[-4.4,10],"rot":180,"pose":"sit","model":"Woman_Street"},
+    {"id":"recruiter","role":"recruiter","floor":"operations","at":[-3.4,9.9],"rot":80,"pose":"stand","model":"Woman_Suit"}
   ],
   "interactions": [
     {"id":"reception","kind":"reception","floor":"operations","at":[2.6,9.15],"radius":1.5,"look":[3.15,7.05],"staff":"receptionist"},
@@ -242,6 +243,7 @@
     {"id":"network-racks","kind":"servers","floor":"infrastructure","at":[3.2,1.6],"radius":1.1,"look":[3.2,0.4]},
     {"id":"office-computer","kind":"computer","floor":"infrastructure","at":[-1.6,9.8],"radius":1.1,"look":[-2.8,9.1]},
     {"id":"coffee","kind":"coffee","floor":"infrastructure","at":[-0.3,9.95],"radius":0.9,"look":[-0.3,10.7]},
-    {"id":"talk-lead","kind":"staff","floor":"infrastructure","at":[-1,7.3],"radius":1.1,"look":[-1.6,6.5],"staff":"team-lead"}
+    {"id":"talk-lead","kind":"staff","floor":"infrastructure","at":[-1,7.3],"radius":1.1,"look":[-1.6,6.5],"staff":"team-lead"},
+    {"id":"talk-recruiter","kind":"staff","floor":"operations","at":[-2.4,10],"radius":1,"look":[-3.4,9.9],"staff":"recruiter"}
   ]
 }

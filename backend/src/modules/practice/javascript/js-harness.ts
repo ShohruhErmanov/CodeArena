@@ -1,3 +1,5 @@
+import { LIBRARY_LOADER_SOURCE } from "./library-pack.js";
+
 /**
  * The JavaScript practice harness, executed INSIDE the sandbox container (never in the
  * API process). Input on stdin: { code, html, cases: [{ before?, run }], timeoutMs, libraries }.
@@ -10,14 +12,13 @@
  * Timers are virtual: setTimeout and setInterval run on a simulated clock, so a
  * 3-second autoplay is checked in milliseconds and always in the same order.
  */
-export const JS_HARNESS_SOURCE = String.raw`
+export const JS_HARNESS_SOURCE = LIBRARY_LOADER_SOURCE + String.raw`
 import vm from "node:vm";
-import { createRequire } from "node:module";
 
 const chunks = [];
 for await (const chunk of process.stdin) chunks.push(chunk);
 const job = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-const jsdom = job.html === null ? null : createRequire(job.libraries + "/")("jsdom");
+const jsdom = job.html === null ? null : libraryRequire(job.libraries)("jsdom");
 
 const FILE = "app.js";
 const MAX_TEXT = 300;

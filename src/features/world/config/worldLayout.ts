@@ -1,3 +1,4 @@
+import { GUIDE_COLLIDER } from "@/features/career/guidePlace";
 import { boxCollider, groundHeightAt, type CollisionWorld, type SolidCollider } from "@/features/character/physics/collision";
 import { FRONTEND_EXCLUSIONS, frontendColliders } from "@/features/frontend-city/config/layout";
 import { externalColliders } from "./externalPlacements";
@@ -177,7 +178,7 @@ export function buildOpenWorld(blockCount: number, newYear = false): CollisionWo
   const city = buildCollisionWorld(blockCount, newYear);
   return {
     ...city,
-    colliders: [...city.colliders, ...openLayout().colliders, ...(newYear ? festiveColliders() : []), ...trafficColliders()],
+    colliders: [...city.colliders, ...openLayout().colliders, ...(newYear ? festiveColliders() : []), ...trafficColliders(), GUIDE_COLLIDER],
     surfaces: [...(city.surfaces ?? []), ...dealershipSites().flatMap((s) => s.floors)],
     terrain: openGroundAt,
     // Never reached: the barrier on the slopes stands well inside.

@@ -162,6 +162,20 @@ export const JOBS: readonly Job[] = [
   },
 ];
 
+// ── Salaries ────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * What a sprint of three tickets pays, and each accepted ticket on top (docs/career-simulator/ECONOMY_DESIGN.md). A company may
+ * move the base by up to `bandPercent`; its vacancies show the band. Salaries are paid from phase 6 of the career simulator on.
+ */
+export const SPRINT_PAY = {
+  bandPercent: 15,
+  INTERNSHIP: { base: 5000, ticket: 400 },
+  JUNIOR: { base: 10_000, ticket: 700 },
+  JUNIOR_PLUS: { base: 14_000, ticket: 1000 },
+  MIDDLE: { base: 22_000, ticket: 1500 },
+} as const;
+
 /** Nothing in the city is faster, metres per second (the cars settle near 22). A stop reached sooner is not believed. */
 export const TOP_SPEED = 25;
 /** Nobody reads and answers a task in less, seconds. */

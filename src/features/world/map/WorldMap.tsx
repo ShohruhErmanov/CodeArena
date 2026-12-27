@@ -1,4 +1,4 @@
-import { Box, CarFront, Footprints, Map as MapIcon, Moon, Navigation, Orbit, Sun, Sunset, Warehouse, X } from "lucide-react";
+import { Box, CarFront, Compass, Footprints, Map as MapIcon, Moon, Navigation, Orbit, Sun, Sunset, Warehouse, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { BrandMark } from "@/components/layout/BrandMark";
@@ -7,7 +7,9 @@ import { LocationNav } from "@/components/layout/LocationNav";
 import { AccountArea, PageLinks } from "@/components/layout/TopNav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useCareerStore } from "@/features/career/store";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
+import { TenantNote } from "@/features/companies/parts";
 import { inputStore, setInputEnabled } from "@/features/character/input/inputStore";
 import { developerApi } from "@/features/developer/api";
 import { useCatalogStore } from "@/features/frontend-city/catalogStore";
@@ -93,6 +95,7 @@ function ViewControls({ onClose }: { onClose: () => void }) {
   const setCameraMode = useCameraStore((s) => s.setMode);
   const miniMap = useNavigationStore((s) => s.miniMap);
   const setPrefs = useNavigationStore((s) => s.setPrefs);
+  const signedIn = useSessionStore((s) => s.status === "authenticated");
   return (
     <div className="mt-2 grid gap-2">
       <div className="flex gap-1.5">
@@ -150,6 +153,18 @@ function ViewControls({ onClose }: { onClose: () => void }) {
           <input type="checkbox" checked={miniMap} onChange={(event) => setPrefs({ miniMap: event.target.checked })} className="size-4 accent-primary" />
         </label>
       )}
+      {signedIn && (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            onClose();
+            // Once this window has given the player's input back, as with the garage.
+            setTimeout(() => useCareerStore.getState().open("missions"));
+          }}
+        >
+          <Compass /> {t("career.tutorial.open")}
+        </Button>
+      )}
     </div>
   );
 }
@@ -173,6 +188,7 @@ function PlaceCard({ place, onTravel }: { place: Exclude<MapPlace, { kind: "area
       <p className="mt-2 text-sm leading-relaxed text-foreground/85">
         {location ? placeText(t, location.id, "description", location.description) : districtDescription(t, districtId)}
       </p>
+      {location && <TenantNote buildingId={location.id} className="mt-3" />}
       {phase !== undefined && (
         <p className="mt-2">
           <Badge tone="warning">{t("world.phase", { phase })}</Badge>

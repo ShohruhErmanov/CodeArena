@@ -37,6 +37,15 @@ export const API_MESSAGES: Readonly<Record<string, Pair>> = {
   "You do not have enough XP for this vehicle": { uz: "Bu avtomobil uchun XP yetarli emas", ru: "Для этого автомобиля не хватает XP" },
   "This vehicle belongs to another developer": { uz: "Bu avtomobil boshqa dasturchiga tegishli", ru: "Этот автомобиль принадлежит другому разработчику" },
   "This vehicle is in the garage": { uz: "Bu avtomobil garajda turibdi", ru: "Этот автомобиль стоит в гараже" },
+  // Career simulator
+  "Company not found": { uz: "Kompaniya topilmadi", ru: "Компания не найдена" },
+  "Vacancy not found": { uz: "Vakansiya topilmadi", ru: "Вакансия не найдена" },
+  "Mission not found": { uz: "Missiya topilmadi", ru: "Миссия не найдена" },
+  "This mission is not open yet": { uz: "Bu missiya hali ochilmagan", ru: "Эта миссия ещё не открыта" },
+  "Finish the earlier steps first": { uz: "Avval oldingi qadamlarni bajaring", ru: "Сначала выполните предыдущие шаги" },
+  "Only a finished mission can be replayed": { uz: "Faqat tugallangan missiyani qayta oʻynash mumkin", ru: "Повторить можно только завершённую миссию" },
+  "Answer every question": { uz: "Har bir savolga javob bering", ru: "Ответьте на каждый вопрос" },
+  "Notification not found": { uz: "Bildirishnoma topilmadi", ru: "Уведомление не найдено" },
   // Economy
   "Wallet not found": { uz: "Hamyon topilmadi", ru: "Кошелёк не найден" },
   "You do not have enough CA Coins": { uz: "CA Coins yetarli emas", ru: "Недостаточно CA Coins" },

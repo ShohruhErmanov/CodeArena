@@ -5,8 +5,7 @@ import { COMPUTERS } from "../computers/computers";
 import { INTERIORS } from "../plans";
 import { FLOOR_Y, interiorWorld, isInRoom, toWorld } from "../room";
 import { INTERIOR_SPOTS } from "../spots";
-import type { InteriorId } from "../types";
-import { CREWS } from "./crew";
+import { CREWS, type OfficeId } from "./crew";
 import { createStaff, stepStaff, type Colleague, type Staff, type Surroundings } from "./staff";
 import { resolveCircle } from "@/features/character/physics/collision";
 
@@ -15,7 +14,7 @@ const FAR_CAMERA = { x: 0, y: 50, z: 0 };
 const nobody = (): Surroundings => ({ player: { x: 1e4, z: 1e4, vx: 0, vz: 0 }, camera: FAR_CAMERA, usedSeat: null });
 const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const onFoot = (staff: Staff) => staff.people.filter((p) => !p.seated);
-const inFurniture = (id: InteriorId, p: Colleague) => {
+const inFurniture = (id: OfficeId, p: Colleague) => {
   const free = resolveCircle(interiorWorld(id), p.x, p.z, BODY_RADIUS - 0.02, FLOOR_Y, 0.3);
   return Math.hypot(free.x - p.x, free.z - p.z);
 };
@@ -158,7 +157,7 @@ describe.each(OFFICES)("the team of %s", (id) => {
 });
 
 it("gives the two offices teams of their own", () => {
-  const colours = (id: InteriorId) => new Set([...CREWS[id].seated, ...CREWS[id].standing, ...CREWS[id].walking].map((m) => m.outfit.top));
+  const colours = (id: OfficeId) => new Set([...CREWS[id].seated, ...CREWS[id].standing, ...CREWS[id].walking].map((m) => m.outfit.top));
   const [node, express] = [colours("nodejs-building"), colours("expressjs-building")];
   expect([...node].filter((c) => express.has(c))).toEqual([]);
 });

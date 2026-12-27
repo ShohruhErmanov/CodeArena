@@ -177,7 +177,8 @@
     {"id":"engineer","role":"engineer","floor":"prototype","at":[1.5,-4.4],"rot":180,"pose":"stand","model":"Man_Worker"},
     {"id":"team-lead","role":"teamLead","floor":"prototype","at":[6.5,2.8],"rot":30,"pose":"stand","model":"Woman_Casual"},
     {"id":"researcher","role":"researcher","floor":"research","at":[5.9,0.4],"rot":240,"pose":"stand","model":"Woman_Suit"},
-    {"id":"developer-2","role":"developer","floor":"research","at":[1,1.7],"rot":180,"pose":"sit","model":"Man_Casual"}
+    {"id":"developer-2","role":"developer","floor":"research","at":[1,1.7],"rot":180,"pose":"sit","model":"Man_Casual"},
+    {"id":"recruiter","role":"recruiter","floor":"forum","at":[-1.8,3],"rot":45,"pose":"stand","model":"Woman_Dress"}
   ],
   "interactions": [
     {"id":"reception","kind":"reception","floor":"forum","at":[0.3,2.05],"radius":1.5,"look":[0.85,-0.25],"staff":"receptionist"},
@@ -193,6 +194,7 @@
     {"id":"research-display","kind":"projects","floor":"research","at":[0.7,-5.75],"radius":0.9,"look":[0.7,-6.3]},
     {"id":"globe","kind":"view","floor":"research","at":[4.2,1.4],"radius":1.1,"look":[5,1]},
     {"id":"talk-researcher","kind":"staff","floor":"research","at":[6.4,-0.3],"radius":0.9,"look":[5.9,0.4],"staff":"researcher"},
-    {"id":"research-books","kind":"bookshelf","floor":"research","at":[8.4,0.9],"radius":0.9,"look":[9.1,0.9]}
+    {"id":"research-books","kind":"bookshelf","floor":"research","at":[8.4,0.9],"radius":0.9,"look":[9.1,0.9]},
+    {"id":"talk-recruiter","kind":"staff","floor":"forum","at":[-1.2,3.8],"radius":1,"look":[-1.8,3],"staff":"recruiter"}
   ]
 }

@@ -1,6 +1,8 @@
 import { useJobsStore } from "@/features/economy/jobs";
 import { useGarageStore } from "@/features/garage/store";
 import { ownedCarLabel } from "@/features/vehicles/ownedCarUrl";
+import { GUIDE } from "@/features/career/guidePlace";
+import { useCareerStore } from "@/features/career/store";
 import { dealerSpot } from "@/features/world/openworld/dealerships/dealerSpots";
 import { interact } from "@/features/interiors/interact";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
@@ -29,18 +31,22 @@ export function InteractionPrompt({ touch }: { touch: boolean }) {
   const besideMap = useMiniMapShown();
   const working = useJobsStore((s) => s.shift !== null);
   const dealing = useGarageStore((s) => s.view !== null);
-  const panelOpen = useInteractionStore((s) => s.openId !== null) || dealing;
+  const talking = useCareerStore((s) => s.view !== null);
+  const guide = nearbyId === GUIDE.id;
+  const panelOpen = useInteractionStore((s) => s.openId !== null) || dealing || talking;
   const location = nearbyId ? LOCATIONS_BY_ID.get(nearbyId) : undefined;
   const spot = nearbyId ? interiorSpot(nearbyId) : undefined;
   const dealer = nearbyId ? dealerSpot(nearbyId) : undefined;
   const computer = nearbyId ? computerById(nearbyId) : undefined;
   const moving = useInteriorStore((s) => s.phase !== "idle");
   const lessonText = useLessonPromptText(location?.lessonNumber ?? null);
-  const name = dealer ? (dealer.kind === "car" ? ownedCarLabel(dealer.model) : t(`garage.roles.${dealer.role}`)) : computer ? t("world.computer.tap") : spot ? t(`world.interior.${spot.kind}.name`) : (lessonText?.name ?? (location ? placeText(t, location.id, "name", location.name) : ""));
-  const summary = dealer
+  const name = guide ? t("career.guide.name") : dealer ? (dealer.kind === "car" ? ownedCarLabel(dealer.model) : t(`garage.roles.${dealer.role}`)) : computer ? t("world.computer.tap") : spot ? t(`world.interior.${spot.kind}.name`) : (lessonText?.name ?? (location ? placeText(t, location.id, "name", location.name) : ""));
+  const summary = guide
+    ? t("career.guide.summary")
+    : dealer
     ? (dealer.kind === "car" ? t("garage.spot.carSummary") : t("garage.spot.staffSummary", { brand: t(`garage.brands.${dealer.brand}`) }))
     : spot
-    ? t(`world.interior.${spot.kind}.summary`)
+    ? t(spot.interiorId === "starter-home" ? "world.interior.homeExit.summary" : `world.interior.${spot.kind}.summary`)
     : (lessonText?.summary ?? (location ? placeText(t, location.id, "summary", location.summary) : ""));
 
   return (
@@ -48,7 +54,7 @@ export function InteractionPrompt({ touch }: { touch: boolean }) {
       aria-live="polite"
       className={cn("pointer-events-none absolute inset-x-0 z-20 flex justify-center px-4", promptPlace(touch, besideMap, working))}
     >
-      {nearbyId && (location || spot || computer || dealer) && !panelOpen && !moving && (
+      {nearbyId && (location || spot || computer || dealer || guide) && !panelOpen && !moving && (
         <div className="pointer-events-auto flex max-w-[min(32rem,100%)] items-center gap-4 rounded-xl border border-line bg-surface px-4 py-3 shadow-[0_20px_50px_-20px_rgb(2_6_18/0.9)] backdrop-blur-md">
           {(touch || !computer) && (
             <div className="min-w-0">
@@ -66,7 +72,7 @@ export function InteractionPrompt({ touch }: { touch: boolean }) {
               className="flex shrink-0 items-center gap-2 rounded-md border border-line-strong bg-surface-raised px-3 py-1.5 text-sm hover:border-accent/70"
             >
               <kbd className="rounded border border-line-strong bg-background px-1.5 font-sans text-xs">E</kbd>
-              {dealer ? t(dealer.kind === "car" ? "garage.spot.look" : "garage.spot.talk") : computer ? t("world.computer.use") : spot ? t(`world.interior.${spot.kind}.action`) : t("world.prompt.enter")}
+              {guide ? t("career.guide.talk") : dealer ? t(dealer.kind === "car" ? "garage.spot.look" : "garage.spot.talk") : computer ? t("world.computer.use") : spot ? t(`world.interior.${spot.kind}.action`) : t("world.prompt.enter")}
             </button>
           )}
         </div>

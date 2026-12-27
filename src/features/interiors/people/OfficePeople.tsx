@@ -9,14 +9,14 @@ import { SeeThrough } from "@/three/materials/seeThrough";
 import { computerById } from "../computers/computers";
 import { useComputerStore } from "../computers/computerStore";
 import { FLOOR_Y } from "../room";
-import type { InteriorId } from "../types";
-import { CREWS } from "./crew";
+
+import { CREWS, type OfficeId } from "./crew";
 import { createStaff, stepStaff, type Staff, type Surroundings } from "./staff";
 
 const SEED = 20261223;
 
 interface OfficePeopleProps {
-  id: InteriorId;
+  id: OfficeId;
   profile: QualityProfile;
   /** The avatar's scene node: people make way for it and never hide it. */
   playerRef: RefObject<Group | null>;

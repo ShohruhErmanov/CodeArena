@@ -14,6 +14,7 @@ export interface InteriorSpot {
 export const INTERIOR_SPOTS: Readonly<Record<InteriorId, readonly InteriorSpot[]>> = {
   "nodejs-building": spotsOf("nodejs-building"),
   "expressjs-building": spotsOf("expressjs-building"),
+  "starter-home": spotsOf("starter-home"),
 };
 
 function spotsOf(interiorId: InteriorId): InteriorSpot[] {

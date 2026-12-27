@@ -85,9 +85,8 @@ export const DISTRICTS: Record<DistrictId, District> = {
   company: {
     id: "company",
     name: "Company District",
-    description: "Virtual IT companies, jobs and teams. Opens with the career system.",
-    status: "placeholder",
-    plannedPhase: 5,
+    description: "Fictional IT companies with their people and vacancies. The first one has its offices here.",
+    status: "active",
     position: [74, 70],
     bounds: { kind: "rect", minX: 30, maxX: 130, minZ: 30, maxZ: 130 },
     navigation: { entryPoint: [40, 40], entryYaw: Math.PI / 4, streamRadius: 150 },

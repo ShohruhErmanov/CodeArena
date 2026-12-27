@@ -85,6 +85,17 @@ function Lazy({ children }: { children: ReactNode }) {
   return <Suspense fallback={<PageFallback />}>{children}</Suspense>;
 }
 
+const CompaniesPageLazy = lazy(() => import("@/pages/CompaniesPage"));
+const CompanyPageLazy = lazy(() => import("@/pages/CompanyPage"));
+const VacanciesPageLazy = lazy(() => import("@/pages/VacanciesPage"));
+const VacancyPageLazy = lazy(() => import("@/pages/VacancyPage"));
+
+/** The fictional companies are public, like the city their rooms are in. */
+export const CompaniesRoute = () => <Lazy><CompaniesPageLazy /></Lazy>;
+export const CompanyRoute = () => <Lazy><CompanyPageLazy /></Lazy>;
+export const VacanciesRoute = () => <Lazy><VacanciesPageLazy /></Lazy>;
+export const VacancyRoute = () => <Lazy><VacancyPageLazy /></Lazy>;
+
 /** The catalogue is public; signed-in developers see their own progress on the same pages. */
 export const SkillsRoute = () => <Lazy><SkillsPageLazy /></Lazy>;
 export const SkillDetailRoute = () => <Lazy><SkillDetailPageLazy /></Lazy>;

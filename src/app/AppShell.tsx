@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { TopNav } from "@/components/layout/TopNav";
+import { CareerLayer } from "@/features/career/components/CareerLayer";
 import { EconomyLayer } from "@/features/economy/components/EconomyLayer";
 import { GarageLayer } from "@/features/garage/components/GarageLayer";
 import { useSessionStore } from "@/features/session/sessionStore";
@@ -36,6 +37,7 @@ export function AppShell() {
         <TopNav />
       )}
       <EconomyLayer onWorld={onWorld} />
+      <CareerLayer onWorld={onWorld} />
       <Outlet />
     </div>
   );

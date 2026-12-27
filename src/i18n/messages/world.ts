@@ -130,6 +130,7 @@ const en = {
     enterOffice: "Enter the office",
     backToOffice: "Back to the office",
     exit: { name: "Exit", summary: "Back to the Backend District.", action: "Leave" },
+    homeExit: { summary: "Back to the street." },
   },
   computer: { tap: "Tap the hand to use computer", use: "Use computer", leave: "Stand up", label: "Computer" },
   prompt: { tapHand: "Tap the hand button", enter: "Enter" },
@@ -180,7 +181,7 @@ const en = {
     tech: { name: "Tech District", short: "Tech", description: "Startups, infrastructure and open source. Innovation Hub, Cloud Data Center and Open Source Lab." },
     learning: { name: "Learning District", short: "Learning", description: "Frontend practice: the FRONTEND city with its HTML, CSS and JavaScript neighborhoods, behind the Learning Academy." },
     competition: { name: "Competition District", short: "Competition", description: "Coding competitions, team battles and boss fights. Opens with the competition system." },
-    company: { name: "Company District", short: "Company", description: "Virtual IT companies, jobs and teams. Opens with the career system." },
+    company: { name: "Company District", short: "Company", description: "Fictional IT companies with their people and vacancies. The first one has its offices here." },
     marketplace: { name: "Marketplace District", short: "Marketplace", description: "Project marketplace and developer shop along the southern boulevard. Opens with the economy." },
     backend: { name: "Backend District", short: "Backend", description: "Servers, APIs and databases along the northern boulevard. The Node.js and Express.js Buildings open their practice areas." },
   },
@@ -233,8 +234,8 @@ const en = {
     "company-hq": {
       name: "Company Headquarters",
       summary: "Virtual IT companies and jobs.",
-      description: "Apply for developer jobs, join a company and manage your own team.",
-      features: { f1: "Job board", f2: "Company management", f3: "Office customisation" },
+      description: "Offices over three floors. A recruiter waits in the lounge, the developers work upstairs.",
+      features: { f1: "Open vacancies at the recruiter’s", f2: "A team that tells you about its work", f3: "Later: applications and your own desk" },
     },
     "developer-marketplace": {
       name: "Developer Marketplace",
@@ -247,6 +248,12 @@ const en = {
       summary: "Backend practice: 12 Node.js lessons.",
       description: "The first building of the Backend District. Learn Node.js from the runtime to a web server and a CLI file manager, with challenges checked on the server.",
       features: { f1: "12 lessons: modules, fs, events, streams, HTTP", f2: "39 challenges: quizzes, code, debugging, projects", f3: "XP, progress and unlocking as in every practice area" },
+    },
+    "starter-home": {
+      name: "Your Home",
+      summary: "A bed, a desk and your first computer.",
+      description: "A small rented flat in the Garden Quarter. Your career starts at this desk: the computer shows your profile, wallet, belongings and messages.",
+      features: { f1: "A computer with your profile, wallet, belongings and messages", f2: "The steps of a developer's career, with a short quiz" },
     },
     "city-cafe": {
       name: "City Café",
@@ -431,6 +438,7 @@ const uz: Translation<typeof en> = {
     enterOffice: "Ofisga kirish",
     backToOffice: "Ofisga qaytish",
     exit: { name: "Chiqish", summary: "Backend tumaniga qaytish.", action: "Chiqish" },
+    homeExit: { summary: "Koʻchaga qaytish." },
   },
   computer: { tap: "Kompyuterdan foydalanish uchun qoʻl tugmasini bosing", use: "Kompyuterdan foydalanish", leave: "Turish", label: "Kompyuter" },
   prompt: { tapHand: "Qoʻl tugmasini bosing", enter: "Kirish" },
@@ -481,7 +489,7 @@ const uz: Translation<typeof en> = {
     tech: { name: "Texnologiyalar tumani", short: "Texnologiyalar", description: "Startaplar, infratuzilma va open source. Innovation Hub, Cloud Data Center va Open Source Lab." },
     learning: { name: "Taʼlim tumani", short: "Taʼlim", description: "Frontend amaliyoti: Learning Academy ortidagi HTML, CSS va JavaScript mahallalari bilan FRONTEND shaharchasi." },
     competition: { name: "Musobaqalar tumani", short: "Musobaqalar", description: "Kodlash musobaqalari, jamoaviy janglar va boss janglari. Musobaqalar tizimi bilan birga ochiladi." },
-    company: { name: "Kompaniyalar tumani", short: "Kompaniyalar", description: "Virtual IT kompaniyalar, vakansiyalar va jamoalar. Karyera tizimi bilan birga ochiladi." },
+    company: { name: "Kompaniyalar tumani", short: "Kompaniyalar", description: "Oʻylab topilgan IT kompaniyalar, ularning xodimlari va vakansiyalari. Birinchisining ofisi shu yerda." },
     marketplace: { name: "Marketplace tumani", short: "Marketplace", description: "Janubiy bulvar boʻylab loyihalar marketplace’i va dasturchilar doʻkoni. Iqtisodiyot tizimi bilan birga ochiladi." },
     backend: { name: "Backend tumani", short: "Backend", description: "Shimoliy bulvar boʻylab serverlar, API va maʼlumotlar bazalari. Node.js va Express.js binolari oʻz amaliyotlarini ochadi." },
   },
@@ -534,8 +542,8 @@ const uz: Translation<typeof en> = {
     "company-hq": {
       name: "Company Headquarters",
       summary: "Virtual IT kompaniyalar va vakansiyalar.",
-      description: "Dasturchi vakansiyalariga ariza bering, kompaniyaga qoʻshiling va oʻz jamoangizni boshqaring.",
-      features: { f1: "Vakansiyalar taxtasi", f2: "Kompaniyani boshqarish", f3: "Ofisni bezash" },
+      description: "Uch qavatli ofis. Kadrlar boʻyicha mutaxassis dam olish zonasida, dasturchilar yuqorida ishlaydi.",
+      features: { f1: "Kadrlar mutaxassisida ochiq vakansiyalar", f2: "Oʻz ishi haqida gapirib beradigan jamoa", f3: "Keyinroq: arizalar va oʻz ish stolingiz" },
     },
     "developer-marketplace": {
       name: "Developer Marketplace",
@@ -548,6 +556,12 @@ const uz: Translation<typeof en> = {
       summary: "Backend amaliyoti: 12 ta Node.js darsi.",
       description: "Backend tumanining birinchi binosi. Node.js’ni runtime’dan veb-server va CLI fayl menejerigacha oʻrganing; topshiriqlar serverda tekshiriladi.",
       features: { f1: "12 dars: modullar, fs, events, streams, HTTP", f2: "39 topshiriq: testlar, kod, xatolarni tuzatish, loyihalar", f3: "XP, progress va ochilish tartibi boshqa amaliyotlardagidek" },
+    },
+    "starter-home": {
+      name: "Sizning uyingiz",
+      summary: "Karavot, ish stoli va birinchi kompyuteringiz.",
+      description: "Bogʻ mavzesidagi kichik ijara xonadon. Karyerangiz shu stoldan boshlanadi: kompyuterda profil, hamyon, buyumlar va xabarlaringiz turadi.",
+      features: { f1: "Profil, hamyon, buyumlar va xabarlar koʻrinadigan kompyuter", f2: "Dasturchi karyerasining qadamlari va qisqa test" },
     },
     "city-cafe": {
       name: "Shahar kafesi",
@@ -732,6 +746,7 @@ const ru: Translation<typeof en> = {
     enterOffice: "Войти в офис",
     backToOffice: "Вернуться в офис",
     exit: { name: "Выход", summary: "Вернуться в район Backend.", action: "Выйти" },
+    homeExit: { summary: "Вернуться на улицу." },
   },
   computer: { tap: "Нажмите кнопку с рукой, чтобы сесть за компьютер", use: "Сесть за компьютер", leave: "Встать", label: "Компьютер" },
   prompt: { tapHand: "Нажмите кнопку с рукой", enter: "Войти" },
@@ -782,7 +797,7 @@ const ru: Translation<typeof en> = {
     tech: { name: "Технологический район", short: "Технологии", description: "Стартапы, инфраструктура и open source. Innovation Hub, Cloud Data Center и Open Source Lab." },
     learning: { name: "Учебный район", short: "Обучение", description: "Практика фронтенда: город FRONTEND с кварталами HTML, CSS и JavaScript за Learning Academy." },
     competition: { name: "Район соревнований", short: "Соревнования", description: "Соревнования по программированию, командные битвы и битвы с боссами. Откроется вместе с системой соревнований." },
-    company: { name: "Деловой район", short: "Компании", description: "Виртуальные IT-компании, вакансии и команды. Откроется вместе с карьерной системой." },
+    company: { name: "Деловой район", short: "Компании", description: "Вымышленные IT-компании, их сотрудники и вакансии. Офис первой находится здесь." },
     marketplace: { name: "Торговый район", short: "Маркетплейс", description: "Маркетплейс проектов и магазин разработчика вдоль южного бульвара. Откроется вместе с экономикой." },
     backend: { name: "Район Backend", short: "Backend", description: "Серверы, API и базы данных вдоль северного бульвара. Здания Node.js и Express.js открывают свои практики." },
   },
@@ -835,8 +850,8 @@ const ru: Translation<typeof en> = {
     "company-hq": {
       name: "Company Headquarters",
       summary: "Виртуальные IT-компании и вакансии.",
-      description: "Откликайтесь на вакансии разработчиков, вступайте в компанию и управляйте своей командой.",
-      features: { f1: "Доска вакансий", f2: "Управление компанией", f3: "Оформление офиса" },
+      description: "Офис на трёх этажах. Специалист по найму ждёт в зоне отдыха, разработчики работают наверху.",
+      features: { f1: "Открытые вакансии у специалиста по найму", f2: "Команда, которая расскажет о своей работе", f3: "Позже: отклики и собственный рабочий стол" },
     },
     "developer-marketplace": {
       name: "Developer Marketplace",
@@ -849,6 +864,12 @@ const ru: Translation<typeof en> = {
       summary: "Практика Backend: 12 уроков Node.js.",
       description: "Первое здание района Backend. Изучите Node.js от среды выполнения до веб-сервера и CLI-файлового менеджера; задания проверяются на сервере.",
       features: { f1: "12 уроков: модули, fs, events, streams, HTTP", f2: "39 заданий: тесты, код, отладка, проекты", f3: "XP, прогресс и открытие уроков как в других практиках" },
+    },
+    "starter-home": {
+      name: "Ваш дом",
+      summary: "Кровать, стол и первый компьютер.",
+      description: "Небольшая съёмная квартира в Садовом квартале. Карьера начинается за этим столом: в компьютере профиль, кошелёк, вещи и сообщения.",
+      features: { f1: "Компьютер с профилем, кошельком, вещами и сообщениями", f2: "Шаги карьеры разработчика и короткий тест" },
     },
     "city-cafe": {
       name: "Городское кафе",

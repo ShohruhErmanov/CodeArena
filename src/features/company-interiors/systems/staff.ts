@@ -13,6 +13,7 @@ const LOOKS: Record<string, Colours> = {
   "developer-4": { scale: 0.94, skin: "#d39f75", hair: "#1c1512", top: "#8f6f8c", bottom: "#2f3b4f" },
   "team-lead": { scale: 0.97, skin: "#96623d", hair: "#33221a", top: "#3e5560", bottom: "#1f242d" },
   "project-manager": { scale: 0.96, skin: "#e6b892", hair: "#b98f55", top: "#4a4238", bottom: "#3b3c40" },
+  recruiter: { scale: 0.97, skin: "#bd8458", hair: "#4b3a30", top: "#8c5a3c", bottom: "#2f3b4f" },
   ceo: { scale: 1.02, skin: "#d39f75", hair: "#6d6a68", top: "#1d222c", bottom: "#1f242d" },
 };
 
@@ -29,7 +30,7 @@ function coloursOf(building: string, id: string, index: number): Colours {
   return { scale: 0.95 + (start % 4) * 0.025, skin: pick(SKINS, 1), hair: pick(HAIRS, 2), top: pick(TOPS, 1), bottom: pick(BOTTOMS, 3) };
 }
 
-/** Virtual staff: roles with a place to stand or sit, never people with a name or a record. */
+/** Virtual staff: roles with a place to stand or sit. In a building with a company, its record may give them a name (InteriorPanel). */
 export function createStaff(session: InteriorSession): Person[] {
   const { layout, origin } = session.plan;
   return layout.staff.map((spec, id): Person => {
