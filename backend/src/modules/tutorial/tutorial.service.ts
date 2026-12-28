@@ -1,12 +1,14 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { ApiError } from "../../common/http/api-error.js";
-import { CAREER_QUIZ } from "../../config/tutorial.js";
+import { CAREER_QUIZ, PROVEN_STEPS } from "../../config/tutorial.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
 import { CareerIdentityService } from "../career-identity/career-identity.service.js";
 import { WalletService } from "../economy/wallet.service.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
+import { provenSteps } from "../recruitment/applications.service.js";
+import { ResumeService } from "../recruitment/resume.service.js";
 import { currentMission, missionByCode, missionViews, type MissionView } from "./domain/progress.js";
 import type { CompleteStepDto } from "./dto/tutorial.dto.js";
 
@@ -14,7 +16,7 @@ type Tx = Prisma.TransactionClient;
 
 /**
  * Tutorial progress. The server cannot see the 3D city, so steps like "go home" are the client's word and earn nothing; a
- * reward needs something the server checks itself and is paid once per player.
+ * reward needs something the server checks itself and is paid once per player. Steps of the job search are read from its records.
  */
 @Injectable()
 export class TutorialService {
@@ -24,6 +26,7 @@ export class TutorialService {
     private readonly wallets: WalletService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly resumes: ResumeService,
   ) {}
 
   overview(userId: string) {
@@ -42,6 +45,9 @@ export class TutorialService {
       if (step === "quiz") {
         const wrong = this.wrongAnswers(answers);
         if (wrong.length > 0) return { ...(await this.view(tx, userId)), wrong };
+      }
+      if (PROVEN_STEPS.includes(step) && !(await provenSteps(tx, this.resumes, userId)).has(step)) {
+        throw new ApiError(HttpStatus.CONFLICT, "TUTORIAL_NOT_PROVEN", "This is not done yet: the server has no record of it");
       }
       const done = index + 1 === mission.steps.length;
       const completedAt = mission.completedAt ?? (done ? new Date() : null);
@@ -118,6 +124,10 @@ export class TutorialService {
 
   private async view(db: Tx, userId: string) {
     const missions = await this.missions(db, userId);
-    return { missions, current: currentMission(missions)?.code ?? null, quiz: CAREER_QUIZ.map(({ code, options }) => ({ code, options })) };
+    const current = currentMission(missions);
+    const step = current?.steps[current.step];
+    // The client may claim a step the records prove; nothing is paid by looking.
+    const ready = step !== undefined && PROVEN_STEPS.includes(step) && (await provenSteps(db, this.resumes, userId)).has(step);
+    return { missions, current: current?.code ?? null, ready, quiz: CAREER_QUIZ.map(({ code, options }) => ({ code, options })) };
   }
 }

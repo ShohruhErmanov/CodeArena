@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n";
 import { api } from "@/lib/api/client";
 
 /** Identity, tutorial and messages. The server decides what is done and pays; the client only tells what happened. */
@@ -37,6 +38,8 @@ export interface Tutorial {
   missions: Mission[];
   current: MissionCode | null;
   quiz: QuizQuestion[];
+  /** The records already show what the present step asks for. */
+  ready: boolean;
 }
 /** `paid`: coins for the mission this step completed. `wrong`: questions to look at again. */
 export type StepResult = Tutorial & { paid?: number; wrong?: string[] };
@@ -44,7 +47,8 @@ export type StepResult = Tutorial & { paid?: number; wrong?: string[] };
 export interface Message {
   id: string;
   type: string;
-  params: Record<string, string | number>;
+  /** Names in every language come as { en, uz, ru }. */
+  params: Record<string, string | number | Record<Locale, string>>;
   readAt: string | null;
   createdAt: string;
 }

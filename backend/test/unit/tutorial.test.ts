@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HOMES, STARTER_HOME } from "../../src/config/homes.js";
-import { CAREER_QUIZ, CURRENT_PHASE, TUTORIAL } from "../../src/config/tutorial.js";
+import { CAREER_QUIZ, CURRENT_PHASE, PROVEN_STEPS, TUTORIAL } from "../../src/config/tutorial.js";
 import { currentMission, missionViews, type MissionRow } from "../../src/modules/tutorial/domain/progress.js";
 
 const row = (mission: string, status: MissionRow["status"], step = 0, completedAt: Date | null = status === "COMPLETED" ? new Date(0) : null): MissionRow => ({ mission, status, step, completedAt });
@@ -19,7 +19,7 @@ describe("configuration", () => {
     expect(TUTORIAL.reduce((sum, m) => sum + m.reward, 0)).toBe(1000);
   });
   it("pays now only for a mission the server checks", () => {
-    for (const m of TUTORIAL) if (m.phase <= CURRENT_PHASE && m.reward > 0) expect(m.steps).toContain("quiz");
+    for (const m of TUTORIAL) if (m.phase <= CURRENT_PHASE && m.reward > 0) expect(["quiz", ...PROVEN_STEPS]).toContain(m.steps.at(-1));
   });
   it("has one right answer among several for every question, not always at the same place", () => {
     for (const q of CAREER_QUIZ) expect(q.options.filter((o) => o === q.answer)).toHaveLength(1);
@@ -32,7 +32,7 @@ describe("configuration", () => {
 
 describe("missions as the player sees them", () => {
   it("opens the first one and closes those of later phases", () => {
-    expect(states([])).toEqual(["AVAILABLE", "LOCKED", "LOCKED", "LOCKED", ...Array(6).fill("CLOSED")]);
+    expect(states([])).toEqual(["AVAILABLE", ...Array(7).fill("LOCKED"), "CLOSED", "CLOSED"]);
     expect(currentMission(missionViews([]))?.code).toBe("welcome");
   });
   it("opens the next one after a completed or a skipped one", () => {
@@ -46,7 +46,7 @@ describe("missions as the player sees them", () => {
   });
   it("has nothing to play after the last open one, and goes on when a later phase opens", () => {
     const done = TUTORIAL.filter((m) => m.phase === 1).map((m) => row(m.code, "COMPLETED", m.steps.length));
-    expect(currentMission(missionViews(done))).toBeNull();
-    expect(currentMission(missionViews(done, 3))?.code).toBe("prepare-application");
+    expect(currentMission(missionViews(done, 1))).toBeNull();
+    expect(currentMission(missionViews(done))?.code).toBe("prepare-application");
   });
 });

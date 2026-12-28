@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import { buttonVariants } from "@/components/ui/button";
 import { useVacancies, type VacancyRole } from "@/features/companies/api";
 import { CompanyFrame, VacancyRows } from "@/features/companies/parts";
+import { APPLICATIONS_PATH } from "@/features/recruitment/paths";
+import { useSessionStore } from "@/features/session/sessionStore";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +13,7 @@ const ROLES: readonly (VacancyRole | null)[] = [null, "FRONTEND", "BACKEND", "FU
 /** All vacancies of the fictional companies, by role. */
 export default function VacanciesPage() {
   const t = useT();
+  const signedIn = useSessionStore((s) => s.status === "authenticated");
   const { data, error } = useVacancies();
   const [role, setRole] = useState<VacancyRole | null>(null);
   const shown = data?.vacancies.filter((v) => role === null || v.role === role) ?? [];
@@ -21,7 +24,10 @@ export default function VacanciesPage() {
           <h1 className="font-display text-3xl font-semibold tracking-wide sm:text-4xl">{t("companies.vacancies.title")}</h1>
           <p className="mt-2 text-foreground/85">{t("companies.vacancies.lead")}</p>
         </div>
-        <Link to="/career/companies" className={buttonVariants({ variant: "secondary" })}>{t("companies.vacancies.companies")}</Link>
+        <div className="flex flex-wrap gap-2">
+          {signedIn && <Link to={APPLICATIONS_PATH} className={buttonVariants({ variant: "secondary" })}>{t("recruitment.mine")}</Link>}
+          <Link to="/career/companies" className={buttonVariants({ variant: "secondary" })}>{t("companies.vacancies.companies")}</Link>
+        </div>
       </header>
       <div className="grid gap-4">
         <ul className="flex flex-wrap gap-1.5">

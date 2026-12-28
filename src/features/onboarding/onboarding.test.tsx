@@ -51,7 +51,7 @@ function server(event: OnboardingEvent): Progress | null {
 }
 
 /** The mission the tutorial waits for; null: played or skipped. */
-const tutorial = (current: MissionCode | null) => useCareerStore.setState({ tutorial: { missions: [], current, quiz: [] } });
+const tutorial = (current: MissionCode | null, phase = 1) => useCareerStore.setState({ tutorial: { missions: current ? [{ code: current, steps: [], step: 0, state: "AVAILABLE", reward: 0, completedAt: null, phase }] : [], current, quiz: [], ready: false } });
 const render = () => act(async () => app.render(<MemoryRouter><OnboardingLayer /></MemoryRouter>));
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const text = () => document.body.textContent!;

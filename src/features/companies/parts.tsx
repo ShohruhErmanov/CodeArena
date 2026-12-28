@@ -21,11 +21,11 @@ export function FictionalNote({ className }: { className?: string }) {
 }
 
 /** Frame of the company pages: the note first, then the page, or why there is none. */
-export function CompanyFrame({ error, ready, children }: { error?: string; ready: boolean; children?: ReactNode }) {
+export function CompanyFrame({ error, ready, wide = false, children }: { error?: string; ready: boolean; wide?: boolean; children?: ReactNode }) {
   const t = useT();
   return (
     <main className="flex-1 overflow-y-auto">
-      <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-8 px-4 py-8 sm:px-6">
+      <div className={cn("mx-auto grid grid-cols-[minmax(0,1fr)] gap-8 px-4 py-8 sm:px-6", wide ? "max-w-7xl" : "max-w-5xl")}>
         <FictionalNote />
         {ready ? children : error ? (
           <div className="grid justify-items-start gap-4">

@@ -10,7 +10,7 @@ const START = 5000;
 const RIGHT = CAREER_QUIZ.map((q) => q.answer);
 
 interface Identity { level: string; status: string; home: { code: string; equipment: string[] } }
-interface Tutorial { missions: { code: string; steps: string[]; step: number; state: string; completedAt: string | null }[]; current: string | null; quiz: unknown; paid?: number; wrong?: string[] }
+interface Tutorial { missions: { code: string; steps: string[]; step: number; state: string; completedAt: string | null }[]; current: string | null; ready: boolean; quiz: unknown; paid?: number; wrong?: string[] }
 interface Messages { items: { id: string; type: string; params: Record<string, unknown>; readAt: string | null }[]; total: number; unread: number }
 
 const step = (client: ApiClient, mission: string, name: string, answers?: string[]) => client.post<Tutorial>(`/tutorial/missions/${mission}/steps`, { step: name, ...(answers ? { answers } : {}) });
@@ -95,9 +95,12 @@ describe("tutorial", () => {
     const { client } = await registeredClient(baseUrl, "life");
     expect((await step(client, "visit-home", "go-home")).body.error?.code).toBe("TUTORIAL_MISSION_CLOSED");
     for (const m of ["welcome", "visit-home", "understand-career", "explore-companies"]) await play(client, m);
-    expect((await tutorial(client)).current).toBeNull();
-    expect((await step(client, "prepare-application", "write-cv")).body.error?.code).toBe("TUTORIAL_MISSION_CLOSED");
-    expect((await client.post("/tutorial/missions/prepare-application/skip")).body.error?.code).toBe("TUTORIAL_MISSION_CLOSED");
+    // Steps of the job search count when the records show them, not when the client says so.
+    expect(await tutorial(client)).toMatchObject({ current: "prepare-application", ready: false });
+    expect((await step(client, "prepare-application", "write-cv")).body.error?.code).toBe("TUTORIAL_NOT_PROVEN");
+    expect(await balance(client)).toBe(START + 250);
+    expect((await step(client, "first-offer", "answer-offer")).body.error?.code).toBe("TUTORIAL_MISSION_CLOSED");
+    expect((await client.post("/tutorial/missions/first-offer/skip")).body.error?.code).toBe("TUTORIAL_MISSION_CLOSED");
     expect((await step(client, "nonsense", "move")).status).toBe(404);
     expect((await step(client, "welcome", "nonsense")).status).toBe(404);
   });
@@ -134,7 +137,7 @@ describe("tutorial", () => {
     expect((await tutorial(client)).current).toBe("visit-home");
     expect((await client.post<Tutorial>("/tutorial/skip")).body.data!.current).toBeNull();
     expect(await balance(client)).toBe(START);
-    expect((await mission(client, "prepare-application")).state).toBe("CLOSED");
+    expect((await mission(client, "first-offer")).state).toBe("CLOSED");
     await client.post("/tutorial/missions/understand-career/replay");
     await play(client, "understand-career");
     expect(await balance(client)).toBe(START + 250);

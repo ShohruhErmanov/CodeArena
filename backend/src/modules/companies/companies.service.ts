@@ -9,8 +9,8 @@ import { inLocale, type Text } from "./text.js";
 interface CompanyContent { tagline: Text; about: Text; product: Text; culture: Text[]; aiRule: Text }
 interface VacancyContent { title: Text; summary: Text; duties: Text[]; expectations: Text[] }
 
-/** Applications come with phase 3 of the career simulator. Until then every vacancy can be read, not applied for. */
-const APPLICATIONS_OPEN = false;
+/** Whether one can apply at all (see the module `recruitment`). */
+const APPLICATIONS_OPEN = true;
 
 const VACANCY = {
   company: { select: { code: true, name: true, industry: true, buildingId: true } },

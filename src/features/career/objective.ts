@@ -21,6 +21,15 @@ export interface Objective {
   z: number;
 }
 
+const PAGE: Partial<Record<StepCode, string>> = {
+  "write-cv": "/career/cv",
+  "submit-application": "/career/vacancies",
+  "finish-assessment": "/career/applications",
+  "finish-interview": "/career/applications",
+};
+/** The page a step is done on; null for the steps of the city. */
+export const pageOf = (step: StepCode): string | null => PAGE[step] ?? null;
+
 /** Where in the city a step is done; null when it can be done anywhere. */
 export function objectiveOf(step: StepCode | null): Objective | null {
   if (step === "talk-guide") return { id: null, x: GUIDE.x, z: GUIDE.z };

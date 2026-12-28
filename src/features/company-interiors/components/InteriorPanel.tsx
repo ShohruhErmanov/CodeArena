@@ -10,6 +10,7 @@ import { useInteractionStore } from "@/features/locations/interactions/interacti
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
 import { AREA_TRACKS, areaPath } from "@/features/practice/area/areas";
 import { projectsApi, type ProjectSummary } from "@/features/projects/api";
+import { APPLICATIONS_PATH } from "@/features/recruitment/paths";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { useT } from "@/i18n";
 import { rankTitle } from "@/i18n/content";
@@ -118,11 +119,13 @@ function useColleague(buildingId: string, staffId: string | undefined): { compan
 /** A recruiter names what is open and leads to it. */
 function OpenPositions({ company }: { company: Company }) {
   const t = useT();
+  const signedIn = useSessionStore((s) => s.status === "authenticated");
   return (
     <section className="mt-5 grid gap-3">
       <h3 className="text-sm font-semibold">{t("companies.company.vacancies")}</h3>
       <VacancyRows vacancies={company.vacancies.filter((v) => v.isOpen)} />
       {!company.applicationsOpen && <p className="text-sm text-muted">{t("companies.vacancy.applyLater")}</p>}
+      {signedIn && <Link to={APPLICATIONS_PATH} className="justify-self-start text-sm underline underline-offset-4">{t("recruitment.mine")}</Link>}
       <p className="text-xs text-muted">{t("companies.notice")}</p>
     </section>
   );

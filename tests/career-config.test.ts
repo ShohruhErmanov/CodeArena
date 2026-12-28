@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HOMES, STARTER_HOME } from "../backend/src/config/homes";
-import { CAREER_QUIZ, TUTORIAL } from "../backend/src/config/tutorial";
-import { objectiveOf } from "@/features/career/objective";
+import { CAREER_QUIZ, CURRENT_PHASE, PROVEN_STEPS, TUTORIAL } from "../backend/src/config/tutorial";
+import { objectiveOf, pageOf } from "@/features/career/objective";
 import type { StepCode } from "@/features/career/api";
 import { STARTER_HOME as ROOM } from "@/features/interiors/plans/starterHome";
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
@@ -29,6 +29,14 @@ describe("the tutorial", () => {
       const outcome = planRoute(SPAWN, target, "walk");
       expect(outcome.ok && outcome.route.gap, step).toBeLessThan(LOCATIONS_BY_ID.get(target.id)!.radius);
     }
+  });
+});
+
+describe("missions done on a page", () => {
+  it("have a page for every step the records prove, and no other open mission lacks a place", () => {
+    const open = TUTORIAL.filter((m) => m.phase > 1 && m.phase <= CURRENT_PHASE).flatMap((m) => m.steps);
+    expect([...open].sort()).toEqual([...PROVEN_STEPS].sort());
+    for (const step of open as StepCode[]) expect(pageOf(step), step).toMatch(/^\/career\//);
   });
 });
 

@@ -50,6 +50,10 @@ async function attemptAssessment(client: ApiClient, code: string, view: LevelVie
   return { id: attempt.id, result: result.body.data };
 }
 
+export async function passBeginner(client: ApiClient, code: string) {
+  return pass(client, code, (await levels(client, code))[0]!);
+}
+
 async function pass(client: ApiClient, code: string, view: LevelView) {
   const attempt = await attemptAssessment(client, code, view);
   expect(attempt.result).toMatchObject({

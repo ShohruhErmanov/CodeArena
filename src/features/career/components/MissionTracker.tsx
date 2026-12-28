@@ -1,11 +1,12 @@
-import { BookOpen, Compass, List, MapPin } from "lucide-react";
+import { BookOpen, Compass, FileText, List, MapPin } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
+import { Link } from "react-router";
 import { useJobsStore } from "@/features/economy/jobs";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
 import { useNavigationStore } from "@/features/navigation/store";
 import { useT } from "@/i18n";
 import type { Mission, StepCode } from "../api";
-import { objectiveOf } from "../objective";
+import { objectiveOf, pageOf } from "../objective";
 import { currentMission, useCareerStore } from "../store";
 import { watchPlayer } from "../watchPlayer";
 import { showTheWay } from "../way";
@@ -24,9 +25,11 @@ function useGuide(step: StepCode): void {
   }, [step]);
 }
 
+const ICON = "grid size-6 shrink-0 place-items-center rounded-md hover:bg-white/10 pointer-coarse:size-8 [&_svg]:size-3.5";
+
 function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} onMouseDown={(event) => event.preventDefault()} onKeyDown={(event) => event.code === "Space" && event.stopPropagation()} aria-label={label} title={label} className="grid size-6 shrink-0 place-items-center rounded-md hover:bg-white/10 pointer-coarse:size-8 [&_svg]:size-3.5">
+    <button type="button" onClick={onClick} onMouseDown={(event) => event.preventDefault()} onKeyDown={(event) => event.code === "Space" && event.stopPropagation()} aria-label={label} title={label} className={ICON}>
       {children}
     </button>
   );
@@ -39,6 +42,7 @@ function Tracker({ mission, step }: { mission: Mission; step: StepCode }) {
   useGuide(step);
   useEffect(() => watchPlayer(), []);
   const target = objectiveOf(step);
+  const page = pageOf(step);
   const reading = step === "read-path" || step === "quiz";
   return (
     <section aria-label={t("career.tracker.label")} className="glass pointer-events-auto w-64 max-w-full rounded-xl px-2.5 py-1.5 text-xs">
@@ -47,6 +51,7 @@ function Tracker({ mission, step }: { mission: Mission; step: StepCode }) {
         <p className="min-w-0 flex-1 truncate font-semibold">{missionTitle(t, mission.code)}</p>
         <span className="tabular-nums" title={t("career.tracker.step", { step: mission.step + 1, steps: mission.steps.length })}>{mission.step + 1}/{mission.steps.length}</span>
         {target && target.id !== insideId && <IconButton label={t("career.tracker.way")} onClick={() => showTheWay(target)}><MapPin aria-hidden="true" /></IconButton>}
+        {page && <Link to={page} aria-label={t("career.tracker.page")} title={t("career.tracker.page")} className={ICON}><FileText aria-hidden="true" /></Link>}
         {reading && <IconButton label={t("career.tutorial.tabs.path")} onClick={() => open("path")}><BookOpen aria-hidden="true" /></IconButton>}
         <IconButton label={t("career.tracker.all")} onClick={() => open("missions")}><List aria-hidden="true" /></IconButton>
       </div>

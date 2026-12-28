@@ -1,5 +1,7 @@
 import { Check } from "lucide-react";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
+import { applicationPath } from "@/features/recruitment/paths";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useCareerStore } from "../store";
@@ -8,7 +10,7 @@ import { Problem, Waiting } from "./Status";
 
 /** Everything the city has told the player, newest first, until it is read and after. */
 export function Messages() {
-  const { t, number, dateTime } = useI18n();
+  const { t, locale, number, dateTime } = useI18n();
   const inbox = useCareerStore((s) => s.inbox);
   const { read, readAll, moreMessages } = useCareerStore.getState();
   if (!inbox) return <Waiting />;
@@ -19,7 +21,7 @@ export function Messages() {
       {inbox.unread > 0 && <Button size="sm" variant="secondary" className="justify-self-end" onClick={() => void readAll()}><Check /> {t("career.messages.readAll")}</Button>}
       <ul className="grid gap-2">
         {inbox.items.map((message) => {
-          const { title, text } = messageText(t, number, message);
+          const { title, text } = messageText(t, number, locale, message);
           const unread = message.readAt === null;
           const body = (
             <>
@@ -37,6 +39,9 @@ export function Messages() {
                 <button type="button" onClick={() => void read(message.id)} className="block w-full rounded-lg border border-primary/50 bg-primary/10 px-3 py-2.5 text-left hover:border-primary">{body}</button>
               ) : (
                 <div className="rounded-lg border border-line px-3 py-2.5">{body}</div>
+              )}
+              {typeof message.params.application === "string" && (
+                <Link to={applicationPath(message.params.application)} onClick={() => void read(message.id)} className="mt-1 inline-block px-3 text-sm underline underline-offset-4">{t("career.messages.application")}</Link>
               )}
             </li>
           );

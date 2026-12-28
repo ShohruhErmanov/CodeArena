@@ -8,7 +8,7 @@ import { useInteriorStore } from "@/features/company-interiors/store";
 import { createSession, setSession } from "@/features/company-interiors/systems/interiorState";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import { useSessionStore } from "@/features/session/sessionStore";
-import { skillsApi, type MySkills } from "@/features/skills/api";
+import type { Standing } from "@/features/recruitment/api";
 import { useLocaleStore } from "@/i18n";
 import { api, ApiRequestError } from "@/lib/api/client";
 import CompaniesPage from "@/pages/CompaniesPage";
@@ -29,15 +29,16 @@ const company: Company = {
   departments: [{ code: "people", name: "People", about: "Hiring." }], vacancies,
   people: [{ code: "nora", department: "people", staffId: "recruiter", name: "Nora", title: "Recruiter", says: "I read everything." }],
 };
-const detail: VacancyDetail = { ...vacancies[0]!, applicationsOpen: false, duties: ["Do it."], expectations: ["Ask."], department: "People", tagline: "Work.", aiRule: "Explain it.", hiringStages: ["SCREENING"] };
+const detail: VacancyDetail = { ...vacancies[0]!, applicationsOpen: true, duties: ["Do it."], expectations: ["Ask."], department: "People", tagline: "Work.", aiRule: "Explain it.", hiringStages: ["SCREENING"] };
 
 let host: HTMLDivElement;
 let root: Root;
+let answers: Record<string, unknown>;
 const show = (path: string) => {
   const router = createMemoryRouter([
     { path: "/career/companies", element: <CompaniesPage /> }, { path: "/career/companies/:code", element: <CompanyPage /> },
     { path: "/career/vacancies", element: <VacanciesPage /> }, { path: "/career/vacancies/:code", element: <VacancyPage /> },
-    { path: "/room", element: <InteriorOverlay touch={false} /> },
+    { path: "/career/applications/:id", element: <p>application a1</p> }, { path: "/room", element: <InteriorOverlay touch={false} /> },
   ], { initialEntries: [path] });
   return act(async () => root.render(<RouterProvider router={router} />));
 };
@@ -47,7 +48,7 @@ beforeEach(() => {
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
   useSessionStore.setState({ status: "anonymous", user: null });
-  const answers: Record<string, unknown> = { "/companies": { companies: [summary] }, "/companies/firm": company, "/vacancies": { applicationsOpen: false, vacancies }, "/vacancies/front": detail };
+  answers = { "/companies": { companies: [summary] }, "/companies/firm": company, "/vacancies": { applicationsOpen: false, vacancies }, "/vacancies/front": detail };
   vi.spyOn(api, "get").mockImplementation(((path: string) => (path in answers ? Promise.resolve(answers[path]) : Promise.reject(new ApiRequestError(404, "NOT_FOUND", "Company not found")))) as typeof api.get);
 });
 afterEach(async () => {
@@ -71,13 +72,43 @@ describe("the company pages", () => {
     expect(host.textContent).toContain("Closed");
   });
 
-  it("compare the skills with the player's own and do not pretend that one can apply", async () => {
-    vi.spyOn(skillsApi, "mine").mockResolvedValue({ verified: [{ level: "INTERMEDIATE", skill: { code: "javascript" } }], verificationRequests: [] } as unknown as MySkills);
-    useSessionStore.setState({ status: "authenticated" });
+  it("ask visitors to sign in, and offer nothing while applications are closed", async () => {
     await show("/career/vacancies/front");
-    expect(host.textContent).toContain("1 required skill is still missing.");
-    expect(host.textContent).toContain("You cannot apply yet");
+    expect(host.querySelector("aside a")!.getAttribute("href")).toBe("/signin?next=%2Fcareer%2Fvacancies%2Ffront");
+    answers["/vacancies/front"] = { ...detail, applicationsOpen: false };
+    await act(async () => root.render(null));
+    await show("/career/vacancies/front");
+    expect(host.textContent).toContain("take no applications at the moment");
     expect(host.querySelectorAll("button")).toHaveLength(0);
+  });
+
+  it("show the evidence of each skill and the one next step", async () => {
+    const standing: Standing = {
+      open: true, application: null, canApplyAt: null, missing: [],
+      eligibility: { eligible: true, needed: 1, covered: 1, skills: [{ code: "javascript", name: "JavaScript", level: "BEGINNER", required: true, tracks: ["JAVASCRIPT"], proof: "PRACTICE" }, { code: "nodejs", name: "Node.js", level: "BEGINNER", required: true, tracks: ["BACKEND"], proof: null }] },
+    };
+    useSessionStore.setState({ status: "authenticated" });
+    answers["/applications/standing/front"] = standing;
+    await show("/career/vacancies/front");
+    expect(host.textContent).toContain("Shown in practice");
+    expect(host.querySelector("a[href='/practice/backend']")).not.toBeNull();
+    const post = vi.spyOn(api, "post").mockResolvedValue({ id: "a1" });
+    await act(async () => host.querySelector<HTMLButtonElement>("aside button")!.click());
+    expect(post).toHaveBeenCalledWith("/applications", { vacancyCode: "front" });
+    expect(host.textContent).toBe("application a1");
+  });
+
+  it("lead to the application that runs, and say when a refused one may be repeated", async () => {
+    useSessionStore.setState({ status: "authenticated" });
+    const base = { open: true, missing: [], eligibility: { eligible: true, needed: 1, covered: 1, skills: [] } };
+    answers["/applications/standing/front"] = { ...base, application: { id: "a1", state: "ASSESSMENT_REQUIRED" }, canApplyAt: null };
+    await show("/career/vacancies/front");
+    expect(host.querySelector("aside a")!.getAttribute("href")).toBe("/career/applications/a1");
+    answers["/applications/standing/front"] = { ...base, application: { id: "a1", state: "REJECTED" }, canApplyAt: "2026-12-28T10:00:00Z" };
+    await act(async () => root.render(null));
+    await show("/career/vacancies/front");
+    expect(host.textContent).toContain("You can apply again from");
+    expect(host.querySelectorAll("aside button")).toHaveLength(0);
   });
 
   it("say why there is nothing to see, with a way back", async () => {

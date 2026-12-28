@@ -24,6 +24,7 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
 import { OnboardingModule } from "./modules/onboarding/onboarding.module.js";
 import { PracticeModule } from "./modules/practice/practice.module.js";
 import { ProjectsModule } from "./modules/projects/projects.module.js";
+import { RecruitmentModule } from "./modules/recruitment/recruitment.module.js";
 import { TutorialModule } from "./modules/tutorial/tutorial.module.js";
 import { VehiclesModule } from "./modules/vehicles/vehicles.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
@@ -58,6 +59,7 @@ class ConfigModule {}
     CareerIdentityModule,
     CompaniesModule,
     NotificationsModule,
+    RecruitmentModule,
     TutorialModule,
     OnboardingModule,
     AdminModule,

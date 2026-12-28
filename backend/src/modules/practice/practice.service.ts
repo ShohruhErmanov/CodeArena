@@ -7,18 +7,13 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 import { EDUCATION_REWARDS } from "../../config/economy.js";
 import { AuditService } from "../audit/audit.service.js";
 import { WalletService } from "../economy/wallet.service.js";
-import { CodeRunner } from "../assessments/runner/code-runner.js";
 import { XpLedgerService } from "../xp/xp-ledger.service.js";
 import { effectiveChecks, isJavaScript, isQuiz, parseChecks, publicQuestions, publicRequirements, type Check } from "./domain/checks.js";
 import { canBypassLocks, challengeState, practiceRewardKey, type ChallengeState } from "./domain/progress.js";
 import { checklistItems } from "./domain/checklist.js";
 import { gradeQuiz, parseAnswers, QuizAnswersError } from "./domain/quiz.js";
-import { evaluateSolution, type CheckOutcome } from "./domain/validator.js";
 import type { SubmitSolutionDto } from "./dto/practice.dto.js";
-import { gradeJavaScript, jsProgram, readReport } from "./javascript/js-grader.js";
-import { expressProgram } from "./express/express-grader.js";
-import { nodeProgram } from "./node/node-grader.js";
-import { gradeReact, reactProgram } from "./react/react-grader.js";
+import { CodeGrader } from "./grading/code-grader.js";
 import { challengeText, lessonText, localizedContent, outcomesText, questionsText, requirementsText } from "./practice-i18n.js";
 
 /** Public challenge fields. `checks` is never selected for a response. */
@@ -55,10 +50,8 @@ function environmentOf(track: PracticeTrack | null, checks: readonly Check[], st
 }
 
 /**
- * Practice: catalogue, challenge workspace and submissions. HTML and CSS are validated
- * statically (domain/validator.ts); JavaScript runs in the sandbox container and is
- * graded from its report (javascript/js-grader.ts), and React is compiled and rendered
- * there too (react/react-grader.ts). A passing submission records one
+ * Practice: catalogue, challenge workspace and submissions. Code is graded by the shared
+ * CodeGrader (grading/code-grader.ts). A passing submission records one
  * completion per user and challenge and grants the challenge's XP once, through the
  * XP ledger, in the same transaction. Failed and repeated submissions grant nothing.
  * Text in responses follows the caller's locale (practice-i18n.ts); grading never does.
@@ -70,7 +63,7 @@ export class PracticeService {
     private readonly audit: AuditService,
     private readonly xp: XpLedgerService,
     private readonly wallets: WalletService,
-    private readonly runner: CodeRunner,
+    private readonly grader: CodeGrader,
   ) {}
 
   /** Lessons in curriculum order with every challenge's state for the caller, and overall progress. */
@@ -214,9 +207,7 @@ export class PracticeService {
     const answers = quiz ? this.readAnswers(dto.answers, checks) : null;
     const results = answers
       ? gradeQuiz(checks, answers)
-      : scripted
-        ? await this.gradeScript(user, checks, challenge, js)
-        : evaluateSolution(checks, { html: dto.html, css: dto.css });
+      : await this.grader.grade(user.id, { checks, starterHtml: challenge.starterHtml, track: challenge.lesson.track }, { html: dto.html, css: dto.css, js });
     const passedCount = results.filter((r) => r.passed).length;
     const passed = passedCount === results.length;
 
@@ -309,37 +300,6 @@ export class PracticeService {
       coins += await this.wallets.earn(tx, "EDUCATION_REWARD", { userId, amount: lessonCompleted, source: "PRACTICE_LESSON", code: String(lesson.number), description: lesson.title ?? `Lesson ${lesson.number}`, key: `practice-lesson:${lessonId}:${userId}` });
     }
     return coins;
-  }
-
-  /**
-   * Runs a JavaScript or React solution in the sandbox and grades it. Throws, and so records
-   * nothing, when the sandbox did not run the code: that is not a failed attempt.
-   */
-  private async gradeScript(user: RequestUser, checks: Check[], challenge: { starterHtml: string; lesson: { track: PracticeTrack | null } }, code: string): Promise<CheckOutcome[]> {
-    const unavailable = () => new ApiError(HttpStatus.SERVICE_UNAVAILABLE, "RUNNER_UNAVAILABLE", "The code runner is unavailable right now");
-    if (!this.runner.available) throw unavailable();
-    const { starterHtml } = challenge;
-    const { track } = challenge.lesson;
-    const react = track === "REACT";
-    const program = react
-      ? reactProgram(checks, { code, html: starterHtml }, user.id)
-      : track === "BACKEND"
-        ? nodeProgram(checks, code, user.id)
-        : track === "EXPRESS"
-          ? expressProgram(checks, code, user.id)
-          : jsProgram(checks, { code, html: starterHtml === "" ? null : starterHtml }, user.id);
-    const outcome = await this.runner.runProgram(program);
-    if (outcome.kind === "busy") {
-      throw new ApiError(
-        HttpStatus.SERVICE_UNAVAILABLE,
-        "RUNNER_BUSY",
-        outcome.reason === "owner-busy" ? "Your previous code submission is still running. Wait for it to finish." : "The code runner is busy. Try again in a minute.",
-        { reason: outcome.reason },
-      );
-    }
-    const report = readReport(outcome);
-    if (!report) throw unavailable();
-    return react ? gradeReact(checks, code, report) : gradeJavaScript(checks, code, report);
   }
 
   private readAnswers(raw: unknown, checks: readonly Check[]): Record<string, string> {

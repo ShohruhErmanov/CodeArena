@@ -72,6 +72,8 @@ model User {
   productPurchases      ProductPurchase[]
   jobShifts             JobShift[]
   careerIdentity        CareerIdentity?
+  resume                Resume?
+  jobApplications       JobApplication[]
   homes                 HomeOwnership[]
   tutorialProgress      TutorialProgress[]
   notifications         Notification[]
@@ -272,6 +274,10 @@ enum AuditAction {
   JOB_SHIFT_COMPLETED
   CAREER_IDENTITY_OPENED
   TUTORIAL_MISSION_COMPLETED
+  APPLICATION_SUBMITTED
+  APPLICATION_STAGE_COMPLETED
+  APPLICATION_DECIDED
+  APPLICATION_WITHDRAWN
 }
 
 /// Append-only (UPDATE/DELETE rejected by a trigger, see the migration).
@@ -1144,6 +1150,7 @@ model Vacancy {
   company    Company           @relation(fields: [companyCode], references: [code], onDelete: Restrict)
   department CompanyDepartment @relation(fields: [companyCode, departmentCode], references: [companyCode, code], onDelete: Restrict)
   skills     VacancySkill[]
+  applied    JobApplication[]
 
   @@index([companyCode])
   @@map("vacancies")
@@ -1162,6 +1169,92 @@ model VacancySkill {
 
   @@id([vacancyCode, skillId])
   @@map("vacancy_skills")
+}
+
+// ───────────────────────────── Career simulator: CV and job applications ─────────────────────────────
+
+/// What the player writes about themself. What they have really done is read from its own records and never stored here.
+model Resume {
+  userId    String   @id @map("user_id") @db.Uuid
+  content   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("resumes")
+}
+
+/// Moves between these stand in one table: src/modules/recruitment/domain/machine.ts.
+enum ApplicationState {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  SHORTLISTED
+  ASSESSMENT_REQUIRED
+  ASSESSMENT_IN_PROGRESS
+  INTERVIEW_SCHEDULED
+  INTERVIEW_COMPLETED
+  OFFER_PENDING
+  OFFER_ACCEPTED
+  OFFER_DECLINED
+  REJECTED
+  WITHDRAWN
+}
+
+/// One application for one vacancy. At most one is open per user and vacancy (partial unique index in migration).
+model JobApplication {
+  id          String           @id @default(uuid()) @db.Uuid
+  userId      String           @map("user_id") @db.Uuid
+  vacancyCode String           @map("vacancy_code") @db.VarChar(60)
+  state       ApplicationState @default(DRAFT)
+  /// First, second, … application of this user for this vacancy.
+  attempt     Int
+  /// The player's own words. Stored, never scored.
+  letter      String           @default("") @db.VarChar(1500)
+  /// The CV with its evidence as it was sent.
+  resume      Json?
+  /// Decision with its inputs and rule version; server only, shown in part.
+  outcome     Json?
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  submittedAt DateTime?        @map("submitted_at") @db.Timestamptz(3)
+  decidedAt   DateTime?        @map("decided_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user    User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  vacancy Vacancy            @relation(fields: [vacancyCode], references: [code], onDelete: Restrict)
+  stages  ApplicationStage[]
+
+  @@unique([userId, vacancyCode, attempt])
+  @@map("job_applications")
+}
+
+enum StageState {
+  WAITING
+  IN_PROGRESS
+  COMPLETED
+}
+
+/// A step of the selection, copied from the company when the application is sent.
+model ApplicationStage {
+  id            String      @id @default(uuid()) @db.Uuid
+  applicationId String      @map("application_id") @db.Uuid
+  position      Int
+  kind          HiringStage
+  state         StageState  @default(WAITING)
+  /// 0 to 100, computed by the server only.
+  score         Int?
+  /// What was drawn, answered and handed in. Holds right and wrong per question: server only.
+  evidence      Json?
+  ruleVersion   Int         @map("rule_version")
+  startedAt     DateTime?   @map("started_at") @db.Timestamptz(3)
+  completedAt   DateTime?   @map("completed_at") @db.Timestamptz(3)
+
+  application JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@unique([applicationId, position])
+  @@map("application_stages")
 }
 
 // ───────────────────────────── Vehicles ─────────────────────────────

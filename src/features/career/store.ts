@@ -45,8 +45,11 @@ export const currentStep = (tutorial: Tutorial | null): StepCode | null => {
   return mission?.steps[mission.step] ?? null;
 };
 
-/** A mission waits for the player, or it is not known yet whether one does. A server that does not answer keeps nobody waiting. */
-export const tutorialRuns = ({ tutorial, problem }: Pick<CareerState, "tutorial" | "problem">): boolean => (tutorial ? tutorial.current !== null : problem === null);
+/**
+ * A mission of the first steps waits for the player, or it is not known yet whether one does. A server that does not answer
+ * keeps nobody waiting, and neither do the later missions: finding a job takes days.
+ */
+export const tutorialRuns = ({ tutorial, problem }: Pick<CareerState, "tutorial" | "problem">): boolean => (tutorial ? currentMission(tutorial)?.phase === 1 : problem === null);
 
 /** After silence the server is told again this much later. */
 const AGAIN_MS = 5000;
@@ -66,13 +69,22 @@ export const useCareerStore = create<CareerState>()((set, get) => {
   const accept = (tutorial: StepResult | Tutorial) => {
     const before = get().tutorial;
     if (before?.current !== tutorial.current) happened.clear();
-    const { missions, current, quiz } = tutorial;
+    const { missions, current, quiz, ready } = tutorial;
     const finished = missions.find((m) => m.state === "COMPLETED" && before?.missions.some((b) => b.code === m.code && (b.state === "IN_PROGRESS" || b.state === "AVAILABLE")));
-    set({ tutorial: { missions, current, quiz }, problem: null, ...(finished && { news: { serial: (get().news?.serial ?? 0) + 1, mission: finished.code }, wrong: null }) });
+    set({ tutorial: { missions, current, quiz, ready }, problem: null, ...(finished && { news: { serial: (get().news?.serial ?? 0) + 1, mission: finished.code }, wrong: null }) });
     if ("paid" in tutorial && tutorial.paid) {
       refreshWallet();
       void get().loadInbox();
     }
+    claim();
+  };
+
+  /** What the records show needs no other sign: a CV written on its page, an application sent. */
+  const claim = () => {
+    const step = get().tutorial?.ready ? currentStep(get().tutorial) : null;
+    if (!step || Date.now() < quietUntil) return;
+    happened.add(step);
+    void flush();
   };
 
   /** Tells the server, one after another, every step that has happened and whose turn it is. */
@@ -134,7 +146,9 @@ export const useCareerStore = create<CareerState>()((set, get) => {
         // One after the other: for an older account the first of them opens the career.
         const identity = await careerApi.identity();
         const [tutorial, inbox] = await Promise.all([careerApi.tutorial(), careerApi.messages(1)]);
-        if (asked === account) set({ identity, tutorial, inbox, problem: null });
+        if (asked !== account) return;
+        set({ identity, tutorial, inbox, problem: null });
+        claim();
       } catch (error) {
         if (asked === account) set({ problem: describeApiError(error) });
       }

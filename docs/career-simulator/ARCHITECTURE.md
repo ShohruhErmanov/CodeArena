@@ -60,7 +60,7 @@ New tables only; existing tables get new enum values and, in one case, an option
 | 3 | `resumes` | user, content JSON, version | one per user; content checked against real records |
 | 3 | `job_applications` | user, vacancy, state, resume snapshot, attempt, decided | one open per (user, vacancy), partial index |
 | 3 | `application_stages` | application, kind, order, state, score, evidence JSON, rule version, feedback | unique (application, order) |
-| 3 | `interview_questions` | code, role, level, topic, kind, body, key, version | key never leaves the API |
+| 3 | ~~`interview_questions`~~ | Not built: questions, tasks and keys stand in `backend/src/modules/recruitment/content/` | [why](PHASE_3_RECRUITMENT.md) |
 | 4 | `job_offers` | application, terms JSON, expires, state | one per application |
 | 4 | `employment_contracts` | user, company, level, pay, probation, mentor, state, started, ended | **one active per user** (partial index) |
 | 4 | `onboarding_progress` | contract, step, done | unique (contract, step) |

@@ -11,8 +11,11 @@ export interface TutorialMission {
   phase: number;
 }
 
+/** Steps the server checks in its own records (recruitment/applications.service.ts). The client cannot claim them without that. */
+export const PROVEN_STEPS: readonly string[] = ["write-cv", "submit-application", "finish-assessment", "finish-interview"];
+
 /** Phase of the career simulator that is delivered. */
-export const CURRENT_PHASE = 2;
+export const CURRENT_PHASE = 3;
 
 export const TUTORIAL: readonly TutorialMission[] = [
   { code: "welcome", steps: ["move", "look", "talk-guide", "open-map"], reward: 0, phase: 1 },

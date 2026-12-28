@@ -21,7 +21,7 @@ import { MessagesChip } from "./components/MessagesChip";
 import { Messages } from "./components/Messages";
 import MissionTracker from "./components/MissionTracker";
 import { Missions } from "./components/Missions";
-import { currentStep, useCareerStore } from "./store";
+import { currentStep, tutorialRuns, useCareerStore } from "./store";
 import { createWatch } from "./watch";
 
 const refreshWallet = vi.hoisted(() => vi.fn());
@@ -42,7 +42,7 @@ const tutorial = (current: MissionCode | null, at = 0): Tutorial => {
     state: i < now ? "COMPLETED" : i > now ? "LOCKED" : at > 0 ? "IN_PROGRESS" : "AVAILABLE", completedAt: i < now ? "2026-12-26T10:00:00Z" : null,
   }));
   missions.push({ code: "apply", steps: ["submit-application"], reward: 250, phase: 3, step: 0, state: "CLOSED", completedAt: null });
-  return { missions, current, quiz: [{ code: "first-stage", options: ["offer", "application", "onboarding"] }, { code: "promotion", options: ["coins", "evidence", "waiting"] }] };
+  return { missions, current, ready: false, quiz: [{ code: "first-stage", options: ["offer", "application", "onboarding"] }, { code: "promotion", options: ["coins", "evidence", "waiting"] }] };
 };
 const identity: CareerIdentity = { level: "JUNIOR", status: "UNEMPLOYED", since: "2026-12-26T10:00:00Z", home: { code: "starter-home", acquiredAt: "2026-12-26T10:00:00Z", equipment: ["bed", "computer"] } };
 const message = (id: string, over: Partial<Message> = {}): Message => ({ id, type: "WELCOME", params: {}, readAt: null, createdAt: "2026-12-26T10:00:00Z", ...over });
@@ -252,6 +252,39 @@ describe("the mission on the screen", () => {
   });
 });
 
+describe("a mission done on a page", () => {
+  const applying = (ready: boolean): Tutorial => {
+    const all = tutorial(null);
+    return { ...all, current: "apply", ready, missions: all.missions.map((m) => (m.code === "apply" ? { ...m, state: "AVAILABLE" } : m)) };
+  };
+  it("leads to the page, and keeps nobody from the introduction", async () => {
+    server = applying(false);
+    await store().load();
+    await show(<MissionTracker />);
+    expect(host.querySelector("a")!.getAttribute("href")).toBe("/career/vacancies");
+    expect(tutorialRuns(store())).toBe(false);
+    expect(step).not.toHaveBeenCalled();
+  });
+  it("is claimed once when the records show it", async () => {
+    server = applying(true);
+    step.mockImplementation(async () => (server = { ...tutorial(null), missions: applying(false).missions.map((m) => (m.code === "apply" ? { ...m, step: 1, state: "COMPLETED" } : m)), paid: 250 } as Tutorial));
+    await store().load();
+    await settle();
+    expect(told()).toEqual(["submit-application"]);
+    expect(store().news?.mission).toBe("apply");
+    expect(refreshWallet).toHaveBeenCalled();
+  });
+  it("is not asked for again and again when the server refuses", async () => {
+    server = applying(true);
+    step.mockRejectedValue(new ApiRequestError(409, "TUTORIAL_NOT_PROVEN", "Not yet"));
+    await store().load();
+    await settle();
+    await store().load();
+    await settle();
+    expect(told()).toHaveLength(1);
+  });
+});
+
 describe("the guide", () => {
   it("introduces the city, counts the talk at its end, then names the next step", async () => {
     server = tutorial("welcome", 2);
@@ -309,6 +342,10 @@ describe("messages", () => {
     expect(text()).toContain("Mission complete: How a career works");
     expect(text()).toContain("250 CA Coins have been added");
     expect(text()).toContain("needs a newer version of the page");
+    await act(async () => useCareerStore.setState({ inbox: inbox(message("4", { type: "APPLICATION_OFFER", readAt: "x", params: { application: "a1", company: "Firmacha", vacancy: { en: "Junior developer", uz: "Junior dasturchi", ru: "Младший разработчик" } } }), message("2", { type: "TUTORIAL_REWARD", params: { mission: "understand-career", amount: 250 } })) }));
+    expect(text()).toContain("An offer from Firmacha");
+    expect(text()).toContain("Junior developer");
+    expect(host.querySelector("a")!.getAttribute("href")).toBe("/career/applications/a1");
     await act(async () => useLocaleStore.setState({ locale: "uz" }));
     expect(text()).toContain("Topshiriq bajarildi: Karyera qanday quriladi");
     await act(async () => useLocaleStore.setState({ locale: "en" }));

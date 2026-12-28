@@ -33,6 +33,7 @@ Each phase with a migration needs its own approval of schema and API, and a back
 - **Done when:** every company shown has real pages behind it, all texts exist in three languages, and nothing carries a real company's name.
 
 ### 3 Recruitment
+**Done 2026-12-27, not releasable before D4:** [PHASE_3_RECRUITMENT.md](PHASE_3_RECRUITMENT.md). D5 decided as recommended.
 - CV from real records, application machine, screening, assessment, pairing, interview, decision, feedback, reapplying.
 - `CodeGrader` extracted from Practice first, as a change of its own with all practice tests green.
 - **Content:** for each of three roles 2 assessments, 1 pairing task, 30 questions, all with reference answers.

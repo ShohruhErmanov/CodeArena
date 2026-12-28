@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, BriefcaseBusiness, ExternalLink, Mail, Package, Route, UserRound, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, BriefcaseBusiness, ExternalLink, FileText, Mail, Package, Route, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { buttonVariants } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { useEconomyStore } from "@/features/economy/store";
 import { clock, useNow } from "@/features/economy/useNow";
 import { productName, signed, transactionText } from "@/features/economy/words";
 import { useGarageStore } from "@/features/garage/store";
+import { MyApplications } from "@/features/recruitment/parts";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { useI18n, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -17,13 +18,14 @@ import { CareerPath } from "./CareerPath";
 import { Messages } from "./Messages";
 import { Waiting } from "./Status";
 
-type App = "profile" | "wallet" | "inventory" | "path" | "vacancies" | "messages";
+type App = "profile" | "wallet" | "inventory" | "path" | "vacancies" | "applications" | "messages";
 const APPS: readonly { id: App; icon: LucideIcon; step?: StepCode }[] = [
   { id: "profile", icon: UserRound, step: "open-profile" },
   { id: "wallet", icon: Wallet, step: "open-wallet" },
   { id: "inventory", icon: Package, step: "open-inventory" },
   { id: "path", icon: Route },
   { id: "vacancies", icon: BriefcaseBusiness },
+  { id: "applications", icon: FileText },
   { id: "messages", icon: Mail },
 ];
 
@@ -125,7 +127,7 @@ function Inventory() {
   );
 }
 
-const VIEWS: Record<App, () => React.ReactNode> = { profile: Profile, wallet: WalletApp, inventory: Inventory, path: CareerPath, vacancies: OpenVacancies, messages: Messages };
+const VIEWS: Record<App, () => React.ReactNode> = { profile: Profile, wallet: WalletApp, inventory: Inventory, path: CareerPath, vacancies: OpenVacancies, applications: MyApplications, messages: Messages };
 
 /** The programs of the computer at home, in front of its wallpaper. */
 export default function HomeDesktop() {

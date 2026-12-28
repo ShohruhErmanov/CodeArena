@@ -1,21 +1,24 @@
 import { Check, ChevronRight, Lock, Play, RotateCcw, SkipForward } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Link } from "react-router";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Coins } from "@/features/economy/components/Coins";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import type { Mission } from "../api";
+import { pageOf } from "../objective";
 import { useCareerStore } from "../store";
 import { missionTitle } from "../words";
 import { Problem, Waiting } from "./Status";
 
 const ICONS = { CLOSED: Lock, LOCKED: ChevronRight, AVAILABLE: Play, IN_PROGRESS: Play, COMPLETED: Check, SKIPPED: SkipForward } as const;
 
-function MissionCard({ mission: { code, steps, step, state, reward, completedAt } }: { mission: Mission }) {
+function MissionCard({ mission: { code, steps, step, state, reward, completedAt, phase } }: { mission: Mission }) {
   const t = useT();
   const { skip, replay } = useCareerStore.getState();
   const busy = useCareerStore((s) => s.busy);
   const now = state === "AVAILABLE" || state === "IN_PROGRESS";
+  const page = now && steps[step] ? pageOf(steps[step]) : null;
   const Icon = ICONS[state];
   return (
     <li className={cn("rounded-xl border p-3.5", now ? "border-primary/60 bg-primary/10" : "border-line", (state === "CLOSED" || state === "LOCKED") && "text-foreground/75")}>
@@ -38,8 +41,10 @@ function MissionCard({ mission: { code, steps, step, state, reward, completedAt 
               ))}
             </ol>
           )}
+          {page && <Link to={page} className={cn(buttonVariants({ size: "sm" }), "mt-3 mr-4")}>{t("career.tracker.page")}</Link>}
           {now && <Button size="sm" variant="ghost" className="mt-2 -ml-3" disabled={busy} onClick={() => void skip(code)}><SkipForward /> {t("career.tutorial.skip")}</Button>}
-          {(state === "COMPLETED" || state === "SKIPPED") && <Button size="sm" variant="ghost" className="mt-1 -ml-3" disabled={busy} onClick={() => void replay(code)}><RotateCcw /> {t("career.tutorial.replay")}</Button>}
+          {/* What the records prove would be finished again at once. */}
+          {(state === "SKIPPED" || (state === "COMPLETED" && phase === 1)) && <Button size="sm" variant="ghost" className="mt-1 -ml-3" disabled={busy} onClick={() => void replay(code)}><RotateCcw /> {t("career.tutorial.replay")}</Button>}
         </div>
       </div>
     </li>

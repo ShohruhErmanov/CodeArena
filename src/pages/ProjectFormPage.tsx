@@ -1,7 +1,8 @@
 import { X } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Field, inputClass as input } from "@/components/ui/field";
 import { projectsApi, type Project, type Tag } from "@/features/projects/api";
 import { ErrorNote, Loading } from "@/features/projects/components";
 import { CATEGORIES, changedInput, EMPTY_FORM, formProblems, LIMITS, toForm, toInput, type FormValues } from "@/features/projects/model";
@@ -10,32 +11,6 @@ import { ApiRequestError, describeApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n";
 import { categoryName, skillName } from "@/i18n/content";
-
-const input = "w-full rounded-md border border-line bg-surface-raised px-3 py-2 text-sm aria-[invalid=true]:border-danger";
-
-function Field({ id, label, hint, problem, count, children }: { id: string; label: string; hint?: string; problem?: string; count?: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-1.5">
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-medium">
-          {label}
-        </label>
-        {count && <span className="text-xs text-muted tabular-nums">{count}</span>}
-      </div>
-      {children}
-      {hint && !problem && (
-        <p id={`${id}-hint`} className="text-xs text-muted">
-          {hint}
-        </p>
-      )}
-      {problem && (
-        <p id={`${id}-problem`} className="text-xs text-danger">
-          {problem}
-        </p>
-      )}
-    </div>
-  );
-}
 
 /** Pick tags from a fixed list. Selected tags show first, in the order chosen. */
 function TagPicker({ id, label, options, groups, value, max, disabled, problem, onChange }: {

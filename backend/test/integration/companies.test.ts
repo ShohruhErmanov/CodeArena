@@ -31,7 +31,7 @@ describe("companies", () => {
       const { status, body } = await get(`/companies/${code}`);
       expect(status).toBe(200);
       const company = body.data as Company;
-      expect(company).toMatchObject({ fictional: true, applicationsOpen: false, code });
+      expect(company).toMatchObject({ fictional: true, applicationsOpen: true, code });
       const departments = company.departments.map((d) => d.code);
       expect(departments).toHaveLength(5);
       expect(company.people.every((p) => departments.includes(p.department))).toBe(true);
