@@ -82,6 +82,8 @@ Vehicle dynamics (2026-12-26, `docs/vehicles/`, start with `REALISTIC_VEHICLE_PH
 car is in `src/features/vehicles/config/profiles.ts`; mark what no source gives as `estimated`, never invent a source. Player, AI traffic, sound, marks and dashboard read one state; the road under a
 tyre comes only from `world/climate/roadSurface.ts`, whose noise (`groundNoise.ts`) must stay equal to the shader's (`climateMaterial.ts`). Speed limits: `traffic/network/cityRoads.ts`.
 After changing physics run `src/features/vehicles` and `src/features/traffic` and update `PHYSICS_VALIDATION_REPORT.md`. Weather trials (the badge) are per player and never stored.
+Electric scooter (2026-12-28, `src/features/scooter/`, `docs/3d/SCOOTER.md`, `asset:scooter`): stands beside the player at every entry; E gets on and off. "Tier scooter" by Niilo Poutanen
+(CC BY 4.0, credit on `/credits` must stay). While `onScooter()` its system (priority -0.5) owns the player's body; it grants and saves nothing.
 Look of the picture (2026-12-26, `docs/3d/GRAPHICS_LOOK.md`): AgX with a grade (`src/three/lighting/cityLook.ts`), post stage on High and Ultra (`src/three/postprocessing/`, called by
 `ProgramGate`; nothing else may take over rendering), street lamps in one light map (`lampField.ts`; moving things take `addLamplight`). Ultra is chosen by hand only and has the tier `high`.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.

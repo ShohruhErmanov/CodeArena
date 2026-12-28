@@ -17,6 +17,7 @@ import { createCrowd, stepCrowd, type Crowd, type Viewer } from "./crowd";
 import { streetCars } from "./streetCars";
 import { inPassage } from "@/features/company-interiors/systems/interiorState";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
+import { onScooter } from "@/features/scooter/runtime";
 import { driver } from "@/features/vehicles/runtime";
 import { PeopleBatch } from "./peopleBatch";
 import { presentPeople } from "./present";
@@ -38,7 +39,7 @@ function viewerOf(runtime: CharacterRuntime, camera: Camera | null, look: Vector
   if (camera) camera.getWorldDirection(look);
   else look.set(-Math.sin(runtime.cameraYaw), 0, -Math.cos(runtime.cameraYaw));
   const length = Math.hypot(look.x, look.z) || 1;
-  return { x, z, vx, vz, lookX: look.x / length, lookZ: look.z / length, riding: driver.machine.phase !== "onFoot" };
+  return { x, z, vx, vz, lookX: look.x / length, lookZ: look.z / length, riding: driver.machine.phase !== "onFoot" || onScooter() };
 }
 
 function WalkingPeople({ profile, runtime, world, playerRef }: PeopleProps) {

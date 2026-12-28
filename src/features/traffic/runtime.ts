@@ -1,3 +1,4 @@
+import { onScooter, scooter } from "@/features/scooter/runtime";
 import { driver, getVehicleRuntimes, type VehicleRuntime } from "@/features/vehicles/runtime";
 import { pavingHeightAt } from "@/features/world/config/streets";
 import { presentPeople } from "@/features/world/people/present";
@@ -129,7 +130,11 @@ export class Traffic {
   private collectObstacles(player: Player): void {
     const { obstacles } = this;
     obstacles.length = 0;
-    if (driver.machine.phase === "onFoot") obstacles.push({ x: player.x, z: player.z, r: PLAYER_RADIUS, vx: player.vx, vz: player.vz });
+    if (driver.machine.phase === "onFoot") {
+      const { speed, yaw } = scooter.ride;
+      const [vx, vz] = onScooter() ? [Math.sin(yaw) * speed, Math.cos(yaw) * speed] : [player.vx, player.vz];
+      obstacles.push({ x: player.x, z: player.z, r: PLAYER_RADIUS, vx, vz });
+    }
     for (const car of getVehicleRuntimes()) {
       if (this.isParked(car)) continue;
       const [vx, vz] = [Math.sin(car.state.yaw) * car.state.speed, Math.cos(car.state.yaw) * car.state.speed];

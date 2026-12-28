@@ -1,3 +1,4 @@
+import { scooterColliders } from "@/features/scooter/runtime";
 import { boxCollider, groundHeightAt, type CollisionWorld, type SolidCollider } from "@/features/character/physics/collision";
 import { FRONTEND_EXCLUSIONS, frontendColliders } from "@/features/frontend-city/config/layout";
 import { externalColliders } from "./externalPlacements";
@@ -163,8 +164,8 @@ export function buildCollisionWorld(blockCount: number, newYear = false): Collis
   if (newYear) {
     SEASONAL.festiveTrees.forEach(({ x, z, scale }, i) => colliders.push({ kind: "cylinder", id: `new-year-tree-${i}`, x, z, radius: FESTIVE_FOOT * scale, height: scale, seeThrough: true }));
   }
-  // Drivable cars: the same collider objects every build, moved in place as the cars move.
-  colliders.push(...vehicleColliders());
+  // Drivable cars and the scooter: the same collider objects every build, moved in place as the cars move.
+  colliders.push(...vehicleColliders(), ...scooterColliders());
   return {
     colliders,
     walkables: [{ x: 0, z: 0, radius: PLAZA_RADIUS, height: PLAZA_DECK_HEIGHT }],

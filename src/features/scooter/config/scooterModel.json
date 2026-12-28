@@ -1,0 +1,42 @@
+{
+  "$comment": "Measured by scripts/assets/build-scooter.mjs; metres, front +Z, left +X.",
+  "pivots": {
+    "Body": [
+      0,
+      0,
+      0
+    ],
+    "Steer": [
+      0,
+      0.504,
+      0.3608
+    ],
+    "Wheel_Front": [
+      0,
+      0.1448,
+      0.4632
+    ],
+    "Wheel_Rear": [
+      0,
+      0.1448,
+      -0.4352
+    ],
+    "Stand": [
+      0,
+      0.104,
+      0.232
+    ]
+  },
+  "steerAxis": [
+    0,
+    0.9682,
+    -0.2502
+  ],
+  "wheelRadius": 0.1448,
+  "deck": 0.1886,
+  "grip": [
+    0.1776,
+    1.1944,
+    0.2256
+  ]
+}

@@ -14,6 +14,7 @@ import { toggleAid, useAids } from "../aidsStore";
 import { recordContacts } from "../effects/contacts";
 import { speedLimitAt } from "@/features/traffic/network/speedLimit";
 import { watchLights } from "@/features/traffic/player/redLight";
+import { onScooter } from "@/features/scooter/runtime";
 import { createPoseFrame, SEAT_RECLINE, type DriverPoseFrame } from "../avatar/driverPose";
 import { stepEngine } from "../physics/engine";
 import { haltVehicle, IDLE_INPUT, PARKED_INPUT, REVERSE_DELAY, stepVehicle, worldFor, type VehicleInput } from "../physics/vehiclePhysics";
@@ -198,7 +199,7 @@ export function runVehicleFrame(loop: VehicleLoop, runtime: CharacterRuntime, co
       const d = Math.hypot(v.x - c.x, v.z - c.z);
       const side = carLocal(car, c.x, c.z);
       // The driver's side only: from the passenger side or the ends there is no prompt.
-      if (d < best && side.x > car.spec.width / 2 - 0.15) {
+      if (!onScooter() && d < best && side.x > car.spec.width / 2 - 0.15) {
         best = d;
         nearest = car;
       }

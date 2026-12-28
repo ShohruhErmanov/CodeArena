@@ -2457,6 +2457,119 @@
         }
       },
       "sha256": "bbd3cf1d8c6c70441b7c7ad19a4a75e74081d6c54ef4fd6c0386057f8d13c804"
+    },
+    {
+      "id": "tier-scooter-9479a6",
+      "name": "Tier scooter",
+      "category": "vehicles",
+      "path": "assets/3d/external/vehicles/tier-scooter-9479a6.glb",
+      "source": {
+        "platform": "sketchfab",
+        "uid": "9479a6d3f1474971afde26b33fe96c55",
+        "url": "https://sketchfab.com/3d-models/tier-scooter-9479a6d3f1474971afde26b33fe96c55",
+        "title": "Tier scooter",
+        "author": {
+          "username": "niilo.poutanen",
+          "displayName": "Niilo Poutanen",
+          "profileUrl": "https://sketchfab.com/niilo.poutanen"
+        },
+        "license": {
+          "slug": "by",
+          "label": "CC Attribution",
+          "url": "http://creativecommons.org/licenses/by/4.0/",
+          "requirements": "Author must be credited. Commercial use is allowed."
+        },
+        "retrievedAt": "2026-12-28T00:00:00.000Z"
+      },
+      "attribution": "\"Tier scooter\" by Niilo Poutanen (https://sketchfab.com/niilo.poutanen) on Sketchfab (https://sketchfab.com/3d-models/tier-scooter-9479a6d3f1474971afde26b33fe96c55), licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Changed by CodeArena: smaller, simplified, without the hire company's marks.",
+      "modified": true,
+      "original": {
+        "file": "assets-src/external/sketchfab/9479a6d3f1474971afde26b33fe96c55/source.glb",
+        "bytes": 3415108,
+        "format": "glb",
+        "triangles": 83323,
+        "textures": {
+          "count": 12,
+          "maxResolution": 1024
+        }
+      },
+      "optimized": {
+        "bytes": 348476,
+        "triangles": 36620,
+        "materials": 2,
+        "primitives": 6,
+        "textures": [
+          {
+            "width": 256,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 256,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 256,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          }
+        ],
+        "size": {
+          "width": 0.461,
+          "depth": 1.198,
+          "height": 1.219
+        },
+        "decimated": null
+      },
+      "status": "integrated",
+      "usedIn": [
+        "features/scooter"
+      ],
+      "lite": {
+        "path": "assets/3d/external/vehicles/tier-scooter-9479a6-lite.glb",
+        "bytes": 221900,
+        "triangles": 17697,
+        "ratio": 0.4,
+        "textures": [
+          {
+            "width": 256,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 256,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 256,
+            "height": 16,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          },
+          {
+            "width": 512,
+            "height": 512,
+            "format": "image/webp"
+          }
+        ]
+      },
+      "sha256": "832ed4ff059f6c62b1f770037148407064bed453e92b859f1c4b2cb367477863"
     }
   ]
 }

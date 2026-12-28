@@ -47,6 +47,8 @@ import { VehicleAudio } from "@/features/vehicles/components/VehicleAudio";
 import { VehicleSystem } from "@/features/vehicles/components/VehicleSystem";
 import { VehicleCamera } from "@/features/vehicles/components/VehicleCamera";
 import { useVehicleStore } from "@/features/vehicles/store";
+import { Scooter } from "@/features/scooter/components/Scooter";
+import { ScooterSystem } from "@/features/scooter/components/ScooterSystem";
 import { OwnedCars } from "@/features/garage/components/OwnedCars";
 import { VenueMarkers } from "@/features/economy/components/VenueMarkers";
 import { RouteGuide } from "@/features/navigation/scene/RouteGuide";
@@ -150,6 +152,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
         <SeasonalCity profile={profile} />
         <ExternalPlacements profile={profile} />
         <Vehicles profile={profile} />
+        <Scooter profile={profile} />
         {exploring && <TyreEffects profile={profile} still={reducedMotion} />}
         <Traffic profile={profile} runtime={runtime} world={world} live={exploring && !reducedMotion} />
         <CompanyInteriors profile={profile} runtime={runtime} reducedMotion={reducedMotion} />
@@ -186,6 +189,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
           <VehicleSystem runtime={runtime} world={world} nodeRef={playerRef} />
           <VehicleAudio />
           <InteriorSystem runtime={runtime} nodeRef={playerRef} />
+          <ScooterSystem runtime={runtime} world={world} nodeRef={playerRef} />
           <CharacterSystem runtime={runtime} world={activeWorld} nodeRef={playerRef} />
           <ContactShadow world={activeWorld} targetRef={playerRef} opacity={contactOpacity} />
           {seated ? (
