@@ -1,8 +1,5 @@
-<<<<<<< HEAD
 import { scooterColliders } from "@/features/scooter/runtime";
-=======
 import { GUIDE_COLLIDER } from "@/features/career/guidePlace";
->>>>>>> 6a014ddbf868d587a042d7bd8941416a915b2545
 import { boxCollider, groundHeightAt, type CollisionWorld, type SolidCollider } from "@/features/character/physics/collision";
 import { FRONTEND_EXCLUSIONS, frontendColliders } from "@/features/frontend-city/config/layout";
 import { externalColliders } from "./externalPlacements";
