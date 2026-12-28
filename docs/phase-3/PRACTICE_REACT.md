@@ -57,6 +57,11 @@ the code, the page and the test steps. **Expected values never enter it**; the A
 or runs learner code. As with JavaScript practice, code that breaks out of jsdom could read the test steps and forge
 return values, but finds no secrets, expected values or network.
 
+**How jsdom reaches the container** (2026-12-27, JavaScript lessons with a page and React). jsdom opens over 900 small files, and each costs about 35 ms in a
+folder mounted from Windows: 33 to 38 s, more than the 15 s a run may last. So the API writes jsdom and its dependencies, unchanged, into one file on
+first use (`practice/javascript/library-pack.ts`, 15 MB, `backend/node_modules/.cache/codearena-judge/`, a new one when a version changes) and mounts that
+read-only. The harness reads modules from it (`libraryRequire`): 1.2 to 1.5 s. Both ways load the same 1,121 modules. Limits and isolation are as before.
+
 **Preview.** The iframe has `sandbox="allow-scripts"` and nothing else, so its origin is opaque: no cookies, no access to
 the CodeArena page, no popups, forms or top navigation. Never add `allow-same-origin`. Its policy blocks every request,
 which is why the libraries are part of the document. Loops get a guard that stops them after 2 seconds. Messages from the

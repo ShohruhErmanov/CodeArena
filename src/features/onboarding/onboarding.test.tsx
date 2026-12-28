@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { inputStore, resetInput } from "@/features/character/input/inputStore";
 import { useCameraStore } from "@/features/character/camera/cameraStore";
+import { useCareerStore } from "@/features/career/store";
 import { useJobsStore } from "@/features/economy/jobs";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import { LOCATIONS } from "@/features/locations/registry/locations";
@@ -16,6 +17,7 @@ import { useVehicleStore } from "@/features/vehicles/store";
 import { useWorldStore } from "@/features/world/store/worldStore";
 import { useLocaleStore } from "@/i18n";
 import { ApiRequestError } from "@/lib/api/client";
+import type { MissionCode } from "@/features/career/api";
 import { DIRECTIONS, onboardingApi, type Direction, type OnboardingEvent, type Progress } from "./api";
 import OnboardingLayer from "./components/OnboardingLayer";
 import { ARRIVAL_RADIUS, destinationOf } from "./journey";
@@ -24,7 +26,7 @@ import { useOnboardingStore } from "./store";
 const spot = vi.hoisted(() => ({ value: null as { x: number; z: number; yaw: number } | null }));
 vi.mock("@/features/character/playerSpot", () => ({ playerSpot: () => spot.value }));
 
-const stores = [useSessionStore, useNavigationStore, useWorldStore, useCameraStore, useVehicleStore, useInteractionStore, useJobsStore, useLocaleStore] as const;
+const stores = [useSessionStore, useNavigationStore, useWorldStore, useCameraStore, useVehicleStore, useInteractionStore, useJobsStore, useLocaleStore, useCareerStore] as const;
 const initials = stores.map((s) => s.getState());
 let host: HTMLElement;
 let app: Root;
@@ -48,6 +50,8 @@ function server(event: OnboardingEvent): Progress | null {
   return { ...row, changed: row !== before };
 }
 
+/** The mission the tutorial waits for; null: played or skipped. */
+const tutorial = (current: MissionCode | null, phase = 1) => useCareerStore.setState({ tutorial: { missions: current ? [{ code: current, steps: [], step: 0, state: "AVAILABLE", reward: 0, completedAt: null, phase }] : [], current, quiz: [], ready: false } });
 const render = () => act(async () => app.render(<MemoryRouter><OnboardingLayer /></MemoryRouter>));
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const text = () => document.body.textContent!;
@@ -88,6 +92,7 @@ beforeEach(() => {
   useSessionStore.setState({ status: "authenticated", user: { id: `u${user}`, email: "", role: "STUDENT", createdAt: "", profile: null } });
   useWorldStore.setState({ viewMode: "3d", sceneReady: true, cityOpen: true, rendererStatus: "ready" });
   useCameraStore.setState({ mode: "explore" });
+  tutorial(null);
   host = document.body.appendChild(document.createElement("div"));
   app = createRoot(host);
 });
@@ -141,6 +146,31 @@ describe("who is welcomed, and when", () => {
     await wait(2000);
     expect(text()).not.toContain("Earn money!");
     await act(async () => useJobsStore.setState({ shift: null }));
+    expect(text()).toContain("Earn money!");
+  });
+
+  it("waits until the tutorial is over, and for its answer", async () => {
+    useCareerStore.setState({ tutorial: null, problem: null });
+    await render();
+    await wait(5000);
+    expect(text()).not.toContain("Earn money!");
+    await act(async () => tutorial("welcome"));
+    await wait(5000);
+    expect(text()).not.toContain("Earn money!");
+    expect(sent).toEqual([]);
+    await act(async () => tutorial(null));
+    await wait(1600);
+    expect(text()).toContain("Earn money!");
+    // Played again from the menu: the notice makes room.
+    await act(async () => tutorial("welcome"));
+    await wait(300);
+    expect(text()).not.toContain("Earn money!");
+  });
+
+  it("does not wait for a tutorial whose server does not answer", async () => {
+    useCareerStore.setState({ tutorial: null, problem: "No answer" });
+    await render();
+    await wait(1600);
     expect(text()).toContain("Earn money!");
   });
 

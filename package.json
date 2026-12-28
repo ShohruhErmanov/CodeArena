@@ -39,6 +39,7 @@
     "asset:owned-cars": "node scripts/assets/build-owned-cars.mjs",
     "asset:backend": "node scripts/assets/build-backend-district.mjs",
     "asset:offices": "node scripts/assets/build-offices.mjs",
+    "asset:starter-home": "node scripts/blender/run-blender.mjs scripts/blender/starter_home.py .cache/assets/starter-home.glb assets-src/blender/starter-home.blend",
     "asset:landmarks": "node scripts/assets/build-landmarks.mjs",
     "asset:frontend-city": "node scripts/blender/run-blender.mjs scripts/blender/frontend_city.py .cache/assets/frontend-city.glb assets-src/blender/frontend-city.blend",
     "asset:office-kit": "node scripts/blender/run-blender.mjs scripts/blender/office_kit.py .cache/assets/office-kit.glb assets-src/blender/office-kit.blend",

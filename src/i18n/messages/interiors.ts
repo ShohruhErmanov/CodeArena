@@ -120,6 +120,7 @@ const en = {
   },
   roles: {
     receptionist: "Receptionist",
+    recruiter: "Recruiter",
     developer: "Developer",
     teamLead: "Team lead",
     projectManager: "Project manager",
@@ -143,8 +144,7 @@ const en = {
     welcome: "Welcome.",
     storeys: "You can visit all {count} floors, by the stairs or the lift. The board near the entrance says what is where.",
     about: "About this building",
-    jobs: "Job applications and company management are not open yet: they come in a later phase of CodeArena.",
-    planned: "Planned for this building",
+    planned: "What this building is for",
     computerText: "Real exercises, checked by the server. Choose a technology:",
     bookshelfText: "Read the lessons, then have your skills verified.",
     skills: "Skills and assessments",
@@ -166,6 +166,7 @@ const en = {
     down: "No answer",
     staff: {
       developer: "I practise on this machine too. Sit down at a free desk and open an exercise.",
+      recruiter: "Ask me about the company and its vacancies.",
       teamLead: "The board shows what is planned here. Until then, a verified project says the most about you.",
       projectManager: "Good projects have a clear description and a working link. Send yours to a mentor for review.",
       instructor: "Take one lesson at a time and finish its exercises before the next. If you are stuck, the hints there are written for you.",
@@ -313,6 +314,7 @@ const uz: Translation<typeof en> = {
   },
   roles: {
     receptionist: "Qabulxona xodimi",
+    recruiter: "Kadrlar boʻyicha mutaxassis",
     developer: "Dasturchi",
     teamLead: "Jamoa yetakchisi",
     projectManager: "Loyiha menejeri",
@@ -336,8 +338,7 @@ const uz: Translation<typeof en> = {
     welcome: "Xush kelibsiz.",
     storeys: "Barcha {count} ta qavatga zina yoki lift orqali chiqishingiz mumkin. Qayerda nima borligi kirish yonidagi taxtada yozilgan.",
     about: "Bino haqida",
-    jobs: "Ishga ariza berish va kompaniyani boshqarish hali ochilmagan: ular CodeArenaning keyingi bosqichida paydo boʻladi.",
-    planned: "Shu bino uchun rejalar",
+    planned: "Bu bino nima uchun kerak",
     computerText: "Server tekshiradigan haqiqiy mashqlar. Texnologiyani tanlang:",
     bookshelfText: "Darslarni oʻqing, keyin koʻnikmalaringizni tasdiqlating.",
     skills: "Koʻnikmalar va sinovlar",
@@ -359,6 +360,7 @@ const uz: Translation<typeof en> = {
     down: "Javob yoʻq",
     staff: {
       developer: "Men ham shu kompyuterda mashq qilaman. Boʻsh stolga oʻtirib, mashq oching.",
+      recruiter: "Kompaniya va uning vakansiyalari haqida mendan soʻrang.",
       teamLead: "Doskada bu yer uchun rejalar yozilgan. Hozircha siz haqingizda eng koʻp tasdiqlangan loyiha gapiradi.",
       projectManager: "Yaxshi loyihaning tavsifi aniq, havolasi ishlaydigan boʻladi. Loyihangizni mentorga koʻrib chiqishga yuboring.",
       instructor: "Darslarni bittadan oʻting, mashqlarini tugatmasdan keyingisiga oʻtmang. Qiynalsangiz, oʻsha yerdagi maslahatlar siz uchun yozilgan.",
@@ -506,6 +508,7 @@ const ru: Translation<typeof en> = {
   },
   roles: {
     receptionist: "Администратор",
+    recruiter: "Специалист по найму",
     developer: "Разработчик",
     teamLead: "Тимлид",
     projectManager: "Менеджер проекта",
@@ -529,8 +532,7 @@ const ru: Translation<typeof en> = {
     welcome: "Добро пожаловать.",
     storeys: "Можно осмотреть все этажи ({count}): по лестнице или на лифте. На стенде у входа написано, что где находится.",
     about: "Об этом здании",
-    jobs: "Отклики на вакансии и управление компанией ещё не открыты: они появятся на одном из следующих этапов CodeArena.",
-    planned: "Планы для этого здания",
+    planned: "Для чего это здание",
     computerText: "Настоящие упражнения с проверкой на сервере. Выберите технологию:",
     bookshelfText: "Изучите уроки, а затем подтвердите свои навыки.",
     skills: "Навыки и тесты",
@@ -552,6 +554,7 @@ const ru: Translation<typeof en> = {
     down: "Нет ответа",
     staff: {
       developer: "Я тоже тренируюсь на этой машине. Садитесь за свободный стол и откройте упражнение.",
+      recruiter: "Спрашивайте меня о компании и её вакансиях.",
       teamLead: "На доске записаны здешние планы. А пока лучше всего о вас говорит подтверждённый проект.",
       projectManager: "У хорошего проекта ясное описание и рабочая ссылка. Отправьте свой ментору на проверку.",
       instructor: "Проходите по одному уроку и заканчивайте его упражнения до следующего. Если застряли, подсказки там написаны для вас.",

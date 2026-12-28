@@ -50,6 +50,9 @@ import { useVehicleStore } from "@/features/vehicles/store";
 import { Scooter } from "@/features/scooter/components/Scooter";
 import { ScooterSystem } from "@/features/scooter/components/ScooterSystem";
 import { OwnedCars } from "@/features/garage/components/OwnedCars";
+import { GuideNPC } from "@/features/career/scene/GuideNPC";
+import { NameLabel } from "@/features/career/scene/NameLabel";
+import { ObjectiveMarker } from "@/features/career/scene/ObjectiveMarker";
 import { VenueMarkers } from "@/features/economy/components/VenueMarkers";
 import { RouteGuide } from "@/features/navigation/scene/RouteGuide";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -159,6 +162,14 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
         <DistrictLabels />
         {exploring && <RouteGuide world={world} />}
         {exploring && <VenueMarkers world={world} />}
+        {exploring && <ObjectiveMarker world={world} still={reducedMotion} />}
+        {exploring && (
+          <ErrorBoundary fallback={null}>
+            <Suspense fallback={null}>
+              <GuideNPC world={world} profile={profile} reducedMotion={reducedMotion} />
+            </Suspense>
+          </ErrorBoundary>
+        )}
         {exploring && <FollowLight targetRef={playerRef} hallAt={hallAt} />}
         {exploring && !reducedMotion && <Precipitation tier={profile.tier} />}
         {exploring && !reducedMotion && <Birds profile={profile} runtime={runtime} world={world} />}
@@ -186,6 +197,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
       {exploring ? (
         <>
           <OwnedCars world={world} />
+          <NameLabel targetRef={playerRef} />
           <VehicleSystem runtime={runtime} world={world} nodeRef={playerRef} />
           <VehicleAudio />
           <InteriorSystem runtime={runtime} nodeRef={playerRef} />

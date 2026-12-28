@@ -3,12 +3,14 @@ import { inputStore, setInputEnabled } from "@/features/character/input/inputSto
 import { computeFollowCamera } from "@/features/character/camera/followCamera";
 import { resolveCircle } from "@/features/character/physics/collision";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
+import { openLayout } from "@/features/world/openworld/layout";
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
 import { interact } from "./interact";
 import { FADE_MS, LOAD_TIMEOUT_MS, useInteriorStore } from "./interiorStore";
 import { hasInterior, INTERIORS } from "./plans";
 import { FLOOR_Y, interiorWorld, isInRoom, roomSolids, toWorld } from "./room";
 import { SCREENS } from "./screens";
+import { HOME_BLOCK, siteOf } from "./sites";
 import { INTERIOR_SPOTS } from "./spots";
 
 const RADIUS = 0.35;
@@ -110,9 +112,29 @@ describe("the two offices", () => {
     expect(node.walls.floor).not.toBe(express.walls.floor);
   });
 
-  it("belong to the two existing Backend buildings only", () => {
-    expect(Object.keys(INTERIORS).sort()).toEqual(["expressjs-building", "nodejs-building"]);
-    expect([...LOCATIONS_BY_ID.keys()].filter(hasInterior).sort()).toEqual(["expressjs-building", "nodejs-building"]);
+  it("belong to the two existing Backend buildings only, and the third room is the player's home", () => {
+    const rooms = ["expressjs-building", "nodejs-building", "starter-home"];
+    expect(Object.keys(INTERIORS).sort()).toEqual(rooms);
+    expect([...LOCATIONS_BY_ID.keys()].filter(hasInterior).sort()).toEqual(rooms);
+  });
+});
+
+describe("the starter home", () => {
+  const block = openLayout().blocks.find((b) => b.id === HOME_BLOCK)!;
+
+  it("stands where the town house of the open world stands", () => {
+    const { center, size } = siteOf("starter-home");
+    expect(block.yaw).toBeCloseTo(0, 5);
+    expect(center[0]).toBeCloseTo(block.x, 1);
+    expect(center[1]).toBeCloseTo(block.z, 1);
+    expect(size[0]).toBeCloseTo(block.width, 1);
+    expect(size[1]).toBeCloseTo(block.depth, 1);
+  });
+
+  it("is entered from the pavement in front of the house", () => {
+    const { point } = LOCATIONS_BY_ID.get("starter-home")!;
+    expect(point[1]).toBeGreaterThan(block.z + block.depth / 2 + 0.5);
+    expect(Math.abs(point[0] - block.x)).toBeLessThan(1);
   });
 });
 

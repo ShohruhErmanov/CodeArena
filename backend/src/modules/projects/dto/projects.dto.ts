@@ -25,7 +25,7 @@ import { checkExternalUrl, cleanText, hasControlCharacters, normalizeTechnologyC
 const L = PROJECT_LIMITS;
 
 /** Plain text without control characters (tab and newline allowed unless singleLine). */
-function IsCleanText(options: { singleLine?: boolean } = {}, validationOptions?: ValidationOptions) {
+export function IsCleanText(options: { singleLine?: boolean } = {}, validationOptions?: ValidationOptions) {
   return ValidateBy(
     {
       name: "isCleanText",
@@ -39,7 +39,7 @@ function IsCleanText(options: { singleLine?: boolean } = {}, validationOptions?:
 }
 
 /** An https link to a public host. Stored as text; the server never fetches it. */
-function IsSafeExternalUrl(validationOptions?: ValidationOptions) {
+export function IsSafeExternalUrl(validationOptions?: ValidationOptions) {
   return ValidateBy(
     {
       name: "isSafeExternalUrl",
@@ -56,7 +56,7 @@ function IsSafeExternalUrl(validationOptions?: ValidationOptions) {
 }
 
 /** Empty strings clear an optional link. */
-const optionalUrl = ({ value }: { value: unknown }) => {
+export const optionalUrl = ({ value }: { value: unknown }) => {
   const cleaned = cleanText(value);
   return cleaned === "" ? null : cleaned;
 };

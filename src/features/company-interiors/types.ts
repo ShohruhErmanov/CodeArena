@@ -70,7 +70,7 @@ export interface ItemSpec {
   y?: number;
 }
 
-export type StaffRole = "receptionist" | "developer" | "teamLead" | "projectManager" | "ceo" | "instructor" | "librarian" | "engineer" | "researcher" | "maintainer" | "host" | "curator";
+export type StaffRole = "receptionist" | "recruiter" | "developer" | "teamLead" | "projectManager" | "ceo" | "instructor" | "librarian" | "engineer" | "researcher" | "maintainer" | "host" | "curator";
 
 export interface StaffSpec {
   id: string;

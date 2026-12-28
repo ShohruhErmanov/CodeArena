@@ -1,9 +1,9 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, type RefObject } from "react";
-import { HalfFloatType, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, WebGLRenderTarget, type Group, type Object3D, type Scene, type WebGLRenderer } from "three";
-import { getBuilding } from "@/features/world/config/buildings";
+import { PerspectiveCamera, PlaneGeometry, ShaderMaterial, SRGBColorSpace, WebGLRenderTarget, type Group, type Object3D, type Scene, type Texture, type WebGLRenderer } from "three";
 import { useDisposables } from "@/three/utils/useDisposables";
 import { FLOOR_Y, openingsOf } from "../room";
+import { siteOf } from "../sites";
 import type { InteriorPlan, WallSide } from "../types";
 
 const SIDES: readonly WallSide[] = ["south", "north", "east", "west"];
@@ -19,10 +19,29 @@ const SETTLE = 3;
 interface View {
   camera: PerspectiveCamera;
   target: WebGLRenderTarget;
-  material: MeshBasicMaterial;
+  material: ShaderMaterial;
   position: [number, number, number];
   rotation: number;
 }
+
+/**
+ * A picture that three.js draws exactly as it draws the screen (see ScenePost): in any other the city would need all of its
+ * fifty and more shader programs a second time, ten seconds and more of standstill at the first door.
+ */
+function createPicture(): WebGLRenderTarget {
+  const target = new WebGLRenderTarget(PIXELS.width, PIXELS.height, { samples: 4, colorSpace: SRGBColorSpace });
+  target.texture.internalFormat = "RGBA8";
+  return Object.assign(target, { isXRRenderTarget: true });
+}
+
+/** Shows such a picture as it is: its colours are the ones for the screen already. */
+const createPane = (map: Texture) =>
+  new ShaderMaterial({
+    uniforms: { map: { value: map } },
+    vertexShader: "varying vec2 vAt; void main() { vAt = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "uniform sampler2D map; varying vec2 vAt; void main() { gl_FragColor = vec4(texture2D(map, vAt).rgb, 1.0); }",
+    toneMapped: false,
+  });
 
 /** Draws the city once into each picture, without the room, the player and people caught in mid-step. */
 function photograph(gl: WebGLRenderer, scene: Scene, views: readonly View[], city: Object3D, hidden: readonly (Object3D | null)[]): void {
@@ -59,7 +78,7 @@ interface WindowViewsProps {
  */
 export function WindowViews({ plan, cityRef, roomRef, playerRef, scenery, onTaken }: WindowViewsProps) {
   const { cameras, geometry } = useDisposables(() => {
-    const { center, size } = getBuilding(plan.id);
+    const { center, size } = siteOf(plan.id);
     const views = SIDES.filter((side) => openingsOf(plan, side).length > 0).map((side): View => {
       const turn = (TURN[side] * Math.PI) / 180;
       const [nx, nz] = [Math.sin(turn), Math.cos(turn)];
@@ -69,12 +88,12 @@ export function WindowViews({ plan, cityRef, roomRef, playerRef, scenery, onTake
       camera.position.set(center[0] + nx * facade, FLOOR_Y + EYE, center[1] + nz * facade);
       camera.rotation.set(0, turn + Math.PI, 0);
       camera.updateMatrixWorld();
-      const target = new WebGLRenderTarget(PIXELS.width, PIXELS.height, { type: HalfFloatType, samples: 4 });
+      const target = createPicture();
       const wall = (flat ? plan.depth : plan.width) / 2;
       return {
         camera,
         target,
-        material: new MeshBasicMaterial({ map: target.texture, fog: false }),
+        material: createPane(target.texture),
         position: [nx * (wall + DISTANCE), EYE, nz * (wall + DISTANCE)],
         rotation: turn + Math.PI,
       };

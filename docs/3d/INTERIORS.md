@@ -8,6 +8,9 @@ Since 2026-12-24 the Node.js Building has both. Its door leads into the rooms of
 here is entered from there: reception, "About this building", "Enter the office". The way out of the office ends on the street
 in front of the door. If the model's rooms cannot be loaded, **E** at the door enters this office directly.
 
+Since 2026-12-26 a third room uses this system: the starter home (`plans/starterHome.ts`, place from `sites.ts`, no team), whose computer opens the
+player's own programs instead of a practice (`docs/career-simulator/PHASE_1_NEW_PLAYER.md`).
+
 ## For the player
 
 - At the Express.js Building's door: **E** (or the hand button) enters the office. A click on the Express.js Building still opens its panel,
@@ -26,7 +29,7 @@ in front of the door. If the model's rooms cannot be loaded, **E** at the door e
 | `interact.ts`, `spots.ts` | What E does at a door, the exit and a computer |
 | `scene/InteriorDoor.tsx` | Moves the player while the screen is dark; preloads the furniture at the door |
 | `scene/Interior.tsx` | Shell, instanced furniture, screens, lamps; mounted only while the player is inside |
-| `scene/WindowViews.tsx` | One picture of the real city per window wall, retaken when the time of day changes |
+| `scene/WindowViews.tsx` | One picture of the real city per window wall, retaken when the time of day changes; drawn like the screen, so the city needs no second set of shaders |
 | `screens/` | The pictures on monitors and boards, drawn on one canvas per room |
 
 A room stands at its building's place in the world and the city group is hidden meanwhile, so the district, the map and

@@ -181,7 +181,8 @@
     { "id": "developer-4", "role": "developer", "floor": "workspace", "at": [3.12, 3.82], "rot": 90, "pose": "sit", "model": "Woman_Street" },
     { "id": "team-lead", "role": "teamLead", "floor": "workspace", "at": [-5.45, -0.35], "rot": 60, "pose": "stand", "model": "Woman_Backpacker" },
     { "id": "project-manager", "role": "projectManager", "floor": "executive", "at": [-1.6, 3.9], "rot": 200, "pose": "stand", "model": "Woman_Suit" },
-    { "id": "ceo", "role": "ceo", "floor": "executive", "at": [6.15, 4.6], "rot": -90, "pose": "sit", "model": "Man_Business" }
+    { "id": "ceo", "role": "ceo", "floor": "executive", "at": [6.15, 4.6], "rot": -90, "pose": "sit", "model": "Man_Business" },
+    { "id": "recruiter", "role": "recruiter", "floor": "lobby", "at": [4.1, 2.4], "rot": -45, "pose": "stand", "model": "Woman_Casual" }
   ],
   "interactions": [
     { "id": "reception", "kind": "reception", "floor": "lobby", "at": [0, 0.75], "radius": 1.5, "look": [0.55, -1.4], "staff": "receptionist" },
@@ -196,6 +197,7 @@
     { "id": "ceo-desk", "kind": "career", "floor": "executive", "at": [3.95, 4.6], "radius": 1.1, "look": [6.15, 4.6], "staff": "ceo" },
     { "id": "talk-developer", "kind": "staff", "floor": "workspace", "at": [-2.5, 1.7], "radius": 0.95, "look": [-3.12, 2.2], "staff": "developer-1" },
     { "id": "talk-team-lead", "kind": "staff", "floor": "workspace", "at": [-4.6, -0.6], "radius": 0.9, "look": [-5.45, -0.35], "staff": "team-lead" },
-    { "id": "talk-project-manager", "kind": "staff", "floor": "executive", "at": [-1.9, 3.1], "radius": 1.1, "look": [-1.6, 3.9], "staff": "project-manager" }
+    { "id": "talk-project-manager", "kind": "staff", "floor": "executive", "at": [-1.9, 3.1], "radius": 1.1, "look": [-1.6, 3.9], "staff": "project-manager" },
+    { "id": "talk-recruiter", "kind": "staff", "floor": "lobby", "at": [3.4, 1.8], "radius": 1, "look": [4.1, 2.4], "staff": "recruiter" }
   ]
 }

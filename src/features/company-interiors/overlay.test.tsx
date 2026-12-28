@@ -72,7 +72,7 @@ describe("interior interface", () => {
     expect(host.textContent).toContain("The server does not answer right now");
   });
 
-  it("marks staff as virtual and lists only planned features on the board", async () => {
+  it("marks staff as virtual and says on the board what the building is for", async () => {
     await show(<InteriorOverlay touch={false} />);
     await open("company-hq:talk-team-lead");
     expect(host.querySelector("h2")?.textContent).toBe("Team lead");
@@ -87,7 +87,6 @@ describe("interior interface", () => {
     await show(<InteriorOverlay touch={false} />);
     await open("nodejs-building:reception");
     expect(host.textContent).toContain("Learn Node.js from the runtime");
-    expect(host.textContent).not.toContain("Job applications");
     await act(async () => [...host.querySelectorAll<HTMLButtonElement>("[role=dialog] button")].find((b) => b.textContent === "About this building")!.click());
     expect(useInteractionStore.getState().openId).toBe("nodejs-building");
     await open("nodejs-building:api-computer");

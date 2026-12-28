@@ -1,10 +1,12 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PRACTICE_CHALLENGES } from "../../prisma/seed-data/practice/index.js";
 import { hidden, run, shown, source, steps } from "../../prisma/seed-data/practice/types.js";
 import { CheckDefinitionError, JS_RUNS_CHECK_ID, parseChecks, publicRequirements, type Check } from "../../src/modules/practice/domain/checks.js";
 import { codeOnly } from "../../src/modules/practice/domain/js-source.js";
 import { gradeJavaScript, jsProgram, readReport } from "../../src/modules/practice/javascript/js-grader.js";
-import { jsdomMounts, SANDBOX_LIBRARIES } from "../../src/modules/practice/javascript/sandbox-libraries.js";
+import { jsdomMounts, librariesRoot, SANDBOX_LIBRARIES } from "../../src/modules/practice/javascript/sandbox-libraries.js";
 import { localizeDetail, outcomesText } from "../../src/modules/practice/practice-i18n.js";
 import { gradeLocally } from "./js-local-runner.js";
 
@@ -25,16 +27,24 @@ describe("sandbox input", () => {
     for (const word of ["EXPECTED-VALUE", "SHOWN-TEXT", "Label", "Hint", "USER-ID"]) expect(text).not.toContain(word);
   });
 
-  it("mounts jsdom and its dependencies only for challenges with a page", () => {
+  it("mounts one file with jsdom and its dependencies, only for challenges with a page", () => {
     expect(jsProgram(add, { code: "", html: null }, "u").mounts).toBeUndefined();
     const { mounts, limits } = jsProgram(add, { code: "", html: "<p></p>" }, "u");
     expect(mounts).toEqual(jsdomMounts());
     expect(limits).toEqual({ memoryMb: 256, cpus: 1 });
-    // Sources are paths of this computer: with backslashes on Windows.
-    const sources = mounts!.map((m) => m.source.replaceAll("\\", "/"));
-    expect(sources.every((source) => source.includes("/node_modules/"))).toBe(true);
-    expect(mounts!.every((m) => m.target.startsWith(`${SANDBOX_LIBRARIES}/node_modules/`))).toBe(true);
-    expect(sources.some((source) => /prisma|nestjs|\/pg$/.test(source))).toBe(false);
+    expect(mounts!.map((m) => m.target)).toEqual([`${SANDBOX_LIBRARIES}/libraries.pack`]);
+
+    const pack = readFileSync(mounts![0]!.source);
+    const headLength = pack.readUInt32LE(0);
+    const index = JSON.parse(pack.subarray(4, 4 + headLength).toString("utf8")) as Record<string, [number, number]>;
+    const files = Object.keys(index);
+    expect(files.every((file) => /^node_modules\/.+\.(js|cjs|mjs|json|css)$/.test(file))).toBe(true);
+    expect(files.some((file) => /^node_modules\/(@prisma|prisma|@nestjs|pg)\//.test(file))).toBe(false);
+    // The contents are the installed files, unchanged.
+    for (const file of ["node_modules/jsdom/package.json", "node_modules/jsdom/lib/api.js", files.at(-1)!]) {
+      const [offset, length] = index[file]!;
+      expect(pack.subarray(4 + headLength + offset, 4 + headLength + offset + length).equals(readFileSync(path.join(librariesRoot(), file)))).toBe(true);
+    }
   });
 
   it("shows clients only ids and labels", () => {

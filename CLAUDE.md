@@ -50,7 +50,8 @@ Its walk and run (2026-12-26, `docs/3d/HUMAN_GAIT.md`): four clips computed by `
 (`avatar/animations/gaits.ts`, `footLock.ts`). Clip speeds, strides and `gaits.ts` must agree (`tests/assets/gait.test.ts`); mark what no source gives as estimated.
 All nine registry buildings can be entered (headquarters 2026-12-22, the other eight 2026-12-23; `src/features/company-interiors/`,
 `docs/3d/COMPANY_INTERIOR_IMPLEMENTATION.md`, `_ASSETS.md`, `CITY_BUILDING_COVERAGE.md`, pipeline `BLENDER_PRODUCTION_PIPELINE.md`): one
-layout JSON per building feeds both Blender and the app. There is no company backend: never invent company, job or staff records there.
+layout JSON per building feeds both Blender and the app. Company, staff and vacancy records come only from the companies seed
+or an administrator, are fictional (no real company's name, logo or salary), and every page that shows them says so.
 Live weather, seasons and New Year (2026-12-23, `src/features/world/climate/`, `docs/3d/CLIMATE.md`, `asset:seasons`): Open-Meteo for Tashkent (free tier is
 non-commercial; its link beside the values and the CC BY credits in the info panel must stay). Weather and calendar are independent; `applyClimate` only on outdoor materials.
 The open world around the old city (2026-12-24, `src/features/world/openworld/`, `docs/3d/OPEN_WORLD.md`): roads, river, lakes, areas and hills all come from
@@ -67,7 +68,7 @@ Economy (2026-12-25, `backend/src/modules/economy` and `jobs`, client `src/featu
 `WalletService` (append-only `coin_transactions`, one idempotency key per payment; lock the profile before the wallet); every number is in
 `backend/src/config/economy.ts`. Cars cost coins or XP. The venues' places stand in that file and in `locations.ts`; `tests/economy-places.test.ts` compares them.
 Introduction for new players (2026-12-26, `src/features/onboarding/`, `backend/src/modules/onboarding`, `docs/phase-3/ONBOARDING.md`): registration makes the row in
-`player_onboarding`; an account without one is not new. The server moves the status, it grants nothing, and the way is the city's own GPS (waypoint kind `education`).
+`player_onboarding`; an account without one is not new. The server moves the status, it grants nothing, and the way is the city's own GPS (waypoint kind `education`). Its notice waits for the career tutorial (`tutorialRuns`).
 GPS navigation and the mini-map (2026-12-25, `src/features/navigation/`, `docs/3d/NAVIGATION.md`): road and pavement graphs are made from the streets and `plan.ts`
 at run time, so a new road needs no extra data; planning happens five times a second at most, never per frame; it navigates only and changes no game data.
 AI traffic with working lights (2026-12-25, `src/features/traffic/`, `docs/traffic/`, start with `AI_TRAFFIC_SYSTEM.md`; `asset:traffic-signals`, `asset:traffic-cars`): the lane graph
@@ -86,6 +87,13 @@ Electric scooter (2026-12-28, `src/features/scooter/`, `docs/3d/SCOOTER.md`, `as
 (CC BY 4.0, credit on `/credits` must stay). While `onScooter()` its system (priority -0.5) owns the player's body; it grants and saves nothing.
 Look of the picture (2026-12-26, `docs/3d/GRAPHICS_LOOK.md`): AgX with a grade (`src/three/lighting/cityLook.ts`), post stage on High and Ultra (`src/three/postprocessing/`, called by
 `ProgramGate`; nothing else may take over rendering), street lamps in one light map (`lampField.ts`; moving things take `addLamplight`). Ultra is chosen by hand only and has the tier `high`.
+Career simulator (2026-12-26, `docs/career-simulator/`, phase by phase after the owner's approval; done: `PHASE_1_NEW_PLAYER.md`, `PHASE_2_COMPANIES.md`, `PHASE_3_RECRUITMENT.md`): identity, tutorial, messages and starter home in
+`backend/src/modules/{career-identity,tutorial,notifications}`, client `src/features/career/`, room `interiors/plans/starterHome.ts` (`asset:starter-home`). The employment level (Junior) is not the CodeArena rank.
+Fictional companies and vacancies (2026-12-27): `backend/prisma/seed-data/companies/` in three languages, seeded alone with `npm --prefix backend run db:seed:companies`, read-only API
+`backend/src/modules/companies`, pages and notes `src/features/companies/`; pay bands follow `SPRINT_PAY` in `config/economy.ts`, a person's `staffId` must exist in the building's layout.
+Recruitment (2026-12-27, `PHASE_3_RECRUITMENT.md`): `backend/src/modules/recruitment` (state machine and scoring in `domain/`, questions, tasks and keys in `content/`, numbers in `config/recruitment.ts`),
+client `src/features/recruitment/`. No key or expected value in any reply; decisions follow fixed rules; code is checked by `CodeGrader` (`practice/grading/`), shared with Practice. Queries on a transaction go one by one.
+Missions of later phases stay closed on the server until they work; `tests/career-config.test.ts` compares server codes with the client's words and places.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 
 **Phase 3 (in progress, Slices 1, 2, 2.1, 2.2, 2.3, 3.1 done):** see `docs/phase-3/PHASE_3_IMPLEMENTATION.md`, `PHASE_3_ROADMAP.md`
@@ -112,7 +120,7 @@ XP goes only through `XpLedgerService.grantOnce` (append-only `xp_ledger`, one g
 `backend/prisma/seed-data/practice/`; every challenge needs a reference solution in `backend/test/unit/practice-solutions.ts`.
 JavaScript practice (lessons 24–41, same module and page) runs submitted code only in the Docker `CodeRunner`
 (`practice/javascript/`), which production disables (`503 RUNNER_UNAVAILABLE`); expected values stay in the API. The browser preview is an `allow-scripts`
-iframe (never add `allow-same-origin`). Reference solutions: `practice-js-solutions.ts`.
+iframe (never add `allow-same-origin`). Reference solutions: `practice-js-solutions.ts`. jsdom enters the container as one file (`practice/javascript/library-pack.ts`), never as mounted folders: those take 35 s on Windows.
 React practice (lessons 42–61, same module and page, see `docs/phase-3/PRACTICE_REACT.md`) compiles and runs `App.jsx` (stored in
 `js`) only in the `CodeRunner` (`practice/react/`); the preview (`src/features/practice/react/`) repeats the harness's import and
 fetch rules, so change both. Reference solutions: `practice-react-solutions.ts`.

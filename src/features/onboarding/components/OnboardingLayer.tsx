@@ -1,6 +1,7 @@
 import { ArrowRight, MapPin, PartyPopper } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { tutorialRuns, useCareerStore } from "@/features/career/store";
 import { useJobsStore } from "@/features/economy/jobs";
 import { inputStore } from "@/features/character/input/inputStore";
 import { useIsTouchDevice } from "@/features/character/input/useIsTouchDevice";
@@ -44,7 +45,7 @@ function useInCity(): boolean {
   return useWorldStore((s) => (s.viewMode === "2d" || isRendererUnavailable(s.rendererStatus) ? true : s.cityOpen && outdoors));
 }
 
-function useProgress(inCity: boolean): void {
+function useProgress(inCity: boolean, inTutorial: boolean): void {
   const known = useSessionStore((s) => s.status === "authenticated" || s.status === "anonymous");
   const userId = useSessionStore((s) => (s.status === "authenticated" ? (s.user?.id ?? null) : null));
   const status = useOnboardingStore((s) => s.progress?.status);
@@ -54,11 +55,11 @@ function useProgress(inCity: boolean): void {
   }, [known, userId]);
   useEffect(() => () => useOnboardingStore.getState().hide(), []);
   useEffect(() => {
-    if (!inCity || !status || status === "SKIPPED" || status === "COMPLETED") return;
+    if (!inCity || inTutorial || !status || status === "SKIPPED" || status === "COMPLETED") return;
     // Every window of the city pauses the player: the notice waits until none is open.
     const timer = setInterval(() => inputStore.getState().enabled && useOnboardingStore.getState().notify(), PAUSE_MS);
     return () => clearInterval(timer);
-  }, [inCity, status]);
+  }, [inCity, inTutorial, status]);
   useEffect(() => {
     if (!inCity || (status !== "NAVIGATION_ACTIVE" && status !== "DESTINATION_SELECTED")) return;
     // After the running shift has been read, whose route goes first.
@@ -114,11 +115,13 @@ export default function OnboardingLayer() {
   const arrived = useOnboardingStore((s) => s.arrived);
   const [last, setLast] = useState<Direction>("FRONTEND");
   if (arrived && arrived !== last) setLast(arrived);
-  useProgress(inCity);
+  // One guide at a time: first the missions of the tutorial, played or skipped, then this notice.
+  const inTutorial = useCareerStore(tutorialRuns);
+  useProgress(inCity, inTutorial);
   useJourney();
   // The running shift has the same corner on a phone, and goes first.
   const working = useJobsStore((s) => s.shift !== null);
-  const alerting = view === "alert" && inCity && !working;
+  const alerting = view === "alert" && inCity && !working && !inTutorial;
   const alertSeen = usePresence(alerting);
   const guiding = usePresence(view === "guide");
   const greeting = usePresence(arrived !== null && inCity);

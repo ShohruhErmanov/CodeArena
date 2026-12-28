@@ -9,6 +9,9 @@ The transaction that registers an account also makes its row in `player_onboardi
 row is older than the introduction: `GET /onboarding` answers `null` and nothing is shown to it. Visitors have no row either.
 The introduction can be switched on for an older account by adding its row (`status` `NOT_STARTED`).
 
+**After the tutorial** (2026-12-27). The career simulator's missions (`docs/career-simulator/PHASE_1_NEW_PLAYER.md`) come first: the notice waits until they are played
+or skipped (`tutorialRuns` in `src/features/career/store.ts`), so that one guide speaks at a time. If the tutorial's server does not answer, it does not wait.
+
 ## Progress
 
 | Status | Meaning | On the next visit |

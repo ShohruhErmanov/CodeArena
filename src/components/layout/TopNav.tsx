@@ -3,6 +3,7 @@ import { UserRound } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router";
 import { buttonVariants } from "@/components/ui/button";
 import { areaPath } from "@/features/practice/area/areas";
+import { MessagesChip } from "@/features/career/components/MessagesChip";
 import { MoneyChip } from "@/features/economy/components/MoneyChip";
 import { useLastArea } from "@/features/practice/area/lastArea";
 import { useSessionStore } from "@/features/session/sessionStore";
@@ -46,7 +47,7 @@ export function AccountArea() {
     >
       <UserRound aria-hidden="true" className="size-4 text-accent" />
       <span className="max-w-[4.5rem] truncate sm:max-w-[10rem]">{user.profile.displayName}</span>
-      <span className="hidden text-muted md:inline">{rankTitle(t, user.profile.rank)}</span>
+      <span className="hidden whitespace-nowrap text-muted 2xl:inline">{rankTitle(t, user.profile.rank)}</span>
     </NavLink>
   );
 }
@@ -57,11 +58,12 @@ export function PageLinks({ onWorld = false }: { onWorld?: boolean }) {
   const role = useSessionStore((s) => s.user?.role);
   const signedIn = useSessionStore((s) => s.status === "authenticated");
   const lastArea = useLastArea((s) => s.track);
-  const inPractice = useLocation().pathname.startsWith("/practice/");
+  const path = useLocation().pathname;
+  const inPractice = path.startsWith("/practice/");
   const link = ({ isActive }: { isActive: boolean }) =>
-    cn("rounded-md px-2.5 py-1.5 text-sm", isActive ? "bg-white/5 text-foreground" : "text-muted hover:text-foreground");
+    cn("rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap", isActive ? "bg-white/5 text-foreground" : "text-muted hover:text-foreground");
   return (
-    <nav aria-label={t("common.nav.pages")} className="flex min-w-0 items-center gap-0.5 overflow-x-auto">
+    <nav aria-label={t("common.nav.pages")} className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
       {!onWorld && (
         <NavLink to="/" end className={link}>
           {t("common.nav.city")}
@@ -70,6 +72,9 @@ export function PageLinks({ onWorld = false }: { onWorld?: boolean }) {
       <NavLink to="/skills" className={link}>
         {t("common.nav.skills")}
       </NavLink>
+      <Link to="/career/companies" className={link({ isActive: path.startsWith("/career/") })}>
+        {t("companies.nav")}
+      </Link>
       {signedIn && (
         <NavLink to="/projects" className={link}>
           {t("common.nav.projects")}
@@ -96,15 +101,19 @@ export function TopNav() {
   const t = useT();
 
   return (
-    <header className="relative z-20 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface-solid/90 px-3 backdrop-blur-md sm:gap-4 sm:px-5">
+    <header className="relative z-20 flex min-h-14 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-surface-solid/90 px-3 pt-2 backdrop-blur-md sm:gap-x-4 sm:px-5 xl:flex-nowrap xl:pt-0">
       <Link to="/" className="flex items-center gap-2.5 rounded-md" aria-label={t("common.nav.home")}>
         <BrandMark className="size-7" />
         <span className="hidden font-display text-lg font-semibold tracking-wide sm:inline">CodeArena</span>
       </Link>
 
-      <PageLinks />
+      {/* A row of its own until everything fits into one. */}
+      <div className="order-last w-full min-w-0 pb-2 xl:order-none xl:w-auto xl:pb-0">
+        <PageLinks />
+      </div>
 
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+        <MessagesChip />
         <MoneyChip />
         <LanguageSwitcher />
         <AccountArea />

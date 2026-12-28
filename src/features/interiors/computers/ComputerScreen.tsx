@@ -1,5 +1,7 @@
-import { useCallback, useEffect } from "react";
+import { lazy, Suspense, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { keepKeys } from "@/features/career/components/Dialog";
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
 import { areaPath } from "@/features/practice/area/areas";
 import { useT } from "@/i18n";
@@ -31,7 +33,10 @@ function Picture({ computer }: { computer: Computer }) {
 /** The page behind the practice routes. Loading it here as well has it ready when the camera arrives. */
 const loadPractice = () => import("@/pages/PracticeAreaPage");
 
-/** Every computer runs the practice of the building it stands in. */
+const loadHome = () => import("@/features/career/components/HomeDesktop");
+const HomeDesktop = lazy(loadHome);
+
+/** Every computer runs the practice of the building it stands in; the one at home has its own programs. */
 function practiceOf(computer: Computer | undefined): string | null {
   const track = computer && LOCATIONS_BY_ID.get(computer.interiorId)?.practiceTrack;
   return track ? areaPath(track) : null;
@@ -50,12 +55,14 @@ export function ComputerScreen() {
   const computer = computerId ? computerById(computerId) : undefined;
 
   const practice = practiceOf(computer);
+  const atHome = computer?.interiorId === "starter-home";
   const navigate = useNavigate();
 
   useEffect(() => {
     // A failure is handled below, when the page is needed.
     if (practice) loadPractice().catch(() => undefined);
-  }, [practice]);
+    if (atHome) loadHome().catch(() => undefined);
+  }, [practice, atHome]);
   useEffect(() => {
     if (!using || !practice) return;
     let cancelled = false;
@@ -77,16 +84,24 @@ export function ComputerScreen() {
       aria-modal={using}
       aria-label={t("world.computer.label")}
       aria-hidden={!using}
+      onKeyDown={atHome ? keepKeys : undefined}
       className={cn("fixed inset-0 z-50 overflow-hidden bg-black transition-opacity duration-200 ease-out", using ? "opacity-100" : "pointer-events-none opacity-0")}
     >
       <Picture computer={computer} />
+      {using && atHome && (
+        <ErrorBoundary fallback={null} onError={leave}>
+          <Suspense fallback={null}>
+            <HomeDesktop />
+          </Suspense>
+        </ErrorBoundary>
+      )}
       {using && (
         <button
           type="button"
           autoFocus
           onClick={leave}
-          // The only control here: Tab has nowhere else to go.
-          onKeyDown={(event) => event.key === "Tab" && event.preventDefault()}
+          // In an office the only control here: Tab has nowhere else to go.
+          onKeyDown={(event) => !atHome && event.key === "Tab" && event.preventDefault()}
           className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-md border border-line-strong bg-surface-solid/90 px-4 py-2 text-sm text-foreground backdrop-blur-md hover:border-accent/70"
         >
           <kbd className="rounded border border-line-strong bg-background px-1.5 font-sans text-xs">Esc</kbd>

@@ -30,7 +30,7 @@ describe.each(Object.values(INTERIORS))("the furniture file of $id", async (plan
   it("stays within its budget and names its authors", () => {
     expect(file.length).toBeLessThanOrEqual(asset.maxBytes);
     expect(meshesOf(gltf.scene).reduce((sum, m) => sum + triangles(m), 0)).toBeLessThanOrEqual(asset.maxTriangles);
-    expect((gltf.asset as { copyright?: string }).copyright).toMatch(/Poly Haven.*CC0/);
+    expect((gltf.asset as { copyright?: string }).copyright).toMatch(plan.id === "starter-home" ? /^CodeArena/ : /Poly Haven.*CC0/);
   });
 
   it("has every piece and surface the plan uses", () => {

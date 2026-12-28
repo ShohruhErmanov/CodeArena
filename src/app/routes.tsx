@@ -85,6 +85,26 @@ function Lazy({ children }: { children: ReactNode }) {
   return <Suspense fallback={<PageFallback />}>{children}</Suspense>;
 }
 
+const CompaniesPageLazy = lazy(() => import("@/pages/CompaniesPage"));
+const CompanyPageLazy = lazy(() => import("@/pages/CompanyPage"));
+const VacanciesPageLazy = lazy(() => import("@/pages/VacanciesPage"));
+const VacancyPageLazy = lazy(() => import("@/pages/VacancyPage"));
+
+/** The fictional companies are public, like the city their rooms are in. */
+export const CompaniesRoute = () => <Lazy><CompaniesPageLazy /></Lazy>;
+export const CompanyRoute = () => <Lazy><CompanyPageLazy /></Lazy>;
+export const VacanciesRoute = () => <Lazy><VacanciesPageLazy /></Lazy>;
+export const VacancyRoute = () => <Lazy><VacancyPageLazy /></Lazy>;
+
+const ResumePageLazy = lazy(() => import("@/pages/ResumePage"));
+const ApplicationsPageLazy = lazy(() => import("@/pages/ApplicationsPage"));
+const ApplicationPageLazy = lazy(() => import("@/pages/ApplicationPage"));
+
+/** The CV and the applications belong to the account. */
+export const ResumeRoute = () => <RequireSession><Lazy><ResumePageLazy /></Lazy></RequireSession>;
+export const ApplicationsRoute = () => <RequireSession><Lazy><ApplicationsPageLazy /></Lazy></RequireSession>;
+export const ApplicationRoute = () => <RequireSession><Lazy><ApplicationPageLazy /></Lazy></RequireSession>;
+
 /** The catalogue is public; signed-in developers see their own progress on the same pages. */
 export const SkillsRoute = () => <Lazy><SkillsPageLazy /></Lazy>;
 export const SkillDetailRoute = () => <Lazy><SkillDetailPageLazy /></Lazy>;

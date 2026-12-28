@@ -7,7 +7,7 @@ export const PRACTICE_SOURCE_MAX = 20_000;
 
 /** PostgreSQL text cannot store U+0000; nothing else is restricted. */
 // eslint-disable-next-line no-control-regex -- matching U+0000 is the point of this pattern.
-const NO_NUL = /^[^\u0000]*$/;
+export const NO_NUL = /^[^\u0000]*$/;
 
 export class ChallengeCodeParam {
   @ApiProperty({ example: "html-first-document" })

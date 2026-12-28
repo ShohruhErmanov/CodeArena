@@ -44,6 +44,7 @@ describe("API message translations", () => {
     for (const source of sources) {
       for (const match of source.matchAll(/new ApiError\(\s*[^,]+,\s*"[A-Z_]+",\s*"((?:[^"\\]|\\.)*)"/g)) literals.add(match[1]!);
       for (const match of source.matchAll(/\bmessage: "((?:[^"\\]|\\.)*)"/g)) literals.add(match[1]!);
+      for (const match of source.matchAll(/\bconflict\("[A-Z_]+",\s*"((?:[^"\\]|\\.)*)"/g)) literals.add(match[1]!);
       // Domain verdicts and validation problems that end up in error messages or details.
       for (const match of source.matchAll(/\bno\("[A-Z_]+",\s*"((?:[^"\\]|\\.)*)"/g)) literals.add(match[1]!);
       for (const match of source.matchAll(/problems\.push\("((?:[^"\\]|\\.)*)"\)/g)) literals.add(match[1]!);

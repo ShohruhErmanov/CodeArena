@@ -1,3 +1,5 @@
+import { LIBRARY_LOADER_SOURCE } from "../javascript/library-pack.js";
+
 /**
  * The React practice harness, executed INSIDE the sandbox container (never in the API
  * process). Input on stdin: { code, html, cases: [{ before?, run }], timeoutMs, libraries }.
@@ -11,7 +13,7 @@
  * It is a separate program from the JavaScript harness (javascript/js-harness.ts), although
  * the clock and the report format are the same, so that neither can break the other.
  */
-export const REACT_HARNESS_SOURCE = String.raw`
+export const REACT_HARNESS_SOURCE = LIBRARY_LOADER_SOURCE + String.raw`
 import { readFileSync } from "node:fs";
 import { createRequire, SourceMap } from "node:module";
 import path from "node:path";
@@ -20,7 +22,7 @@ import vm from "node:vm";
 const chunks = [];
 for await (const chunk of process.stdin) chunks.push(chunk);
 const job = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-const jsdom = createRequire(job.libraries.jsdom + "/")("jsdom");
+const jsdom = libraryRequire(job.libraries.jsdom)("jsdom");
 const ts = createRequire(job.libraries.react.typescript + "/")(job.libraries.react.typescript);
 
 const FILE = "App.jsx";

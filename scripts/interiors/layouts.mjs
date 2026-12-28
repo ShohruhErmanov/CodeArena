@@ -142,6 +142,7 @@ function innovationHub() {
     .pod(0.2, 0.4, 2, 0).put("globe-table", 5.0, 1.0).put("vr-stand", 6.3, 1.7).put("bookshelf", 9.15, 0.9, -90).put("sofa", 8.2, 1.95, 180).put("plant-tall", -2.0, 2.0)
     .person("researcher", "researcher", 5.9, 0.4, 240, "stand", "Woman_Suit").person("developer-2", "developer", 1.0, 1.7, 180, "sit", "Man_Casual")
     .use("research-display", "projects", [0.7, -5.75], [0.7, -6.3], 0.9).use("globe", "view", [4.2, 1.4], [5, 1], 1.1).use("talk-researcher", "staff", [6.4, -0.3], [5.9, 0.4], 0.9, "researcher").use("research-books", "bookshelf", [8.4, 0.9], [9.1, 0.9], 0.9);
+  p.on("forum").person("recruiter", "recruiter", -1.8, 3.0, 45, "stand", "Woman_Dress").use("talk-recruiter", "staff", [-1.2, 3.8], [-1.8, 3.0], 1, "recruiter");
   p.write();
 }
 
@@ -187,6 +188,7 @@ function cloudDataCenter() {
     .pod(-3.6, 8.7, 2, 0).meeting(4.0, 9.0, 0).put("wall-display", 6.92, 7.2, -90, 1.6).put("kitchenette", 0.4, 10.75, 180).put("coffee-machine", -0.3, 10.7, 180, 0.92).put("plant-tall", 6.4, 10.6).put("bookshelf", -6.7, 6.4, 90).hang("linear-pendant", 4, 9, 90)
     .person("engineer-2", "engineer", 3.6, 3.9, 0, "stand", "Woman_Backpacker").person("team-lead", "teamLead", -1.6, 6.5, 0, "stand", "Man_Casual").person("developer-1", "developer", -4.4, 10.0, 180, "sit", "Woman_Street")
     .use("ups", "servers", [0, -8.9], [0, -10.6], 1.3).use("network-racks", "servers", [3.2, 1.6], [3.2, 0.4], 1.1).use("office-computer", "computer", [-1.6, 9.8], [-2.8, 9.1], 1.1).use("coffee", "coffee", [-0.3, 9.95], [-0.3, 10.7], 0.9).use("talk-lead", "staff", [-1.0, 7.3], [-1.6, 6.5], 1.1, "team-lead");
+  p.on("operations").person("recruiter", "recruiter", -3.4, 9.9, 80, "stand", "Woman_Suit").use("talk-recruiter", "staff", [-2.4, 10.0], [-3.4, 9.9], 1, "recruiter");
   p.write();
 }
 

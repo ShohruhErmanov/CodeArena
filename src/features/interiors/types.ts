@@ -1,7 +1,7 @@
 import type { AssetId } from "../../three/loaders/assetRegistry";
 
 /** The buildings that can be walked into, by their building (and location) id. */
-export type InteriorId = "nodejs-building" | "expressjs-building";
+export type InteriorId = "nodejs-building" | "expressjs-building" | "starter-home";
 
 /**
  * A plan is in room coordinates, metres: x to the right, z towards the entrance wall (+Z, like the building's own
@@ -102,7 +102,7 @@ export interface SurfaceStyle {
 
 export interface InteriorPlan {
   id: InteriorId;
-  asset: Extract<AssetId, "nodeOffice" | "expressStudio">;
+  asset: Extract<AssetId, "nodeOffice" | "expressStudio" | "starterHome">;
   width: number;
   depth: number;
   height: number;

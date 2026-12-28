@@ -12,6 +12,7 @@ import { useInteractionStore } from "../interactions/interactionStore";
 import { LessonPanel } from "@/features/frontend-city/components/LessonPanel";
 import { useSelectionStore } from "@/features/frontend-city/selectionStore";
 import { LOCATIONS_BY_ID, type AnyLocation } from "../registry/locations";
+import { TenantNote } from "@/features/companies/parts";
 import { useInteriorStore as useCompanyInteriorStore } from "@/features/company-interiors/store";
 import { InteriorRetry } from "@/features/company-interiors/components/InteriorRetry";
 import { PracticePanel } from "./PracticePanel";
@@ -90,7 +91,8 @@ function PanelBody({ location }: { location: AnyLocation }) {
               </Button>
             </>
           )}
-          {location.panel === "district-info" && (
+          <TenantNote buildingId={location.id} className="mt-4" />
+          {location.panel === "district-info" && location.districtId !== "company" && (
             <p className="mt-4 text-sm text-muted">{t("world.panel.laterPhase")}</p>
           )}
         </section>

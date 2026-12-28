@@ -1,4 +1,4 @@
-export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "perchingBirds" | "cityPeople" | "trafficSignals" | "trafficCars" | "seasons" | "openWorldDecor" | "dealerships" | "dealershipChevrolet" | OwnedCarAssetId | "officeKit" | "venueKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
+export type AssetId = LandmarkAssetId | "nodeOffice" | "expressStudio" | "starterHome" | "landmarksFar" | "frontendCity" | "developerAvatar" | "developerAvatarLite" | "avatarWardrobe" | "avatarWardrobeLite" | "cityStreets" | "buildingKit" | "streetProps" | "cityBird" | "perchingBirds" | "cityPeople" | "trafficSignals" | "trafficCars" | "seasons" | "openWorldDecor" | "dealerships" | "dealershipChevrolet" | OwnedCarAssetId | "officeKit" | "venueKit" | InteriorAssetId | "backendDistrict" | "playerAvatar" | "playerAvatarLite" | SettingAssetId;
 /** The nine buildings with a Blender-made facade and rooms behind their door. */
 export type LandmarkAssetId =
   | "developerTower"
@@ -288,6 +288,8 @@ export const MODEL_ASSETS: Record<AssetId, ModelAsset> = {
   // Third-party CC0 models and textures: assets-src/third-party/README.md.
   nodeOffice: { id: "nodeOffice", label: "Node.js office", path: "assets/3d/interiors/node-office.glb", maxBytes: 2_300_000, maxTriangles: 60_000 },
   expressStudio: { id: "expressStudio", label: "Express.js studio", path: "assets/3d/interiors/express-studio.glb", maxBytes: 2_300_000, maxTriangles: 42_000 },
+  // The player's first home (scripts/blender/starter_home.py): bed, desk, computer, kitchenette. Also loaded only at its door.
+  starterHome: { id: "starterHome", label: "Starter home", path: "assets/3d/interiors/starter-home.glb", maxBytes: 600_000, maxTriangles: 11_000 },
   settingPlaza: setting("settingPlaza", "Central Plaza setting", "central-plaza"),
   settingTech: setting("settingTech", "Tech District setting", "tech"),
   settingLearning: setting("settingLearning", "Learning District setting", "learning", 340_000),

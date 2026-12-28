@@ -2,7 +2,7 @@ import { SPAWN, type CharacterRuntime } from "./runtime";
 import { createCharacterState } from "./controllers/characterController";
 import { ZOOM } from "./camera/zoom";
 import type { CollisionWorld } from "./physics/collision";
-import { setPlayerSource } from "./playerSpot";
+import { setPlayerSource, setViewSource } from "./playerSpot";
 
 let runtime: CharacterRuntime | null = null;
 
@@ -21,6 +21,7 @@ export function getCharacterRuntime(world: CollisionWorld): CharacterRuntime {
       clip: "Idle",
     };
     setPlayerSource(runtime.character);
+    setViewSource(runtime);
   }
   return runtime;
 }

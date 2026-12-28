@@ -71,6 +71,12 @@ model User {
   coinTransactions      CoinTransaction[]
   productPurchases      ProductPurchase[]
   jobShifts             JobShift[]
+  careerIdentity        CareerIdentity?
+  resume                Resume?
+  jobApplications       JobApplication[]
+  homes                 HomeOwnership[]
+  tutorialProgress      TutorialProgress[]
+  notifications         Notification[]
   onboarding            PlayerOnboarding?
 
   @@map("users")
@@ -266,6 +272,12 @@ enum AuditAction {
   VEHICLE_REPAINTED
   PRODUCT_PURCHASED
   JOB_SHIFT_COMPLETED
+  CAREER_IDENTITY_OPENED
+  TUTORIAL_MISSION_COMPLETED
+  APPLICATION_SUBMITTED
+  APPLICATION_STAGE_COMPLETED
+  APPLICATION_DECIDED
+  APPLICATION_WITHDRAWN
 }
 
 /// Append-only (UPDATE/DELETE rejected by a trigger, see the migration).
@@ -383,6 +395,7 @@ model Skill {
   verificationRequests SkillVerificationRequest[]
   events               SkillProgressEvent[]
   projects             ProjectSkill[]
+  vacancies            VacancySkill[]
 
   @@index([categoryId])
   @@index([updatedById])
@@ -938,6 +951,310 @@ model JobShift {
 
   @@index([userId, jobCode, startedAt])
   @@map("job_shifts")
+}
+
+// ───────────────────────────── Career simulator: identity, home, tutorial, notifications ─────────────────────────────
+
+/// The position somebody holds or looks for. Not the CodeArena rank (developer_ranks), which has its own requirements.
+enum EmploymentLevel {
+  JUNIOR
+  JUNIOR_PLUS
+  MIDDLE
+  SENIOR
+  LEAD
+  ENGINEERING_MANAGER
+  TECHNICAL_DIRECTOR
+}
+
+enum EmploymentStatus {
+  UNEMPLOYED
+  EMPLOYED
+}
+
+/// Who the player is at work: one per account, opened at registration, or for older accounts the first time it is needed.
+model CareerIdentity {
+  userId    String           @id @map("user_id") @db.Uuid
+  level     EmploymentLevel  @default(JUNIOR)
+  status    EmploymentStatus @default(UNEMPLOYED)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("career_identities")
+}
+
+/// Homes of a player (catalogue: src/config/homes.ts). Exactly one is lived in (partial unique index in migration).
+model HomeOwnership {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  homeCode   String   @map("home_code") @db.VarChar(40)
+  /// CA Coins; 0 for the starter home.
+  pricePaid  Int      @map("price_paid")
+  isCurrent  Boolean  @map("is_current")
+  acquiredAt DateTime @default(now()) @map("acquired_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, homeCode])
+  @@map("home_ownerships")
+}
+
+enum TutorialMissionStatus {
+  IN_PROGRESS
+  COMPLETED
+  SKIPPED
+}
+
+/// How far a player is in one mission (catalogue: src/config/tutorial.ts). Missions never begun have no row.
+model TutorialProgress {
+  userId      String                @map("user_id") @db.Uuid
+  mission     String                @db.VarChar(40)
+  status      TutorialMissionStatus @default(IN_PROGRESS)
+  /// Steps done so far; 0 again while a finished mission is replayed.
+  step        Int                   @default(0)
+  startedAt   DateTime              @default(now()) @map("started_at") @db.Timestamptz(3)
+  updatedAt   DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// The first completion; kept when the mission is replayed.
+  completedAt DateTime?             @map("completed_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, mission])
+  @@map("tutorial_progress")
+}
+
+/// A message to one player. The client words it by type and params in the reader's language.
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  type      String    @db.VarChar(40)
+  params    Json
+  /// The same event again is the same message.
+  dedupeKey String    @map("dedupe_key") @db.VarChar(120)
+  readAt    DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+// ───────────────────────────── Career simulator: fictional companies, their people and vacancies ─────────────────────────────
+
+enum CompanyIndustry {
+  ECOMMERCE
+  SAAS
+  FINTECH
+}
+
+/// Steps of a company's selection between the application and the decision, in the company's order.
+enum HiringStage {
+  SCREENING
+  ASSESSMENT
+  PAIRING
+  TECHNICAL_INTERVIEW
+  FINAL_INTERVIEW
+}
+
+/// A company of the simulation. All are invented; rows come from the seed (prisma/seed-data/companies) or an administrator.
+/// `content` holds the texts as { en, uz, ru }.
+model Company {
+  code         String          @id @db.VarChar(40)
+  name         String          @unique @db.VarChar(60)
+  industry     CompanyIndustry
+  /// Building of the city it has its rooms in (id of the client's place registry).
+  buildingId   String          @unique @map("building_id") @db.VarChar(40)
+  /// Codes of technologies.
+  technologies String[]        @db.VarChar(40)
+  hiringStages HiringStage[]   @map("hiring_stages")
+  content      Json
+  isActive     Boolean         @default(true) @map("is_active")
+  sortOrder    Int             @default(0) @map("sort_order")
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  departments CompanyDepartment[]
+  people      CompanyPerson[]
+  vacancies   Vacancy[]
+
+  @@map("companies")
+}
+
+model CompanyDepartment {
+  companyCode String @map("company_code") @db.VarChar(40)
+  code        String @db.VarChar(40)
+  content     Json
+  sortOrder   Int    @default(0) @map("sort_order")
+
+  company   Company         @relation(fields: [companyCode], references: [code], onDelete: Restrict)
+  people    CompanyPerson[]
+  vacancies Vacancy[]
+
+  @@id([companyCode, code])
+  @@map("company_departments")
+}
+
+/// An invented colleague (a character of the game, never a user). `staffId`: who that is among the staff of the building's rooms.
+model CompanyPerson {
+  companyCode    String  @map("company_code") @db.VarChar(40)
+  code           String  @db.VarChar(40)
+  departmentCode String  @map("department_code") @db.VarChar(40)
+  staffId        String? @map("staff_id") @db.VarChar(40)
+  content        Json
+  sortOrder      Int     @default(0) @map("sort_order")
+
+  company    Company           @relation(fields: [companyCode], references: [code], onDelete: Restrict)
+  department CompanyDepartment @relation(fields: [companyCode, departmentCode], references: [companyCode, code], onDelete: Restrict)
+
+  @@id([companyCode, code])
+  @@unique([companyCode, staffId])
+  @@map("company_people")
+}
+
+enum VacancyRole {
+  FRONTEND
+  BACKEND
+  FULLSTACK
+}
+
+enum VacancyKind {
+  JOB
+  INTERNSHIP
+}
+
+enum WorkFormat {
+  OFFICE
+  HYBRID
+  REMOTE
+}
+
+/// Pay is in CA Coins for a sprint of three tickets (bands: src/config/economy.ts).
+model Vacancy {
+  code           String          @id @db.VarChar(60)
+  companyCode    String          @map("company_code") @db.VarChar(40)
+  departmentCode String          @map("department_code") @db.VarChar(40)
+  role           VacancyRole
+  kind           VacancyKind
+  level          EmploymentLevel
+  format         WorkFormat
+  payMin         Int             @map("pay_min")
+  payMax         Int             @map("pay_max")
+  ticketBonus    Int             @map("ticket_bonus")
+  content        Json
+  isOpen         Boolean         @default(true) @map("is_open")
+  sortOrder      Int             @default(0) @map("sort_order")
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  company    Company           @relation(fields: [companyCode], references: [code], onDelete: Restrict)
+  department CompanyDepartment @relation(fields: [companyCode, departmentCode], references: [companyCode, code], onDelete: Restrict)
+  skills     VacancySkill[]
+  applied    JobApplication[]
+
+  @@index([companyCode])
+  @@map("vacancies")
+}
+
+model VacancySkill {
+  vacancyCode String     @map("vacancy_code") @db.VarChar(60)
+  skillId     Int        @map("skill_id")
+  level       SkillLevel
+  /// False: an advantage, not a condition.
+  isRequired  Boolean    @map("is_required")
+  sortOrder   Int        @default(0) @map("sort_order")
+
+  vacancy Vacancy @relation(fields: [vacancyCode], references: [code], onDelete: Cascade)
+  skill   Skill   @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@id([vacancyCode, skillId])
+  @@map("vacancy_skills")
+}
+
+// ───────────────────────────── Career simulator: CV and job applications ─────────────────────────────
+
+/// What the player writes about themself. What they have really done is read from its own records and never stored here.
+model Resume {
+  userId    String   @id @map("user_id") @db.Uuid
+  content   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("resumes")
+}
+
+/// Moves between these stand in one table: src/modules/recruitment/domain/machine.ts.
+enum ApplicationState {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  SHORTLISTED
+  ASSESSMENT_REQUIRED
+  ASSESSMENT_IN_PROGRESS
+  INTERVIEW_SCHEDULED
+  INTERVIEW_COMPLETED
+  OFFER_PENDING
+  OFFER_ACCEPTED
+  OFFER_DECLINED
+  REJECTED
+  WITHDRAWN
+}
+
+/// One application for one vacancy. At most one is open per user and vacancy (partial unique index in migration).
+model JobApplication {
+  id          String           @id @default(uuid()) @db.Uuid
+  userId      String           @map("user_id") @db.Uuid
+  vacancyCode String           @map("vacancy_code") @db.VarChar(60)
+  state       ApplicationState @default(DRAFT)
+  /// First, second, … application of this user for this vacancy.
+  attempt     Int
+  /// The player's own words. Stored, never scored.
+  letter      String           @default("") @db.VarChar(1500)
+  /// The CV with its evidence as it was sent.
+  resume      Json?
+  /// Decision with its inputs and rule version; server only, shown in part.
+  outcome     Json?
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  submittedAt DateTime?        @map("submitted_at") @db.Timestamptz(3)
+  decidedAt   DateTime?        @map("decided_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user    User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  vacancy Vacancy            @relation(fields: [vacancyCode], references: [code], onDelete: Restrict)
+  stages  ApplicationStage[]
+
+  @@unique([userId, vacancyCode, attempt])
+  @@map("job_applications")
+}
+
+enum StageState {
+  WAITING
+  IN_PROGRESS
+  COMPLETED
+}
+
+/// A step of the selection, copied from the company when the application is sent.
+model ApplicationStage {
+  id            String      @id @default(uuid()) @db.Uuid
+  applicationId String      @map("application_id") @db.Uuid
+  position      Int
+  kind          HiringStage
+  state         StageState  @default(WAITING)
+  /// 0 to 100, computed by the server only.
+  score         Int?
+  /// What was drawn, answered and handed in. Holds right and wrong per question: server only.
+  evidence      Json?
+  ruleVersion   Int         @map("rule_version")
+  startedAt     DateTime?   @map("started_at") @db.Timestamptz(3)
+  completedAt   DateTime?   @map("completed_at") @db.Timestamptz(3)
+
+  application JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@unique([applicationId, position])
+  @@map("application_stages")
 }
 
 // ───────────────────────────── Vehicles ─────────────────────────────

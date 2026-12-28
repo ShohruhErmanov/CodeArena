@@ -142,4 +142,8 @@ const EXPRESS_CREW: Crew = {
   ],
 };
 
-export const CREWS: Readonly<Record<InteriorId, Crew>> = { "nodejs-building": NODE_CREW, "expressjs-building": EXPRESS_CREW };
+/** The rooms with a team; the player lives alone at home. */
+export type OfficeId = Exclude<InteriorId, "starter-home">;
+export const hasCrew = (id: InteriorId): id is OfficeId => id !== "starter-home";
+
+export const CREWS: Readonly<Record<OfficeId, Crew>> = { "nodejs-building": NODE_CREW, "expressjs-building": EXPRESS_CREW };

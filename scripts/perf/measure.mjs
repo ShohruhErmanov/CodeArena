@@ -263,6 +263,22 @@ const STEPS = {
       if (inside[1] > door || outside < door) console.log(`the door at ${x}, ${door} was not used: ${inside}, ${outside}`);
     }
   },
+  // Into the starter home and out again.
+  home: async (page) => {
+    await place(page, -45.35, -203.4, 0);
+    await sleep(3000);
+    await press(page, "e");
+    await sleep(6000);
+    const inside = await page.evaluate("(() => { const c = __codearena.runtime.character; return [c.x, c.z]; })()");
+    if (options.shots) writeFileSync(`${options.shots}/home.jpg`, Buffer.from((await page.send("Page.captureScreenshot", { format: "jpeg", quality: 70 })).data, "base64"));
+    // The exit is 1.45 m behind the place where one comes in.
+    await page.evaluate("(() => { const c = __codearena.runtime.character; c.z += 1.3; })()");
+    await sleep(600);
+    await press(page, "e");
+    await sleep(4500);
+    const outside = await page.evaluate("__codearena.runtime.character.z");
+    if (inside[1] > -205 || outside < -205) console.log(`the home was not used: ${inside}, ${outside}`);
+  },
   // Into the parked Tahoe and out again.
   seat: async (page) => {
     await place(page, -1.2, 46.3);

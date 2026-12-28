@@ -6,6 +6,7 @@ import type { AreaTravelRequest, TravelRequest } from "@/features/world/store/di
 import { getBuilding } from "@/features/world/config/buildings";
 import { LESSON_PLOTS } from "@/features/frontend-city/config/layout";
 import type { AreaTrack } from "@/features/practice/area/areas";
+import { HOME_BLOCK } from "@/features/interiors/sites";
 
 /**
  * What opens when the player interacts:
@@ -15,9 +16,10 @@ import type { AreaTrack } from "@/features/practice/area/areas";
  * - "practice": a technology building; its button opens that technology's practice area.
  * - "dealership": a car dealership of the open world, to look at from outside.
  * - "venue": a place of the economy: jobs, a shop or a service (features/economy/venues.ts).
+ * - "home": the player's own home, entered like the practice offices (features/interiors); the panel is only its fallback.
  * - "practice-lesson": a FRONTEND lesson building; its content comes from the Practice catalogue.
  */
-export type LocationPanelKind = "developer-tower" | "district-info" | "preview" | "practice" | "dealership" | "venue" | "practice-lesson";
+export type LocationPanelKind = "developer-tower" | "district-info" | "preview" | "practice" | "dealership" | "venue" | "home" | "practice-lesson";
 
 export interface InteractiveLocation {
   id: string;
@@ -139,14 +141,13 @@ export const LOCATIONS: readonly InteractiveLocation[] = [
     id: "company-hq",
     name: "Company Headquarters",
     summary: "Virtual IT companies and jobs.",
-    description: "Apply for developer jobs, join a company and manage your own team.",
+    description: "Offices over three floors. A recruiter waits in the lounge, the developers work upstairs.",
     districtId: "company",
     buildingId: "company-hq",
     point: frontOf("company-hq"),
     radius: 6,
-    panel: "preview",
-    plannedPhase: 5,
-    features: ["Job board", "Company management", "Office customisation"],
+    panel: "district-info",
+    features: ["Open vacancies at the recruiter’s", "A team that tells you about its work", "Later: applications and your own desk"],
   },
   {
     id: "developer-marketplace",
@@ -226,6 +227,19 @@ const venue = (id: string, areaId: AreaId, buildingId: string, point: readonly [
 });
 
 export const AREA_LOCATIONS: readonly AreaLocation[] = [
+  {
+    id: "starter-home",
+    name: "Your Home",
+    summary: "A bed, a desk and your first computer.",
+    description: "A small rented flat in the residential area. Your career starts at this desk: the computer shows your profile, wallet, belongings and messages.",
+    areaId: "residential",
+    buildingId: HOME_BLOCK,
+    point: [-45.35, -203.4],
+    arrivalYaw: Math.PI,
+    radius: 3.5,
+    panel: "home",
+    features: ["A computer with your profile, wallet, belongings and messages", "The steps of a developer's career, with a short quiz"],
+  },
   dealership("mercedes-dealership", "business", {
     name: "Mercedes-Benz Showroom",
     summary: "Car dealership of the business quarter.",

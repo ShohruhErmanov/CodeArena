@@ -1,13 +1,13 @@
 # Company interiors: implementation
 
-State on 2026-12-22. Design decisions: [COMPANY_INTERIOR_ARCHITECTURE.md](COMPANY_INTERIOR_ARCHITECTURE.md). Models:
+State on 2026-12-22; staff and companies updated on 2026-12-27. Design decisions: [COMPANY_INTERIOR_ARCHITECTURE.md](COMPANY_INTERIOR_ARCHITECTURE.md). Models:
 [COMPANY_INTERIOR_ASSETS.md](COMPANY_INTERIOR_ASSETS.md). Evidence: [COMPANY_INTERIOR_TEST_REPORT.md](COMPANY_INTERIOR_TEST_REPORT.md).
 
 ## What exists
 
 The world has one company building, `company-hq`. It can be entered: three floors (lobby, workspace, executive floor), ten
-rooms, stairs, a travelling lift, four room doors, thirteen usable objects and eight virtual staff. The backend has no
-company records or endpoints, so none are shown and nothing is invented; the name comes from the world registry.
+rooms, stairs, a travelling lift, four room doors, fourteen usable objects and nine virtual staff. The building keeps its name from
+the world registry; the fictional company in it comes from the API (see [PHASE_2_COMPANIES.md](../career-simulator/PHASE_2_COMPANIES.md)).
 
 ## Code (`src/features/company-interiors/`)
 
@@ -37,7 +37,8 @@ Per-frame values stay in the session, not in React or Zustand; `store.ts` holds 
   protects nothing there, the server decides what its API returns.
 - **Objects:** reception, directory, coffee machine, server racks (`GET /health`), computer and bookshelf (practice areas, skills),
   team board (planned features), project displays (`GET /projects/summary`), CEO desk (`GET /developer/career`), staff.
-- **Staff** have a role, no name, and say they are virtual.
+- **Staff** have a role and say they are virtual. Where a company has its rooms, those listed among its people also have a first name, a title and
+  words of their own; the recruiter lists the open vacancies. Without an answer from the API they fall back to the role.
 
 ## Adding another building
 

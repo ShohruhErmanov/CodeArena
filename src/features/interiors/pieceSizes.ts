@@ -24,10 +24,21 @@ const SOLID_PIECES: Readonly<Record<string, readonly [number, number, number]>> 
   "snake-plant": [0.42, 1.15, 0.42],
   "leaf-plant": [0.8, 1.35, 0.8],
   bin: [0.37, 0.42, 0.37],
+  // The starter home (scripts/blender/starter_home.py).
+  bed: [1.4, 0.95, 2.1],
+  nightstand: [0.46, 0.5, 0.44],
+  wardrobe: [1.2, 2, 0.62],
+  "home-desk": [1.6, 0.74, 0.76],
+  "home-chair": [0.6, 0.98, 0.56],
+  computer: [0.2, 0.435, 0.44],
+  bookcase: [0.8, 1.8, 0.3],
+  kitchenette: [1.6, 1.13, 0.6],
+  "home-armchair": [0.78, 0.8, 0.74],
+  "home-plant": [0.55, 0.95, 0.55],
 };
 
 /** Pieces that turn about their own middle: a circle stands in for them, so any angle works. */
-const ROUND = new Set(["lounge-chair", "office-chair", "studio-chair", "round-table", "potted-plant", "snake-plant", "leaf-plant", "bin"]);
+const ROUND = new Set(["lounge-chair", "office-chair", "studio-chair", "round-table", "potted-plant", "snake-plant", "leaf-plant", "bin", "home-chair", "home-armchair", "home-plant"]);
 export const isRound = (piece: string): boolean => ROUND.has(piece);
 
 /** The studio's own models behind a shared name. */

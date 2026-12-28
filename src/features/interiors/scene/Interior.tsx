@@ -4,7 +4,6 @@ import fontUrl from "@fontsource/chakra-petch/files/chakra-petch-latin-600-norma
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { BufferGeometry, CanvasTexture, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, type Camera, type Group, type Scene, type Texture, type WebGLRenderer } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { getBuilding } from "@/features/world/config/buildings";
 import type { QualityProfile } from "@/features/world/config/quality";
 import { useWorldStore } from "@/features/world/store/worldStore";
 import type { LightMode } from "@/three/lighting/atmosphere";
@@ -13,6 +12,7 @@ import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { useDisposables } from "@/three/utils/useDisposables";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useInteriorStore } from "../interiorStore";
+import { hasCrew } from "../people/crew";
 import { OfficePeople } from "../people/OfficePeople";
 import { RACK } from "../pieceSizes";
 import { INTERIORS } from "../plans";
@@ -20,6 +20,7 @@ import { FLOOR_Y } from "../room";
 import { SCREENS } from "../screens";
 import { ATLAS } from "../screens/canvas";
 import { laptopScreens } from "../screens/laptops";
+import { siteOf } from "../sites";
 import type { InteriorId, InteriorPlan, Screen, Slab } from "../types";
 import { furnish } from "./furnish";
 import { buildGrounding, buildShell, surfaceMaterial } from "./shell";
@@ -228,7 +229,7 @@ interface InteriorProps {
 /** One office: its shell, furniture, screens, lamps and the view from its windows. Exists only while the player is in it. */
 export function Interior({ id, light, profile, cityRef, playerRef, reducedMotion }: InteriorProps) {
   const plan = INTERIORS[id];
-  const [cx, cz] = getBuilding(id).center;
+  const [cx, cz] = siteOf(id).center;
   const roomRef = useRef<Group>(null);
   const loaded = useWorldStore((s) => Object.values(s.assets).filter((a) => a.status === "loaded").length);
   const frames = useRef(-1);
@@ -257,7 +258,7 @@ export function Interior({ id, light, profile, cityRef, playerRef, reducedMotion
       <group position={[-cx, -FLOOR_Y, -cz]}>
         <ErrorBoundary fallback={null}>
           <Suspense fallback={null}>
-            <OfficePeople id={id} profile={profile} playerRef={playerRef} reducedMotion={reducedMotion} />
+            {hasCrew(id) && <OfficePeople id={id} profile={profile} playerRef={playerRef} reducedMotion={reducedMotion} />}
           </Suspense>
         </ErrorBoundary>
       </group>

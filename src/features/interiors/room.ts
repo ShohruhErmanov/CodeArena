@@ -1,7 +1,7 @@
 import type { CollisionWorld, Collider } from "@/features/character/physics/collision";
-import { getBuilding } from "@/features/world/config/buildings";
 import { isRound, pieceSize, RACK } from "./pieceSizes";
 import { INTERIORS } from "./plans";
+import { siteOf } from "./sites";
 import type { InteriorId, InteriorPlan, Opening, Rect, Slab, WallSide } from "./types";
 
 /**
@@ -14,7 +14,7 @@ export const WALL = 0.25;
 const CAMERA_REACH = 4.4;
 
 export function toWorld(plan: InteriorPlan, x: number, z: number): [number, number] {
-  const [cx, cz] = getBuilding(plan.id).center;
+  const [cx, cz] = siteOf(plan.id).center;
   return [cx + x, cz + z];
 }
 
@@ -84,7 +84,7 @@ export function interiorWorld(id: InteriorId): CollisionWorld {
   const known = worlds.get(id);
   if (known) return known;
   const plan = INTERIORS[id];
-  const [cx, cz] = getBuilding(id).center;
+  const [cx, cz] = siteOf(id).center;
   const [hw, hd] = [plan.width / 2, plan.depth / 2];
   const wall = (name: string, minX: number, maxX: number, minZ: number, maxZ: number): Collider => ({
     kind: "box", id: `${id}-wall-${name}`, minX: cx + minX, maxX: cx + maxX, minZ: cz + minZ, maxZ: cz + maxZ, height: FLOOR_Y + plan.height + 2,
