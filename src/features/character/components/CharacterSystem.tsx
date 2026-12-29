@@ -5,7 +5,7 @@ import { findNearestInteractable } from "@/features/locations/interactions/proxi
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import { interact } from "@/features/interiors/interact";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
-import { COMPUTERS, findComputer } from "@/features/interiors/computers/computers";
+import { computersIn, findComputer } from "@/features/interiors/computers/computers";
 import { INTERIOR_SPOTS } from "@/features/interiors/spots";
 import { arrivalOf, INTERACTIVE_LOCATIONS } from "@/features/locations/registry/locations";
 import { districtAt } from "@/features/world/config/districts";
@@ -145,7 +145,7 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
     const nearby = inside
       ? findNearestInteractable(stationsFor(c), c.x, c.z, interaction.nearbyId, 0.2)
       : insideId
-        ? (findComputer(COMPUTERS[insideId], world, c.x, c.z, runtime.cameraYaw, interaction.nearbyId) ??
+        ? (findComputer(computersIn(insideId), world, c.x, c.z, runtime.cameraYaw, interaction.nearbyId) ??
           findNearestInteractable(INTERIOR_SPOTS[insideId], c.x, c.z, interaction.nearbyId))
         : (findNearestInteractable(TALKS, c.x, c.z, interaction.nearbyId, 0.3) ?? findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId));
     interaction.setNearby(nearby?.id ?? null);

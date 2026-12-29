@@ -1,5 +1,6 @@
 import { Trophy } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
+import { useAccountHousing } from "@/features/housing/store";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -53,6 +54,7 @@ export function CareerLayer({ onWorld }: { onWorld: boolean }) {
   // Another page than the one it was opened on gives the player back.
   useEffect(() => () => useCareerStore.getState().close(), [onWorld]);
   useAccountCareer();
+  useAccountHousing();
   return (
     <>
       <MissionNews onWorld={onWorld} />

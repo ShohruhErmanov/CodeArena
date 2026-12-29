@@ -7,6 +7,7 @@ import { dealerSpot } from "@/features/world/openworld/dealerships/dealerSpots";
 import { interact } from "@/features/interiors/interact";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
 import { computerById } from "@/features/interiors/computers/computers";
+import { isHome } from "@/features/interiors/plans";
 import { interiorSpot } from "@/features/interiors/spots";
 import { useInteractionStore } from "../interactions/interactionStore";
 import { LOCATIONS_BY_ID } from "../registry/locations";
@@ -46,7 +47,7 @@ export function InteractionPrompt({ touch }: { touch: boolean }) {
     : dealer
     ? (dealer.kind === "car" ? t("garage.spot.carSummary") : t("garage.spot.staffSummary", { brand: t(`garage.brands.${dealer.brand}`) }))
     : spot
-    ? t(spot.interiorId === "starter-home" ? "world.interior.homeExit.summary" : `world.interior.${spot.kind}.summary`)
+    ? t(isHome(spot.interiorId) ? "world.interior.homeExit.summary" : `world.interior.${spot.kind}.summary`)
     : (lessonText?.summary ?? (location ? placeText(t, location.id, "summary", location.summary) : ""));
 
   return (

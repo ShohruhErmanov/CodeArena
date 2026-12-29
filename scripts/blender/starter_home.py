@@ -375,7 +375,7 @@ def surfaces():
     return out
 
 
-def export(objects, path):
+def export(objects, path, script="starter_home.py"):
     scene = bpy.context.scene
     for o in list(scene.objects):
         o.select_set(False)
@@ -387,7 +387,7 @@ def export(objects, path):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_yup=True, export_apply=True, export_animations=False,
                               export_image_format="AUTO", export_cameras=False, export_lights=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False,
-                              export_copyright="CodeArena, made by scripts/blender/starter_home.py")
+                              export_copyright="CodeArena, made by scripts/blender/" + script)
     return ca.report(objects, path)
 
 

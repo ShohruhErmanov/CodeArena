@@ -50,11 +50,12 @@ Each phase with a migration needs its own approval of schema and API, and a back
 - **Done when:** a wrong solution gets a useful comment, a right one is completed once, and dependencies hold.
 
 ### 6 Salary
-**Done 2026-12-29, not releasable before D4:** [PHASE_6_SALARY.md](PHASE_6_SALARY.md). The test for upkeep comes with homes in Phase 7.
+**Done 2026-12-29, not releasable before D4:** [PHASE_6_SALARY.md](PHASE_6_SALARY.md). The test for upkeep came with homes in Phase 7.
 - Payroll, bonuses, payslips, D3.
 - **Done when:** the tests in [ECONOMY_DESIGN.md](ECONOMY_DESIGN.md) pass.
 
 ### 7 Homes
+**Done 2026-12-29:** [PHASE_7_HOMES.md](PHASE_7_HOMES.md). Upkeep only shows where payslips exist, so in practice after D4.
 - Three more homes, furniture, equipment, upkeep. Existing cars unchanged.
 
 ### 8 Progression and people

@@ -50,6 +50,8 @@ export type ApiErrorCode =
   | "JOB_IN_PROGRESS"
   | "JOB_DAILY_LIMIT"
   | "JOB_INCOME_LIMIT"
+  | "HOME_NOT_OWNED"
+  | "FURNITURE_NOT_OWNED"
   | "JOB_COOLDOWN"
   | "JOB_NOT_THERE"
   | "JOB_WRONG_STEP"

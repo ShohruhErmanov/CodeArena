@@ -7,18 +7,34 @@ import { openLayout } from "@/features/world/openworld/layout";
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
 import { interact } from "./interact";
 import { FADE_MS, LOAD_TIMEOUT_MS, useInteriorStore } from "./interiorStore";
-import { hasInterior, INTERIORS } from "./plans";
-import { FLOOR_Y, interiorWorld, isInRoom, roomSolids, toWorld } from "./room";
+import { planOf } from "./homes";
+import { NO_HOMES, useOwnedHomes, type HomeItem } from "./ownedHomes";
+import { hasInterior, INTERIORS, isHome } from "./plans";
+import { furnished } from "./plans/furnished";
+import { FLOOR_Y, interiorWorld, isInRoom, roomSolids, toWorld, worldOf } from "./room";
 import { SCREENS } from "./screens";
-import { HOME_BLOCK, siteOf } from "./sites";
+import { HOME_SITES } from "./sites";
 import { INTERIOR_SPOTS } from "./spots";
+import { computersIn } from "./computers/computers";
+import type { HomeId } from "./types";
 
 const RADIUS = 0.35;
 const STEP = 0.2;
 
-describe.each(Object.values(INTERIORS))("the room of $id", (plan) => {
+/** Everything that can be bought, as two owners would have it: the first and the second choice for each place (codes: tests/career-config.test.ts). */
+const ALL: readonly HomeItem[][] = [
+  [["workstation", "computer"], ["second-monitor", "monitor"], ["ergonomic-chair", "chair"], ["reading-chair", "seat"], ["round-rug", "rug"], ["monstera", "plant"], ["floor-lamp", "lamp"], ["framed-print", "wall"], ["coffee-machine", "kitchen"], ["aquarium", "display"]],
+  [["loveseat", "seat"], ["woven-rug", "rug"], ["olive-tree", "plant"], ["arc-lamp", "lamp"], ["wood-relief", "wall"], ["telescope", "display"]],
+].map((list) => list.map(([code, slot]) => ({ code, slot }) as HomeItem));
+const homes = Object.values(INTERIORS).filter((plan) => isHome(plan.id)) as (typeof INTERIORS)[HomeId][];
+const ROOMS = [
+  ...Object.values(INTERIORS).map((plan) => ({ name: plan.id as string, plan })),
+  ...homes.flatMap((home) => ALL.map((items, i) => ({ name: `${home.id}, furnished ${i + 1}`, plan: furnished(home, items) }))),
+];
+
+describe.each(ROOMS)("the room of $name", ({ plan }) => {
   const [hw, hd] = [plan.width / 2, plan.depth / 2];
-  const world = interiorWorld(plan.id);
+  const world = worldOf(plan);
   const solids = roomSolids(plan);
   const free = (x: number, z: number) => {
     const [wx, wz] = toWorld(plan, x, z);
@@ -112,18 +128,20 @@ describe("the two offices", () => {
     expect(node.walls.floor).not.toBe(express.walls.floor);
   });
 
-  it("belong to the two existing Backend buildings only, and the third room is the player's home", () => {
-    const rooms = ["expressjs-building", "nodejs-building", "starter-home"];
+  it("belong to the two existing Backend buildings only, and the other rooms are homes", () => {
+    const rooms = ["expressjs-building", "improved-apartment", "luxury-home", "nodejs-building", "premium-apartment", "starter-home"];
     expect(Object.keys(INTERIORS).sort()).toEqual(rooms);
     expect([...LOCATIONS_BY_ID.keys()].filter(hasInterior).sort()).toEqual(rooms);
   });
 });
 
-describe("the starter home", () => {
-  const block = openLayout().blocks.find((b) => b.id === HOME_BLOCK)!;
+describe.each(Object.keys(HOME_SITES) as HomeId[])("the house of %s", (id) => {
+  const { block: blockId, center, size } = HOME_SITES[id];
+  const block = openLayout().blocks.find((b) => b.id === blockId)!;
 
-  it("stands where the town house of the open world stands", () => {
-    const { center, size } = siteOf("starter-home");
+  it("stands where a house of the open world stands, and the room fits into it", () => {
+    expect(INTERIORS[id].width).toBeLessThanOrEqual(size[0]);
+    expect(INTERIORS[id].depth).toBeLessThanOrEqual(size[1]);
     expect(block.yaw).toBeCloseTo(0, 5);
     expect(center[0]).toBeCloseTo(block.x, 1);
     expect(center[1]).toBeCloseTo(block.z, 1);
@@ -132,9 +150,47 @@ describe("the starter home", () => {
   });
 
   it("is entered from the pavement in front of the house", () => {
-    const { point } = LOCATIONS_BY_ID.get("starter-home")!;
+    const { point } = LOCATIONS_BY_ID.get(id)!;
     expect(point[1]).toBeGreaterThan(block.z + block.depth / 2 + 0.5);
     expect(Math.abs(point[0] - block.x)).toBeLessThan(1);
+  });
+});
+
+describe("a home and its owner", () => {
+  afterEach(() => {
+    useOwnedHomes.setState(NO_HOMES);
+    useInteriorStore.setState({ insideId: null, phase: "idle", targetId: null, failed: false });
+    useInteractionStore.getState().close();
+  });
+
+  it("shows furniture only where they live, as the same room until something changes", () => {
+    useOwnedHomes.setState({ owned: ["starter-home", "luxury-home"], current: "luxury-home", items: ALL[0]! });
+    expect(planOf("starter-home")).toBe(INTERIORS["starter-home"]);
+    const lived = planOf("luxury-home");
+    expect(lived.furniture.map((p) => p.piece)).toEqual(expect.arrayContaining(ALL[0]!.map((i) => i.code)));
+    expect(lived.furniture.some((p) => p.piece === "computer" || p.piece === "home-chair")).toBe(false);
+    // The server's answer comes again: nothing is built anew.
+    useOwnedHomes.setState({ items: [...ALL[0]!] });
+    expect(planOf("luxury-home")).toBe(lived);
+    expect(interiorWorld("luxury-home")).toBe(worldOf(lived));
+    useOwnedHomes.setState({ items: [] });
+    expect(planOf("luxury-home")).toBe(INTERIORS["luxury-home"]);
+  });
+
+  it("leaves out what this version of the city does not know", () => {
+    expect(furnished(INTERIORS["starter-home"], [{ code: "robot", slot: "seat" }])).toBe(INTERIORS["starter-home"]);
+  });
+
+  it("opens the offer at a door that is not theirs, and lets nobody use the computer there", () => {
+    interact("premium-apartment");
+    expect([useInteriorStore.getState().phase, useInteractionStore.getState().openId]).toEqual(["idle", "premium-apartment"]);
+    expect(computersIn("premium-apartment")).toEqual([]);
+    expect(computersIn("starter-home")).toHaveLength(1);
+    useInteractionStore.getState().close();
+    useOwnedHomes.setState({ owned: ["starter-home", "premium-apartment"] });
+    interact("premium-apartment");
+    expect(useInteriorStore.getState().phase).toBe("closing");
+    expect(computersIn("premium-apartment")).toHaveLength(1);
   });
 });
 

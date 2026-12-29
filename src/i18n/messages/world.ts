@@ -255,6 +255,24 @@ const en = {
       description: "A small rented flat in the Garden Quarter. Your career starts at this desk: the computer shows your profile, wallet, belongings and messages.",
       features: { f1: "A computer with your profile, wallet, belongings and messages", f2: "The steps of a developer's career, with a short quiz" },
     },
+    "improved-apartment": {
+      name: "Improved Apartment",
+      summary: "A home to buy: bedroom, kitchen, table for four.",
+      description: "A brighter home two houses from the starter flat: a bed behind a wall, a full kitchen, a table for four and a sofa.",
+      features: { f1: "Look around before you buy", f2: "Your computer, furniture and equipment move in with you" },
+    },
+    "premium-apartment": {
+      name: "Premium Apartment",
+      summary: "A home to buy: kitchen island and television.",
+      description: "A wide apartment at the western end of the street, with windows on two sides, a kitchen with an island and a living room with a television.",
+      features: { f1: "Look around before you buy", f2: "Your computer, furniture and equipment move in with you" },
+    },
+    "luxury-home": {
+      name: "Luxury Home",
+      summary: "A home to buy: fireplace, piano, high ceilings.",
+      description: "The largest home of the Garden Quarter, on its quiet northern street: a high living room with a fireplace, a piano and a garden window.",
+      features: { f1: "Look around before you buy", f2: "Your computer, furniture and equipment move in with you" },
+    },
     "city-cafe": {
       name: "City Café",
       summary: "Food, drinks and work at the till.",
@@ -563,6 +581,24 @@ const uz: Translation<typeof en> = {
       description: "Bogʻ mavzesidagi kichik ijara xonadon. Karyerangiz shu stoldan boshlanadi: kompyuterda profil, hamyon, buyumlar va xabarlaringiz turadi.",
       features: { f1: "Profil, hamyon, buyumlar va xabarlar koʻrinadigan kompyuter", f2: "Dasturchi karyerasining qadamlari va qisqa test" },
     },
+    "improved-apartment": {
+      name: "Yaxshilangan kvartira",
+      summary: "Sotiladigan uy: yotoq, oshxona, toʻrt kishilik stol.",
+      description: "Boshlangʻich xonadondan ikki uy narida, undan yorugʻroq: devor ortidagi yotoq, toʻliq oshxona, toʻrt kishilik stol va divan.",
+      features: { f1: "Sotib olishdan oldin ichini koʻring", f2: "Kompyuteringiz, mebel va jihozlaringiz siz bilan koʻchadi" },
+    },
+    "premium-apartment": {
+      name: "Premium kvartira",
+      summary: "Sotiladigan uy: oshxona orolchasi va televizor.",
+      description: "Koʻchaning gʻarbiy uchidagi keng kvartira: derazalari ikki tomonga qaragan, oshxonasida orolcha, mehmonxonasida televizor bor.",
+      features: { f1: "Sotib olishdan oldin ichini koʻring", f2: "Kompyuteringiz, mebel va jihozlaringiz siz bilan koʻchadi" },
+    },
+    "luxury-home": {
+      name: "Hashamatli uy",
+      summary: "Sotiladigan uy: kamin, pianino, baland shift.",
+      description: "Bogʻ mavzesidagi eng katta uy, tinch shimoliy koʻchada: kamini bor baland mehmonxona, pianino va bogʻ tomonga qaragan deraza.",
+      features: { f1: "Sotib olishdan oldin ichini koʻring", f2: "Kompyuteringiz, mebel va jihozlaringiz siz bilan koʻchadi" },
+    },
     "city-cafe": {
       name: "Shahar kafesi",
       summary: "Yegulik, ichimliklar va kassadagi ish.",
@@ -870,6 +906,24 @@ const ru: Translation<typeof en> = {
       summary: "Кровать, стол и первый компьютер.",
       description: "Небольшая съёмная квартира в Садовом квартале. Карьера начинается за этим столом: в компьютере профиль, кошелёк, вещи и сообщения.",
       features: { f1: "Компьютер с профилем, кошельком, вещами и сообщениями", f2: "Шаги карьеры разработчика и короткий тест" },
+    },
+    "improved-apartment": {
+      name: "Улучшенная квартира",
+      summary: "Дом на продажу: спальня, кухня, стол на четверых.",
+      description: "Светлее первой квартиры и всего в двух домах от неё: кровать за стеной, полноценная кухня, стол на четверых и диван.",
+      features: { f1: "Осмотрите дом до покупки", f2: "Компьютер, мебель и техника переезжают вместе с вами" },
+    },
+    "premium-apartment": {
+      name: "Премиум-квартира",
+      summary: "Дом на продажу: кухонный остров и телевизор.",
+      description: "Просторная квартира в западном конце улицы: окна на две стороны, кухня с островом и гостиная с телевизором.",
+      features: { f1: "Осмотрите дом до покупки", f2: "Компьютер, мебель и техника переезжают вместе с вами" },
+    },
+    "luxury-home": {
+      name: "Роскошный дом",
+      summary: "Дом на продажу: камин, пианино, высокие потолки.",
+      description: "Самый большой дом Садового квартала на тихой северной улице: высокая гостиная с камином, пианино и окно в сад.",
+      features: { f1: "Осмотрите дом до покупки", f2: "Компьютер, мебель и техника переезжают вместе с вами" },
     },
     "city-cafe": {
       name: "Городское кафе",

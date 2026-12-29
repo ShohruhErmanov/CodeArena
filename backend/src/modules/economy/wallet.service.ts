@@ -7,7 +7,7 @@ type Tx = Prisma.TransactionClient;
 
 /** What a transaction was for: clients word it by source and code, `description` is its English text. */
 export interface CoinReason {
-  source: "REGISTRATION" | "PRACTICE_CHALLENGE" | "PRACTICE_FIRST_TRY" | "PRACTICE_LESSON" | "SKILL_LEVEL" | "PROMOTION" | "JOB" | "VEHICLE" | "PRODUCT" | "REPAINT" | "TUTORIAL" | "PAYROLL";
+  source: "REGISTRATION" | "PRACTICE_CHALLENGE" | "PRACTICE_FIRST_TRY" | "PRACTICE_LESSON" | "SKILL_LEVEL" | "PROMOTION" | "JOB" | "VEHICLE" | "PRODUCT" | "REPAINT" | "TUTORIAL" | "PAYROLL" | "HOME" | "FURNITURE";
   code: string;
   description: string;
 }

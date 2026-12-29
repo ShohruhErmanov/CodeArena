@@ -9,6 +9,7 @@ import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
 import { assetUrl, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { useInteriorStore } from "../interiorStore";
+import { planOf } from "../homes";
 import { hasInterior, INTERIORS } from "../plans";
 import { interiorWorld, isInRoom, toWorld } from "../room";
 import type { InteriorId } from "../types";
@@ -25,7 +26,7 @@ interface InteriorDoorProps {
 
 /**
  * Moves the player through the door while the screen is dark: into the room facing its middle, or back to where the
- * building's prompt appears, facing the street. Also fetches a room's file as soon as the player stands at its door.
+ * building's prompt appears, facing the street. Also fetches a room's files as soon as the player stands at its door.
  */
 export function InteriorDoor({ runtime, city, inside, exploring }: InteriorDoorProps) {
   const framesOutside = useRef(0);
@@ -53,7 +54,9 @@ export function InteriorDoor({ runtime, city, inside, exploring }: InteriorDoorP
   useEffect(
     () =>
       useInteractionStore.subscribe(({ nearbyId }) => {
-        if (nearbyId && hasInterior(nearbyId)) useManagedGLTF.preload(assetUrl(MODEL_ASSETS[INTERIORS[nearbyId].asset]));
+        if (!nearbyId || !hasInterior(nearbyId)) return;
+        const { asset, extra } = planOf(nearbyId);
+        for (const file of extra ? [asset, extra] : [asset]) useManagedGLTF.preload(assetUrl(MODEL_ASSETS[file]));
       }),
     [],
   );

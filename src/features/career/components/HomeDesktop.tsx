@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, BriefcaseBusiness, ExternalLink, FileText, IdCard, Mail, Package, Route, UserRound, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, BriefcaseBusiness, ExternalLink, FileText, House, IdCard, Mail, Package, Route, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { buttonVariants } from "@/components/ui/button";
@@ -9,6 +9,8 @@ import { clock, useNow } from "@/features/economy/useNow";
 import { productName, signed, transactionText } from "@/features/economy/words";
 import { Experience, MyJob } from "@/features/employment/parts";
 import { useGarageStore } from "@/features/garage/store";
+import HomeApp from "@/features/housing/components/HomeApp";
+import { useHousingStore } from "@/features/housing/store";
 import { MyApplications } from "@/features/recruitment/parts";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { useI18n, useT } from "@/i18n";
@@ -19,11 +21,12 @@ import { CareerPath } from "./CareerPath";
 import { Messages } from "./Messages";
 import { Waiting } from "./Status";
 
-type App = "profile" | "wallet" | "inventory" | "path" | "job" | "vacancies" | "applications" | "messages";
+type App = "profile" | "wallet" | "inventory" | "home" | "path" | "job" | "vacancies" | "applications" | "messages";
 const APPS: readonly { id: App; icon: LucideIcon; step?: StepCode }[] = [
   { id: "profile", icon: UserRound, step: "open-profile" },
   { id: "wallet", icon: Wallet, step: "open-wallet" },
   { id: "inventory", icon: Package, step: "open-inventory" },
+  { id: "home", icon: House },
   { id: "path", icon: Route },
   { id: "job", icon: IdCard },
   { id: "vacancies", icon: BriefcaseBusiness },
@@ -42,7 +45,7 @@ function Profile() {
     [t("career.home.profile.level"), t(`career.level.${identity.level}`)],
     [t("career.home.profile.status"), t(`career.status.${identity.status}`)],
     [t("career.home.profile.experience"), <Experience key="experience" none={t("career.home.profile.noExperience")} />],
-    [t("career.home.profile.home"), t(`career.home.profile.homes.${identity.home.code}`)],
+    [t("career.home.profile.home"), t(`housing.homes.${identity.home.code}.name`)],
     [t("career.home.profile.since"), date(identity.since)],
   ] as const;
   return (
@@ -92,6 +95,7 @@ function Inventory() {
   const effects = useEconomyStore((s) => s.wallet?.effects ?? null);
   const ahead = useEconomyStore((s) => s.serverAhead);
   const vehicles = useGarageStore((s) => s.garage?.vehicles);
+  const furniture = useHousingStore((s) => s.housing?.furniture)?.filter((f) => f.owned) ?? [];
   const now = useNow() + ahead;
   if (!identity || !effects) return <Waiting />;
   const kept = effects.filter((e) => e.activeUntil === null || Date.parse(e.activeUntil) > now);
@@ -104,6 +108,12 @@ function Inventory() {
         </ul>
         <p className="text-sm text-muted">{t("career.home.inventory.equipmentNote")}</p>
       </section>
+      {furniture.length > 0 && (
+        <section className="grid gap-2">
+          <h3 className={HEADING}>{t("career.home.inventory.furniture")}</h3>
+          <ul className="flex flex-wrap gap-2 text-sm">{furniture.map(({ code }) => <li key={code} className="rounded-lg border border-line px-3 py-1.5">{t(`housing.items.${code}`)}</li>)}</ul>
+        </section>
+      )}
       <section className="grid gap-2">
         <h3 className={HEADING}>{t("career.home.inventory.bought")}</h3>
         {kept.length === 0 ? <p className="text-sm text-muted">{t("career.home.inventory.noneBought")}</p> : (
@@ -129,7 +139,7 @@ function Inventory() {
   );
 }
 
-const VIEWS: Record<App, () => React.ReactNode> = { profile: Profile, wallet: WalletApp, inventory: Inventory, path: CareerPath, job: MyJob, vacancies: OpenVacancies, applications: MyApplications, messages: Messages };
+const VIEWS: Record<App, () => React.ReactNode> = { profile: Profile, wallet: WalletApp, inventory: Inventory, home: HomeApp, path: CareerPath, job: MyJob, vacancies: OpenVacancies, applications: MyApplications, messages: Messages };
 
 /** The programs of the computer at home, in front of its wallpaper. */
 export default function HomeDesktop() {

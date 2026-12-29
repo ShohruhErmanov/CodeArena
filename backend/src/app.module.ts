@@ -25,6 +25,7 @@ import { OnboardingModule } from "./modules/onboarding/onboarding.module.js";
 import { PracticeModule } from "./modules/practice/practice.module.js";
 import { ProjectsModule } from "./modules/projects/projects.module.js";
 import { EmploymentModule } from "./modules/employment/employment.module.js";
+import { HousingModule } from "./modules/housing/housing.module.js";
 import { PayrollModule } from "./modules/payroll/payroll.module.js";
 import { WorkModule } from "./modules/work/work.module.js";
 import { RecruitmentModule } from "./modules/recruitment/recruitment.module.js";
@@ -65,6 +66,7 @@ class ConfigModule {}
     RecruitmentModule,
     EmploymentModule,
     WorkModule,
+    HousingModule,
     PayrollModule,
     TutorialModule,
     OnboardingModule,

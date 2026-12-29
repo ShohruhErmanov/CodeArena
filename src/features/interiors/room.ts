@@ -1,6 +1,6 @@
 import type { CollisionWorld, Collider } from "@/features/character/physics/collision";
 import { isRound, pieceSize, RACK } from "./pieceSizes";
-import { INTERIORS } from "./plans";
+import { planOf } from "./homes";
 import { siteOf } from "./sites";
 import type { InteriorId, InteriorPlan, Opening, Rect, Slab, WallSide } from "./types";
 
@@ -77,13 +77,14 @@ export function roomSolids(plan: InteriorPlan): RoomSolid[] {
   return solids;
 }
 
-const worlds = new Map<InteriorId, CollisionWorld>();
+const worlds = new WeakMap<InteriorPlan, CollisionWorld>();
 
-/** The collision world of a room: the same kind the city has, so the player and the camera need no other rules. */
-export function interiorWorld(id: InteriorId): CollisionWorld {
-  const known = worlds.get(id);
+/** The collision world of a room as it is furnished now: the same kind the city has, so the player and the camera need no other rules. */
+export const interiorWorld = (id: InteriorId): CollisionWorld => worldOf(planOf(id));
+export function worldOf(plan: InteriorPlan): CollisionWorld {
+  const known = worlds.get(plan);
   if (known) return known;
-  const plan = INTERIORS[id];
+  const { id } = plan;
   const [cx, cz] = siteOf(id).center;
   const [hw, hd] = [plan.width / 2, plan.depth / 2];
   const wall = (name: string, minX: number, maxX: number, minZ: number, maxZ: number): Collider => ({
@@ -109,7 +110,7 @@ export function interiorWorld(id: InteriorId): CollisionWorld {
     bounds: { minX: cx - hw, maxX: cx + hw, minZ: cz - hd, maxZ: cz + hd },
     indoor: { ceiling: FLOOR_Y + plan.height, cameraReach: CAMERA_REACH },
   };
-  worlds.set(id, world);
+  worlds.set(plan, world);
   return world;
 }
 

@@ -70,7 +70,7 @@ New tables only; existing tables get new enum values and, in one case, an option
 | 5 | `ticket_submissions` | assignment, number, title, description, files, duration, created | append-only |
 | 5 | `ticket_reviews` | submission, kind (CODE, QA), passed, remarks JSON | one per kind; append-only |
 | 6 | `payroll_records` | user, sprint (which has the contract), items JSON, amount, payable and paid time | unique sprint; payment found by the key `payroll:<contract>:<sprint>`. Built as [PHASE_6_SALARY.md](PHASE_6_SALARY.md) says |
-| 7 | `furniture_ownerships`, `furniture_placements` | user, item; home, slot, item | unique (home, slot) |
+| 7 | `furniture_ownerships` | user, item, slot, price paid, in use | unique (user, item); one in use per user and slot (partial index). Built as [PHASE_7_HOMES.md](PHASE_7_HOMES.md) says |
 | 8 | `employment_events` | user, contract, type, from, to, evidence | append-only |
 
 From the brief's list, `PropertyOwnership` is `home_ownerships`; `VehicleOwnership` and `AssessmentAttempt` already exist; `CompanyEmployee` is `company_people`
@@ -147,7 +147,7 @@ Reapplying opens after 24 hours **or** as soon as a weak skill has new verified 
 
 ## Interface
 
-`/career` (dashboard), `/career/cv`, `/career/vacancies`, `/career/applications/:id`, `/work` (board), `/work/tickets/:code` (workspace), `/home` and `/settings/tutorial`.
+`/career` (dashboard), `/career/cv`, `/career/vacancies`, `/career/applications/:id`, `/work` (board), `/work/tickets/:code` (workspace), `/career/home` and `/settings/tutorial`.
 Every page works without 3D and by keyboard. The city only leads to them: reception opens the company, HR's desk the application, a computer the workspace.
 
 Tutorial client: `TutorialManager` (reads progress, one mission at a time), `TutorialMission`, `TutorialStep`, `TutorialGuideNPC` (city people batch), `TutorialDialogue`,

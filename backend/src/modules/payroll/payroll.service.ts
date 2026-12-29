@@ -3,15 +3,17 @@ import type { Locale } from "../../common/i18n/locale.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { PAYROLL } from "../../config/economy.js";
 import { SPRINT_TICKETS } from "../../config/employment.js";
+import { UPKEEP } from "../../config/homes.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
 import { CareerIdentityService } from "../career-identity/career-identity.service.js";
 import { inLocale } from "../companies/text.js";
 import { WalletService } from "../economy/wallet.service.js";
+import { HousingService } from "../housing/housing.service.js";
 import type { Terms } from "../employment/domain/terms.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { findTicket } from "../work/content/index.js";
-import { paydayAfter, payslipOf, totalOf, type PayItem } from "./domain/payslip.js";
+import { paydayAfter, payslipOf, totalOf, withUpkeep, type PayItem } from "./domain/payslip.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -32,6 +34,7 @@ export class PayrollService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly identities: CareerIdentityService,
     private readonly wallets: WalletService,
+    private readonly housing: HousingService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
   ) {}
@@ -53,9 +56,10 @@ export class PayrollService implements OnModuleInit, OnModuleDestroy {
       where: { id: sprintId },
       include: { contract: true, assignments: { where: { state: "COMPLETED" }, orderBy: { completedAt: "asc" }, select: { ticketCode: true, _count: { select: { submissions: true } } } } },
     });
-    const items = payslipOf(contract, (planned as string[]).length, assignments.map((a) => ({ code: a.ticketCode, submissions: a._count.submissions })));
-    if (items.length === 0) return;
+    const earned = payslipOf(contract, (planned as string[]).length, assignments.map((a) => ({ code: a.ticketCode, submissions: a._count.submissions })));
+    if (earned.length === 0) return;
     const { userId } = contract;
+    const items = withUpkeep(earned, await this.housing.upkeepHome(tx, userId));
     const last = await tx.payrollRecord.findFirst({ where: { userId }, orderBy: { payableAt: "desc" }, select: { payableAt: true } });
     const now = new Date();
     const record = await tx.payrollRecord.create({
@@ -75,7 +79,7 @@ export class PayrollService implements OnModuleInit, OnModuleDestroy {
       fictional: true,
       paid: sum(records.filter((r) => r.paidAt)),
       waiting: sum(records.filter((r) => !r.paidAt)),
-      rules: { sprintTickets: SPRINT_TICKETS, ...PAYROLL },
+      rules: { sprintTickets: SPRINT_TICKETS, ...PAYROLL, upkeepMaxPercent: UPKEEP.maxPercent },
       payslips: records.map((r) => ({
         id: r.id,
         company: r.sprint.contract.company,

@@ -68,7 +68,8 @@ A **sprint** is three tickets, planned by the player, with no real-time deadline
 | Luxury home | 450,000 | Upkeep 4,000 |
 | Cars | 7,500 to 95,000 | Existing prices |
 
-Upkeep is taken from a payslip only, never from the balance, never below zero, and never leads to losing a home. No loans, no interest, no loot boxes, no transfers between players.
+Upkeep is taken from a payslip only (at most half of it, for the dearest home owned), never from the balance, and never leads to losing a home. Built in
+[Phase 7](PHASE_7_HOMES.md). No loans, no interest, no loot boxes, no transfers between players.
 
 ## Does it work? A simple model
 
@@ -101,7 +102,7 @@ repeats it as a test with the real configuration.
 | Tutorial | `tutorial:<user>:<mission>` |
 | Sprint pay | `payroll:<contract>:<sprint>` |
 | Ticket bonus | `ticket:<user>:<ticket>` |
-| Home, furniture | `purchase:<request id>`, as shop products today |
+| Home, furniture | `home:<user>:<code>`, `furniture:<user>:<code>`: each is bought once |
 
 Lock order: profile, wallet, then contract and sprint. Every payment writes the audit log in the same transaction.
 

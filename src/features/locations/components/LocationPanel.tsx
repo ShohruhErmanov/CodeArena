@@ -7,7 +7,8 @@ import { isVenue } from "@/features/economy/venues";
 import { useGarageStore } from "@/features/garage/store";
 import { cn } from "@/lib/utils";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
-import { hasInterior } from "@/features/interiors/plans";
+import { ownsHome } from "@/features/interiors/ownedHomes";
+import { hasInterior, isHome } from "@/features/interiors/plans";
 import { useInteractionStore } from "../interactions/interactionStore";
 import { LessonPanel } from "@/features/frontend-city/components/LessonPanel";
 import { useSelectionStore } from "@/features/frontend-city/selectionStore";
@@ -21,6 +22,7 @@ import { lotOf, type DealershipId } from "@/features/world/openworld/dealerships
 import { areaName, districtName, placeFeatures, placeText } from "@/i18n/world";
 
 const VenuePanel = lazy(() => import("@/features/economy/components/VenuePanel"));
+const HomePanel = lazy(() => import("@/features/housing/components/HomePanel"));
 
 /** Mirrors the seven seeded ranks (backend/prisma/seed-data/ranks.ts). */
 const CAREER_LADDER = ["INTERN", "JUNIOR", "MIDDLE", "SENIOR", "TECH_LEAD", "PRINCIPAL", "DISTINGUISHED"] as const;
@@ -58,6 +60,12 @@ function PanelBody({ location }: { location: AnyLocation }) {
       )}
 
       {location.panel === "practice" && location.practiceTrack && <PracticePanel track={location.practiceTrack} />}
+
+      {location.panel === "home" && isHome(location.id) && (
+        <Suspense fallback={null}>
+          <HomePanel id={location.id} />
+        </Suspense>
+      )}
 
       {location.panel === "venue" && isVenue(location.id) && (
         <Suspense fallback={null}>
@@ -181,7 +189,7 @@ export function LocationPanel() {
               {office && (
                 <Button variant="secondary" onClick={() => enter(office)}>
                   <DoorOpen aria-hidden="true" />
-                  {t("world.interior.enterOffice")}
+                  {t(!isHome(office) ? "world.interior.enterOffice" : ownsHome(office) ? "housing.enter" : "housing.lookAround")}
                 </Button>
               )}
               <Button variant="secondary" onClick={close}>

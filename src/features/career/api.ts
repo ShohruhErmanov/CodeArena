@@ -3,8 +3,9 @@ import { api } from "@/lib/api/client";
 
 /** Identity, tutorial and messages. The server decides what is done and pays; the client only tells what happened. */
 export type EmploymentLevel = "JUNIOR" | "JUNIOR_PLUS" | "MIDDLE" | "SENIOR" | "LEAD" | "ENGINEERING_MANAGER" | "TECHNICAL_DIRECTOR";
-export type HomeCode = "starter-home";
-export type EquipmentCode = "bed" | "desk" | "computer" | "monitor" | "keyboard-mouse" | "desk-chair" | "router" | "wardrobe" | "bookshelf" | "desk-lamp";
+export type HomeCode = "starter-home" | "improved-apartment" | "premium-apartment" | "luxury-home";
+export type EquipmentCode = "bed" | "desk" | "computer" | "monitor" | "keyboard-mouse" | "desk-chair" | "router" | "wardrobe" | "bookshelf" | "desk-lamp"
+  | "kitchen" | "dining-table" | "sofa" | "kitchen-island" | "television" | "fireplace" | "piano";
 export interface CareerIdentity {
   level: EmploymentLevel;
   status: "UNEMPLOYED" | "EMPLOYED";

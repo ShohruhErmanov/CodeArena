@@ -10,7 +10,7 @@ import { api, ApiRequestError } from "@/lib/api/client";
 import PayPage from "@/pages/PayPage";
 import type { Payroll, Payslip } from "./api";
 
-const rules = { sprintTickets: 3, performancePercent: 10, roundsOfChanges: 1, hoursBetween: 20 };
+const rules = { sprintTickets: 3, performancePercent: 10, roundsOfChanges: 1, hoursBetween: 20, upkeepMaxPercent: 50 };
 const slip = (over: Partial<Payslip> = {}): Payslip => ({
   id: "p1", company: { code: "firm", name: "Firmacha" }, title: "Junior developer", sprint: 1, closedAt: "2026-12-29T10:00:00Z", amount: 13_100, payableAt: "2026-12-29T10:00:00Z", paidAt: "2026-12-29T10:00:00Z",
   items: [{ kind: "BASE", accepted: 3, amount: 10_000 }, { kind: "TICKET", ticket: "a", title: "Show the date", amount: 700 }, { kind: "TICKET", ticket: "b", title: "Sort the list", amount: 700 }, { kind: "TICKET", ticket: "c", title: "Fix the total", amount: 700 }, { kind: "PERFORMANCE", percent: 10, amount: 1000 }], ...over,
@@ -56,6 +56,12 @@ it("shows every line of a payslip, what is paid, and when the rest comes", async
   for (const said of ["at least 20 hours", "no more than 1 round of changes, 10%", "no value in real money", "Learning simulation"]) expect(host.textContent).toContain(said);
   // Reading them may have paid one: the wallet is read again.
   expect(wallet).toHaveBeenCalled();
+});
+
+it("shows the upkeep of a home as a line that takes away, and says where its limit is", async () => {
+  await show(payroll([slip({ amount: 12_500, items: [...slip().items, { kind: "UPKEEP", home: "improved-apartment", amount: -600 }] })]));
+  expect(host.querySelector("article")!.textContent).toContain("Upkeep: Improved apartment−600");
+  expect(host.textContent).toContain("at most 50% of it, and never from the wallet");
 });
 
 it("says how the first payslip comes about, and what is wrong when there is no answer", async () => {

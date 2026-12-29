@@ -1,7 +1,8 @@
 import type { AssetId } from "../../three/loaders/assetRegistry";
 
 /** The buildings that can be walked into, by their building (and location) id. */
-export type InteriorId = "nodejs-building" | "expressjs-building" | "starter-home";
+export type HomeId = "starter-home" | "improved-apartment" | "premium-apartment" | "luxury-home";
+export type InteriorId = "nodejs-building" | "expressjs-building" | HomeId;
 
 /**
  * A plan is in room coordinates, metres: x to the right, z towards the entrance wall (+Z, like the building's own
@@ -103,6 +104,10 @@ export interface SurfaceStyle {
 export interface InteriorPlan {
   id: InteriorId;
   asset: Extract<AssetId, "nodeOffice" | "expressStudio" | "starterHome">;
+  /** A second file with more pieces, loaded only where the plan needs one of them. */
+  extra?: Extract<AssetId, "homeFurniture">;
+  /** Set when a home has bought furniture in it: changes with what stands there. */
+  look?: string;
   width: number;
   depth: number;
   height: number;
@@ -126,4 +131,22 @@ export interface InteriorPlan {
   racks: readonly { x: number; z: number; rot: number }[];
   /** What the laptops show, in turn. */
   laptopTiles: readonly string[];
+}
+
+/** The places for bought furniture; codes of SLOTS in backend/src/config/homes.ts. */
+export type SlotCode = "computer" | "monitor" | "chair" | "seat" | "rug" | "plant" | "lamp" | "wall" | "kitchen" | "display";
+export interface SlotPlace {
+  x: number;
+  z: number;
+  y?: number;
+  rot?: number;
+  /** x and z are a point of a wall: the thing stands in front of it, as deep as it is. */
+  against?: boolean;
+  /** The piece of the home that makes room. */
+  instead?: string;
+}
+/** A home: a room with a place for everything one can buy. */
+export interface HomePlan extends InteriorPlan {
+  id: HomeId;
+  slots: Readonly<Record<SlotCode, SlotPlace>>;
 }

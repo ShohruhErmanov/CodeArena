@@ -37,15 +37,46 @@ const SOLID_PIECES: Readonly<Record<string, readonly [number, number, number]>> 
   "home-plant": [0.55, 0.95, 0.55],
 };
 
+/** The dearer homes and what can be bought for them (scripts/blender/home_furniture.py). */
+const HOME_FURNITURE: typeof SOLID_PIECES = {
+  "large-bed": [1.8, 1.06, 2.15],
+  kitchen: [3, 2.1, 0.64],
+  "kitchen-island": [1.8, 1.02, 0.8],
+  "bar-stool": [0.38, 0.7, 0.38],
+  "dining-table": [1.7, 1.19, 0.85],
+  "dining-chair": [0.45, 0.83, 0.47],
+  "home-sofa": [2.2, 0.84, 0.9],
+  "low-table": [1.1, 0.47, 0.55],
+  television: [1.8, 1.46, 0.43],
+  fireplace: [1.6, 1.37, 0.5],
+  piano: [1.52, 1.26, 0.62],
+  "piano-stool": [0.52, 0.5, 0.32],
+  workstation: [0.24, 0.51, 0.5],
+  "ergonomic-chair": [0.64, 1.21, 0.64],
+  "reading-chair": [0.8, 1.06, 0.94],
+  loveseat: [1.5, 0.8, 0.85],
+  monstera: [0.6, 0.96, 0.6],
+  "olive-tree": [0.5, 1.77, 0.5],
+  "floor-lamp": [0.42, 1.6, 0.42],
+  "arc-lamp": [0.36, 2.08, 0.36],
+  aquarium: [1, 1.26, 0.45],
+  telescope: [0.62, 1.48, 1.02],
+};
+/** On a wall, a table or the floor: nobody bumps into these. */
+const FLAT = new Set(["second-monitor", "coffee-machine", "round-rug", "woven-rug", "framed-print", "wood-relief"]);
+export const hangsOrLies = (piece: string): boolean => FLAT.has(piece);
+/** Whether a piece is in the second file of the homes. */
+export const isHomeFurniture = (piece: string): boolean => FLAT.has(piece) || Object.hasOwn(HOME_FURNITURE, piece);
+
 /** Pieces that turn about their own middle: a circle stands in for them, so any angle works. */
-const ROUND = new Set(["lounge-chair", "office-chair", "studio-chair", "round-table", "potted-plant", "snake-plant", "leaf-plant", "bin", "home-chair", "home-armchair", "home-plant"]);
+const ROUND = new Set(["lounge-chair", "office-chair", "studio-chair", "round-table", "potted-plant", "snake-plant", "leaf-plant", "bin", "home-chair", "home-armchair", "home-plant", "bar-stool", "dining-chair", "ergonomic-chair", "monstera", "olive-tree", "floor-lamp", "arc-lamp"]);
 export const isRound = (piece: string): boolean => ROUND.has(piece);
 
 /** The studio's own models behind a shared name. */
 const STUDIO_PIECES: typeof SOLID_PIECES = { shelves: [1.3, 1.9, 0.42], "coffee-table": [1.2, 0.39, 0.6] };
 
-export function pieceSize(asset: InteriorPlan["asset"], piece: string): readonly [number, number, number] | undefined {
-  return (asset === "expressStudio" ? STUDIO_PIECES[piece] : undefined) ?? SOLID_PIECES[piece];
+export function pieceSize(asset: InteriorPlan["asset"] | "homeFurniture", piece: string): readonly [number, number, number] | undefined {
+  return (asset === "expressStudio" ? STUDIO_PIECES[piece] : undefined) ?? SOLID_PIECES[piece] ?? HOME_FURNITURE[piece];
 }
 
 export const RACK = { width: 0.8, height: 2.15, depth: 1 } as const;

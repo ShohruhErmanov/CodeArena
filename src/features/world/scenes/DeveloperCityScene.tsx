@@ -60,6 +60,7 @@ import { ComputerCamera } from "@/features/interiors/computers/ComputerCamera";
 import { computerById } from "@/features/interiors/computers/computers";
 import { useComputerStore } from "@/features/interiors/computers/computerStore";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
+import { useOwnedHomes } from "@/features/interiors/ownedHomes";
 import { interiorWorld } from "@/features/interiors/room";
 import { Interior } from "@/features/interiors/scene/Interior";
 import { InteriorDoor } from "@/features/interiors/scene/InteriorDoor";
@@ -107,6 +108,8 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
   const inside = exploring ? insideId : null;
   const computerId = useComputerStore((s) => s.computerId);
   const computer = inside && computerId ? computerById(computerId) : undefined;
+  // Bought furniture changes what one bumps into.
+  useOwnedHomes();
   const activeWorld = inside ? interiorWorld(inside) : world;
   const measuring = usePerformance((s) => s.on);
   const seated = useVehicleStore((s) => s.phase === "seated");

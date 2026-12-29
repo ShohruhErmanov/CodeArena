@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Coins } from "@/features/economy/components/Coins";
+import { signed } from "@/features/economy/words";
 import { useI18n, useT } from "@/i18n";
 import type { PayItem, Payroll, PayState, Payslip } from "./api";
 
@@ -13,8 +14,9 @@ function Line({ item, sprintTickets }: { item: PayItem; sprintTickets: number })
   const { t, number } = useI18n();
   const text = item.kind === "BASE" ? t("payroll.item.base", { accepted: item.accepted, tickets: sprintTickets })
     : item.kind === "TICKET" ? t("payroll.item.ticket", { title: item.title })
-      : t("payroll.item.performance", { percent: item.percent });
-  return <tr className="align-baseline"><th scope="row" className="py-1.5 pr-4 text-left font-normal">{text}</th><td className="py-1.5 text-right tabular-nums">{number(item.amount)}</td></tr>;
+      : item.kind === "PERFORMANCE" ? t("payroll.item.performance", { percent: item.percent })
+        : t("payroll.item.upkeep", { home: t(`housing.homes.${item.home}.name`) });
+  return <tr className="align-baseline"><th scope="row" className="py-1.5 pr-4 text-left font-normal">{text}</th><td className="py-1.5 text-right tabular-nums">{item.amount < 0 ? signed(number, item.amount) : number(item.amount)}</td></tr>;
 }
 
 export function PayslipCard({ payslip, sprintTickets }: { payslip: Payslip; sprintTickets: number }) {
@@ -46,6 +48,7 @@ export function PayRules({ rules }: Pick<Payroll, "rules">) {
       <li>{t("payroll.rule.performance", { percent: rules.performancePercent, count: rules.roundsOfChanges })}</li>
       <li>{t("payroll.rule.days", { hours: rules.hoursBetween })}</li>
       <li>{t("payroll.rule.once")}</li>
+      <li>{t("payroll.rule.upkeep", { percent: rules.upkeepMaxPercent })}</li>
     </ul>
   );
 }

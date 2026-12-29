@@ -14,7 +14,7 @@ the payslip page says so.
 | Ticket bonus | the contract's bonus for each completed ticket | Always |
 | Clean sprint | 10% of the base | Every planned ticket is completed, each after no more than one round of changes |
 
-- **Nothing completed, no payslip.** Nothing is ever taken away.
+- **Nothing completed, no payslip.** Nothing is ever taken from the wallet. Since Phase 7 a payslip can carry the upkeep of a bought home, at most half of it.
 - **20 hours** lie between two paydays of one player. A sprint closed sooner gets its payslip at once, with the day it will be paid, and is paid by itself then.
 - **Resigning** closes the open sprint, and its completed tickets are paid too.
 - A ticket is completed once in a player's life, so it is paid once.
@@ -48,7 +48,7 @@ A full clean sprint of a junior at the middle of the band is 13,100 coins, of an
 - The 20 hours count for the player, not for the contract. Otherwise resigning and starting again would skip them.
 - One transaction for each payslip instead of one for each line; the lines stand in the payslip.
 - The raise after five sprints is not built: today's tickets are enough for three sprints at a company. It belongs to Phase 8.
-- Upkeep comes with homes in Phase 7, and so does its test ("upkeep never exceeds the payslip").
+- Upkeep came with homes the same day, and so did its test ("upkeep never exceeds the payslip"): [PHASE_7_HOMES.md](PHASE_7_HOMES.md).
 - Completed tickets give no XP or REP yet: Phase 8.
 
 ## Checks (2026-12-29, development computer)
@@ -63,7 +63,7 @@ A full clean sprint of a junior at the middle of the band is 13,100 coins, of an
 | Browser, test database, Karvonsoy | Clean sprint paid at the merge of its last ticket (9,500 + 3 × 700 + 950 = 12,550); a sprint closed early with one ticket waits and is paid by the server without a visit; resigning in the middle of a sprint; messages; payslips in Uzbek and at phone width in Russian; the daily limit in the café |
 
 The tests of the design, and where they are: two registrations at once (`economy.test.ts`), three clicks on the last merge pay one sprint, an unaccepted ticket pays nothing, the ledger's sum equals
-the balance, no endpoint accepts an amount (`payroll.test.ts`, integration), the model with the real numbers (`payroll.test.ts`, unit). Upkeep does not exist yet.
+the balance, no endpoint accepts an amount (`payroll.test.ts`, integration), the model with the real numbers (`payroll.test.ts`, unit). Upkeep: Phase 7.
 
 The contract in the browser check was put into the test database by hand, and waiting 20 hours was simulated by moving the payday.
 

@@ -87,7 +87,7 @@ Electric scooter (2026-12-28, `src/features/scooter/`, `docs/3d/SCOOTER.md`, `as
 (CC BY 4.0, credit on `/credits` must stay). While `onScooter()` its system (priority -0.5) owns the player's body; it grants and saves nothing.
 Look of the picture (2026-12-26, `docs/3d/GRAPHICS_LOOK.md`): AgX with a grade (`src/three/lighting/cityLook.ts`), post stage on High and Ultra (`src/three/postprocessing/`, called by
 `ProgramGate`; nothing else may take over rendering), street lamps in one light map (`lampField.ts`; moving things take `addLamplight`). Ultra is chosen by hand only and has the tier `high`.
-Career simulator (2026-12-26, `docs/career-simulator/`, phase by phase after the owner's approval; done: `PHASE_1_NEW_PLAYER.md`, `PHASE_2_COMPANIES.md`, `PHASE_3_RECRUITMENT.md`, `PHASE_4_EMPLOYMENT.md`, `PHASE_5_WORK.md`, `PHASE_6_SALARY.md`): identity, tutorial, messages and starter home in
+Career simulator (2026-12-26, `docs/career-simulator/`, phase by phase after the owner's approval; done: `PHASE_1_NEW_PLAYER.md`, `PHASE_2_COMPANIES.md`, `PHASE_3_RECRUITMENT.md`, `PHASE_4_EMPLOYMENT.md`, `PHASE_5_WORK.md`, `PHASE_6_SALARY.md`, `PHASE_7_HOMES.md`): identity, tutorial, messages and starter home in
 `backend/src/modules/{career-identity,tutorial,notifications}`, client `src/features/career/`, room `interiors/plans/starterHome.ts` (`asset:starter-home`). The employment level (Junior) is not the CodeArena rank.
 Fictional companies and vacancies (2026-12-27): `backend/prisma/seed-data/companies/` in three languages, seeded alone with `npm --prefix backend run db:seed:companies`, read-only API
 `backend/src/modules/companies`, pages and notes `src/features/companies/`; pay bands follow `SPRINT_PAY` in `config/economy.ts`, a person's `staffId` must exist in the building's layout.
@@ -99,6 +99,8 @@ Daily work (2026-12-29, `PHASE_5_WORK.md`): `backend/src/modules/work` (24 ticke
 client `src/features/work/`, pages `/work` and `/work/tickets/:code`. Pull requests are simulated and say so. Every ticket needs a reference solution and careless variants in `backend/test/unit/work-solutions.ts`.
 Salary (2026-12-29, `PHASE_6_SALARY.md`): `backend/src/modules/payroll`, client `src/features/payroll/`, page `/career/pay`. Whatever closes a sprint calls `PayrollService.issue` in its transaction; numbers are
 `PAYROLL` and `SIDE_JOBS_PER_DAY` in `config/economy.ts` (all side jobs together 8,000 a day). Payslips are immutable except for being paid once; lock career identity, profile, wallet.
+Homes (2026-12-29, `PHASE_7_HOMES.md`): `backend/src/modules/housing`, numbers and codes in `backend/src/config/homes.ts`, client `src/features/housing/`, page `/career/home`, rooms `interiors/plans/{home,homes,furnished}.ts`
+(`asset:home-furniture`; read a home's plan with `planOf`). Furniture is looks only. Upkeep is a line of the payslip, at most half of it, for the dearest home owned: never charge the wallet for it.
 Preview frames never fire `submit` without `allow-forms`: `FORMS` in `practice/script/sandboxDocument.ts` does it; keep the sandbox at `allow-scripts`. Backend unit tests run in a quarter of the cores (`backend/vitest.config.ts`), or sandboxes time out.
 Missions of later phases stay closed on the server until they work; `tests/career-config.test.ts` compares server codes with the client's words and places.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.

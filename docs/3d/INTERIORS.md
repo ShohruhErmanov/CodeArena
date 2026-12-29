@@ -9,7 +9,7 @@ here is entered from there: reception, "About this building", "Enter the office"
 in front of the door. If the model's rooms cannot be loaded, **E** at the door enters this office directly.
 
 Since 2026-12-26 a third room uses this system: the starter home (`plans/starterHome.ts`, place from `sites.ts`, no team), whose computer opens the
-player's own programs instead of a practice (`docs/career-simulator/PHASE_1_NEW_PLAYER.md`).
+player's own programs instead of a practice (`docs/career-simulator/PHASE_1_NEW_PLAYER.md`). Since 2026-12-29 there are four homes, see "Homes" below.
 
 ## For the player
 
@@ -73,6 +73,24 @@ the soft spots under the feet. They are scenery: nothing can be asked of them an
 - The Low tier leaves out those marked `extra`; with reduced motion they hold still. The city's own crowd rests while the
   player is inside.
 - `people/staff.test.ts` checks chairs, reach, free doors and seats, and minutes of walking without a touch.
+
+## Homes (added 2026-12-29)
+
+Four rooms in the Garden Quarter; what they are for: `docs/career-simulator/PHASE_7_HOMES.md`.
+
+| File | What it does |
+|---|---|
+| `plans/home.ts` | Parts the homes share: the desk, the television, the table, curtains, inner walls |
+| `plans/starterHome.ts`, `plans/homes.ts` | The four rooms, each with a place for every kind of furniture (`slots`) |
+| `plans/furnished.ts` | The plan with the bought things in their places; what they replace goes away |
+| `homes.ts`, `ownedHomes.ts` | Which plan is shown now. Bought things stand only in the home the player lives in |
+| `sites.ts` | The houses of the open world whose doors lead in |
+
+- Use `planOf` or `usePlan` for a home, not `INTERIORS`: the furnished plan has other walls to bump into and another picture on the screens.
+- Furniture comes from two files, `starter-home.glb` and `home-furniture.glb`; the screen stays dark until both stand in the room.
+- A home that is not owned can be entered to look around. Its computers are off.
+- A new thing: model in `scripts/blender/home_furniture.py`, size in `pieceSizes.ts`, entry in `furnished.ts` and `backend/src/config/homes.ts`, words in `src/i18n/messages/housing.ts`.
+  `interiors.test.ts` then checks it in every home.
 
 ## Adding or changing furniture
 

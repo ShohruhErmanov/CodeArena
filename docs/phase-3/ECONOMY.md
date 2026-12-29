@@ -67,6 +67,7 @@ These are side jobs of the city. A career at one of the fictional companies is s
   The best timed product counts, plus the shoes.
 - Dealerships: every car can be bought with coins, or with XP as before.
 - Auto Service: a new colour for an own car that stands in front of it.
+- Homes and furniture, with the sources `HOME` and `FURNITURE`: [PHASE_7_HOMES.md](../career-simulator/PHASE_7_HOMES.md). Upkeep is a line of the payslip, not a payment.
 
 ## Endpoints
 
@@ -83,6 +84,7 @@ These are side jobs of the city. A career at one of the fictional companies is s
 | `POST /jobs/shifts/:id/quit` | Leaves the shift without pay |
 | `POST /vehicles/:id/paint` `{color}` | Repaints an own car |
 | `GET /payroll` | Payslips; pays the ones that are due |
+| `/housing` (five endpoints) | Homes and furniture, see [PHASE_7_HOMES.md](../career-simulator/PHASE_7_HOMES.md) |
 
 No request carries an amount, a price or a balance; unknown fields are refused.
 

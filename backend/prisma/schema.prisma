@@ -78,6 +78,7 @@ model User {
   tickets               TicketAssignment[]
   payslips              PayrollRecord[]
   homes                 HomeOwnership[]
+  furniture             FurnitureOwnership[]
   tutorialProgress      TutorialProgress[]
   notifications         Notification[]
   onboarding            PlayerOnboarding?
@@ -292,6 +293,9 @@ enum AuditAction {
   TICKET_COMPLETED
   PROBATION_PASSED
   PAYROLL_PAID
+  HOME_PURCHASED
+  HOME_CHANGED
+  FURNITURE_PURCHASED
 }
 
 /// Append-only (UPDATE/DELETE rejected by a trigger, see the migration).
@@ -1012,6 +1016,24 @@ model HomeOwnership {
 
   @@unique([userId, homeCode])
   @@map("home_ownerships")
+}
+
+/// Furniture and equipment a player bought (catalogue: src/config/homes.ts). It stands in every home of the player; one thing
+/// at a time in each place (partial unique index in migration).
+model FurnitureOwnership {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  itemCode   String   @map("item_code") @db.VarChar(40)
+  /// Its place in a home, copied from the catalogue.
+  slot       String   @db.VarChar(20)
+  pricePaid  Int      @map("price_paid")
+  inUse      Boolean  @map("in_use")
+  acquiredAt DateTime @default(now()) @map("acquired_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, itemCode])
+  @@map("furniture_ownerships")
 }
 
 enum TutorialMissionStatus {

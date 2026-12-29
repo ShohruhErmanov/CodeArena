@@ -1,5 +1,6 @@
 import { raycastColliders, type CollisionWorld } from "@/features/character/physics/collision";
-import { INTERIORS } from "../plans";
+import { ownsHome } from "../ownedHomes";
+import { INTERIORS, isHome } from "../plans";
 import { FLOOR_Y, toWorld } from "../room";
 import { laptopScreens } from "../screens/laptops";
 import type { InteriorId, InteriorPlan, Screen } from "../types";
@@ -55,11 +56,9 @@ function toComputer(plan: InteriorPlan, screen: Screen, index: number): Computer
 
 const computersOf = (plan: InteriorPlan): Computer[] => [...plan.screens.filter((s) => s.computer), ...laptopScreens(plan)].map((s, i) => toComputer(plan, s, i));
 
-export const COMPUTERS: Readonly<Record<InteriorId, readonly Computer[]>> = {
-  "nodejs-building": computersOf(INTERIORS["nodejs-building"]),
-  "expressjs-building": computersOf(INTERIORS["expressjs-building"]),
-  "starter-home": computersOf(INTERIORS["starter-home"]),
-};
+export const COMPUTERS: Readonly<Record<InteriorId, readonly Computer[]>> = Object.fromEntries(Object.values(INTERIORS).map((plan) => [plan.id, computersOf(plan)])) as Record<InteriorId, Computer[]>;
+/** Those the player may sit down at: not in a home that is only being looked at. */
+export const computersIn = (id: InteriorId): readonly Computer[] => (isHome(id) && !ownsHome(id) ? [] : COMPUTERS[id]);
 
 const BY_ID = new Map(Object.values(COMPUTERS).flat().map((c) => [c.id, c]));
 export const computerById = (id: string): Computer | undefined => BY_ID.get(id);

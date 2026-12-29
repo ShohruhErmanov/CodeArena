@@ -7,14 +7,15 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { QualityProfile } from "@/features/world/config/quality";
 import { useWorldStore } from "@/features/world/store/worldStore";
 import type { LightMode } from "@/three/lighting/atmosphere";
-import { assetUrl, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
+import { assetUrl, MODEL_ASSETS, type AssetId } from "@/three/loaders/assetRegistry";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
 import { useDisposables } from "@/three/utils/useDisposables";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useInteriorStore } from "../interiorStore";
 import { hasCrew } from "../people/crew";
 import { OfficePeople } from "../people/OfficePeople";
-import { RACK } from "../pieceSizes";
+import { usePlan } from "../homes";
+import { isHomeFurniture, RACK } from "../pieceSizes";
 import { INTERIORS } from "../plans";
 import { FLOOR_Y } from "../room";
 import { SCREENS } from "../screens";
@@ -205,16 +206,31 @@ function Shell({ plan, shadows }: { plan: InteriorPlan; shadows: boolean }) {
   );
 }
 
-function Furniture({ plan, shadows }: { plan: InteriorPlan; shadows: boolean }) {
-  const { scene } = useManagedGLTF(assetUrl(MODEL_ASSETS[plan.asset]));
+/** The pieces of the plan that are in this file. */
+function Furniture({ plan, asset, shadows }: { plan: InteriorPlan; asset: AssetId; shadows: boolean }) {
+  const { scene } = useManagedGLTF(assetUrl(MODEL_ASSETS[asset]));
+  const pieces = useMemo(() => (plan.extra ? plan.furniture.filter((p) => isHomeFurniture(p.piece) === (asset === plan.extra)) : plan.furniture), [plan, asset]);
   const groupRef = useRef<Group>(null);
-  const { glow } = useDisposables(() => ({ glow: new MeshBasicMaterial({ color: "#ffedcf", toneMapped: false }) }));
+  // Lamps share one warm white; the second file has a fire, an aquarium and lit fans, which keep their own colours.
+  const { glow } = useDisposables(() => ({ glow: new MeshBasicMaterial({ ...(asset === "homeFurniture" ? { vertexColors: true } : { color: "#ffedcf" }), toneMapped: false }) }));
   useLayoutEffect(() => {
-    const furniture = furnish(scene, plan.furniture, glow, shadows);
+    const furniture = furnish(scene, pieces, glow, shadows);
     groupRef.current?.add(...furniture.meshes);
     return furniture.dispose;
-  }, [scene, plan, glow, shadows]);
+  }, [scene, pieces, glow, shadows]);
   return <group ref={groupRef} name="office-furniture" />;
+}
+
+/** Counts itself while a file is still on its way. */
+function Pending({ count }: { count: RefObject<number> }) {
+  useLayoutEffect(() => track(count), [count]);
+  return null;
+}
+function track(count: RefObject<number>): () => void {
+  count.current += 1;
+  return () => {
+    count.current -= 1;
+  };
 }
 
 interface InteriorProps {
@@ -228,17 +244,18 @@ interface InteriorProps {
 
 /** One office: its shell, furniture, screens, lamps and the view from its windows. Exists only while the player is in it. */
 export function Interior({ id, light, profile, cityRef, playerRef, reducedMotion }: InteriorProps) {
-  const plan = INTERIORS[id];
+  const plan = usePlan(id);
   const [cx, cz] = siteOf(id).center;
   const roomRef = useRef<Group>(null);
   const loaded = useWorldStore((s) => Object.values(s.assets).filter((a) => a.status === "loaded").length);
   const frames = useRef(-1);
+  const pending = useRef(0);
   const onTaken = useCallback(() => {
     if (frames.current < 0) frames.current = 0;
   }, []);
   // The first frames compile shaders and upload textures: the screen stays dark for them.
   useFrame(() => {
-    if (frames.current < 0 || frames.current > 4) return;
+    if (frames.current < 0 || frames.current > 4 || pending.current > 0) return;
     if (++frames.current === 4) useInteriorStore.getState().ready();
   });
   const signs = useMemo(() => plan.signs, [plan]);
@@ -246,9 +263,15 @@ export function Interior({ id, light, profile, cityRef, playerRef, reducedMotion
   return (
     <group ref={roomRef} name={`interior-${id}`} position={[cx, FLOOR_Y, cz]}>
       <Lighting plan={plan} light={light} profile={profile} />
-      <Shell plan={plan} shadows={profile.shadows} />
-      <Furniture plan={plan} shadows={profile.shadows} />
-      <Screens plan={plan} />
+      {/* Bought furniture can come and go while the player sits at the computer: shell and screens are then built again. */}
+      <Shell key={`shell:${plan.look}`} plan={plan} shadows={profile.shadows} />
+      <Furniture plan={plan} asset={plan.asset} shadows={profile.shadows} />
+      {plan.extra && (
+        <Suspense fallback={<Pending count={pending} />}>
+          <Furniture plan={plan} asset={plan.extra} shadows={profile.shadows} />
+        </Suspense>
+      )}
+      <Screens key={`screens:${plan.look}`} plan={plan} />
       {signs.map((s) => (
         <Text key={s.text} font={fontUrl} position={[s.x, s.y, s.z]} rotation-y={(s.rot * Math.PI) / 180} fontSize={s.size} color={s.color} anchorX="center" anchorY="middle" material-toneMapped={false}>
           {s.text}
@@ -262,7 +285,7 @@ export function Interior({ id, light, profile, cityRef, playerRef, reducedMotion
           </Suspense>
         </ErrorBoundary>
       </group>
-      <WindowViews plan={plan} cityRef={cityRef} roomRef={roomRef} playerRef={playerRef} scenery={`${light}:${loaded}`} onTaken={onTaken} />
+      <WindowViews plan={INTERIORS[id]} cityRef={cityRef} roomRef={roomRef} playerRef={playerRef} scenery={`${light}:${loaded}`} onTaken={onTaken} />
     </group>
   );
 }

@@ -6,6 +6,7 @@ import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
 import { areaPath } from "@/features/practice/area/areas";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { isHome } from "../plans";
 import { computerById, type Computer } from "./computers";
 import { useComputerStore } from "./computerStore";
 import { MARGIN } from "./flight";
@@ -55,7 +56,7 @@ export function ComputerScreen() {
   const computer = computerId ? computerById(computerId) : undefined;
 
   const practice = practiceOf(computer);
-  const atHome = computer?.interiorId === "starter-home";
+  const atHome = computer !== undefined && isHome(computer.interiorId);
   const navigate = useNavigate();
 
   useEffect(() => {

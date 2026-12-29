@@ -1,4 +1,6 @@
 import { missionTitle } from "@/features/career/words";
+import type { HomeCode } from "@/features/career/api";
+import type { FurnitureCode } from "@/features/housing/api";
 import type { TFunction } from "@/i18n";
 import type { CoinTransaction, JobCode, ProductCode } from "./api";
 
@@ -18,6 +20,10 @@ export function transactionText(t: TFunction, { source, code, description }: Coi
       return t("economy.sources.TUTORIAL", { name: missionTitle(t, code) });
     case "PAYROLL":
       return t("economy.sources.PAYROLL", { name: description, number: code });
+    case "HOME":
+      return t(`housing.homes.${code as HomeCode}.name`);
+    case "FURNITURE":
+      return t(`housing.items.${code as FurnitureCode}`);
     case "REPAINT":
       return t("economy.sources.REPAINT");
     case "REGISTRATION":

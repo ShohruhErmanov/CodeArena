@@ -1,7 +1,8 @@
 import type { Look } from "@/features/world/people/look";
 import { KEYBOARD_REACH, type SeatHeights } from "@/features/world/people/seated";
 import { at, chairOf, keyboardOf } from "../plans/layout";
-import type { InteriorId } from "../types";
+import { isHome } from "../plans";
+import type { HomeId, InteriorId } from "../types";
 
 /** What a model of the city's people wears here. */
 type Outfit = Omit<Look, "rig" | "scale">;
@@ -143,7 +144,7 @@ const EXPRESS_CREW: Crew = {
 };
 
 /** The rooms with a team; the player lives alone at home. */
-export type OfficeId = Exclude<InteriorId, "starter-home">;
-export const hasCrew = (id: InteriorId): id is OfficeId => id !== "starter-home";
+export type OfficeId = Exclude<InteriorId, HomeId>;
+export const hasCrew = (id: InteriorId): id is OfficeId => !isHome(id);
 
 export const CREWS: Readonly<Record<OfficeId, Crew>> = { "nodejs-building": NODE_CREW, "expressjs-building": EXPRESS_CREW };

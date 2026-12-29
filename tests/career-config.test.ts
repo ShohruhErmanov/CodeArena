@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { HOMES, STARTER_HOME } from "../backend/src/config/homes";
+import { FURNITURE, HOMES, SLOTS, STARTER_HOME } from "../backend/src/config/homes";
 import { CAREER_QUIZ, CURRENT_PHASE, PROVEN_STEPS, TUTORIAL } from "../backend/src/config/tutorial";
 import { WORK_LIMITS } from "../backend/src/config/work";
 import { LIMITS } from "@/features/work/api";
 import { objectiveOf, pageOf } from "@/features/career/objective";
 import type { StepCode } from "@/features/career/api";
-import { STARTER_HOME as ROOM } from "@/features/interiors/plans/starterHome";
+import { isHomeFurniture } from "@/features/interiors/pieceSizes";
+import { INTERIORS, isHome } from "@/features/interiors/plans";
+import type { HomeId } from "@/features/interiors/types";
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
 import { planRoute } from "@/features/navigation/route/planner";
 import { SPAWN } from "@/features/character/runtime";
 import { CATALOGS } from "@/i18n/messages";
 import { career } from "@/i18n/messages/career";
+import { housing } from "@/i18n/messages/housing";
 
 /** The server's missions and homes against the city and the texts of the client. */
 describe("the tutorial", () => {
@@ -48,17 +51,32 @@ describe("missions done on a page", () => {
   });
 });
 
-describe("the starter home", () => {
-  const home = HOMES.find((h) => h.code === STARTER_HOME)!;
-  it("is the room and the place of the city", () => {
-    expect(ROOM.id).toBe(STARTER_HOME);
-    expect(LOCATIONS_BY_ID.has(STARTER_HOME)).toBe(true);
-    for (const locale of ["en", "uz", "ru"] as const) expect(CATALOGS[locale]).toHaveProperty(["career", "home", "profile", "homes", STARTER_HOME]);
+describe("the homes", () => {
+  it("are the server's homes, each a room and a place of the city one can walk to", () => {
+    expect(Object.keys(INTERIORS).filter(isHome).sort()).toEqual(HOMES.map((h) => h.code).sort());
+    expect(Object.keys(housing.en.homes)).toEqual(HOMES.map((h) => h.code));
+    expect(HOMES[0]!.code).toBe(STARTER_HOME);
+    for (const { code } of HOMES) {
+      const place = LOCATIONS_BY_ID.get(code)!;
+      const outcome = planRoute(SPAWN, { x: place.point[0], z: place.point[1] }, "walk");
+      expect(outcome.ok && outcome.route.gap, code).toBeLessThan(place.radius);
+      for (const locale of ["en", "uz", "ru"] as const) expect(CATALOGS[locale]).toHaveProperty(["world", "places", code, "name"]);
+    }
   });
-  it("holds everything the server says it holds, with a name for each", () => {
-    expect(Object.keys(career.en.home.inventory.items).sort()).toEqual([...home.equipment].sort());
-    const pieces = new Set(ROOM.furniture.map((f) => f.piece));
-    const piece: Record<string, string> = { desk: "home-desk", "desk-chair": "home-chair", "keyboard-mouse": "keyboard", bookshelf: "bookcase" };
-    for (const code of home.equipment) expect(pieces.has(piece[code] ?? code), code).toBe(true);
+
+  it("hold everything the server says they hold, with a name for each", () => {
+    expect(Object.keys(career.en.home.inventory.items).sort()).toEqual([...new Set(HOMES.flatMap((h) => h.equipment))].sort());
+    const piece: Record<string, string> = { bed: "bed|large-bed", desk: "home-desk", "desk-chair": "home-chair", "keyboard-mouse": "keyboard", bookshelf: "bookcase", sofa: "home-sofa" };
+    for (const { code, equipment } of HOMES) {
+      const pieces = new Set(INTERIORS[code as HomeId].furniture.map((f) => f.piece));
+      for (const thing of equipment) expect((piece[thing] ?? thing).split("|").some((p) => pieces.has(p)), `${code}: ${thing}`).toBe(true);
+    }
+  });
+
+  it("have a place and a name for all furniture the server sells", () => {
+    expect(Object.keys(housing.en.items).sort()).toEqual(FURNITURE.map((f) => f.code).sort());
+    expect(Object.keys(housing.en.slots).sort()).toEqual([...SLOTS].sort());
+    for (const { code } of HOMES) expect(Object.keys(INTERIORS[code as HomeId].slots).sort()).toEqual([...SLOTS].sort());
+    for (const { code } of FURNITURE) expect(isHomeFurniture(code), code).toBe(true);
   });
 });

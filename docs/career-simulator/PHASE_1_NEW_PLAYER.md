@@ -53,6 +53,7 @@ What the server can prove, it proves (order, questions, one payment). That someb
 Place `starter-home` in the Garden Quarter, a flat behind an existing house (`interiors/sites.ts`), 7.2 by 6 m. It is a third room of the interior system
 (`plans/starterHome.ts`, see [INTERIORS.md](../3d/INTERIORS.md)): same doors, collisions, computers. Its computer opens `HomeDesktop.tsx` instead of a practice. Furniture:
 `npm run asset:starter-home` (`scripts/blender/starter_home.py`, source `assets-src/blender/starter-home.blend`), 579 kB, 10,080 triangles, loaded at its door.
+The other three homes came with [Phase 7](PHASE_7_HOMES.md).
 It holds all ten things of the equipment list; tests compare them, the room with the house, and the server's codes with the client's words.
 
 ## Performance (2026-12-26, development computer, old and new build by turns)

@@ -6,7 +6,8 @@ import type { AreaTravelRequest, TravelRequest } from "@/features/world/store/di
 import { getBuilding } from "@/features/world/config/buildings";
 import { LESSON_PLOTS } from "@/features/frontend-city/config/layout";
 import type { AreaTrack } from "@/features/practice/area/areas";
-import { HOME_BLOCK } from "@/features/interiors/sites";
+import { HOME_SITES } from "@/features/interiors/sites";
+import type { HomeId } from "@/features/interiors/types";
 
 /**
  * What opens when the player interacts:
@@ -16,7 +17,7 @@ import { HOME_BLOCK } from "@/features/interiors/sites";
  * - "practice": a technology building; its button opens that technology's practice area.
  * - "dealership": a car dealership of the open world, to look at from outside.
  * - "venue": a place of the economy: jobs, a shop or a service (features/economy/venues.ts).
- * - "home": the player's own home, entered like the practice offices (features/interiors); the panel is only its fallback.
+ * - "home": a home, entered like the practice offices (features/interiors); the panel sells it to who does not own it yet.
  * - "practice-lesson": a FRONTEND lesson building; its content comes from the Practice catalogue.
  */
 export type LocationPanelKind = "developer-tower" | "district-info" | "preview" | "practice" | "dealership" | "venue" | "home" | "practice-lesson";
@@ -220,26 +221,41 @@ const dealership = (id: DealershipId, areaId: AreaId, text: Pick<AreaLocation, "
   radius: 5,
   panel: "dealership",
 });
-/** Places of the open world. Not in LOCATIONS, whose places are buildings of the old city's districts. */
+/** A home, on the pavement in front of its house. */
+const home = (id: HomeId, z: number, text: Pick<AreaLocation, "name" | "summary" | "description" | "features">): AreaLocation => ({
+  id, ...text, areaId: "residential", buildingId: HOME_SITES[id].block, point: [HOME_SITES[id].center[0], z], arrivalYaw: Math.PI, radius: 3.5, panel: "home",
+});
 /** A place of the economy, in front of a building of the open world that is already there. Its radius is a doorway's. */
 const venue = (id: string, areaId: AreaId, buildingId: string, point: readonly [number, number], arrivalYaw: number, text: Pick<AreaLocation, "name" | "summary" | "description" | "features">): AreaLocation => ({
   id, ...text, areaId, buildingId, point, arrivalYaw, radius: 3.5, panel: "venue",
 });
 
+/** Places of the open world. Not in LOCATIONS, whose places are buildings of the old city's districts. */
 export const AREA_LOCATIONS: readonly AreaLocation[] = [
-  {
-    id: "starter-home",
+  home("starter-home", -203.4, {
     name: "Your Home",
     summary: "A bed, a desk and your first computer.",
     description: "A small rented flat in the residential area. Your career starts at this desk: the computer shows your profile, wallet, belongings and messages.",
-    areaId: "residential",
-    buildingId: HOME_BLOCK,
-    point: [-45.35, -203.4],
-    arrivalYaw: Math.PI,
-    radius: 3.5,
-    panel: "home",
     features: ["A computer with your profile, wallet, belongings and messages", "The steps of a developer's career, with a short quiz"],
-  },
+  }),
+  home("improved-apartment", -203.4, {
+    name: "Improved Apartment",
+    summary: "A home to buy: bedroom, kitchen, table for four.",
+    description: "A brighter home two houses from the starter flat: a bed behind a wall, a full kitchen, a table for four and a sofa.",
+    features: ["Look around before you buy", "Your computer, furniture and equipment move in with you"],
+  }),
+  home("premium-apartment", -203.4, {
+    name: "Premium Apartment",
+    summary: "A home to buy: kitchen island and television.",
+    description: "A wide apartment at the western end of the street, with windows on two sides, a kitchen with an island and a living room with a television.",
+    features: ["Look around before you buy", "Your computer, furniture and equipment move in with you"],
+  }),
+  home("luxury-home", -301.8, {
+    name: "Luxury Home",
+    summary: "A home to buy: fireplace, piano, high ceilings.",
+    description: "The largest home of the Garden Quarter, on its quiet northern street: a high living room with a fireplace, a piano and a garden window.",
+    features: ["Look around before you buy", "Your computer, furniture and equipment move in with you"],
+  }),
   dealership("mercedes-dealership", "business", {
     name: "Mercedes-Benz Showroom",
     summary: "Car dealership of the business quarter.",
