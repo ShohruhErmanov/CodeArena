@@ -5,6 +5,7 @@ import { capturePointer } from "@/lib/pointer";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import { holdVirtualKey, requestInteract, requestJump, setJoystick, setSprintToggle } from "./inputStore";
 import { JOYSTICK_RADIUS as RADIUS, joystickAxes } from "./joystick";
+import { useScooterStore } from "@/features/scooter/store";
 import { useT } from "@/i18n";
 
 function Joystick() {
@@ -128,6 +129,8 @@ export function TouchControls() {
   const t = useT();
   const [sprinting, setSprinting] = useState(false);
   const nearby = useInteractionStore((s) => s.nearbyId);
+  const atScooter = useScooterStore((s) => s.nearby || s.phase === "riding");
+  const riding = useScooterStore((s) => s.phase !== "parked");
   const panelOpen = useInteractionStore((s) => s.openId !== null);
 
   useEffect(() => () => setSprintToggle(false), []);
@@ -149,7 +152,7 @@ export function TouchControls() {
           </ZoomButton>
         </div>
         <div className="pointer-events-auto grid grid-cols-2 gap-3">
-          <ActionButton
+          {!riding && <ActionButton
             label={sprinting ? t("world.touch.stopSprint") : t("world.touch.sprint")}
             active={sprinting}
             onPress={() => {
@@ -159,11 +162,11 @@ export function TouchControls() {
             }}
           >
             <Zap aria-hidden="true" />
-          </ActionButton>
-          <ActionButton label={t("world.touch.jump")} onPress={requestJump}>
+          </ActionButton>}
+          {!riding && <ActionButton label={t("world.touch.jump")} onPress={requestJump}>
             <ArrowBigUpDash aria-hidden="true" />
-          </ActionButton>
-          {nearby && (
+          </ActionButton>}
+          {(nearby || atScooter) && (
             <ActionButton label={t("world.touch.interact")} onPress={requestInteract} className="col-span-2 w-full border-accent/70 bg-accent/30">
               <Hand aria-hidden="true" />
             </ActionButton>

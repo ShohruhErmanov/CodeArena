@@ -26,6 +26,7 @@
     "asset:building-kit": "node scripts/blender/run-blender.mjs scripts/blender/city_kit.py .cache/assets/building-kit.glb assets-src/blender/building-kit.blend buildings",
     "asset:street-props": "node scripts/blender/run-blender.mjs scripts/blender/city_kit.py .cache/assets/street-props.glb assets-src/blender/street-props.blend props",
     "asset:traffic-signals": "node scripts/blender/run-blender.mjs scripts/blender/traffic_signals.py .cache/assets/traffic-signals.glb assets-src/blender/traffic-signals.blend",
+    "asset:scooter": "node scripts/assets/build-scooter.mjs",
     "asset:traffic-cars": "node scripts/assets/build-traffic-cars.mjs",
     "asset:district-settings": "node scripts/assets/build-district-settings.mjs",
     "asset:bird": "node scripts/assets/build-bird.mjs",

@@ -11,6 +11,8 @@ import { useKeyboardInput } from "../input/useKeyboardInput";
 import { TrafficHud } from "@/features/traffic/components/TrafficHud";
 import { VehicleOverlay } from "@/features/vehicles/components/VehicleOverlay";
 import { useVehicleStore } from "@/features/vehicles/store";
+import { ScooterOverlay } from "@/features/scooter/components/ScooterOverlay";
+import { useScooterStore } from "@/features/scooter/store";
 import { InteriorOverlay } from "@/features/company-interiors/components/InteriorOverlay";
 import { useInteriorStore } from "@/features/company-interiors/store";
 
@@ -30,13 +32,16 @@ export function ExploreOverlay() {
   const atEntrance = useInteriorStore((s) => s.phase === "entering" || s.phase === "leaving");
   const atCar = useVehicleStore((s) => s.nearby !== null);
 
+  const atScooter = useScooterStore((s) => s.nearby || s.phase !== "parked");
+
   const walking = useComputerStore((s) => s.phase === "idle");
 
   return (
     <>
-      {onFoot && walking && !atCar && !atEntrance && <InteractionPrompt touch={touch} />}
+      {onFoot && walking && !atCar && !atScooter && !atEntrance && <InteractionPrompt touch={touch} />}
       {touch && onFoot && walking && !atEntrance && <TouchControls />}
       <VehicleOverlay touch={touch} />
+      {walking && !atEntrance && <ScooterOverlay touch={touch} />}
       <TrafficHud touch={touch} />
       <InteriorTransition />
       <InteriorOverlay touch={touch} />

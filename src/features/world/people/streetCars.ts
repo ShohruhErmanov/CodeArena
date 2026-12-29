@@ -1,6 +1,8 @@
 import { getTraffic } from "@/features/traffic/runtime";
 import { reachOf, type TrafficVehicle } from "@/features/traffic/simulation/vehicle";
 import { getVehicleRuntimes, type VehicleRuntime } from "@/features/vehicles/runtime";
+import { WHEELBASE } from "@/features/scooter/config/scooter";
+import { onScooter, scooter } from "@/features/scooter/runtime";
 import type { CarBody } from "./cars";
 import type { Viewer } from "./crowd";
 
@@ -33,6 +35,13 @@ function drivableBody(car: VehicleRuntime): CarBody {
   };
 }
 
+/** The player on the scooter: light and narrow, so a hit costs it most of its speed. */
+const scooterBody = (): CarBody => ({
+  id: "scooter", x: 0, z: 0, yaw: 0, speed: 0, turn: 0, braking: 0, careful: false, half: 0.28, front: 0.6, rear: 0.58,
+  onHit: () => (scooter.ride.speed *= 0.35),
+  onBlocked: () => (scooter.ride.speed = 0),
+});
+
 /** Of a car of the traffic, for those who fill in where it is. */
 export function trafficBody(v: TrafficVehicle): CarBody {
   const { front, rear } = reachOf(v.shape);
@@ -57,6 +66,10 @@ export function streetCars(viewer: Viewer): readonly CarBody[] {
     // The player may brake now and let go of the pedal the next moment: only half of it is believed.
     Object.assign(body, { x, z, yaw, speed, turn: Math.abs(speed) > 1 ? yawRate / speed : 0, braking: Math.max(0, -longAccel * Math.sign(speed)) * 0.5, horn: car.horn });
     list.push(body);
+  }
+  if (onScooter() && isNear(scooter.ride.x, scooter.ride.z)) {
+    const { x, z, yaw, speed, steer, accel } = scooter.ride;
+    list.push(Object.assign(bodyOf(scooter, scooterBody), { x, z, yaw, speed, turn: Math.tan(steer) / WHEELBASE, braking: Math.max(0, -accel) * 0.5 }));
   }
   for (const v of getTraffic()?.simulation.vehicles ?? []) {
     if (!isNear(v.pose.x, v.pose.z)) continue;

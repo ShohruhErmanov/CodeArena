@@ -22,6 +22,9 @@ import type { CharacterRuntime } from "../runtime";
 import { GUIDE_SPOT } from "@/features/career/guidePlace";
 import { driver, requestVehicleEntry } from "@/features/vehicles/runtime";
 import { useVehicleStore } from "@/features/vehicles/store";
+import { onScooter, requestScooter, scooterInReach } from "@/features/scooter/runtime";
+import { useScooterStore } from "@/features/scooter/store";
+import { bringScooter } from "@/features/scooter/systems/scooterLoop";
 import { carriedHeight, carryRider, controllerConfig, inPassage, isInside, playerWorld, requestEntry, stationsFor } from "@/features/company-interiors/systems/interiorState";
 import { activateStation, leaveAtOnce } from "@/features/company-interiors/systems/interiorLoop";
 
@@ -77,9 +80,9 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
 
   useFrame((_, delta) => {
     const c = runtime.character;
-    // In or around a car the vehicle system owns the body, in a company's entrance the interior system does; resume from
+    // In or around a car the vehicle system owns the body, on the scooter its own system, in a company's entrance the interior system does; resume from
     // wherever they leave the player.
-    if (driver.machine.phase !== "onFoot" || inPassage()) {
+    if (driver.machine.phase !== "onFoot" || inPassage() || onScooter()) {
       accumulator.current = 0;
       previous.current = { x: c.x, y: drawnHeight(c), z: c.z, yaw: c.yaw };
       step.current.offset = 0;
@@ -94,6 +97,7 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
       leaveAtOnce(runtime);
       const { point, yaw } = arrivalOf(travel);
       teleportCharacter(world, point[0], point[1], yaw);
+      bringScooter(world, c);
       previous.current = { x: c.x, y: drawnHeight(c), z: c.z, yaw: c.yaw };
       step.current.offset = 0;
       accumulator.current = 0;
@@ -145,14 +149,17 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
           findNearestInteractable(INTERIOR_SPOTS[insideId], c.x, c.z, interaction.nearbyId))
         : (findNearestInteractable(TALKS, c.x, c.z, interaction.nearbyId, 0.3) ?? findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId));
     interaction.setNearby(nearby?.id ?? null);
+    const atCar = useVehicleStore.getState().nearby;
+    const atScooter = !inside && !insideId && !atCar && c.grounded && scooterInReach(c.x, c.z, nearby !== undefined && nearby !== null);
+    useScooterStore.getState().set({ nearby: atScooter });
     if (input.interactPressed && interaction.openId === null) {
       if (inside) {
         if (nearby) activateStation(nearby.id, runtime);
         return;
       }
       // A car's driver's door takes E before a building entrance.
-      const car = useVehicleStore.getState().nearby;
-      if (car) requestVehicleEntry(car.id);
+      if (atCar) requestVehicleEntry(atCar.id);
+      else if (atScooter) requestScooter();
       else if (nearby && !requestEntry(nearby.id)) interact(nearby.id);
     }
   });

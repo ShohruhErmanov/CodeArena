@@ -40,6 +40,14 @@ export interface DriverPoseFrame {
   armRight: LimbGoal;
   handLeft: HandPose;
   handRight: HandPose;
+  /** Feet that stand on something (a scooter): kept as flat as the clip has them. Absent in cars, where they hang from the shins. */
+  soles?: { left: SolePose; right: SolePose };
+}
+
+export interface SolePose {
+  weight: number;
+  /** Toes to the left, radians. */
+  turn: number;
 }
 
 /** Seat-back recline of the spine, radians (about 17°): how one sits in a car with room for the head. */
@@ -223,6 +231,18 @@ export function solveTwoBone(upper: Bone, lower: Bone, end: Bone, goal: LimbGoal
   aim(lower, c.sub(b), t.sub(b), goal.weight);
 }
 
+const soleBefore = { left: new Quaternion(), right: new Quaternion() };
+
+/** Gives a foot back the direction it had before the leg was bent, turned about the body's up axis. */
+function levelFoot(bones: DriverBones, foot: Bone, before: Quaternion, pose: SolePose): void {
+  if (pose.weight <= 0 || !foot.parent) return;
+  bones.root.getWorldQuaternion(bodyQ);
+  qa.setFromAxisAngle(worldAxis.copy(Y).applyQuaternion(bodyQ), pose.turn).multiply(before);
+  foot.parent.getWorldQuaternion(qb);
+  foot.quaternion.slerp(qa.premultiply(qb.invert()), pose.weight);
+  foot.updateWorldMatrix(false, true);
+}
+
 const basis = new Matrix4();
 
 /** Turns the hand and closes its fingers. Clips leave these bones nearly still, so the pose starts from rest and goes back to it. */
@@ -259,8 +279,17 @@ export function applyDriverPose(bones: DriverBones, frame: DriverPoseFrame): voi
   turnBody(bones, bones.head, Y, frame.headYaw);
   turnBody(bones, bones.head, X, frame.headPitch);
 
+  const { soles } = frame;
+  if (soles) {
+    bones.footL.getWorldQuaternion(soleBefore.left);
+    bones.footR.getWorldQuaternion(soleBefore.right);
+  }
   solveTwoBone(bones.thighL, bones.shinL, bones.footL, frame.legLeft);
   solveTwoBone(bones.thighR, bones.shinR, bones.footR, frame.legRight);
+  if (soles) {
+    levelFoot(bones, bones.footL, soleBefore.left, soles.left);
+    levelFoot(bones, bones.footR, soleBefore.right, soles.right);
+  }
   solveTwoBone(bones.upperArmL, bones.lowerArmL, bones.handL, frame.armLeft);
   solveTwoBone(bones.upperArmR, bones.lowerArmR, bones.handR, frame.armRight);
   poseHand(bones.handL, bones.fingersL, frame.handLeft);
