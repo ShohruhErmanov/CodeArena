@@ -1,0 +1,70 @@
+import type { Translation } from "../core";
+
+/** Payslips. */
+const en = {
+  title: "Your payslips",
+  open: "Your payslips",
+  job: "Your job",
+  sumPaid: "Paid so far",
+  sumWaiting: "Still to come",
+  of: "Sprint {sprint}, {company}",
+  waiting: "Waiting",
+  paidAt: "Paid {date}",
+  payableAt: "Will be paid {date}",
+  none: "There is no payslip yet. One is written when a sprint closes with at least one completed ticket.",
+  item: { base: "Pay for {accepted} of {tickets} tickets", ticket: "Bonus: {title}", performance: "Clean sprint: {percent}% on top of the pay" },
+  total: "Total",
+  rules: "How pay is counted",
+  rule: {
+    share: "The pay in your contract is for a full sprint of {tickets} tickets. Every completed ticket brings its share and the ticket bonus.",
+    performance: { one: "If every planned ticket is completed, each after no more than {count} round of changes, {percent}% of the pay is added.", other: "If every planned ticket is completed, each after no more than {count} rounds of changes, {percent}% of the pay is added." },
+    days: "There are at least {hours} hours between two paydays. Close a sprint sooner, and it is paid by itself when that time is over.",
+    once: "A ticket is paid once. What is not completed is not paid, and nothing is ever taken away.",
+  },
+  noMoney: "CA Coins exist only in this game. They have no value in real money and cannot be exchanged for it.",
+};
+const uz: Translation<typeof en> = {
+  title: "Hisob varaqalaringiz",
+  open: "Hisob varaqalari",
+  job: "Ishingiz",
+  sumPaid: "Shu paytgacha toʻlangan",
+  sumWaiting: "Toʻlanishi kutilmoqda",
+  of: "{sprint}-sprint, {company}",
+  waiting: "Kutmoqda",
+  paidAt: "Toʻlandi: {date}",
+  payableAt: "Toʻlanadi: {date}",
+  none: "Hozircha hisob varaqasi yoʻq. U kamida bitta vazifasi bajarilgan sprint yopilganda yoziladi.",
+  item: { base: "{tickets} ta vazifadan {accepted} tasi uchun haq", ticket: "Bonus: {title}", performance: "Toza sprint: haqqa {percent}% qoʻshimcha" },
+  total: "Jami",
+  rules: "Haq qanday hisoblanadi",
+  rule: {
+    share: "Shartnomangizdagi haq {tickets} ta vazifali toʻliq sprint uchun. Har bir bajarilgan vazifa uning ulushini va vazifa bonusini beradi.",
+    performance: { other: "Rejalashtirilgan hamma vazifa bajarilsa va har biri koʻpi bilan {count} marta qaytarilgan boʻlsa, haqqa {percent}% qoʻshiladi." },
+    days: "Ikki toʻlov orasida kamida {hours} soat oʻtadi. Sprintni ertaroq yopsangiz, shu vaqt tugagach haq oʻzi toʻlanadi.",
+    once: "Vazifa uchun bir marta haq toʻlanadi. Bajarilmagan ish uchun haq yoʻq, lekin hech narsa ushlab ham qolinmaydi.",
+  },
+  noMoney: "CA Coins faqat shu oʻyinda bor. Ularning haqiqiy pul qiymati yoʻq va pulga almashtirilmaydi.",
+};
+const ru: Translation<typeof en> = {
+  title: "Ваши расчётные листки",
+  open: "Расчётные листки",
+  job: "Ваша работа",
+  sumPaid: "Уже выплачено",
+  sumWaiting: "Ожидает выплаты",
+  of: "Спринт {sprint}, {company}",
+  waiting: "Ожидает",
+  paidAt: "Выплачено: {date}",
+  payableAt: "Будет выплачено: {date}",
+  none: "Расчётных листков пока нет. Листок появляется, когда закрывается спринт, в котором выполнена хотя бы одна задача.",
+  item: { base: "Оплата за задачи: {accepted} из {tickets}", ticket: "Бонус: {title}", performance: "Чистый спринт: ещё {percent}% к оплате" },
+  total: "Итого",
+  rules: "Как считается оплата",
+  rule: {
+    share: "Оплата в договоре указана за полный спринт из {tickets} задач. Каждая выполненная задача приносит свою долю и бонус за задачу.",
+    performance: { one: "Если выполнены все запланированные задачи и ни одну не возвращали на доработку больше {count} раза, добавляется {percent}% оплаты.", other: "Если выполнены все запланированные задачи и ни одну не возвращали на доработку больше {count} раз, добавляется {percent}% оплаты." },
+    days: "Между двумя выплатами проходит не меньше {hours} часов. Если закрыть спринт раньше, он оплатится сам, когда это время пройдёт.",
+    once: "За задачу платят один раз. За невыполненное не платят, но и ничего не удерживают.",
+  },
+  noMoney: "CA Coins существуют только в этой игре. У них нет денежной ценности, и обменять их на деньги нельзя.",
+};
+export const payroll = { en, uz, ru };

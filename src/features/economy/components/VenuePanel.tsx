@@ -31,7 +31,7 @@ function Loading() {
 
 // ── Jobs ────────────────────────────────────────────────────────────────────────────────────────
 
-function Offer({ offer, taken }: { offer: JobOffer; taken: boolean }) {
+function Offer({ offer, taken, full }: { offer: JobOffer; taken: boolean; full: boolean }) {
   const { t, number } = useI18n();
   const { busy, start, serverAhead } = useJobsStore();
   const now = useNow() + serverAhead;
@@ -56,7 +56,7 @@ function Offer({ offer, taken }: { offer: JobOffer; taken: boolean }) {
       </div>
       <p className="mt-1.5 text-sm text-foreground/85">{t(`economy.jobs.${offer.code}.about`, { count: number(offer.steps) })}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button size="sm" disabled={busy || taken || offer.left === 0 || pause > 0} onClick={() => void begin()}>{pause > 0 ? t("economy.jobs.pause", { time: clock(pause) }) : t("economy.jobs.start")}</Button>
+        <Button size="sm" disabled={busy || taken || full || offer.left === 0 || pause > 0} onClick={() => void begin()}>{pause > 0 ? t("economy.jobs.pause", { time: clock(pause) }) : t("economy.jobs.start")}</Button>
         <span className="text-xs text-muted tabular-nums">{t("economy.jobs.pay", { from: number(from), to: number(to) })} · {offer.left === 0 ? t("economy.jobs.none") : t("economy.jobs.left", { count: number(offer.left) })}</span>
       </div>
     </li>
@@ -134,10 +134,25 @@ function DeskWork({ shift }: { shift: Shift }) {
   );
 }
 
+/** What the day still allows: one limit for all side jobs of the city. */
+function Today({ here }: { here: readonly JobOffer[] }) {
+  const { t, number } = useI18n();
+  const today = useJobsStore((s) => s.today);
+  if (!today) return null;
+  const { earned, limit } = today;
+  const left = limit - earned;
+  return (
+    <p className="text-sm text-muted">
+      {left <= 0 ? t("economy.jobs.full") : t("economy.jobs.today", { limit: number(limit), earned: number(earned) })}
+      {left > 0 && here.some((o) => o.pay.to > left) && <span className="text-foreground"> {t("economy.jobs.last", { left: number(left) })}</span>}
+    </p>
+  );
+}
+
 function JobBoard({ venue }: { venue: VenueId }) {
   const t = useT();
   const headingId = useId();
-  const { offers, shift, problem, load, dismiss } = useJobsStore();
+  const { offers, today, shift, problem, load, dismiss } = useJobsStore();
   useEffect(() => void load(), [load]);
   const here = offers?.filter((o) => o.venue === venue);
   if (offers && here?.length === 0) return null;
@@ -158,7 +173,8 @@ function JobBoard({ venue }: { venue: VenueId }) {
       {own?.status === "ACTIVE" && own.task ? <DeskWork shift={own} /> : (
         <>
           {working && <p className="text-sm text-muted">{t("economy.jobs.busy", { name: jobName(t, shift.jobCode) })}</p>}
-          <ul className="grid gap-2.5">{here?.map((offer) => <Offer key={offer.code} offer={offer} taken={working} />)}</ul>
+          {here && <Today here={here} />}
+          <ul className="grid gap-2.5">{here?.map((offer) => <Offer key={offer.code} offer={offer} taken={working} full={!!today && today.earned >= today.limit} />)}</ul>
         </>
       )}
     </section>

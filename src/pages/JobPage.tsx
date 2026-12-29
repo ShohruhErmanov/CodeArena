@@ -3,9 +3,11 @@ import { Link } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CompanyFrame, Section } from "@/features/companies/parts";
 import { companyPath } from "@/features/companies/paths";
+import { refreshWallet } from "@/features/economy/store";
 import { employmentApi, useEmployment, type Employment } from "@/features/employment/api";
 import { FirstDay } from "@/features/employment/FirstDay";
 import { ContractBadge, MentorNotes, TermsList } from "@/features/employment/parts";
+import { PAY_PATH } from "@/features/payroll/paths";
 import { APPLICATIONS_PATH } from "@/features/recruitment/paths";
 import { WORK_PATH } from "@/features/work/paths";
 import { useI18n } from "@/i18n";
@@ -76,6 +78,7 @@ export default function JobPage() {
           <div className="flex flex-wrap gap-2">
             <Link to="/career/vacancies" className={buttonVariants()}>{t("recruitment.list.vacancies")}</Link>
             <Link to={APPLICATIONS_PATH} className={buttonVariants({ variant: "secondary" })}>{t("recruitment.mine")}</Link>
+            {past.length > 0 && <Link to={PAY_PATH} className={buttonVariants({ variant: "secondary" })}>{t("payroll.open")}</Link>}
           </div>
         </header>
         {alert}
@@ -92,7 +95,7 @@ export default function JobPage() {
         <p className="text-foreground/85">{t("employment.job.since", { date: date(job.startedAt) })}</p>
       </header>
       {alert}
-      {job.firstDay.now ? day : <Section title={t("employment.job.next")}><p className="max-w-[65ch]">{t("employment.job.nextText")}</p><Link to={WORK_PATH} className={buttonVariants({ className: "justify-self-start" })}>{t("employment.job.board")}</Link></Section>}
+      {job.firstDay.now ? day : <Section title={t("employment.job.next")}><p className="max-w-[65ch]">{t("employment.job.nextText")}</p><div className="flex flex-wrap gap-2"><Link to={WORK_PATH} className={buttonVariants()}>{t("employment.job.board")}</Link><Link to={PAY_PATH} className={buttonVariants({ variant: "secondary" })}>{t("payroll.open")}</Link></div></Section>}
       {job.mentor && <Section title={t("employment.mentor.title")}><MentorNotes mentor={job.mentor} /></Section>}
       {!job.firstDay.now && day}
       <details className="rounded-xl border border-line px-4 py-3">
@@ -100,7 +103,7 @@ export default function JobPage() {
         <div className="mt-5"><TermsList terms={job} start={date(job.startedAt)} /></div>
       </details>
       <Past past={past} />
-      <Resign company={job.company.name} busy={busy} onResign={() => void act(employmentApi.resign)} />
+      <Resign company={job.company.name} busy={busy} onResign={() => void act(employmentApi.resign).then((done) => done && refreshWallet())} />
     </CompanyFrame>
   );
 }

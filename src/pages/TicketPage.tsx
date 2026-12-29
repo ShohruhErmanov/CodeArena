@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CompanyFrame } from "@/features/companies/parts";
+import { refreshWallet } from "@/features/economy/store";
 import { keep } from "@/features/recruitment/keep";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { useTicket, workApi, type PullRequest, type Ticket } from "@/features/work/api";
@@ -49,6 +50,12 @@ function TicketView({ code, userId }: { code: string; userId: string }) {
   const keepAs = `work.${userId}.${code}`;
   /** The answer stands above the code: go there, so that nobody has to look for it. */
   const show = () => result.current?.focus();
+  const merge = async () => {
+    if (!(await act(() => workApi.merge(code)))) return;
+    keep(keepAs, undefined);
+    // The last ticket closes the sprint, and a closed sprint is paid.
+    refreshWallet();
+  };
   const submit = async (request: PullRequest) => {
     show();
     setChecking(true);
@@ -75,7 +82,7 @@ function TicketView({ code, userId }: { code: string; userId: string }) {
           )}
           {working
             ? <Workspace ticket={ticket} keepAs={keepAs} busy={busy} onSubmit={(request) => void submit(request)} />
-            : <Next ticket={ticket} busy={busy} onStart={() => void act(() => workApi.start(code))} onMerge={() => void act(() => workApi.merge(code)).then((next) => next && keep(keepAs, undefined))} />}
+            : <Next ticket={ticket} busy={busy} onStart={() => void act(() => workApi.start(code))} onMerge={() => void merge()} />}
           <Earlier submissions={submissions.slice(1)} people={people} />
           <Simulated />
         </div>

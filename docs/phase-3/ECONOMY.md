@@ -53,10 +53,13 @@ Work finished before the economy existed is not paid afterwards.
 | Office clerk | City Office | 420, less 15% a mistake | five invoices |
 
 The server makes the plan of a shift and keeps the answers of desk work. Stops must be reached in order, inside the radius and no sooner
-than the way allows. Each job has a pause between shifts, a daily limit (UTC) and a time limit. To add a job of the same two kinds, add an
+than the way allows. Each job has a pause between shifts, a daily limit (UTC) and a time limit.
+All jobs together pay at most `SIDE_JOBS_PER_DAY` (8,000) a day since 2026-12-29: the last shift is paid up to it, after that none starts
+(`JOB_INCOME_LIMIT`). To add a job of the same two kinds, add an
 entry to `JOBS` and its name in `src/i18n/messages/economy.ts`.
 
-These are jobs of the city. The company headquarters has no backend, so nothing is claimed about companies there.
+These are side jobs of the city. A career at one of the fictional companies is something else: a closed sprint is paid as
+[PHASE_6_SALARY.md](../career-simulator/PHASE_6_SALARY.md) describes, with the source `PAYROLL`.
 
 ## Spending
 
@@ -73,12 +76,13 @@ These are jobs of the city. The company headquarters has no backend, so nothing 
 | `GET /economy/wallet` | Balance, totals, latest transactions, active effects |
 | `GET /economy/transactions?direction&page&pageSize` | History, income or spending |
 | `POST /economy/purchases` `{productCode, requestId}` | Buys a product; the same `requestId` buys once |
-| `GET /jobs` | Jobs, what is left today, the running shift |
+| `GET /jobs` | Jobs, what is left today, what was earned today and the limit, the running shift |
 | `POST /jobs/shifts` `{jobCode}` | Starts a shift |
 | `POST /jobs/shifts/:id/stops` `{step, x, z}` | Reports a stop |
 | `POST /jobs/shifts/:id/answers` `{step, answer}` | Answers a desk task |
 | `POST /jobs/shifts/:id/quit` | Leaves the shift without pay |
 | `POST /vehicles/:id/paint` `{color}` | Repaints an own car |
+| `GET /payroll` | Payslips; pays the ones that are due |
 
 No request carries an amount, a price or a balance; unknown fields are refused.
 

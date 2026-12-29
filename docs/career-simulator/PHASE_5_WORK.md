@@ -1,7 +1,7 @@
 # Phase 5: projects and daily work
 
 Built 2026-12-29. After the first day a player plans a sprint, opens a ticket, changes the code of the company's project, sends a simulated pull request, reads the reviewer's and QA's comments,
-corrects the code and merges it. **Nothing is paid yet:** no coins, XP or REP. Pay is Phase 6, and the board says so.
+corrects the code and merges it. **Nothing is paid yet:** no coins, XP or REP. Pay is Phase 6, and the board says so. (Since 2026-12-29 a closed sprint is paid: [PHASE_6_SALARY.md](PHASE_6_SALARY.md).)
 
 The code runs in the sandbox, so like Phases 3 and 4 **this cannot be released before decision D4** (a code sandbox for production). Without it a pull request answers `503` and records nothing.
 

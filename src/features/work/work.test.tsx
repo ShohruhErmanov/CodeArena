@@ -71,7 +71,7 @@ describe("the board", () => {
   it("plans a sprint from the suggestion or one's own choice, never without what a ticket waits for", async () => {
     answer = board();
     await show("/work");
-    for (const said of ["Plan sprint 1", "Choose 2 tickets. Max", "1 of 6 tickets", "Learning simulation", "Pay is not counted yet"]) expect(text()).toContain(said);
+    for (const said of ["Plan sprint 1", "Choose 2 tickets. Max", "1 of 6 tickets", "Learning simulation", "every completed ticket brings its share"]) expect(text()).toContain(said);
     expect(text()).not.toContain("Ticket d");
     expect(text()).not.toContain("Your code from last time is kept.");
     expect(boxes().map((b) => [b.checked, b.disabled])).toEqual([[true, false], [true, false], [false, true]]);
@@ -95,13 +95,15 @@ describe("the board", () => {
     expect(column("In progress")).toContain("QA found something");
     expect(column("To do")).toContain("Waits for: Ticket a");
     expect(column("Done")).toContain("Ticket c");
-    const post = vi.spyOn(api, "post").mockResolvedValue(board({ past: [{ number: 2, startedAt: "2026-12-29T10:00:00Z", closedAt: "2026-12-29T12:00:00Z", planned: 3, completed: 1 }] }));
+    const post = vi.spyOn(api, "post").mockResolvedValue(board({ past: [{ number: 2, startedAt: "2026-12-29T10:00:00Z", closedAt: "2026-12-29T12:00:00Z", planned: 3, completed: 1, payslip: { amount: 4033, payableAt: "2026-12-30T08:00:00Z", paidAt: null } }] }));
     await click("Close the sprint early");
     expect(text()).toContain("2 unfinished tickets go back");
     expect(post).not.toHaveBeenCalled();
     await click("Yes, close it");
     expect(post).toHaveBeenCalledWith("/work/sprints/close");
     expect(text()).toContain("1 of 3 tickets done");
+    expect(text()).toContain("4,033");
+    expect(text()).toContain("Will be paid Dec 30, 2026");
     answer = board({ sprint: { number: 2, startedAt: "2026-12-29T10:00:00Z", tickets: [row("a", "APPROVED")] } });
     await show("/work");
     expect(button("Close the sprint early")).toBeUndefined();

@@ -9,6 +9,7 @@ import { skillOf } from "@/features/recruitment/words";
 import { WORK_PATH } from "@/features/work/paths";
 import { useI18n, useT } from "@/i18n";
 import { useEmployment, type Job, type Mentor, type Speaker, type Terms } from "./api";
+import { PAY_PATH } from "@/features/payroll/paths";
 import { JOB_PATH } from "./paths";
 
 export const ContractBadge = ({ state }: { state: Job["state"] }) => <Badge tone={state === "ACTIVE" ? "success" : "info"}>{useT()(`employment.job.state.${state}`)}</Badge>;
@@ -123,6 +124,7 @@ export function MyJob() {
       <div className="flex flex-wrap gap-2">
         {!job.firstDay.now && <Link to={WORK_PATH} className={buttonVariants()}>{t("employment.job.board")}</Link>}
         <Link to={JOB_PATH} className={buttonVariants({ variant: job.firstDay.now ? "default" : "secondary" })}>{t("employment.job.open")}</Link>
+        {!job.firstDay.now && <Link to={PAY_PATH} className={buttonVariants({ variant: "secondary" })}>{t("payroll.open")}</Link>}
       </div>
       <FictionalNote className="bg-transparent" />
     </div>

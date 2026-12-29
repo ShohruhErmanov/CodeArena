@@ -3,7 +3,8 @@ import type { Translation } from "../core";
 /** The board and the workspace of the daily work. Tickets, comments and hints come translated from the server. */
 const en = {
   simulated: "This is a simulation: your code really runs and is really checked, but nothing is sent to GitHub, and no real customer is waiting.",
-  unpaid: "Pay is not counted yet. It arrives with the next stage of the career simulator.",
+  pay: "A sprint is paid when it closes: every completed ticket brings its share.",
+  payslips: "Your payslips",
   firstDay: "Finish your first working day first",
   firstDayNext: "Meet the team and see how work goes there. Then the tickets open.",
   sprint: "Sprint {number}",
@@ -42,7 +43,7 @@ const en = {
   },
   close: {
     ask: "Close the sprint early",
-    sure: { one: "Close the sprint? {count} unfinished ticket goes back and can be planned again. Your code is kept, and it costs nothing.", other: "Close the sprint? {count} unfinished tickets go back and can be planned again. Your code is kept, and it costs nothing." },
+    sure: { one: "Close the sprint? {count} unfinished ticket goes back and can be planned again. Your code is kept. You are paid for the tickets that are done.", other: "Close the sprint? {count} unfinished tickets go back and can be planned again. Your code is kept. You are paid for the tickets that are done." },
     yes: "Yes, close it",
     no: "Go on working",
     mergeFirst: "The sprint can be closed once the approved ticket is merged.",
@@ -119,7 +120,8 @@ const en = {
 
 const uz: Translation<typeof en> = {
   simulated: "Bu simulyatsiya: kodingiz haqiqatan ishga tushadi va haqiqatan tekshiriladi, lekin GitHub’ga hech narsa yuborilmaydi, kutib turgan haqiqiy mijoz ham yoʻq.",
-  unpaid: "Ish haqi hali hisoblanmaydi. U karyera simulyatorining keyingi bosqichida ochiladi.",
+  pay: "Sprint yopilganda haq toʻlanadi: har bir bajarilgan vazifa oʻz ulushini beradi.",
+  payslips: "Hisob varaqalari",
   firstDay: "Avval birinchi ish kuningizni yakunlang",
   firstDayNext: "Jamoa bilan tanishing va u yerda ish qanday borishini koʻring. Shundan keyin vazifalar ochiladi.",
   sprint: "{number}-sprint",
@@ -158,7 +160,7 @@ const uz: Translation<typeof en> = {
   },
   close: {
     ask: "Sprintni muddatidan oldin yopish",
-    sure: { one: "Sprint yopilsinmi? Tugallanmagan {count} ta vazifa qaytadi va uni yana rejalashtirish mumkin. Kodingiz saqlanadi, hech narsa yoʻqotmaysiz.", other: "Sprint yopilsinmi? Tugallanmagan {count} ta vazifa qaytadi va ularni yana rejalashtirish mumkin. Kodingiz saqlanadi, hech narsa yoʻqotmaysiz." },
+    sure: { one: "Sprint yopilsinmi? Tugallanmagan {count} ta vazifa qaytadi va uni yana rejalashtirish mumkin. Kodingiz saqlanadi. Bajarilgan vazifalar uchun haq toʻlanadi.", other: "Sprint yopilsinmi? Tugallanmagan {count} ta vazifa qaytadi va ularni yana rejalashtirish mumkin. Kodingiz saqlanadi. Bajarilgan vazifalar uchun haq toʻlanadi." },
     yes: "Ha, yopilsin",
     no: "Ishni davom ettirish",
     mergeFirst: "Maʼqullangan vazifa birlashtirilgach, sprintni yopish mumkin.",
@@ -235,7 +237,8 @@ const uz: Translation<typeof en> = {
 
 const ru: Translation<typeof en> = {
   simulated: "Это симуляция: ваш код действительно запускается и проверяется, но на GitHub ничего не отправляется, и настоящий клиент его не ждёт.",
-  unpaid: "Оплата пока не считается. Она появится на следующем этапе карьерного симулятора.",
+  pay: "Спринт оплачивается, когда он закрывается: каждая выполненная задача приносит свою долю.",
+  payslips: "Расчётные листки",
   firstDay: "Сначала закончите первый рабочий день",
   firstDayNext: "Познакомьтесь с командой и посмотрите, как там идёт работа. После этого откроются задачи.",
   sprint: "Спринт {number}",
@@ -274,7 +277,7 @@ const ru: Translation<typeof en> = {
   },
   close: {
     ask: "Закрыть спринт досрочно",
-    sure: { one: "Закрыть спринт? {count} незаконченная задача вернётся, её можно запланировать снова. Код сохранится, вы ничего не теряете.", few: "Закрыть спринт? {count} незаконченные задачи вернутся, их можно запланировать снова. Код сохранится, вы ничего не теряете.", many: "Закрыть спринт? {count} незаконченных задач вернутся, их можно запланировать снова. Код сохранится, вы ничего не теряете.", other: "Закрыть спринт? Незаконченные задачи ({count}) вернутся, их можно запланировать снова. Код сохранится, вы ничего не теряете." },
+    sure: { one: "Закрыть спринт? {count} незаконченная задача вернётся, её можно запланировать снова. Код сохранится. За выполненные задачи вам заплатят.", few: "Закрыть спринт? {count} незаконченные задачи вернутся, их можно запланировать снова. Код сохранится. За выполненные задачи вам заплатят.", many: "Закрыть спринт? {count} незаконченных задач вернутся, их можно запланировать снова. Код сохранится. За выполненные задачи вам заплатят.", other: "Закрыть спринт? Незаконченные задачи ({count}) вернутся, их можно запланировать снова. Код сохранится. За выполненные задачи вам заплатят." },
     yes: "Да, закрыть",
     no: "Работать дальше",
     mergeFirst: "Спринт можно закрыть после слияния одобренной задачи.",

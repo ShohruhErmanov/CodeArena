@@ -1,6 +1,7 @@
 # Economy design
 
-Proposal of 2026-12-26. Amounts are design assumptions and will stand in `backend/src/config/economy.ts`. CA Coins have no value in money.
+Proposal of 2026-12-26. Income from work and the daily limit are built since 2026-12-29; where they differ from this page, [PHASE_6_SALARY.md](PHASE_6_SALARY.md) is right.
+Amounts are design assumptions and stand in `backend/src/config/economy.ts`. CA Coins have no value in money.
 [ECONOMY.md](../phase-3/ECONOMY.md) describes what exists.
 
 ## Three separate values
@@ -28,7 +29,7 @@ A player could buy the dearest car (95,000) after about two days of deliveries. 
 
 **Proposal E1:** one daily limit for all side jobs together, **8,000 coins**. Pay per shift stays. A beginner still earns the first car in a day or two; a career becomes the
 better way to live. The alternative is salaries three to four times higher, which would devalue cars and education rewards. *This changes an existing rule and needs approval;
-it is due in Phase 6, not before.*
+it is due in Phase 6, not before.* **Approved and built 2026-12-29.**
 
 ## Start
 

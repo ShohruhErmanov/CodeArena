@@ -1,15 +1,18 @@
 import type { Question } from "../../recruitment/content/types.js";
 import type { Text } from "../../companies/text.js";
+import { PAYROLL } from "../../../config/economy.js";
 import { tr, type Section } from "./types.js";
+
+const { performancePercent: percent, hoursBetween: hours } = PAYROLL;
 
 /** The same at every company: accounts, the way of a change, and what a mentor is for. */
 export const choose = (code: string, text: Text, answer: number, ...options: Text[]): Question => ({ code, skill: null, text, ask: { type: "choose", options, answer } });
 
 export const CONDITIONS: readonly Text[] = [
-  tr("Pay is counted for each closed sprint. No accepted work, no pay; a break costs nothing.", "Haq har bir yopilgan sprint uchun hisoblanadi. Qabul qilingan ish boʻlmasa, haq ham yoʻq; tanaffus uchun hech narsa ushlab qolinmaydi.", "Оплата считается за каждый закрытый спринт. Нет принятой работы, нет и оплаты; за перерыв ничего не удерживают."),
+  tr("Pay is counted for each closed sprint: every accepted ticket brings a third of the sprint's pay and its bonus. No accepted work, no pay; a break costs nothing.", "Haq har bir yopilgan sprint uchun hisoblanadi: har bir qabul qilingan vazifa sprint maoshining uchdan birini va oʻz bonusini beradi. Qabul qilingan ish boʻlmasa, haq ham yoʻq; tanaffus uchun hech narsa ushlab qolinmaydi.", "Оплата считается за каждый закрытый спринт: каждая принятая задача приносит треть оплаты за спринт и свой бонус. Нет принятой работы, нет и оплаты; за перерыв ничего не удерживают."),
   tr("You can resign on any day. It costs nothing, and you keep everything you have earned.", "Istalgan kuni ishdan boʻshashingiz mumkin. Bu bepul, ishlab topganingiz oʻzingizda qoladi.", "Уволиться можно в любой день. Это ничего не стоит, всё заработанное остаётся у вас."),
   tr("You can have one job at a time.", "Bir vaqtda faqat bitta joyda ishlash mumkin.", "Одновременно можно работать только в одном месте."),
-  tr("You work in sprints of a few tickets, at your own pace. Pay is not counted yet: it arrives with the next stage of the career simulator.", "Bir necha vazifadan iborat sprintlarda, oʻz surʼatingizda ishlaysiz. Ish haqi hali hisoblanmaydi: u karyera simulyatorining keyingi bosqichida ochiladi.", "Вы работаете спринтами по несколько задач, в своём темпе. Оплата пока не считается: она появится на следующем этапе карьерного симулятора."),
+  tr(`You work in sprints of a few tickets, at your own pace. When every planned ticket is done and none needed a second round of changes, ${percent}% is added. There are at least ${hours} hours between two paydays.`, `Bir necha vazifadan iborat sprintlarda, oʻz surʼatingizda ishlaysiz. Rejalashtirilgan hamma vazifa bajarilib, hech biri ikki marta qaytarilmagan boʻlsa, yana ${percent}% qoʻshiladi. Ikki toʻlov orasida kamida ${hours} soat oʻtadi.`, `Вы работаете спринтами по несколько задач, в своём темпе. Если выполнены все запланированные задачи и ни одну не вернули дважды, добавляется ещё ${percent}%. Между двумя выплатами проходит не меньше ${hours} часов.`),
 ];
 
 export const TOOLS: readonly Section[] = [

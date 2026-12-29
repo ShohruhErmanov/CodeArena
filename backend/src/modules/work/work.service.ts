@@ -11,6 +11,7 @@ import { inLocale } from "../companies/text.js";
 import { canMove as contractCanMove } from "../employment/domain/contract.js";
 import { personOf, type Terms } from "../employment/domain/terms.js";
 import { NotificationsService, type NotificationType } from "../notifications/notifications.service.js";
+import { PayrollService } from "../payroll/payroll.service.js";
 import { CodeGrader } from "../practice/grading/code-grader.js";
 import { findTicket, gradedCode, gradedFile, projectOf, publicCriteria, publicFile, publicTicket, ticketsFor } from "./content/index.js";
 import type { Ticket } from "./content/types.js";
@@ -24,7 +25,7 @@ type Tx = Prisma.TransactionClient;
 const CONTRACT = {
   company: { include: { people: { orderBy: { sortOrder: "asc" } } } },
   offer: { select: { terms: true } },
-  sprints: { orderBy: { number: "desc" }, include: { assignments: { select: { ticketCode: true, state: true } } } },
+  sprints: { orderBy: { number: "desc" }, include: { assignments: { select: { ticketCode: true, state: true } }, payslip: { select: { amount: true, payableAt: true, paidAt: true } } } },
 } satisfies Prisma.EmploymentContractInclude;
 type Contract = Prisma.EmploymentContractGetPayload<{ include: typeof CONTRACT }>;
 type Sprint = Contract["sprints"][number];
@@ -46,6 +47,7 @@ export class WorkService {
     private readonly identities: CareerIdentityService,
     private readonly grader: CodeGrader,
     private readonly notifications: NotificationsService,
+    private readonly payroll: PayrollService,
     private readonly audit: AuditService,
   ) {}
 
@@ -146,6 +148,7 @@ export class WorkService {
     const planned = (sprint.planned as string[]).length;
     await this.notify(tx, contract, "SPRINT_CLOSED", { number: sprint.number, completed, planned }, `sprint:${sprint.id}:closed`);
     await this.audit.record({ actorUserId: userId, action: "SPRINT_CLOSED", entityType: "Sprint", entityId: sprint.id, metadata: { number: sprint.number, completed, planned }, ipAddress: ip }, tx);
+    await this.payroll.issue(tx, sprint.id, ip);
     if (contractCanMove(contract.state, "ACTIVE") && (await this.completedHere(tx, contract)) >= contract.probationSprints * SPRINT_TICKETS) {
       await tx.employmentContract.update({ where: { id: contract.id }, data: { state: "ACTIVE" } });
       await this.notify(tx, contract, "PROBATION_PASSED", {}, `contract:${contract.id}:PROBATION_PASSED`);
@@ -232,7 +235,7 @@ export class WorkService {
         sprint: open ? { number: open.number, startedAt: open.startedAt, tickets: (open.planned as string[]).flatMap((code) => findTicket(code) ?? []).map(view) } : null,
         next: { number: (sprints[0]?.number ?? 0) + 1, size: sprintSize(pool, done, SPRINT_TICKETS), suggested: suggested(pool, done, SPRINT_TICKETS) },
         pool: pool.map(view),
-        past: sprints.filter((s) => s.state === "CLOSED").map((s) => ({ number: s.number, startedAt: s.startedAt, closedAt: s.closedAt, planned: (s.planned as string[]).length, completed: doneIn(s.assignments).size })),
+        past: sprints.filter((s) => s.state === "CLOSED").map((s) => ({ number: s.number, startedAt: s.startedAt, closedAt: s.closedAt, planned: (s.planned as string[]).length, completed: doneIn(s.assignments).size, payslip: s.payslip })),
       },
     };
   }

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, inject, it } from "vitest";
-import { EDUCATION_REWARDS, JOBS, PRODUCTS, REPAINT, VENUES, type DeskJob } from "../../src/config/economy.js";
+import { EDUCATION_REWARDS, JOBS, PRODUCTS, REPAINT, SIDE_JOBS_PER_DAY, VENUES, type DeskJob } from "../../src/config/economy.js";
 import { SOLUTIONS } from "../unit/practice-solutions.js";
 import { ApiClient, registeredClient } from "./client.js";
 import { sql } from "./db.js";
@@ -289,6 +289,26 @@ describe("jobs", () => {
     await sql("INSERT INTO job_shifts (id, user_id, job_code, status, plan, reward, paid, expires_at, finished_at) SELECT gen_random_uuid(), $1, 'courier', 'COMPLETED', '{}', 1, 1, now(), date_trunc('day', now() at time zone 'utc') at time zone 'utc' FROM generate_series(1, $2)", [userId, limit]);
     const refused = (await start(client, "courier")).body.error?.code;
     expect(refused).toBe("JOB_DAILY_LIMIT");
+  });
+
+  it("pays all side jobs together up to one daily limit, and starts none beyond it", async () => {
+    const { client, userId } = await registeredClient(baseUrl, "coin");
+    const today = async () => (await client.get<{ today: { earned: number; limit: number } }>("/jobs")).body.data!.today;
+    expect(await today()).toEqual({ earned: 0, limit: SIDE_JOBS_PER_DAY });
+    // Earned today at another job, all but 100 coins of it.
+    await sql("INSERT INTO job_shifts (id, user_id, job_code, status, plan, reward, paid, expires_at, finished_at) VALUES (gen_random_uuid(), $1, 'office-clerk', 'COMPLETED', '{}', $2, $2, now(), date_trunc('day', now() at time zone 'utc') at time zone 'utc')", [userId, SIDE_JOBS_PER_DAY - 100]);
+    const shift = (await start(client, "courier")).body.data!;
+    expect(shift.reward).toBeGreaterThan(100);
+    expect(await deliver(client, shift)).toMatchObject({ status: "COMPLETED", paid: 100 });
+    expect(await today()).toEqual({ earned: SIDE_JOBS_PER_DAY, limit: SIDE_JOBS_PER_DAY });
+    // A break later, but still today.
+    await sql("UPDATE job_shifts SET finished_at = greatest(date_trunc('day', now() at time zone 'utc') at time zone 'utc', finished_at - interval '10 minutes') WHERE user_id = $1", [userId]);
+    for (const job of JOBS) expect((await start(client, job.code)).body.error?.code, job.code).toBe("JOB_INCOME_LIMIT");
+    expect(await expectBalanced(userId)).toBe(START + 100);
+    // A new day begins at midnight UTC.
+    await sql("UPDATE job_shifts SET finished_at = finished_at - interval '1 day' WHERE user_id = $1", [userId]);
+    expect((await today()).earned).toBe(0);
+    expect((await start(client, "courier")).status).toBe(201);
   });
 
   it("fails a shift whose time is over, and lets a new one begin", async () => {

@@ -166,7 +166,7 @@ export const JOBS: readonly Job[] = [
 
 /**
  * What a sprint of three tickets pays, and each accepted ticket on top (docs/career-simulator/ECONOMY_DESIGN.md). A company may
- * move the base by up to `bandPercent`; its vacancies show the band. Salaries are paid from phase 6 of the career simulator on.
+ * move the base by up to `bandPercent`; its vacancies show the band, and the contract holds what was agreed.
  */
 export const SPRINT_PAY = {
   bandPercent: 15,
@@ -175,6 +175,18 @@ export const SPRINT_PAY = {
   JUNIOR_PLUS: { base: 14_000, ticket: 1000 },
   MIDDLE: { base: 22_000, ticket: 1500 },
 } as const;
+
+/** How a closed sprint is paid (modules/payroll). */
+export const PAYROLL = {
+  /** On top of the base when every planned ticket was accepted, each after no more than so many rounds of changes. */
+  performancePercent: 10,
+  roundsOfChanges: 1,
+  /** Between two paydays of one player. A sprint closed sooner is paid when this time is over. */
+  hoursBetween: 20,
+} as const;
+
+/** All jobs above together pay no more than this on one day (UTC), so that a career is the better way to live. */
+export const SIDE_JOBS_PER_DAY = 8000;
 
 /** Nothing in the city is faster, metres per second (the cars settle near 22). A stop reached sooner is not believed. */
 export const TOP_SPEED = 25;

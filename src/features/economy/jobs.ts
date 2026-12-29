@@ -1,10 +1,11 @@
 import { create } from "zustand";
 import { ApiRequestError, describeApiError } from "@/lib/api/client";
-import { jobsApi, type JobCode, type JobOffer, type Shift, type Stop } from "./api";
+import { jobsApi, type JobCode, type JobOffer, type JobsOverview, type Shift, type Stop } from "./api";
 import { refreshWallet } from "./store";
 
 interface JobsState {
   offers: JobOffer[] | null;
+  today: JobsOverview["today"] | null;
   /** The running shift, or the last one until its result has been read. */
   shift: Shift | null;
   serverAhead: number;
@@ -56,6 +57,7 @@ export const useJobsStore = create<JobsState>()((set, get) => {
   };
   return {
     offers: null,
+    today: null,
     shift: null,
     serverAhead: 0,
     busy: false,
@@ -64,19 +66,19 @@ export const useJobsStore = create<JobsState>()((set, get) => {
     load: async () => {
       const asked = account;
       try {
-        const { jobs, shift, serverTime } = await jobsApi.overview();
+        const { jobs, shift, today, serverTime } = await jobsApi.overview();
         if (asked !== account) return;
         const last = get().shift;
         // A finished shift stays until its result has been read.
         const keep = !shift && last && last.status !== "ACTIVE";
-        set({ offers: jobs, shift: keep ? last : shift, serverAhead: Date.parse(serverTime) - Date.now(), problem: null });
+        set({ offers: jobs, today, shift: keep ? last : shift, serverAhead: Date.parse(serverTime) - Date.now(), problem: null });
       } catch (error) {
         if (asked === account) set({ problem: describeApiError(error) });
       }
     },
     forget: () => {
       account += 1;
-      set({ offers: null, shift: null, problem: null, wrong: false });
+      set({ offers: null, today: null, shift: null, problem: null, wrong: false });
     },
     start: async (job) => {
       set({ wrong: false });

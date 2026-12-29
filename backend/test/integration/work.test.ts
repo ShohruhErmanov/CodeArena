@@ -1,69 +1,12 @@
-import { randomUUID } from "node:crypto";
 import { describe, expect, inject, it } from "vitest";
-import { ONBOARDING_STEPS } from "../../src/config/employment.js";
 import { findTicket } from "../../src/modules/work/content/index.js";
 import { WORK_SOLUTIONS } from "../unit/work-solutions.js";
 import { ApiClient, registeredClient } from "./client.js";
 import { sql } from "./db.js";
+import { at, board, complete, count, employee, hire, ok, plan, pull, send, submit, type Board, type Ticket } from "./work-client.js";
 
 /** The daily work end to end: the real API, database and Docker sandbox. */
 const baseUrl = inject("baseUrl");
-
-interface TicketRow { code: string; title: string; state: string | null; begun: boolean; waitsFor: { code: string }[] }
-interface Board {
-  job: null | {
-    state: string; onboarded: boolean; probation: { completed: number; needed: number };
-    sprint: { number: number; tickets: TicketRow[] } | null; next: { number: number; size: number; suggested: string[] };
-    pool: TicketRow[]; past: { number: number; planned: number; completed: number }[];
-  };
-}
-interface Answer { passed: boolean; remarks: { kind: string; file: string | null; label?: string; passed?: boolean; text: string | null; line?: number | null }[] }
-interface Ticket {
-  state: string | null; inSprint: boolean; branch: string; files: { file: string; starter: string }[]; latest: { file: string; code: string }[] | null;
-  criteria: { file: string; criteria: { id: string; label: string }[] }[]; hints: { given: string[]; left: number }; needs: { code: string; done: boolean }[];
-  submissions: { number: number; title: string; durationMs: number; review: Answer; qa: Answer | null }[]; completedAt: string | null;
-}
-/** Nothing of a check may leave the server: what it runs, what it expects, or that it exists before it spoke. */
-const KEYS = /"(cases|expect|run|before|checks|comment|solution|answer)"/;
-
-async function send<T>(client: ApiClient, method: string, path: string, body?: unknown) {
-  const response = await client.request<T>(method, path, body);
-  expect(JSON.stringify(response.body), `${method} ${path}`).not.toMatch(KEYS);
-  return { status: response.status, data: response.body.data!, error: response.body.error as { code: string; message: string } | undefined };
-}
-async function ok<T>(client: ApiClient, method: string, path: string, body?: unknown) {
-  const { status, data, error } = await send<T>(client, method, path, body);
-  expect(status, `${method} ${path}: ${JSON.stringify(error)}`).toBe(200);
-  return data;
-}
-const count = async (query: string, ...params: unknown[]) => Number((await sql<{ n: string }>(`SELECT count(*) AS n FROM ${query}`, params))[0]!.n);
-
-/** Hired through the offer; the first day is written as finished unless said otherwise (employment.test.ts walks it). */
-async function hire(client: ApiClient, userId: string, vacancy: string, attempt = 1) {
-  const id = randomUUID();
-  const outcome = { ruleVersion: 1, result: "JOB", total: 90, parts: [], weak: [], weakSkills: [], offered: vacancy };
-  await sql("INSERT INTO job_applications (id, user_id, vacancy_code, state, attempt, resume, outcome, submitted_at, decided_at, updated_at) VALUES ($1, $2, $3, 'OFFER_PENDING', $4, '{}', $5, now(), now(), now())", [id, userId, vacancy, attempt, JSON.stringify(outcome)]);
-  await ok(client, "POST", `/applications/${id}/offer/accept`);
-  const [contract] = await sql<{ id: string }>("SELECT id FROM employment_contracts WHERE application_id = $1", [id]);
-  for (const step of ONBOARDING_STEPS) await sql("INSERT INTO onboarding_progress (contract_id, step) VALUES ($1, $2)", [contract!.id, step]);
-  await sql("UPDATE employment_contracts SET onboarded_at = now() WHERE id = $1", [contract!.id]);
-  return contract!.id;
-}
-async function employee(vacancy: string) {
-  const registered = await registeredClient(baseUrl, "daily");
-  return { ...registered, contract: await hire(registered.client, registered.userId, vacancy) };
-}
-const board = async (client: ApiClient) => (await ok<Board>(client, "GET", "/work")).job!;
-const plan = (client: ApiClient, tickets: string[]) => ok<Board>(client, "POST", "/work/sprints", { tickets });
-const at = (code: string) => `/work/tickets/${code}`;
-const pull = (code: string, files = WORK_SOLUTIONS[code]!.files) => ({ title: "Do what the ticket asks for", description: "It was wrong before; I tried the odd cases by hand.", files });
-const submit = (client: ApiClient, code: string, files?: string[]) => send<Ticket>(client, "POST", `${at(code)}/pull-requests`, pull(code, files));
-async function complete(client: ApiClient, code: string) {
-  await ok(client, "POST", `${at(code)}/start`);
-  const { data, error } = await submit(client, code);
-  expect(data?.state, `${code}: ${JSON.stringify(error ?? data.submissions[0])}`).toBe("APPROVED");
-  return ok<Ticket>(client, "POST", `${at(code)}/merge`);
-}
 
 describe("the board", () => {
   it("is for whoever has a job and has finished the first day", async () => {
@@ -148,7 +91,7 @@ describe("a ticket", () => {
     expect(await ok<Ticket>(client, "GET", at(code))).toMatchObject({ state: "COMPLETED", completedAt: expect.any(String) as string });
     expect((await send(client, "POST", `${at(code)}/start`)).error?.code).toBe("TICKET_STATE");
     expect(await count("audit_logs WHERE actor_user_id = $1 AND action = 'TICKET_COMPLETED'", userId)).toBe(1);
-    // Nothing is paid in this phase.
+    // A ticket alone pays nothing: the sprint does when it is closed (payroll.test.ts).
     expect(await count("coin_transactions WHERE user_id = $1 AND type <> 'INITIAL_BALANCE'", userId)).toBe(0);
     expect(await count("xp_ledger WHERE user_id = $1", userId)).toBe(0);
     // What was handed in and answered cannot be rewritten, not even in the database.

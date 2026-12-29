@@ -76,6 +76,7 @@ model User {
   jobApplications       JobApplication[]
   contracts             EmploymentContract[]
   tickets               TicketAssignment[]
+  payslips              PayrollRecord[]
   homes                 HomeOwnership[]
   tutorialProgress      TutorialProgress[]
   notifications         Notification[]
@@ -290,6 +291,7 @@ enum AuditAction {
   SPRINT_CLOSED
   TICKET_COMPLETED
   PROBATION_PASSED
+  PAYROLL_PAID
 }
 
 /// Append-only (UPDATE/DELETE rejected by a trigger, see the migration).
@@ -1380,6 +1382,7 @@ model Sprint {
 
   contract    EmploymentContract @relation(fields: [contractId], references: [id], onDelete: Restrict)
   assignments TicketAssignment[]
+  payslip     PayrollRecord?
 
   @@unique([contractId, number])
   @@map("sprints")
@@ -1457,6 +1460,27 @@ model TicketReview {
 
   @@id([submissionId, kind])
   @@map("ticket_reviews")
+}
+
+/// The payslip of a closed sprint with accepted work: one for each sprint. Written once; only its payment is added (trigger in
+/// migration). The coins stand in coin_transactions under the key payroll:<contract>:<sprint>.
+model PayrollRecord {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  sprintId  String    @unique @map("sprint_id") @db.Uuid
+  /// Lines as src/modules/payroll/domain/payslip.ts wrote them; their sum is the amount.
+  items     Json
+  amount    Int
+  /// Not paid before.
+  payableAt DateTime  @map("payable_at") @db.Timestamptz(3)
+  paidAt    DateTime? @map("paid_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  sprint Sprint @relation(fields: [sprintId], references: [id], onDelete: Restrict)
+
+  @@index([userId, payableAt])
+  @@map("payroll_records")
 }
 
 // ───────────────────────────── Vehicles ─────────────────────────────

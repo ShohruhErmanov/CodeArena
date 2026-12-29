@@ -9,7 +9,7 @@ Proposal of 2026-12-26. One phase at a time, each after the owner's approval, fr
 |---|---|---|---|
 | D1 | Junior from the start, or platform rank Intern? | Both: employment level Junior, rank unchanged | Phase 1 |
 | D2 | May the database hold fictional companies? | Yes, labelled; change the rule in CLAUDE.md | Phase 2 |
-| D3 | Limit side jobs to 8,000 coins a day | Yes | Phase 6 |
+| D3 | Limit side jobs to 8,000 coins a day | Yes. Approved 2026-12-29 | Phase 6 |
 | D4 | A code sandbox for production | Separate project; without it coding stages stay local | Releasing Phase 3 |
 | D5 | First roles | Frontend, backend, full-stack; cybersecurity later | Phase 3 |
 
@@ -50,6 +50,7 @@ Each phase with a migration needs its own approval of schema and API, and a back
 - **Done when:** a wrong solution gets a useful comment, a right one is completed once, and dependencies hold.
 
 ### 6 Salary
+**Done 2026-12-29, not releasable before D4:** [PHASE_6_SALARY.md](PHASE_6_SALARY.md). The test for upkeep comes with homes in Phase 7.
 - Payroll, bonuses, payslips, D3.
 - **Done when:** the tests in [ECONOMY_DESIGN.md](ECONOMY_DESIGN.md) pass.
 

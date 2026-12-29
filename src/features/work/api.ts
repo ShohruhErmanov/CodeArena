@@ -1,4 +1,5 @@
 import type { Colleague } from "@/features/employment/api";
+import type { PayState } from "@/features/payroll/api";
 import { useMine } from "@/features/recruitment/api";
 import { api } from "@/lib/api/client";
 
@@ -27,7 +28,7 @@ export interface WorkJob {
   /** The sprint that can be planned next; `size` 0 when every ticket is done. */
   next: { number: number; size: number; suggested: string[] };
   pool: BoardTicket[];
-  past: { number: number; startedAt: string; closedAt: string; planned: number; completed: number }[];
+  past: { number: number; startedAt: string; closedAt: string; planned: number; completed: number; /** Null: nothing was completed, or it was closed before there was pay. */ payslip: PayState | null }[];
 }
 export interface Board { job: WorkJob | null }
 

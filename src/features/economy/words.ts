@@ -16,6 +16,8 @@ export function transactionText(t: TFunction, { source, code, description }: Coi
       return t("economy.sources.PRACTICE_LESSON", { number: code });
     case "TUTORIAL":
       return t("economy.sources.TUTORIAL", { name: missionTitle(t, code) });
+    case "PAYROLL":
+      return t("economy.sources.PAYROLL", { name: description, number: code });
     case "REPAINT":
       return t("economy.sources.REPAINT");
     case "REGISTRATION":

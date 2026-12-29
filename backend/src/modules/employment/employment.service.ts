@@ -8,6 +8,7 @@ import { AuditService } from "../audit/audit.service.js";
 import { CareerIdentityService } from "../career-identity/career-identity.service.js";
 import { inLocale } from "../companies/text.js";
 import { NotificationsService, type NotificationType } from "../notifications/notifications.service.js";
+import { PayrollService } from "../payroll/payroll.service.js";
 import { proofOf } from "../recruitment/domain/evidence.js";
 import { tracksFor } from "../recruitment/domain/feedback.js";
 import { isAnswerTo, pointsFor, type Answer } from "../recruitment/domain/scoring.js";
@@ -44,6 +45,7 @@ export class EmploymentService {
     private readonly identities: CareerIdentityService,
     private readonly resumes: ResumeService,
     private readonly notifications: NotificationsService,
+    private readonly payroll: PayrollService,
     private readonly audit: AuditService,
   ) {}
 
@@ -67,13 +69,14 @@ export class EmploymentService {
     });
   }
 
-  /** Nothing is taken away: what was earned and the first day that was finished stay on record. */
+  /** Nothing is taken away: accepted tickets of the open sprint are paid, and the first day that was finished stay on record. */
   async resign(userId: string, ip: string | null, locale: Locale) {
     return this.prisma.$transaction(async (tx) => {
       const contract = await this.held(tx, userId);
       if (!canMove(contract.state, "ENDED")) throw new Error(`Contract ${contract.id} cannot end from ${contract.state}`);
       await tx.employmentContract.update({ where: { id: contract.id }, data: { state: "ENDED", endedAt: new Date(), endReason: "RESIGNED" } });
-      await endWork(tx, contract.id);
+      const sprint = await endWork(tx, contract.id);
+      if (sprint) await this.payroll.issue(tx, sprint, ip);
       await this.identities.setStatus(tx, userId, "UNEMPLOYED");
       await this.notify(tx, contract, "EMPLOYMENT_ENDED");
       await this.audit.record({ actorUserId: userId, action: "EMPLOYMENT_ENDED", entityType: "EmploymentContract", entityId: contract.id, metadata: { reason: "RESIGNED", company: contract.companyCode }, ipAddress: ip }, tx);

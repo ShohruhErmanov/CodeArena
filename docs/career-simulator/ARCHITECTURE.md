@@ -69,7 +69,7 @@ New tables only; existing tables get new enum values and, in one case, an option
 | 5 | `ticket_assignments` | user, ticket code, sprint, state, hints, started, completed | unique (user, ticket code) |
 | 5 | `ticket_submissions` | assignment, number, title, description, files, duration, created | append-only |
 | 5 | `ticket_reviews` | submission, kind (CODE, QA), passed, remarks JSON | one per kind; append-only |
-| 6 | `payroll_records` | contract, sprint, items JSON, amount, coin transaction | unique (contract, sprint) |
+| 6 | `payroll_records` | user, sprint (which has the contract), items JSON, amount, payable and paid time | unique sprint; payment found by the key `payroll:<contract>:<sprint>`. Built as [PHASE_6_SALARY.md](PHASE_6_SALARY.md) says |
 | 7 | `furniture_ownerships`, `furniture_placements` | user, item; home, slot, item | unique (home, slot) |
 | 8 | `employment_events` | user, contract, type, from, to, evidence | append-only |
 

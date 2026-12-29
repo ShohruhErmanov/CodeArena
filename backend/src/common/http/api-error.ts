@@ -49,6 +49,7 @@ export type ApiErrorCode =
   | "VEHICLE_NOT_AT_SERVICE"
   | "JOB_IN_PROGRESS"
   | "JOB_DAILY_LIMIT"
+  | "JOB_INCOME_LIMIT"
   | "JOB_COOLDOWN"
   | "JOB_NOT_THERE"
   | "JOB_WRONG_STEP"

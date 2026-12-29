@@ -1,7 +1,11 @@
 import { Link } from "react-router";
 import { buttonVariants } from "@/components/ui/button";
 import { CompanyFrame, Section } from "@/features/companies/parts";
+import { Coins } from "@/features/economy/components/Coins";
+import { refreshWallet } from "@/features/economy/store";
 import { JOB_PATH } from "@/features/employment/paths";
+import { PayDay } from "@/features/payroll/parts";
+import { PAY_PATH } from "@/features/payroll/paths";
 import { useBoard, workApi, type Board, type WorkJob } from "@/features/work/api";
 import { Alert, Simulated } from "@/features/work/parts";
 import { Plan } from "@/features/work/Plan";
@@ -27,7 +31,12 @@ function Past({ past }: Pick<WorkJob, "past">) {
   return (
     <Section title={t("work.past")}>
       <ul className="divide-y divide-line border-y border-line">
-        {past.map((s) => <li key={s.number} className="flex flex-wrap justify-between gap-x-6 py-3"><span className="font-medium">{t("work.sprint", { number: s.number })}</span><span className="text-sm text-muted">{t("work.pastRow", { completed: s.completed, planned: s.planned, date: date(s.closedAt) })}</span></li>)}
+        {past.map(({ number, completed, planned, closedAt, payslip }) => (
+          <li key={number} className="flex flex-wrap items-baseline justify-between gap-x-6 py-3">
+            <span><span className="font-medium">{t("work.sprint", { number })}</span><span className="block text-sm text-muted">{t("work.pastRow", { completed, planned, date: date(closedAt) })}</span></span>
+            {payslip && <span className="sm:text-right"><Coins value={payslip.amount} className="font-semibold" /><span className="block text-sm text-muted"><PayDay pay={payslip} /></span></span>}
+          </li>
+        ))}
       </ul>
     </Section>
   );
@@ -61,11 +70,11 @@ export default function WorkPage() {
         <Probation job={job} />
       </header>
       <Alert>{problem}</Alert>
-      {sprint ? <Sprint sprint={sprint} busy={busy} onClose={() => void act(workApi.close)} />
+      {sprint ? <Sprint sprint={sprint} busy={busy} onClose={() => void act(workApi.close).then((next) => next && refreshWallet())} />
         : next.size > 0 ? <Plan key={next.number} job={job} busy={busy} onPlan={(tickets) => void act(() => workApi.plan(tickets))} />
           : <Section title={t("work.allDone")}><p className="max-w-[70ch]">{t("work.allDoneNext")}</p></Section>}
       <Past past={past} />
-      <div className="grid gap-1"><Simulated /><p className="max-w-[75ch] text-sm text-muted">{t("work.unpaid")}</p></div>
+      <div className="grid gap-1"><Simulated /><p className="max-w-[75ch] text-sm text-muted">{t("work.pay")} <Link to={PAY_PATH} className="text-foreground underline underline-offset-4">{t("work.payslips")}</Link></p></div>
     </CompanyFrame>
   );
 }

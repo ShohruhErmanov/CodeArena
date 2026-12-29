@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { JOB_PATH } from "@/features/employment/paths";
+import { PAY_PATH } from "@/features/payroll/paths";
 import { applicationPath } from "@/features/recruitment/paths";
 import { WORK_PATH } from "@/features/work/paths";
 import { useI18n } from "@/i18n";
@@ -45,6 +46,7 @@ export function Messages() {
               {typeof message.params.application === "string" && (
                 <Link to={applicationPath(message.params.application)} onClick={() => void read(message.id)} className="mt-1 inline-block px-3 text-sm underline underline-offset-4">{t("career.messages.application")}</Link>
               )}
+              {message.type === "SALARY_PAID" && <Link to={PAY_PATH} onClick={() => void read(message.id)} className="mt-1 inline-block px-3 text-sm underline underline-offset-4">{t("payroll.open")}</Link>}
               {typeof message.params.contract === "string" && (
                 <Link to={message.type === "SPRINT_CLOSED" ? WORK_PATH : JOB_PATH} onClick={() => void read(message.id)} className="mt-1 inline-block px-3 text-sm underline underline-offset-4">{t(message.type === "SPRINT_CLOSED" ? "employment.job.board" : "career.messages.job")}</Link>
               )}

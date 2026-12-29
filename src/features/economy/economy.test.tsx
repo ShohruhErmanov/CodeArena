@@ -50,7 +50,7 @@ beforeEach(() => {
     products: [{ code: "coffee", price: 60, speedPercent: 15, minutes: 4 }, { code: "lunch", price: 220, speedPercent: 20, minutes: 15 }],
     repaint: { price: 750, colors: ["factory", "red"], radius: 45 },
   });
-  vi.spyOn(jobsApi, "overview").mockImplementation(async () => ({ jobs: [offer()], shift: null, serverTime: new Date().toISOString() }));
+  vi.spyOn(jobsApi, "overview").mockImplementation(async () => ({ jobs: [offer()], shift: null, today: { earned: 0, limit: 8000 }, serverTime: new Date().toISOString() }));
   host = document.createElement("div");
   document.body.append(host);
   app = createRoot(host);
@@ -165,6 +165,21 @@ describe("desk work", () => {
     await click("Answer");
     expect(text()).toContain("Shift finished: Shop assistant.");
     expect(store().wallet!.balance).toBe(5238);
+  });
+  it("tells what the day still pays, and starts nothing beyond it", async () => {
+    const day = (earned: number) => vi.spyOn(jobsApi, "overview").mockResolvedValue({ jobs: [offer()], shift: null, today: { earned, limit: 8000 }, serverTime: new Date().toISOString() });
+    day(1200);
+    await show(<VenuePanel venue="city-cafe" />);
+    expect(text()).toContain("up to 8,000 a day. Earned today: 1,200.");
+    expect(text()).not.toContain("is left for today");
+    day(7900);
+    await act(async () => useJobsStore.getState().load());
+    expect(text()).toContain("Only 100 is left for today");
+    expect(button("Start shift").disabled).toBe(false);
+    day(8000);
+    await act(async () => useJobsStore.getState().load());
+    expect(text()).toContain("You have earned all that side jobs pay on one day.");
+    expect(button("Start shift").disabled).toBe(true);
   });
   it("asks visitors to sign in", async () => {
     useSessionStore.setState({ status: "anonymous", user: null });

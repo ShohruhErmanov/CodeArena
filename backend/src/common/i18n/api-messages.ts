@@ -92,6 +92,7 @@ export const API_MESSAGES: Readonly<Record<string, Pair>> = {
   "Shift not found": { uz: "Smena topilmadi", ru: "Смена не найдена" },
   "Finish or leave your current shift first": { uz: "Avval hozirgi smenani tugating yoki undan chiqing", ru: "Сначала закончите текущую смену или уйдите с неё" },
   "There is no more of this work today. Come back tomorrow.": { uz: "Bugun bu ishdan boshqa yoʻq. Ertaga keling.", ru: "На сегодня этой работы больше нет. Приходите завтра." },
+  "You have earned all that side jobs pay on one day. Come back tomorrow.": { uz: "Bugun qoʻshimcha ishlardan topish mumkin boʻlgan hammasini topdingiz. Ertaga keling.", ru: "Сегодня вы заработали всё, что подработки приносят за день. Приходите завтра." },
   "Take a short break before the next shift": { uz: "Keyingi smenadan oldin biroz dam oling", ru: "Сделайте короткий перерыв перед следующей сменой" },
   "This shift has no stops": { uz: "Bu smenada manzillar yoʻq", ru: "В этой смене нет адресов" },
   "This shift has no tasks": { uz: "Bu smenada topshiriqlar yoʻq", ru: "В этой смене нет заданий" },

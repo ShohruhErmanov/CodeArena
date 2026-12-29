@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import type { JobShift, Prisma } from "../../generated/prisma/client.js";
 import { ApiError } from "../../common/http/api-error.js";
-import { JOBS, type Job } from "../../config/economy.js";
+import { JOBS, SIDE_JOBS_PER_DAY, type Job } from "../../config/economy.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
 import { WalletService } from "../economy/wallet.service.js";
@@ -62,6 +62,7 @@ export class JobsService {
 
   async overview(userId: string) {
     const since = startOfDay();
+    const earned = await this.earnedToday(this.prisma, userId);
     const shifts = await this.prisma.jobShift.findMany({
       where: { userId, OR: [{ startedAt: { gte: since } }, { finishedAt: { gte: since } }, { status: "ACTIVE" }] },
       orderBy: { startedAt: "asc" },
@@ -83,8 +84,15 @@ export class JobsService {
         };
       }),
       shift: active && activeJob ? toView(active, activeJob) : null,
+      /** All side jobs share one daily limit; the last shift is paid up to it. */
+      today: { earned, limit: SIDE_JOBS_PER_DAY },
       serverTime: new Date(),
     };
+  }
+
+  private async earnedToday(db: Tx, userId: string): Promise<number> {
+    const { _sum } = await db.jobShift.aggregate({ where: { userId, status: "COMPLETED", finishedAt: { gte: startOfDay() } }, _sum: { paid: true } });
+    return _sum.paid ?? 0;
   }
 
   private payRange(job: Extract<Job, { kind: "ROUTE" }>) {
@@ -104,6 +112,7 @@ export class JobsService {
       if (await tx.jobShift.findFirst({ where: { userId, status: "ACTIVE" }, select: { id: true } })) throw new ApiError(HttpStatus.CONFLICT, "JOB_IN_PROGRESS", "Finish or leave your current shift first");
       const paidToday = await tx.jobShift.count({ where: { userId, jobCode, status: "COMPLETED", finishedAt: { gte: startOfDay() } } });
       if (paidToday >= job.dailyLimit) throw new ApiError(HttpStatus.CONFLICT, "JOB_DAILY_LIMIT", "There is no more of this work today. Come back tomorrow.");
+      if ((await this.earnedToday(tx, userId)) >= SIDE_JOBS_PER_DAY) throw new ApiError(HttpStatus.CONFLICT, "JOB_INCOME_LIMIT", "You have earned all that side jobs pay on one day. Come back tomorrow.");
       const last = await tx.jobShift.findFirst({ where: { userId, jobCode, finishedAt: { not: null } }, orderBy: { finishedAt: "desc" }, select: { finishedAt: true } });
       const availableAt = (last?.finishedAt?.getTime() ?? 0) + job.cooldownSeconds * 1000;
       if (last && availableAt > now.getTime()) throw new ApiError(HttpStatus.CONFLICT, "JOB_COOLDOWN", "Take a short break before the next shift", { availableAt: new Date(availableAt) });
@@ -168,7 +177,8 @@ export class JobsService {
       const next = shift.step + (done ? 1 : 0);
       if (next < stepsOf(plan)) return toView(await tx.jobShift.update({ where: { id }, data: { mistakes, step: next, stepAt: now } }), job);
 
-      const amount = job.kind === "DESK" ? payAfter(job, shift.reward, mistakes) : shift.reward;
+      // Never nothing: a shift only starts below the limit, and no other one is paid while it runs.
+      const amount = Math.min(job.kind === "DESK" ? payAfter(job, shift.reward, mistakes) : shift.reward, SIDE_JOBS_PER_DAY - (await this.earnedToday(tx, userId)));
       const paid = await this.wallets.earn(tx, job.kind === "DESK" ? "SALARY" : "JOB_REWARD", { userId, amount, source: "JOB", code: job.code, description: job.name, key: `job:${id}` });
       const finished = await tx.jobShift.update({ where: { id }, data: { mistakes, step: next, stepAt: now, status: "COMPLETED", paid, finishedAt: now } });
       await this.audit.record({ actorUserId: userId, action: "JOB_SHIFT_COMPLETED", entityType: "JobShift", entityId: id, metadata: { jobCode: job.code, paid, mistakes }, ipAddress: ip }, tx);
