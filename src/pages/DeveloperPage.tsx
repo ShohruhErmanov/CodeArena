@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { OUTFIT_ORDER, OUTFITS, SKIN_TONE_ORDER, SKIN_TONES } from "@/features/avatar/customization/appearance";
+import { PLAYER_LOOK } from "@/features/avatar/assets";
 import { useAvatarStore } from "@/features/avatar/stores/avatarStore";
 import { developerApi, type Career, type CareerEvent, type DeveloperProfile, type LadderRank, type RequirementCheck } from "@/features/developer/api";
 import { useSessionStore } from "@/features/session/sessionStore";
@@ -74,12 +75,58 @@ function CheckRow({ check, pending, action }: { check: RequirementCheck; pending
   );
 }
 
-function ProfileEditor({ profile, onSaved }: { profile: DeveloperProfile; onSaved: (profile: DeveloperProfile) => void }) {
+/** Clothes and skin of the city's figure, for a character that can be dressed. */
+function Look() {
   const t = useT();
-  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const appearance = useAvatarStore((s) => s.appearance);
   const setOutfit = useAvatarStore((s) => s.setOutfit);
   const setSkinTone = useAvatarStore((s) => s.setSkinTone);
+  return (
+    <>
+      <fieldset className="mt-6">
+        <legend className="text-sm font-medium">{t("developer.outfit")}</legend>
+        <p className="mt-0.5 text-xs text-muted">{t("developer.outfitHint")}</p>
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {OUTFIT_ORDER.map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={appearance.outfit === id}
+              onClick={() => setOutfit(id)}
+              className={cn(
+                "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm",
+                appearance.outfit === id ? "border-primary bg-primary/15" : "border-line hover:border-line-strong",
+              )}
+            >
+              <span aria-hidden="true" className="size-3.5 rounded-full border border-white/20" style={{ background: OUTFITS[id].colors.hoodie }} />
+              {t(`world.outfits.${id}`)}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="mt-4">
+        <legend className="mb-2 text-sm font-medium">{t("developer.skinTone")}</legend>
+        <div className="flex gap-2">
+          {SKIN_TONE_ORDER.map((id, index) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={appearance.skinTone === id}
+              aria-label={t("developer.skinToneN", { n: index + 1 })}
+              onClick={() => setSkinTone(id)}
+              className={cn("size-9 rounded-full border-2", appearance.skinTone === id ? "border-primary" : "border-transparent hover:border-line-strong")}
+              style={{ background: SKIN_TONES[id] }}
+            />
+          ))}
+        </div>
+      </fieldset>
+    </>
+  );
+}
+
+function ProfileEditor({ profile, onSaved }: { profile: DeveloperProfile; onSaved: (profile: DeveloperProfile) => void }) {
+  const t = useT();
+  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -126,43 +173,7 @@ function ProfileEditor({ profile, onSaved }: { profile: DeveloperProfile; onSave
         </div>
       </form>
 
-      <fieldset className="mt-6">
-        <legend className="text-sm font-medium">{t("developer.outfit")}</legend>
-        <p className="mt-0.5 text-xs text-muted">{t("developer.outfitHint")}</p>
-        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {OUTFIT_ORDER.map((id) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={appearance.outfit === id}
-              onClick={() => setOutfit(id)}
-              className={cn(
-                "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm",
-                appearance.outfit === id ? "border-primary bg-primary/15" : "border-line hover:border-line-strong",
-              )}
-            >
-              <span aria-hidden="true" className="size-3.5 rounded-full border border-white/20" style={{ background: OUTFITS[id].colors.hoodie }} />
-              {t(`world.outfits.${id}`)}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className="mt-4">
-        <legend className="mb-2 text-sm font-medium">{t("developer.skinTone")}</legend>
-        <div className="flex gap-2">
-          {SKIN_TONE_ORDER.map((id, index) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={appearance.skinTone === id}
-              aria-label={t("developer.skinToneN", { n: index + 1 })}
-              onClick={() => setSkinTone(id)}
-              className={cn("size-9 rounded-full border-2", appearance.skinTone === id ? "border-primary" : "border-transparent hover:border-line-strong")}
-              style={{ background: SKIN_TONES[id] }}
-            />
-          ))}
-        </div>
-      </fieldset>
+      {PLAYER_LOOK.customizable && <Look />}
       <div className="mt-6 grid gap-1.5">
         <LanguageSwitcher showLabel className="flex-wrap" />
         <p className="text-xs text-muted">{t("common.language.profileHint")}</p>

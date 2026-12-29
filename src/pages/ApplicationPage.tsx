@@ -97,7 +97,7 @@ function ApplicationView({ id }: { id: string }) {
           <Link to={APPLICATIONS_PATH} className="text-sm underline underline-offset-4">{t("recruitment.mine")}</Link>
         </div>
         <h1 className="flex flex-wrap items-center gap-3 font-display text-3xl font-semibold tracking-wide sm:text-4xl">
-          <Link to={vacancyPath(a.vacancy.code)} className="underline-offset-4 hover:underline">{a.vacancy.title}</Link>
+          <Link to={vacancyPath(a.vacancy.code)} className="underline-offset-4 hover:underline">{a.vacancy.title}</Link>{" "}
           <StateBadge state={state} />
         </h1>
       </header>

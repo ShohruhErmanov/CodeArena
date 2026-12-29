@@ -49,7 +49,7 @@ function Entries<T>({ title, hint, items, max, onAdd, onRemove, children }: { ti
           <Button size="icon" variant="ghost" className="absolute top-2 right-2" onClick={() => onRemove(i)} aria-label={t("recruitment.cv.remove", { name: t("recruitment.cv.entry", { number: i + 1 }) })}><X /></Button>
         </fieldset>
       ))}
-      {items.length < max && <Button variant="secondary" className="justify-self-start" onClick={onAdd}><Plus /> {t("recruitment.cv.add")}</Button>}
+      {items.length < max && <Button variant="secondary" className="justify-self-start" aria-label={`${t("recruitment.cv.add")}: ${title}`} onClick={onAdd}><Plus /> {t("recruitment.cv.add")}</Button>}
     </Section>
   );
 }

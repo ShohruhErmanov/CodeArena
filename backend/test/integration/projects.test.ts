@@ -205,9 +205,17 @@ describe("submission and mentor verification", () => {
     const own = await publishedProject(mentor.client, { title: "Mentor side project" });
     const ownSubmission = await submit(mentor.client, own.id);
 
-    const queue = await mentor.client.get<Array<{ id: string; developer: { displayName: string } }>>("/mentor/project-submissions?pageSize=50");
-    expect(queue.status).toBe(200);
-    expect(queue.body.data!.some((s) => s.id === ownSubmission.id)).toBe(false);
+    // The queue is oldest first, and the test database keeps what earlier runs left waiting: look at every page.
+    const waiting = async (reviewer: typeof mentor) => {
+      const ids: string[] = [];
+      for (let page = 1; ; page += 1) {
+        const queue = await reviewer.client.get<Array<{ id: string }>>(`/mentor/project-submissions?pageSize=50&page=${page}`);
+        expect(queue.status).toBe(200);
+        ids.push(...queue.body.data!.map((s) => s.id));
+        if (queue.body.data!.length < 50) return ids;
+      }
+    };
+    expect(await waiting(mentor)).not.toContain(ownSubmission.id);
     const detail = await mentor.client.get(`/mentor/project-submissions/${ownSubmission.id}`);
     expect(detail.status).toBe(403);
     expect(detail.body.error!.code).toBe("SELF_REVIEW_FORBIDDEN");
@@ -215,8 +223,7 @@ describe("submission and mentor verification", () => {
     expect(selfReview.status).toBe(403);
     expect(selfReview.body.error!.code).toBe("SELF_REVIEW_FORBIDDEN");
 
-    const otherQueue = await mentor2.client.get<Array<{ id: string }>>("/mentor/project-submissions?pageSize=50");
-    expect(otherQueue.body.data!.some((s) => s.id === ownSubmission.id)).toBe(true);
+    expect(await waiting(mentor2)).toContain(ownSubmission.id);
   });
 
   it("a mentor sees the snapshot and requests changes with structured feedback", async () => {

@@ -69,7 +69,7 @@ export function HomeList({ homes }: Pick<Housing, "homes">) {
       {homes.map((home) => (
         <li key={home.code} className="grid gap-x-8 gap-y-4 py-5 sm:grid-cols-[1fr_15rem]">
           <div className="grid content-start gap-2">
-            <h3 className="font-display text-lg font-semibold tracking-wide">{t(`housing.homes.${home.code}.name`)}</h3>
+            <h2 className="font-display text-lg font-semibold tracking-wide">{t(`housing.homes.${home.code}.name`)}</h2>
             <p className="max-w-[60ch] text-foreground/85">{t(`housing.homes.${home.code}.about`)}</p>
             <EquipmentList home={home} />
           </div>

@@ -150,7 +150,7 @@ export function CharacterSystem({ runtime, world, nodeRef }: CharacterSystemProp
         : (findNearestInteractable(TALKS, c.x, c.z, interaction.nearbyId, 0.3) ?? findNearestInteractable(INTERACTIVE_LOCATIONS, c.x, c.z, interaction.nearbyId));
     interaction.setNearby(nearby?.id ?? null);
     const atCar = useVehicleStore.getState().nearby;
-    const atScooter = !inside && !insideId && !atCar && c.grounded && scooterInReach(c.x, c.z, nearby !== undefined && nearby !== null);
+    const atScooter = !inside && !insideId && !atCar && c.grounded && scooterInReach(c.x, c.z, nearby && "point" in nearby ? nearby.point : null);
     useScooterStore.getState().set({ nearby: atScooter });
     if (input.interactPressed && interaction.openId === null) {
       if (inside) {

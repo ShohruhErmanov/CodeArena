@@ -5,6 +5,7 @@ import { createCharacterState } from "@/features/character/controllers/character
 import { resolveCircle, type CollisionWorld } from "@/features/character/physics/collision";
 import { SPAWN, type CharacterRuntime } from "@/features/character/runtime";
 import { buildOpenWorld } from "@/features/world/config/worldLayout";
+import { GUIDE_SPOT } from "@/features/career/guidePlace";
 import { BESIDE, FRONT, MODEL, REAR, RIDE } from "./config/scooter";
 import { DISMOUNT, MOUNT, sampleMove } from "./moves";
 import { steerLimit, stepRide, type RideState } from "./physics";
@@ -83,7 +84,7 @@ describe("in the city", () => {
       const free = resolveCircle(world, x, z, RIDE.radius, 0.1, RIDE.kerb);
       expect(Math.hypot(free.x - x, free.z - z)).toBeLessThan(0.01);
     }
-    expect(scooterInReach(SPAWN.x, SPAWN.z, false)).toBe(true);
+    expect(scooterInReach(SPAWN.x, SPAWN.z, null)).toBe(true);
     expect(toLocal(SPAWN.x, SPAWN.z)[0]).toBeGreaterThan(0);
   });
 
@@ -152,17 +153,30 @@ describe("in the city", () => {
 
   it("lets a door go first right after getting off, until the player has walked away", () => {
     const [x, z] = toWorld(BESIDE[0], BESIDE[2]);
+    const door = [x + 1, z] as const;
     scooter.justLeft = true;
-    expect(scooterInReach(x, z, true)).toBe(false);
-    expect(scooterInReach(x, z, false)).toBe(true);
-    scooterInReach(x + 5, z, false);
-    expect(scooterInReach(x, z, true)).toBe(true);
+    expect(scooterInReach(x, z, door)).toBe(false);
+    expect(scooterInReach(x, z, null)).toBe(true);
+    scooterInReach(x + 5, z, null);
+    expect(scooterInReach(x, z, door)).toBe(true);
+  });
+
+  it("leaves E to the guide or the door the player is nearer to", () => {
+    parkScooter(HOME, HOME.y);
+    const guide = GUIDE_SPOT.point;
+    // Between the two on the plaza: a new player who walks up to the guide talks to them.
+    expect(scooterInReach(1, 20.2, guide)).toBe(true);
+    expect(scooterInReach(1.3, 20, guide)).toBe(false);
+    // Fast travel puts the player on the door's own place, with the scooter beside them.
+    const there = createCharacterState(0, 40, 0, world);
+    bringScooter(world, there);
+    expect(scooterInReach(there.x, there.z, [there.x, there.z])).toBe(false);
   });
 
   it("comes along on fast travel when there is room", () => {
     const there = createCharacterState(0, 40, 0, world);
     bringScooter(world, there);
     expect(scooter.phase).toBe("parked");
-    expect(scooterInReach(there.x, there.z, false)).toBe(true);
+    expect(scooterInReach(there.x, there.z, null)).toBe(true);
   });
 });

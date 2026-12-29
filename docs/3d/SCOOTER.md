@@ -34,5 +34,6 @@ Then delete the published files and run the `optimize-external.mjs` line in the 
 - It navigates and grants nothing and is not saved: every visit starts with it beside the spawn point (`HOME`). After fast travel it
   comes along when there is room.
 - Pedestrians and traffic see it as something that moves (`streetCars.ts`, `traffic/runtime.ts`); parked it is solid.
+- When a door or a person is in reach too, E belongs to whichever the player is nearer to; after fast travel that is the door.
 - Right after getting off at a door, E means the door until the player has walked away from the scooter once.
 - The GPS keeps to its walking routes.

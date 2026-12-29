@@ -213,6 +213,9 @@ async function startup() {
   return { median: result, runs };
 }
 
+/** Beside the desk of developer-1 on the first floor of the headquarters (src/features/company-interiors/data). */
+const OFFICE_FLOOR = { x: 55.5, y: 4.2, z: 57.7 };
+
 const STEPS = {
   stand: async () => sleep(4000),
   look: async (page) => {
@@ -262,6 +265,34 @@ const STEPS = {
       const outside = await page.evaluate("__codearena.runtime.character.z");
       if (inside[1] > door || outside < door) console.log(`the door at ${x}, ${door} was not used: ${inside}, ${outside}`);
     }
+  },
+  // Three steps in this order: into the headquarters, a look around on two floors, out again.
+  officeIn: async (page) => {
+    await place(page, 58.5, 66.4, Math.PI);
+    await sleep(3000);
+    await press(page, "e");
+    await sleep(5000);
+  },
+  office: async (page) => {
+    // The hall behind the door, and the open floor of the developers (a colleague's place in the layout).
+    for (const spot of [{}, OFFICE_FLOOR]) {
+      await page.evaluate(`(Object.assign(__codearena.runtime.character, ${JSON.stringify({ ...spot, vx: 0, vy: 0, vz: 0 })}), 0)`);
+      await sleep(1500);
+      for (let i = 0; i < 40; i += 1) {
+        await page.evaluate("__codearena.runtime.cameraYaw += Math.PI / 20");
+        await sleep(100);
+      }
+      const { x, y, z } = await page.evaluate("(({ x, y, z }) => ({ x, y, z }))(__codearena.runtime.character)");
+      if (z > 62.9) console.log(`not inside the headquarters: ${x}, ${y}, ${z}`);
+      if (options.shots) writeFileSync(`${options.shots}/office-${Math.round(y)}.jpg`, Buffer.from((await page.send("Page.captureScreenshot", { format: "jpeg", quality: 70 })).data, "base64"));
+    }
+  },
+  officeOut: async (page) => {
+    await page.evaluate("Object.assign(__codearena.runtime.character, { x: 57.4, y: 0, z: 61.3, yaw: 0 })");
+    await sleep(600);
+    await press(page, "e");
+    await sleep(4500);
+    if ((await page.evaluate("__codearena.runtime.character.z")) < 62.9) console.log("still inside the headquarters");
   },
   // Into the starter home and out again.
   home: async (page) => {

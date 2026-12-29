@@ -97,14 +97,16 @@ export function parkScooter(at: { x: number; z: number; yaw: number }, y: number
 }
 
 /**
- * Whether E beside the scooter means the scooter. Who has just got off at a door wants to go in, so the door goes first
- * until they have walked away once.
+ * Whether E beside the scooter means the scooter. Of a door or a person that is also in reach (`other`, the place where one
+ * stands for it), the nearer one goes first. Who has just got off at a door wants to go in, so the door goes first until
+ * they have walked away once.
  */
-export function scooterInReach(x: number, z: number, otherNearby: boolean): boolean {
+export function scooterInReach(x: number, z: number, other: readonly [number, number] | null): boolean {
   if (scooter.phase !== "parked") return false;
   const distance = Math.hypot(x - scooter.ride.x, z - scooter.ride.z);
   if (distance > REACH + 0.5) scooter.justLeft = false;
-  return distance < REACH && !(scooter.justLeft && otherNearby);
+  if (distance >= REACH) return false;
+  return !other || (!scooter.justLeft && distance <= Math.hypot(x - other[0], z - other[1]));
 }
 
 export function requestScooter(): void {

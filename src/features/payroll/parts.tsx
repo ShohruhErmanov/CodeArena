@@ -26,7 +26,7 @@ export function PayslipCard({ payslip, sprintTickets }: { payslip: Payslip; spri
     <article className="rounded-xl border border-line bg-surface-solid px-4 py-4 sm:px-6 sm:py-5">
       <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <div>
-          <h3 className="flex flex-wrap items-center gap-x-3 font-display text-lg font-semibold tracking-wide">{t("payroll.of", { sprint, company: company.name })} {!paidAt && <Badge tone="warning">{t("payroll.waiting")}</Badge>}</h3>
+          <h2 className="flex flex-wrap items-center gap-x-3 font-display text-lg font-semibold tracking-wide">{t("payroll.of", { sprint, company: company.name })} {!paidAt && <Badge tone="warning">{t("payroll.waiting")}</Badge>}</h2>
           <p className="text-sm text-muted">{title}</p>
         </div>
         <p className="text-sm text-muted"><PayDay pay={payslip} /></p>

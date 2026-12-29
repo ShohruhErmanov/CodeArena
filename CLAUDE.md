@@ -87,7 +87,7 @@ Electric scooter (2026-12-28, `src/features/scooter/`, `docs/3d/SCOOTER.md`, `as
 (CC BY 4.0, credit on `/credits` must stay). While `onScooter()` its system (priority -0.5) owns the player's body; it grants and saves nothing.
 Look of the picture (2026-12-26, `docs/3d/GRAPHICS_LOOK.md`): AgX with a grade (`src/three/lighting/cityLook.ts`), post stage on High and Ultra (`src/three/postprocessing/`, called by
 `ProgramGate`; nothing else may take over rendering), street lamps in one light map (`lampField.ts`; moving things take `addLamplight`). Ultra is chosen by hand only and has the tier `high`.
-Career simulator (2026-12-26, `docs/career-simulator/`, phase by phase after the owner's approval; done: `PHASE_1_NEW_PLAYER.md`, `PHASE_2_COMPANIES.md`, `PHASE_3_RECRUITMENT.md`, `PHASE_4_EMPLOYMENT.md`, `PHASE_5_WORK.md`, `PHASE_6_SALARY.md`, `PHASE_7_HOMES.md`, `PHASE_8_PROGRESSION.md`): identity, tutorial, messages and starter home in
+Career simulator (2026-12-26, `docs/career-simulator/`, phase by phase after the owner's approval; all nine done: `PHASE_1_NEW_PLAYER.md`, `PHASE_2_COMPANIES.md`, `PHASE_3_RECRUITMENT.md`, `PHASE_4_EMPLOYMENT.md`, `PHASE_5_WORK.md`, `PHASE_6_SALARY.md`, `PHASE_7_HOMES.md`, `PHASE_8_PROGRESSION.md`): identity, tutorial, messages and starter home in
 `backend/src/modules/{career-identity,tutorial,notifications}`, client `src/features/career/`, room `interiors/plans/starterHome.ts` (`asset:starter-home`). The employment level (Junior) is not the CodeArena rank.
 Fictional companies and vacancies (2026-12-27): `backend/prisma/seed-data/companies/` in three languages, seeded alone with `npm --prefix backend run db:seed:companies`, read-only API
 `backend/src/modules/companies`, pages and notes `src/features/companies/`; pay bands follow `SPRINT_PAY` in `config/economy.ts`, a person's `staffId` must exist in the building's layout.
@@ -105,6 +105,8 @@ Progression (2026-12-29, `PHASE_8_PROGRESSION.md`): reviews, raises, moves and t
 `Retro.tsx`, page `/career/growth`. What a contract says today comes from `employment_events` (append-only), never from the offer alone; REP only through `RepLedgerService`. Nobody is dismissed; levels above Middle are closed.
 The staff's day (`company-interiors/systems/officeDay.ts`, `wanderers.ts`) is decoration: visible floors only, room maps through `inSteps`.
 Preview frames never fire `submit` without `allow-forms`: `FORMS` in `practice/script/sandboxDocument.ts` does it; keep the sandbox at `allow-scripts`. Backend unit tests run in a quarter of the cores (`backend/vitest.config.ts`), or sandboxes time out.
+Final audit (2026-12-29, `FINAL_ACCEPTANCE_REPORT.md`): `npm run e2e:journey` (after `build` and `api:build`) plays the new player's 23 steps in Chrome against `codearena_test`, `-- --audit=<file>` also checks 19 pages;
+`npm run e2e:buildings` visits every interior. `career-security.test.ts` reads all routes from the controllers: a new public route must be added to its list. A page's title is its first `main h1` (`usePageTitle`).
 Missions of later phases stay closed on the server until they work; `tests/career-config.test.ts` compares server codes with the client's words and places.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 

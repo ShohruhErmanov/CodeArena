@@ -60,7 +60,7 @@ function Area({ track, catalog }: { track: AreaTrack; catalog: Catalog }) {
           <span className="area-emblem">
             <Emblem track={track} className="size-full" />
           </span>
-          <div className="grid min-w-0 gap-3">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
               <h1 className="font-display text-3xl leading-tight font-semibold sm:text-4xl">{name}</h1>
               <Link to={CITY_PATH} className={buttonVariants({ variant: "secondary" })}>

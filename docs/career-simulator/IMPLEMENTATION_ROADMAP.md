@@ -63,6 +63,7 @@ Each phase with a migration needs its own approval of schema and API, and a back
 - Junior+, Middle and above, REP ledger, promotion reviews, transfers, daily life of the staff, remaining companies and tickets.
 
 ### 9 Integration and audit
+**Done 2026-12-29:** [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md). The simulator is not releasable before D4.
 - The 23-step journey in a real browser against the real backend, performance compared with the baseline, accessibility, security review, final report.
 
 ## Checks after every phase

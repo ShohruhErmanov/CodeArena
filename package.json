@@ -52,6 +52,8 @@
     "perf:play": "node scripts/perf/measure.mjs play",
     "perf:memory": "node scripts/perf/measure.mjs repeat",
     "perf:session": "node scripts/perf/measure.mjs session",
+    "e2e:journey": "node scripts/e2e/journey.mjs",
+    "e2e:buildings": "node scripts/e2e/buildings.mjs",
     "db:up": "docker compose up -d postgres",
     "api:build": "npm --prefix backend run build",
     "api:start": "npm --prefix backend run start",

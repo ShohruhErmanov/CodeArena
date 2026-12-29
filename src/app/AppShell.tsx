@@ -8,6 +8,7 @@ import { GarageLayer } from "@/features/garage/components/GarageLayer";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { useAvatarServerSync } from "@/features/session/useAvatarServerSync";
 import { WorldMapButton } from "@/features/world/map/WorldMapButton";
+import { usePageTitle } from "./usePageTitle";
 
 // Brings the layout of the whole city with it, so it comes after the first screen.
 const NavigationLayer = lazy(() => import("@/features/navigation/components/NavigationLayer"));
@@ -22,7 +23,9 @@ export function AppShell() {
     void refresh();
   }, [refresh]);
   useAvatarServerSync();
-  const onWorld = useLocation().pathname === "/";
+  const { pathname } = useLocation();
+  usePageTitle(pathname);
+  const onWorld = pathname === "/";
 
   return (
     <div className="flex h-dvh flex-col">
