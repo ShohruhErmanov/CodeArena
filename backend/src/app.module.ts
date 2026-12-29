@@ -24,6 +24,7 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
 import { OnboardingModule } from "./modules/onboarding/onboarding.module.js";
 import { PracticeModule } from "./modules/practice/practice.module.js";
 import { ProjectsModule } from "./modules/projects/projects.module.js";
+import { EmploymentModule } from "./modules/employment/employment.module.js";
 import { RecruitmentModule } from "./modules/recruitment/recruitment.module.js";
 import { TutorialModule } from "./modules/tutorial/tutorial.module.js";
 import { VehiclesModule } from "./modules/vehicles/vehicles.module.js";
@@ -60,6 +61,7 @@ class ConfigModule {}
     CompaniesModule,
     NotificationsModule,
     RecruitmentModule,
+    EmploymentModule,
     TutorialModule,
     OnboardingModule,
     AdminModule,

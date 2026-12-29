@@ -1,5 +1,7 @@
 # Phase 3: recruitment
 
+> State of 2026-12-27. Since [Phase 4](PHASE_4_EMPLOYMENT.md) the offer can be accepted or declined, and it is no longer withdrawn.
+
 Built 2026-12-27, approved with decision D5 (frontend, backend, full-stack). A player writes a CV, applies for a vacancy of Phase 2 and goes through the company's own
 selection to a decision with reasons. It ends at the offer: contract and first day are Phase 4, and the page says so.
 

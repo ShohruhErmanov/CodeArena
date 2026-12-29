@@ -19,6 +19,7 @@ export interface CompanySummary {
   technologies: string[];
   openVacancies: number;
 }
+export type WorkFormat = "OFFICE" | "HYBRID" | "REMOTE";
 export interface Vacancy {
   code: string;
   title: string;
@@ -26,7 +27,7 @@ export interface Vacancy {
   role: VacancyRole;
   kind: "JOB" | "INTERNSHIP";
   level: EmploymentLevel;
-  format: "OFFICE" | "HYBRID" | "REMOTE";
+  format: WorkFormat;
   isOpen: boolean;
   pay: { min: number; max: number; ticketBonus: number };
   company: { code: string; name: string; industry: Industry; buildingId: string };

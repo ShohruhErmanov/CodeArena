@@ -141,7 +141,8 @@ function innovationHub() {
     .meeting(0.7, -4.4).put("wall-display", 0.7, -6.33, 0, 1.6).put("whiteboard", -1.9, -5.5, 60).put("plant-tall", 3.7, -5.9).hang("linear-pendant", 0.7, -4.4, 90)
     .pod(0.2, 0.4, 2, 0).put("globe-table", 5.0, 1.0).put("vr-stand", 6.3, 1.7).put("bookshelf", 9.15, 0.9, -90).put("sofa", 8.2, 1.95, 180).put("plant-tall", -2.0, 2.0)
     .person("researcher", "researcher", 5.9, 0.4, 240, "stand", "Woman_Suit").person("developer-2", "developer", 1.0, 1.7, 180, "sit", "Man_Casual")
-    .use("research-display", "projects", [0.7, -5.75], [0.7, -6.3], 0.9).use("globe", "view", [4.2, 1.4], [5, 1], 1.1).use("talk-researcher", "staff", [6.4, -0.3], [5.9, 0.4], 0.9, "researcher").use("research-books", "bookshelf", [8.4, 0.9], [9.1, 0.9], 0.9);
+    .use("research-display", "projects", [0.7, -5.75], [0.7, -6.3], 0.9).use("globe", "view", [4.2, 1.4], [5, 1], 1.1).use("talk-researcher", "staff", [6.4, -0.3], [5.9, 0.4], 0.9, "researcher").use("research-books", "bookshelf", [8.4, 0.9], [9.1, 0.9], 0.9)
+    .use("talk-developer", "staff", [2.0, 1.7], [1.0, 1.7], 0.95, "developer-2");
   p.on("forum").person("recruiter", "recruiter", -1.8, 3.0, 45, "stand", "Woman_Dress").use("talk-recruiter", "staff", [-1.2, 3.8], [-1.8, 3.0], 1, "recruiter");
   p.write();
 }

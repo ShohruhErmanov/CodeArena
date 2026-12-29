@@ -177,7 +177,7 @@ describe("an application", () => {
     expect(text()).toContain("Look at the empty list.");
   });
 
-  it("explains a refusal with ways to learn, and an offer without promising a contract", async () => {
+  it("explains a refusal with ways to learn, and what an offer is for", async () => {
     const outcome = { result: "REJECTED" as const, total: 40, parts: [{ part: "screening" as const, score: 40, weight: 100 }], weak: ["screening" as const], weakSkills: [{ code: "javascript", tracks: ["JAVASCRIPT" as const] }], internship: null };
     answer = application({ state: "REJECTED", canStart: false, canWithdraw: false, outcome, canApplyAt: "2026-12-28T10:00:00Z" });
     await page();
@@ -186,9 +186,10 @@ describe("an application", () => {
     expect(button("Apply again")).toBeUndefined();
     answer = application({ state: "OFFER_PENDING", canStart: false, outcome: { ...outcome, result: "INTERNSHIP", total: 60, weak: [], weakSkills: [], internship: { code: "intern", title: "Frontend intern" } } });
     await act(async () => root.render(null));
+    vi.mocked(api.get).mockImplementation((async (path: string) => (path.endsWith("/offer") ? new Promise(() => undefined) : answer)) as typeof api.get);
     await page();
     expect(text()).toContain("Frontend intern");
-    expect(text()).toContain("cannot be signed yet");
+    expect(api.get).toHaveBeenCalledWith("/applications/a1/offer");
   });
 
   it("is withdrawn only after a question, and reads the truth again after a conflict", async () => {

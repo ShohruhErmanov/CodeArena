@@ -1,6 +1,8 @@
 import { ArrowUpDown, DoorOpen, LoaderCircle, MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
 import { requestInteract } from "@/features/character/input/inputStore";
+import { NextOnFirstDay } from "@/features/employment/InBuilding";
+import { useWorkplace, type Workplace } from "@/features/employment/workplace";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import { useT } from "@/i18n";
 import { placeText } from "@/i18n/world";
@@ -47,7 +49,7 @@ function StationPrompt({ touch }: { touch: boolean }) {
 }
 
 /** Floor and room, and where the lift is going. */
-function WhereAmI({ touch }: { touch: boolean }) {
+function WhereAmI({ touch, workplace }: { touch: boolean; workplace: Workplace | null }) {
   const t = useT();
   const companyId = useInteriorStore((s) => s.companyId);
   const floorId = useInteriorStore((s) => s.floorId);
@@ -57,6 +59,10 @@ function WhereAmI({ touch }: { touch: boolean }) {
   if (!companyId || !floorId || !session) return null;
   const floors = session.plan.layout.floors;
   const target = session.lift?.target;
+  const floorOf = (staffId: string) => {
+    const talk = session.plan.layout.interactions.find((o) => o.staff === staffId);
+    return floors.find((f) => f.id === talk?.floor)?.level ?? null;
+  };
   const riding = target && lift?.inside && lift.phase === "moving";
   return (
     <section
@@ -74,6 +80,7 @@ function WhereAmI({ touch }: { touch: boolean }) {
           </li>
         ))}
       </ol>
+      {workplace && <NextOnFirstDay workplace={workplace} floorOf={floorOf} />}
     </section>
   );
 }
@@ -104,12 +111,14 @@ function Notice({ touch }: { touch: boolean }) {
 /** DOM layer of the company interiors in explore mode. */
 export function InteriorOverlay({ touch }: { touch: boolean }) {
   const inside = useInteriorStore((s) => s.phase === "inside");
+  const companyId = useInteriorStore((s) => s.companyId);
+  const workplace = useWorkplace(companyId, inside);
   return (
     <>
       {inside && <StationPrompt touch={touch} />}
-      {inside && <WhereAmI touch={touch} />}
+      {inside && <WhereAmI touch={touch} workplace={workplace} />}
       <Notice touch={touch} />
-      {inside && <InteriorPanel />}
+      {inside && <InteriorPanel workplace={workplace} />}
     </>
   );
 }

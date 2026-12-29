@@ -36,7 +36,7 @@ function Withdraw({ state, busy, onWithdraw }: { state: Application["state"]; bu
   if (!asking) return <Button variant="ghost" className="-ml-4 justify-self-start" onClick={() => setAsking(true)}>{t(draft ? "recruitment.withdraw.drop" : "recruitment.withdraw.ask")}</Button>;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <p className="basis-full">{t(draft ? "recruitment.withdraw.sureDraft" : state === "OFFER_PENDING" ? "recruitment.withdraw.sureOffer" : "recruitment.withdraw.sure")}</p>
+      <p className="basis-full">{t(draft ? "recruitment.withdraw.sureDraft" : "recruitment.withdraw.sure")}</p>
       <Button size="sm" disabled={busy} onClick={() => { setAsking(false); onWithdraw(); }}>{t(draft ? "recruitment.withdraw.yesDraft" : "recruitment.withdraw.yes")}</Button>
       <Button size="sm" variant="ghost" onClick={() => setAsking(false)}>{t("recruitment.withdraw.no")}</Button>
     </div>
@@ -125,7 +125,7 @@ function ApplicationView({ id }: { id: string }) {
           ) : a.canStart && stage ? (
             <Begin stage={stage} busy={busy} onStart={() => void act(() => recruitmentApi.start(id))} />
           ) : (
-            <Result application={a} busy={busy} onAgain={() => void again()} />
+            <Result application={a} busy={busy} onAgain={() => void again()} onSettled={reload} />
           )}
           {a.resume && (
             <details className="rounded-xl border border-line px-4 py-3">

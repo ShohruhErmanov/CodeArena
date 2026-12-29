@@ -85,12 +85,14 @@ tyre comes only from `world/climate/roadSurface.ts`, whose noise (`groundNoise.t
 After changing physics run `src/features/vehicles` and `src/features/traffic` and update `PHYSICS_VALIDATION_REPORT.md`. Weather trials (the badge) are per player and never stored.
 Look of the picture (2026-12-26, `docs/3d/GRAPHICS_LOOK.md`): AgX with a grade (`src/three/lighting/cityLook.ts`), post stage on High and Ultra (`src/three/postprocessing/`, called by
 `ProgramGate`; nothing else may take over rendering), street lamps in one light map (`lampField.ts`; moving things take `addLamplight`). Ultra is chosen by hand only and has the tier `high`.
-Career simulator (2026-12-26, `docs/career-simulator/`, phase by phase after the owner's approval; done: `PHASE_1_NEW_PLAYER.md`, `PHASE_2_COMPANIES.md`, `PHASE_3_RECRUITMENT.md`): identity, tutorial, messages and starter home in
+Career simulator (2026-12-26, `docs/career-simulator/`, phase by phase after the owner's approval; done: `PHASE_1_NEW_PLAYER.md`, `PHASE_2_COMPANIES.md`, `PHASE_3_RECRUITMENT.md`, `PHASE_4_EMPLOYMENT.md`): identity, tutorial, messages and starter home in
 `backend/src/modules/{career-identity,tutorial,notifications}`, client `src/features/career/`, room `interiors/plans/starterHome.ts` (`asset:starter-home`). The employment level (Junior) is not the CodeArena rank.
 Fictional companies and vacancies (2026-12-27): `backend/prisma/seed-data/companies/` in three languages, seeded alone with `npm --prefix backend run db:seed:companies`, read-only API
 `backend/src/modules/companies`, pages and notes `src/features/companies/`; pay bands follow `SPRINT_PAY` in `config/economy.ts`, a person's `staffId` must exist in the building's layout.
 Recruitment (2026-12-27, `PHASE_3_RECRUITMENT.md`): `backend/src/modules/recruitment` (state machine and scoring in `domain/`, questions, tasks and keys in `content/`, numbers in `config/recruitment.ts`),
 client `src/features/recruitment/`. No key or expected value in any reply; decisions follow fixed rules; code is checked by `CodeGrader` (`practice/grading/`), shared with Practice. Queries on a transaction go one by one.
+Employment (2026-12-28, `PHASE_4_EMPLOYMENT.md`): `backend/src/modules/employment` (offer, contract, ten first-day steps, mentor; texts per company in `content/`, numbers in `config/employment.ts`), client `src/features/employment/`,
+page `/career/job`. One running contract per player is kept by a partial unique index; declining costs nothing; the city only reports steps. Whoever has a talk in the first day needs a `staff` station in the building's layout (`tests/companies.test.ts`).
 Missions of later phases stay closed on the server until they work; `tests/career-config.test.ts` compares server codes with the client's words and places.
 Add `?debug` to the URL to expose the read-only player runtime as `window.__codearena` for browser automation.
 

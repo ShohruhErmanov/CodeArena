@@ -32,7 +32,8 @@ describe("configuration", () => {
 
 describe("missions as the player sees them", () => {
   it("opens the first one and closes those of later phases", () => {
-    expect(states([])).toEqual(["AVAILABLE", ...Array(7).fill("LOCKED"), "CLOSED", "CLOSED"]);
+    expect(states([])).toEqual(["AVAILABLE", ...Array(9).fill("LOCKED")]);
+    expect(states([], 3)).toEqual(["AVAILABLE", ...Array(7).fill("LOCKED"), "CLOSED", "CLOSED"]);
     expect(currentMission(missionViews([]))?.code).toBe("welcome");
   });
   it("opens the next one after a completed or a skipped one", () => {

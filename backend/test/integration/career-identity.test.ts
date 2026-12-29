@@ -137,7 +137,8 @@ describe("tutorial", () => {
     expect((await tutorial(client)).current).toBe("visit-home");
     expect((await client.post<Tutorial>("/tutorial/skip")).body.data!.current).toBeNull();
     expect(await balance(client)).toBe(START);
-    expect((await mission(client, "first-offer")).state).toBe("CLOSED");
+    // Every mission can be played by now, so ending the tutorial skips them all.
+    expect((await tutorial(client)).missions.map((m) => m.state)).toEqual(Array(10).fill("SKIPPED"));
     await client.post("/tutorial/missions/understand-career/replay");
     await play(client, "understand-career");
     expect(await balance(client)).toBe(START + 250);

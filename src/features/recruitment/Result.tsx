@@ -1,15 +1,16 @@
 import { Link } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Section } from "@/features/companies/parts";
+import { JobLink, OfferView } from "@/features/employment/OfferView";
 import { useI18n } from "@/i18n";
 import type { Application } from "./api";
 import { WaysToShow } from "./parts";
 import { skillOf } from "./words";
 
 /** The decision, what it rests on, and what to do next. */
-export function Result({ application: { outcome, state, company, vacancy, canApplyAt }, busy, onAgain }: { application: Application; busy: boolean; onAgain: () => void }) {
+export function Result({ application: { id, outcome, state, company, vacancy, canApplyAt }, busy, onAgain, onSettled }: { application: Application; busy: boolean; onAgain: () => void; onSettled: () => void }) {
   const { t, dateTime } = useI18n();
-  const over = state === "REJECTED" || state === "WITHDRAWN";
+  const over = state === "REJECTED" || state === "WITHDRAWN" || state === "OFFER_DECLINED";
   const vacancies = <Link to="/career/vacancies" className={buttonVariants({ variant: "secondary" })}>{t("recruitment.result.others")}</Link>;
   const again = over && (
     <div className="grid justify-items-start gap-3 border-t border-line pt-6">
@@ -27,8 +28,10 @@ export function Result({ application: { outcome, state, company, vacancy, canApp
         <h2 className="font-display text-3xl font-semibold tracking-wide">{t(`recruitment.result.${outcome.result}.title`)}</h2>
         <p className="max-w-[65ch] text-lg leading-snug">{t(`recruitment.result.${outcome.result}.text`, { company: company.name, vacancy: outcome.internship?.title ?? vacancy.title })}</p>
         {state === "WITHDRAWN" && <p>{t("recruitment.result.withdrawn")}</p>}
-        {state === "OFFER_PENDING" && <p className="max-w-[70ch] rounded-lg border border-line bg-surface-raised px-4 py-3 text-sm">{t("recruitment.result.offerNext")}</p>}
+        {state === "OFFER_DECLINED" && <p>{t("employment.offer.declined")}</p>}
+        {state === "OFFER_ACCEPTED" && <div className="grid justify-items-start gap-3"><p>{t("employment.offer.accepted")}</p><JobLink /></div>}
       </section>
+      {state === "OFFER_PENDING" && <OfferView id={id} onSettled={onSettled} />}
 
       <section className="grid gap-4">
         <p className="flex items-baseline gap-3 font-medium">{t("recruitment.result.total")} <span className="font-display text-3xl font-semibold tabular-nums">{t("recruitment.path.score", { score: outcome.total })}</span></p>

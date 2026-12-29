@@ -6,6 +6,7 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
 import { CareerIdentityService } from "../career-identity/career-identity.service.js";
 import { WalletService } from "../economy/wallet.service.js";
+import { employmentSteps } from "../employment/employment.service.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { provenSteps } from "../recruitment/applications.service.js";
 import { ResumeService } from "../recruitment/resume.service.js";
@@ -46,7 +47,7 @@ export class TutorialService {
         const wrong = this.wrongAnswers(answers);
         if (wrong.length > 0) return { ...(await this.view(tx, userId)), wrong };
       }
-      if (PROVEN_STEPS.includes(step) && !(await provenSteps(tx, this.resumes, userId)).has(step)) {
+      if (PROVEN_STEPS.includes(step) && !(await this.proven(tx, userId, step))) {
         throw new ApiError(HttpStatus.CONFLICT, "TUTORIAL_NOT_PROVEN", "This is not done yet: the server has no record of it");
       }
       const done = index + 1 === mission.steps.length;
@@ -118,6 +119,10 @@ export class TutorialService {
     return paid;
   }
 
+  private async proven(db: Tx, userId: string, step: string): Promise<boolean> {
+    return (await provenSteps(db, this.resumes, userId)).has(step) || (await employmentSteps(db, userId)).has(step);
+  }
+
   private async missions(db: Tx, userId: string) {
     return missionViews(await db.tutorialProgress.findMany({ where: { userId } }));
   }
@@ -127,7 +132,7 @@ export class TutorialService {
     const current = currentMission(missions);
     const step = current?.steps[current.step];
     // The client may claim a step the records prove; nothing is paid by looking.
-    const ready = step !== undefined && PROVEN_STEPS.includes(step) && (await provenSteps(db, this.resumes, userId)).has(step);
+    const ready = step !== undefined && PROVEN_STEPS.includes(step) && (await this.proven(db, userId, step));
     return { missions, current: current?.code ?? null, ready, quiz: CAREER_QUIZ.map(({ code, options }) => ({ code, options })) };
   }
 }

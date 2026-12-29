@@ -26,6 +26,8 @@ const PAGE: Partial<Record<StepCode, string>> = {
   "submit-application": "/career/vacancies",
   "finish-assessment": "/career/applications",
   "finish-interview": "/career/applications",
+  "answer-offer": "/career/applications",
+  "finish-onboarding": "/career/job",
 };
 /** The page a step is done on; null for the steps of the city. */
 export const pageOf = (step: StepCode): string | null => PAGE[step] ?? null;

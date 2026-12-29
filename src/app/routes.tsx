@@ -99,11 +99,13 @@ export const VacancyRoute = () => <Lazy><VacancyPageLazy /></Lazy>;
 const ResumePageLazy = lazy(() => import("@/pages/ResumePage"));
 const ApplicationsPageLazy = lazy(() => import("@/pages/ApplicationsPage"));
 const ApplicationPageLazy = lazy(() => import("@/pages/ApplicationPage"));
+const JobPageLazy = lazy(() => import("@/pages/JobPage"));
 
-/** The CV and the applications belong to the account. */
+/** The CV, the applications and the job belong to the account. */
 export const ResumeRoute = () => <RequireSession><Lazy><ResumePageLazy /></Lazy></RequireSession>;
 export const ApplicationsRoute = () => <RequireSession><Lazy><ApplicationsPageLazy /></Lazy></RequireSession>;
 export const ApplicationRoute = () => <RequireSession><Lazy><ApplicationPageLazy /></Lazy></RequireSession>;
+export const JobRoute = () => <RequireSession><Lazy><JobPageLazy /></Lazy></RequireSession>;
 
 /** The catalogue is public; signed-in developers see their own progress on the same pages. */
 export const SkillsRoute = () => <Lazy><SkillsPageLazy /></Lazy>;

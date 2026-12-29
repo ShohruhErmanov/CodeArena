@@ -84,10 +84,15 @@ describe("the company pages", () => {
 
   it("show the evidence of each skill and the one next step", async () => {
     const standing: Standing = {
-      open: true, application: null, canApplyAt: null, missing: [],
+      open: true, worksHere: false, application: null, canApplyAt: null, missing: [],
       eligibility: { eligible: true, needed: 1, covered: 1, skills: [{ code: "javascript", name: "JavaScript", level: "BEGINNER", required: true, tracks: ["JAVASCRIPT"], proof: "PRACTICE" }, { code: "nodejs", name: "Node.js", level: "BEGINNER", required: true, tracks: ["BACKEND"], proof: null }] },
     };
     useSessionStore.setState({ status: "authenticated" });
+    answers["/applications/standing/front"] = { ...standing, worksHere: true };
+    await show("/career/vacancies/front");
+    expect(host.textContent).toContain("You already work at this company.");
+    expect(host.querySelector("a[href='/career/job']")).not.toBeNull();
+    await act(async () => root.render(null));
     answers["/applications/standing/front"] = standing;
     await show("/career/vacancies/front");
     expect(host.textContent).toContain("Shown in practice");

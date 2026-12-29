@@ -171,7 +171,7 @@ describe("the selection", () => {
     expect(view.state).toBe("INTERVIEW_SCHEDULED");
     expect(await claim("first-assessment", "finish-assessment")).toBe(0);
     view = await talk(client, id);
-    expect(view).toMatchObject({ state: "OFFER_PENDING", outcome: { result: "JOB", total: 100, internship: null }, canWithdraw: true, canStart: false });
+    expect(view).toMatchObject({ state: "OFFER_PENDING", outcome: { result: "JOB", total: 100, internship: null }, canWithdraw: false, canStart: false });
     expect(view.stages[2]!.skills!.reduce((sum, s) => sum + s.asked, 0)).toBe(10);
     expect(await claim("interview", "finish-interview")).toBe(0);
 

@@ -6,6 +6,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { useCompany, useTenant, type Company, type CompanyPerson } from "@/features/companies/api";
 import { TenantNote, VacancyRows } from "@/features/companies/parts";
 import { developerApi, type Career } from "@/features/developer/api";
+import { ColleagueTalk } from "@/features/employment/InBuilding";
+import { isAwaited, type Workplace } from "@/features/employment/workplace";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
 import { AREA_TRACKS, areaPath } from "@/features/practice/area/areas";
@@ -262,10 +264,13 @@ function SkillsLink() {
   );
 }
 
-function Body({ station, companyId, close, colleague: { company, person } }: { station: Station; companyId: string; close: () => void; colleague: ReturnType<typeof useColleague> }) {
+function Body({ station, companyId, close, colleague: { company, person }, workplace }: { station: Station; companyId: string; close: () => void; colleague: ReturnType<typeof useColleague>; workplace: Workplace | null }) {
   const t = useT();
   const staff = getSession()?.plan.layout.staff.find((s) => s.id === station.object?.staff);
   const virtual = staff && <p className="mt-4 text-xs text-muted">{t("interiors.virtualStaff")}</p>;
+  const talk = workplace && staff && <ColleagueTalk workplace={workplace} staffId={staff.id} onEnd={close} />;
+  // On the first day a colleague has something of their own to say.
+  if (workplace && isAwaited(workplace, staff?.id)) return <>{talk}{virtual}</>;
   switch (station.kind) {
     case "lift-cab":
       return <LiftFloors onChosen={close} />;
@@ -333,6 +338,7 @@ function Body({ station, companyId, close, colleague: { company, person } }: { s
       return (
         <>
           <Text>{person?.says ?? staffText(t, staff?.role)}</Text>
+          {talk}
           {staff?.role === "recruiter" && company && <OpenPositions company={company} />}
           {virtual}
         </>
@@ -343,7 +349,7 @@ function Body({ station, companyId, close, colleague: { company, person } }: { s
 }
 
 /** Dialog for the object the visitor uses. Shares the interaction store with the buildings, which pauses movement. */
-export function InteriorPanel() {
+export function InteriorPanel({ workplace }: { workplace: Workplace | null }) {
   const t = useT();
   const openId = useInteractionStore((s) => s.openId);
   const close = useInteractionStore((s) => s.close);
@@ -394,7 +400,7 @@ export function InteriorPanel() {
             <X />
           </Button>
         </div>
-        <Body station={station} companyId={company.id} close={close} colleague={colleague} />
+        <Body station={station} companyId={company.id} close={close} colleague={colleague} workplace={workplace} />
         <div className="mt-6 flex justify-end">
           <Button variant="secondary" onClick={close}>
             {t("interiors.panel.back")}

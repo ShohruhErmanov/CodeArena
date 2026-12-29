@@ -5,7 +5,9 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 import type { NotificationQuery } from "./dto.js";
 
 /** Kinds of message. The client words each of them in the reader's language. */
-export type NotificationType = "WELCOME" | "TUTORIAL_REWARD" | "APPLICATION_SENT" | "APPLICATION_SHORTLISTED" | "APPLICATION_OFFER" | "APPLICATION_REJECTED";
+export type NotificationType =
+  | "WELCOME" | "TUTORIAL_REWARD" | "APPLICATION_SENT" | "APPLICATION_SHORTLISTED" | "APPLICATION_OFFER" | "APPLICATION_REJECTED"
+  | "OFFER_EXPIRED" | "EMPLOYMENT_STARTED" | "ONBOARDING_COMPLETED" | "EMPLOYMENT_ENDED";
 
 export interface NewNotification {
   userId: string;

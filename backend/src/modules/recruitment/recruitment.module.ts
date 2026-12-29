@@ -6,6 +6,6 @@ import { ApplicationsService } from "./applications.service.js";
 import { RecruitmentController } from "./recruitment.controller.js";
 import { ResumeService } from "./resume.service.js";
 
-/** From the CV to the decision. The contract that follows an offer belongs to phase 4 of the career simulator. */
-@Module({ imports: [CareerIdentityModule, NotificationsModule, GradingModule], controllers: [RecruitmentController], providers: [ResumeService, ApplicationsService], exports: [ResumeService] })
+/** From the CV to the decision. The contract that follows an offer belongs to the module `employment`. */
+@Module({ imports: [CareerIdentityModule, NotificationsModule, GradingModule], controllers: [RecruitmentController], providers: [ResumeService, ApplicationsService], exports: [ResumeService, ApplicationsService] })
 export class RecruitmentModule {}

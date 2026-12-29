@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "../../generated/prisma/client.js";
+import type { EmploymentStatus } from "../../generated/prisma/enums.js";
 import { HOMES, STARTER_HOME } from "../../config/homes.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
@@ -32,6 +33,16 @@ export class CareerIdentityService {
   async lock(tx: Tx, userId: string): Promise<void> {
     await this.open(tx, userId);
     await tx.$queryRaw`SELECT user_id FROM career_identities WHERE user_id = ${userId}::uuid FOR UPDATE`;
+  }
+
+  /** Code of the company the player works at now. */
+  async employer(db: Tx, userId: string): Promise<string | null> {
+    return (await db.employmentContract.findFirst({ where: { userId, state: { not: "ENDED" } }, select: { companyCode: true } }))?.companyCode ?? null;
+  }
+
+  /** The level does not change with a job: it is raised by a promotion only (phase 8). */
+  async setStatus(tx: Tx, userId: string, status: EmploymentStatus): Promise<void> {
+    await tx.careerIdentity.update({ where: { userId }, data: { status } });
   }
 
   async view(userId: string) {

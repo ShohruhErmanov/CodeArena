@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { COMPANIES } from "../backend/prisma/seed-data/companies";
+import { DAYS } from "../backend/src/modules/employment/content";
+import { NEGOTIATION, ONBOARDING_STEPS } from "../backend/src/config/employment";
+import { employment } from "@/i18n/messages/employment";
 import { companyInterior } from "@/features/company-interiors/data/companies";
 import { companies } from "@/i18n/messages/companies";
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
@@ -18,7 +21,23 @@ describe("the seeded companies", () => {
     }
   });
 
+  it("have a first working day whose people can be talked to in the building", () => {
+    for (const c of COMPANIES) {
+      const { layout } = companyInterior(c.buildingId)!;
+      const talks = (person: string) => {
+        const { staffId } = c.people.find((p) => p.code === person)!;
+        return staffId !== undefined && layout.interactions.some((i) => i.staff === staffId);
+      };
+      const { mentor, colleagues } = DAYS[c.code]!;
+      expect(layout.interactions.some((i) => i.staff === "team-lead"), c.code).toBe(true);
+      expect(talks(mentor), `${c.code}: ${mentor}`).toBe(true);
+      expect(colleagues.some((p) => talks(p.person)), c.code).toBe(true);
+    }
+  });
+
   it("use only codes the client has words for", () => {
+    expect(Object.keys(employment.en.day.steps)).toEqual([...ONBOARDING_STEPS]);
+    expect(Object.keys(employment.en.offer.ask.arguments)).toEqual([...NEGOTIATION.arguments]);
     for (const c of COMPANIES) {
       expect(companies.en.industry).toHaveProperty(c.industry);
       for (const stage of c.hiringStages) expect(companies.en.stage).toHaveProperty(stage);

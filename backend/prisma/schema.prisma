@@ -74,6 +74,7 @@ model User {
   careerIdentity        CareerIdentity?
   resume                Resume?
   jobApplications       JobApplication[]
+  contracts             EmploymentContract[]
   homes                 HomeOwnership[]
   tutorialProgress      TutorialProgress[]
   notifications         Notification[]
@@ -278,6 +279,12 @@ enum AuditAction {
   APPLICATION_STAGE_COMPLETED
   APPLICATION_DECIDED
   APPLICATION_WITHDRAWN
+  OFFER_NEGOTIATED
+  OFFER_DECLINED
+  OFFER_EXPIRED
+  EMPLOYMENT_STARTED
+  EMPLOYMENT_ENDED
+  ONBOARDING_COMPLETED
 }
 
 /// Append-only (UPDATE/DELETE rejected by a trigger, see the migration).
@@ -1078,6 +1085,7 @@ model Company {
   departments CompanyDepartment[]
   people      CompanyPerson[]
   vacancies   Vacancy[]
+  contracts   EmploymentContract[]
 
   @@map("companies")
 }
@@ -1107,6 +1115,7 @@ model CompanyPerson {
 
   company    Company           @relation(fields: [companyCode], references: [code], onDelete: Restrict)
   department CompanyDepartment @relation(fields: [companyCode, departmentCode], references: [companyCode, code], onDelete: Restrict)
+  mentees    EmploymentContract[]
 
   @@id([companyCode, code])
   @@unique([companyCode, staffId])
@@ -1151,6 +1160,7 @@ model Vacancy {
   department CompanyDepartment @relation(fields: [companyCode, departmentCode], references: [companyCode, code], onDelete: Restrict)
   skills     VacancySkill[]
   applied    JobApplication[]
+  offers     JobOffer[]
 
   @@index([companyCode])
   @@map("vacancies")
@@ -1225,6 +1235,7 @@ model JobApplication {
   user    User               @relation(fields: [userId], references: [id], onDelete: Restrict)
   vacancy Vacancy            @relation(fields: [vacancyCode], references: [code], onDelete: Restrict)
   stages  ApplicationStage[]
+  offer   JobOffer?
 
   @@unique([userId, vacancyCode, attempt])
   @@map("job_applications")
@@ -1255,6 +1266,91 @@ model ApplicationStage {
 
   @@unique([applicationId, position])
   @@map("application_stages")
+}
+
+// ───────────────────────────── Career simulator: offers and employment ─────────────────────────────
+
+enum OfferState {
+  OPEN
+  ACCEPTED
+  DECLINED
+  EXPIRED
+}
+
+/// The offer that ends an application, one at most. Written when the player first opens it; then its time runs.
+model JobOffer {
+  applicationId String     @id @map("application_id") @db.Uuid
+  /// The vacancy applied for, or the internship offered instead.
+  vacancyCode   String     @map("vacancy_code") @db.VarChar(60)
+  state         OfferState @default(OPEN)
+  /// Position, duties and conditions as offered; later changes of the vacancy do not reach it.
+  terms         Json
+  /// CA Coins for a sprint, as offered now.
+  pay           Int
+  ticketBonus   Int        @map("ticket_bonus")
+  /// The one time more pay was asked for: figure, arguments, answer, rule version.
+  negotiation   Json?
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt     DateTime   @map("expires_at") @db.Timestamptz(3)
+  decidedAt     DateTime?  @map("decided_at") @db.Timestamptz(3)
+
+  application JobApplication      @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  vacancy     Vacancy             @relation(fields: [vacancyCode], references: [code], onDelete: Restrict)
+  contract    EmploymentContract?
+
+  @@map("job_offers")
+}
+
+/// Moves between these: src/modules/employment/domain/contract.ts.
+enum ContractState {
+  PROBATION
+  ACTIVE
+  ENDED
+}
+
+enum ContractEnd {
+  RESIGNED
+}
+
+/// A player's job at a fictional company. At most one per user has not ended (partial unique index in migration).
+model EmploymentContract {
+  id               String          @id @default(uuid()) @db.Uuid
+  userId           String          @map("user_id") @db.Uuid
+  companyCode      String          @map("company_code") @db.VarChar(40)
+  applicationId    String          @unique @map("application_id") @db.Uuid
+  kind             VacancyKind
+  level            EmploymentLevel
+  pay              Int
+  ticketBonus      Int             @map("ticket_bonus")
+  probationSprints Int             @map("probation_sprints")
+  mentorCode       String          @map("mentor_code") @db.VarChar(40)
+  state            ContractState   @default(PROBATION)
+  startedAt        DateTime        @default(now()) @map("started_at") @db.Timestamptz(3)
+  /// When the last step of the first working day was done.
+  onboardedAt      DateTime?       @map("onboarded_at") @db.Timestamptz(3)
+  endedAt          DateTime?       @map("ended_at") @db.Timestamptz(3)
+  endReason        ContractEnd?    @map("end_reason")
+
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  company    Company              @relation(fields: [companyCode], references: [code], onDelete: Restrict)
+  mentor     CompanyPerson        @relation(fields: [companyCode, mentorCode], references: [companyCode, code], onDelete: Restrict)
+  offer      JobOffer             @relation(fields: [applicationId], references: [applicationId], onDelete: Restrict)
+  onboarding OnboardingProgress[]
+
+  @@index([userId, startedAt])
+  @@map("employment_contracts")
+}
+
+/// A finished step of the first working day (codes: src/config/employment.ts).
+model OnboardingProgress {
+  contractId  String   @map("contract_id") @db.Uuid
+  step        String   @db.VarChar(40)
+  completedAt DateTime @default(now()) @map("completed_at") @db.Timestamptz(3)
+
+  contract EmploymentContract @relation(fields: [contractId], references: [id], onDelete: Restrict)
+
+  @@id([contractId, step])
+  @@map("onboarding_progress")
 }
 
 // ───────────────────────────── Vehicles ─────────────────────────────

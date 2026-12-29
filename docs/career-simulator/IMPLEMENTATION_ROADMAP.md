@@ -40,6 +40,7 @@ Each phase with a migration needs its own approval of schema and API, and a back
 - **Done when:** every legal and illegal transition is tested, both an accepted and a rejected path run through the API, and no response contains a key.
 
 ### 4 Employment and onboarding
+**Done 2026-12-28, not releasable before D4:** [PHASE_4_EMPLOYMENT.md](PHASE_4_EMPLOYMENT.md).
 - Offer, contract, probation, ten onboarding steps, mentor, resignation.
 - **Done when:** a second active contract is impossible even with two requests at once, and declining costs nothing.
 

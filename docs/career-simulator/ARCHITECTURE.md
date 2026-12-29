@@ -89,11 +89,12 @@ Transitions live in one pure table per machine, tested exhaustively, and run as 
 DRAFT → SUBMITTED → UNDER_REVIEW → SHORTLISTED → ASSESSMENT_REQUIRED → ASSESSMENT_IN_PROGRESS
       → INTERVIEW_SCHEDULED → INTERVIEW_COMPLETED → OFFER_PENDING → OFFER_ACCEPTED | OFFER_DECLINED
 UNDER_REVIEW, ASSESSMENT_IN_PROGRESS, INTERVIEW_COMPLETED → REJECTED
-every state before OFFER_ACCEPTED except the ended ones → WITHDRAWN
+every state before OFFER_PENDING except the ended ones → WITHDRAWN
 ```
 
 A company without an assessment goes from SHORTLISTED straight to INTERVIEW_SCHEDULED; one with several interviews returns to it. Which stages exist is the
 company's `hiring policy`. Expired offers become OFFER_DECLINED when next read; no scheduler is needed.
+An offer is answered, not withdrawn: declining it costs nothing.
 
 **Ticket**
 
@@ -106,7 +107,9 @@ any open state → CANCELLED (by ending the contract)
 
 READY needs all dependencies completed. COMPLETED is set only by the server after code review and QA pass on the same submission.
 
-**Contract:** OFFERED → PROBATION → ACTIVE → ENDED (resigned, transferred, probation not passed).
+**Offer:** OPEN → ACCEPTED | DECLINED | EXPIRED.
+
+**Contract:** PROBATION → ACTIVE → ENDED. Built so far: resigning. ACTIVE comes with the sprints of Phase 5, transfer and probation not passed with Phase 8.
 
 ## Recruitment
 
@@ -163,7 +166,7 @@ Tutorial client: `TutorialManager` (reads progress, one mission at a time), `Tut
 | 9 First offer | An offer was answered, either way | none |
 | 10 First working day | Onboarding finished | small, once |
 
-Missions 6 to 10 stay closed, with the reason, until their phase is delivered; the tutorial never points to something that does not exist.
+Every mission stayed closed, with the reason, until its phase was delivered; since Phase 4 all ten are open.
 
 ## 3D
 

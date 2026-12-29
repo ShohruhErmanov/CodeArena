@@ -68,9 +68,10 @@ export class ApplicationsService {
   /** How the player stands towards one vacancy, before applying. */
   async standing(userId: string, vacancyCode: string) {
     const vacancy = await this.vacancy(vacancyCode);
-    const [{ facts, missing }, latest] = await Promise.all([this.resumes.read(this.prisma, userId), this.latest(this.prisma, userId, vacancyCode)]);
+    const [{ facts, missing }, latest, employer] = await Promise.all([this.resumes.read(this.prisma, userId), this.latest(this.prisma, userId, vacancyCode), this.identities.employer(this.prisma, userId)]);
     return {
       open: vacancy.isOpen,
+      worksHere: employer === vacancy.companyCode,
       application: latest && { id: latest.id, state: latest.state },
       canApplyAt: latest && hasEnded(latest.state) ? this.waitUntil(latest, facts) : null,
       missing,
@@ -89,6 +90,7 @@ export class ApplicationsService {
       const latest = await this.latest(tx, userId, vacancyCode);
       if (latest && !hasEnded(latest.state)) return this.view(tx, await this.find(tx, userId, latest.id), locale);
       this.requireOpen(vacancy);
+      await this.requireStranger(tx, userId, vacancy);
       if (latest) {
         const until = this.waitUntil(latest, await this.resumes.facts(tx, userId));
         if (until) throw conflict("REAPPLY_TOO_EARLY", "You can apply for this vacancy again later", { until });
@@ -112,6 +114,7 @@ export class ApplicationsService {
       this.requireState(application, "DRAFT");
       const { vacancy } = application;
       this.requireOpen(vacancy);
+      await this.requireStranger(tx, userId, vacancy);
       const { content, row, facts, missing } = await this.resumes.read(tx, userId);
       if (missing.length > 0) throw conflict("RESUME_INCOMPLETE", "Finish your CV before you apply", { missing });
       const standing = this.eligibilityOf(vacancy, facts);
@@ -132,6 +135,21 @@ export class ApplicationsService {
       await this.move(tx, application, ["WITHDRAWN"], { decidedAt: new Date() });
       await this.audit.record({ actorUserId: userId, action: "APPLICATION_WITHDRAWN", entityType: "JobApplication", entityId: id, metadata: { from: application.state }, ipAddress: ip }, tx);
     });
+  }
+
+  // ─── The offer (its terms and the contract belong to the module `employment`) ───
+
+  /** Holds the application until the transaction ends and tells what it was offered for; null when it did not end in an offer. */
+  async offered(tx: Tx, userId: string, id: string) {
+    await tx.$queryRaw`SELECT id FROM job_applications WHERE id = ${id}::uuid AND user_id = ${userId}::uuid FOR UPDATE`;
+    const { state, outcome } = await this.find(tx, userId, id);
+    const { offered, total } = (outcome as unknown as Outcome | null) ?? { offered: null, total: 0 };
+    return offered === null ? null : { state, total, vacancyCode: offered };
+  }
+
+  /** The offer was answered, or its time is over. */
+  async closeOffer(tx: Tx, userId: string, id: string, state: "OFFER_ACCEPTED" | "OFFER_DECLINED"): Promise<void> {
+    await this.move(tx, await this.find(tx, userId, id), [state]);
   }
 
   // ─── The stages ───
@@ -289,6 +307,11 @@ export class ApplicationsService {
     if (!isOpen) throw conflict("VACANCY_CLOSED", "This vacancy is closed");
   }
 
+  /** Another position in one's own company is no application from outside. */
+  private async requireStranger(tx: Tx, userId: string, { companyCode }: Vacancy) {
+    if ((await this.identities.employer(tx, userId)) === companyCode) throw conflict("ALREADY_EMPLOYED", "You already work at this company");
+  }
+
   private requireAttemptsLeft({ part, parts }: TaskEvidence) {
     if (parts[part]!.submissions.length >= SUBMISSIONS_PER_PART) throw conflict("NO_ATTEMPTS_LEFT", "You have used every attempt for this part");
   }
@@ -320,9 +343,9 @@ export class ApplicationsService {
     return evidence?.type === "task" ? evidence.task : null;
   }
 
-  private waitUntil({ submittedAt, decidedAt, updatedAt, outcome }: { submittedAt: Date | null; decidedAt: Date | null; updatedAt: Date; outcome: unknown }, facts: CareerFacts) {
-    // A draft thrown away costs nothing.
-    return submittedAt ? reapplyAt(decidedAt ?? updatedAt, (outcome as Outcome | null)?.weakSkills ?? [], facts, new Date()) : null;
+  private waitUntil({ state, submittedAt, decidedAt, updatedAt, outcome }: { state: ApplicationState; submittedAt: Date | null; decidedAt: Date | null; updatedAt: Date; outcome: unknown }, facts: CareerFacts) {
+    // A draft thrown away costs nothing, and neither does an offer, whatever became of it.
+    return submittedAt && state !== "OFFER_DECLINED" && state !== "OFFER_ACCEPTED" ? reapplyAt(decidedAt ?? updatedAt, (outcome as Outcome | null)?.weakSkills ?? [], facts, new Date()) : null;
   }
 
   private eligibilityOf({ kind, skills }: Vacancy, facts: CareerFacts) {

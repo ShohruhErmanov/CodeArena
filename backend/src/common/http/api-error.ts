@@ -64,6 +64,11 @@ export type ApiErrorCode =
   | "SUBMISSION_REQUIRED"
   | "NO_ATTEMPTS_LEFT"
   | "TUTORIAL_NOT_PROVEN"
+  | "OFFER_CLOSED"
+  | "ALREADY_NEGOTIATED"
+  | "ALREADY_EMPLOYED"
+  | "NOT_EMPLOYED"
+  | "ONBOARDING_ORDER"
   | "INTERNAL_ERROR";
 
 export class ApiError extends HttpException {

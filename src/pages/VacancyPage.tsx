@@ -6,6 +6,7 @@ import { useVacancy, type VacancyDetail } from "@/features/companies/api";
 import { CompanyFrame, Points, Section, Stages } from "@/features/companies/parts";
 import { companyPath, vacancyPath } from "@/features/companies/paths";
 import { Coins } from "@/features/economy/components/Coins";
+import { JobLink } from "@/features/employment/OfferView";
 import { recruitmentApi, useStanding, type Standing } from "@/features/recruitment/api";
 import { SkillEvidence } from "@/features/recruitment/parts";
 import { applicationPath } from "@/features/recruitment/paths";
@@ -37,6 +38,7 @@ function Apply({ vacancy, standing }: { vacancy: VacancyDetail; standing?: Stand
   if (!vacancy.applicationsOpen) return <p className="border-t border-line pt-4 text-sm">{t("companies.vacancy.applyLater")}</p>;
   if (visitor) return <Link to={`/signin?next=${encodeURIComponent(vacancyPath(vacancy.code))}`} className={buttonVariants()}>{t("recruitment.apply.signIn")}</Link>;
   if (!standing) return null;
+  if (standing.worksHere) return <div className="grid justify-items-start gap-3 border-t border-line pt-4"><p className="text-sm">{t("recruitment.apply.worksHere")}</p><JobLink /></div>;
   return (
     <div className="grid gap-3">
       {standing.canApplyAt ? <p className="text-sm">{t("recruitment.apply.again", { date: dateTime(standing.canApplyAt) })}</p> : <Button disabled={busy} onClick={() => void begin()}>{t("recruitment.apply.begin")}</Button>}

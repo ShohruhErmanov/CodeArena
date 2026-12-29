@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
+import { JOB_PATH } from "@/features/employment/paths";
 import { applicationPath } from "@/features/recruitment/paths";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -42,6 +43,9 @@ export function Messages() {
               )}
               {typeof message.params.application === "string" && (
                 <Link to={applicationPath(message.params.application)} onClick={() => void read(message.id)} className="mt-1 inline-block px-3 text-sm underline underline-offset-4">{t("career.messages.application")}</Link>
+              )}
+              {typeof message.params.contract === "string" && (
+                <Link to={JOB_PATH} onClick={() => void read(message.id)} className="mt-1 inline-block px-3 text-sm underline underline-offset-4">{t("career.messages.job")}</Link>
               )}
             </li>
           );

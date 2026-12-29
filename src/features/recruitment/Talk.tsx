@@ -49,12 +49,14 @@ function Order({ items, value, onChange }: { items: readonly string[]; value: nu
 }
 
 /** A talk, one question after another. Nothing is told about right or wrong: the answers count together, at the end. */
-export function Talk({ keepAs, person, questions, busy, onFinish }: {
+export function Talk({ keepAs, person, questions, busy, finish, onFinish }: {
   /** Name the answers are kept under until they are sent. */
   keepAs: string;
   person: string;
   questions: readonly Question[];
   busy: boolean;
+  /** What the last button says, when it is no job interview. */
+  finish?: string;
   onFinish: (answers: { code: string; value: AnswerValue }[]) => void;
 }) {
   const t = useT();
@@ -92,7 +94,7 @@ export function Talk({ keepAs, person, questions, busy, onFinish }: {
       <div className="flex flex-wrap justify-between gap-3">
         <Button variant="ghost" disabled={at === 0} onClick={() => go(at - 1)}>{t("recruitment.talk.back")}</Button>
         {last
-          ? <Button disabled={!complete || busy} onClick={() => onFinish(questions.map(({ code }) => ({ code, value: values[code]! })))}>{t("recruitment.talk.finish")}</Button>
+          ? <Button disabled={!complete || busy} onClick={() => onFinish(questions.map(({ code }) => ({ code, value: values[code]! })))}>{finish ?? t("recruitment.talk.finish")}</Button>
           : <Button disabled={value === undefined} onClick={() => go(at + 1)}>{t("recruitment.talk.next")}</Button>}
       </div>
     </section>

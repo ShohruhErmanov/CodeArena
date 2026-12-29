@@ -48,6 +48,8 @@ export interface SkillStanding { code: string; name: string; level: SkillLevel; 
 export interface Eligibility { eligible: boolean; needed: number; covered: number; skills: SkillStanding[] }
 export interface Standing {
   open: boolean;
+  /** The player has a job at this company already. */
+  worksHere: boolean;
   application: { id: string; state: ApplicationState } | null;
   canApplyAt: string | null;
   missing: ResumeGap[];

@@ -195,6 +195,7 @@
     {"id":"globe","kind":"view","floor":"research","at":[4.2,1.4],"radius":1.1,"look":[5,1]},
     {"id":"talk-researcher","kind":"staff","floor":"research","at":[6.4,-0.3],"radius":0.9,"look":[5.9,0.4],"staff":"researcher"},
     {"id":"research-books","kind":"bookshelf","floor":"research","at":[8.4,0.9],"radius":0.9,"look":[9.1,0.9]},
+    {"id":"talk-developer","kind":"staff","floor":"research","at":[2,1.7],"radius":0.95,"look":[1,1.7],"staff":"developer-2"},
     {"id":"talk-recruiter","kind":"staff","floor":"forum","at":[-1.2,3.8],"radius":1,"look":[-1.8,3],"staff":"recruiter"}
   ]
 }
