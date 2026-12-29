@@ -69,6 +69,13 @@ export type ApiErrorCode =
   | "ALREADY_EMPLOYED"
   | "NOT_EMPLOYED"
   | "ONBOARDING_ORDER"
+  | "FIRST_DAY_NOT_FINISHED"
+  | "SPRINT_OPEN"
+  | "NO_SPRINT"
+  | "PLAN_INVALID"
+  | "TICKET_WAITS"
+  | "TICKET_STATE"
+  | "NO_HINTS_LEFT"
   | "INTERNAL_ERROR";
 
 export class ApiError extends HttpException {

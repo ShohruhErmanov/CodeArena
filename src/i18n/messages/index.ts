@@ -23,13 +23,14 @@ import { scooter } from "./scooter";
 import { skills } from "./skills";
 import { traffic } from "./traffic";
 import { vehicles } from "./vehicles";
+import { work } from "./work";
 import { world } from "./world";
 
 /**
  * One file per area, each holding en/uz/ru side by side. Add a namespace here and the
  * typed `t()` keys (and the uz/ru completeness checks) follow automatically.
  */
-const NAMESPACES = { admin, auth, authoring, career, common, companies, content, credits, developer, economy, employment, frontendCity, garage, interiors, mentor, navigation, onboarding, practice, projects, recruitment, scooter, skills, traffic, vehicles, world } as const;
+const NAMESPACES = { admin, auth, authoring, career, common, companies, content, credits, developer, economy, employment, frontendCity, garage, interiors, mentor, navigation, onboarding, practice, projects, recruitment, scooter, skills, traffic, vehicles, work, world } as const;
 
 type Namespaces = typeof NAMESPACES;
 export type Messages = { [N in keyof Namespaces]: Namespaces[N]["en"] };

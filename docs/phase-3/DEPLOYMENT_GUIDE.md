@@ -19,6 +19,7 @@ This guide covers the current build: the React app plus the NestJS API on Postgr
 | `AUTH_RATE_LIMIT` | | `10` | Register and login requests per minute per IP |
 | `RECRUITMENT_RATE_LIMIT` | | `30` | Changes to CV and applications per minute per IP |
 | `EMPLOYMENT_RATE_LIMIT` | | `30` | Answers to offers, steps of the first day and resignations per minute per IP |
+| `WORK_RATE_LIMIT` | | `30` | Sprints, hints, pull requests and merges per minute per IP |
 | `ASSESSMENT_RATE_LIMIT`, `VERIFICATION_RATE_LIMIT`, `REVIEW_RATE_LIMIT`, `PROMOTION_RATE_LIMIT` | | 20, 10, 30, 10 | Per minute per IP |
 | `CODE_RUNNER` | | `docker` (dev/test), `disabled` (production, enforced) | |
 | `CODE_RUNNER_IMAGE` | | pinned `node:22-alpine@sha256:2dcba0c1…` | Must be pulled in advance (`--pull never`) |

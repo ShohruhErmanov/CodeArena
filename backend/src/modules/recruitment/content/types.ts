@@ -82,6 +82,21 @@ export const statuses = (requests: (string | [string, JsonValue])[], expect: num
   return { run: all.run.replace(/return answers;$/, "return answers.map(([status]) => status);"), expect };
 };
 
+/** Requests that must all be refused with a status and a text in `error`. */
+export const refused = (status: number, requests: [string, JsonValue][]) =>
+  steps(
+    `const seen = [];
+for (const [line, body] of ${quote(requests)}) {
+  const [method, path] = line.split(" ");
+  const r = await t.request(method, path, { body, headers: {} });
+  let error = null;
+  try { error = JSON.parse(r.body).error; } catch {}
+  seen.push(r.status === ${status} && typeof error === "string" && error.length > 0);
+}
+return seen;`,
+    requests.map(() => true),
+  );
+
 export const page = (title: string, body: string): string => `<!DOCTYPE html>
 <html lang="en">
 <head>

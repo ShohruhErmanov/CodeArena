@@ -52,6 +52,7 @@ export async function startServer(port: number, extraEnv: Record<string, string>
       PRACTICE_RATE_LIMIT: "1000",
       RECRUITMENT_RATE_LIMIT: "1000",
       EMPLOYMENT_RATE_LIMIT: "1000",
+      WORK_RATE_LIMIT: "1000",
       VEHICLE_RATE_LIMIT: "1000",
       ECONOMY_RATE_LIMIT: "1000",
       JOB_RATE_LIMIT: "1000",

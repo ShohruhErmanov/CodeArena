@@ -153,7 +153,7 @@ export default function MonacoPracticeEditor({ files, onChange, onReset }: Pract
     <div className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-xl border border-line bg-[#0a0f1c] shadow-[0_0_0_1px_rgb(0_0_0/0.2)]">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line bg-surface-solid px-2">
         <div role="tablist" aria-label={t("practice.editorUi.files")} className="flex max-w-full overflow-x-auto" onKeyDown={onTabKey}>
-          {files.map(({ file, readOnly }) => (
+          {files.map(({ file, readOnly, name }) => (
             <button
               key={file}
               id={`editor-tab-${file}`}
@@ -172,7 +172,7 @@ export default function MonacoPracticeEditor({ files, onChange, onReset }: Pract
               <span aria-hidden="true" className={cn("rounded px-1 text-[10px] font-bold", TAB_BADGES[file].style)}>
                 {TAB_BADGES[file].text}
               </span>
-              {FILE_NAMES[file]}
+              {name ?? FILE_NAMES[file]}
               {readOnly && <Lock aria-hidden="true" className="hidden size-3 opacity-70 sm:block" />}
               {problems[file].errors > 0 && <span aria-hidden="true" className="size-1.5 rounded-full bg-danger" />}
             </button>
@@ -226,7 +226,7 @@ export default function MonacoPracticeEditor({ files, onChange, onReset }: Pract
 
       {showKeys && <ShortcutList emmet={active === "html" || active === "css"} onClose={() => setShowKeys(false)} />}
 
-      {files.map(({ file, value, readOnly }) => (
+      {files.map(({ file, value, readOnly, name }) => (
         <div key={file} id={`editor-panel-${file}`} role="tabpanel" aria-labelledby={`editor-tab-${file}`} hidden={active !== file} className="h-[min(60vh,34rem)] min-h-72">
           <Editor
             height="100%"
@@ -234,7 +234,7 @@ export default function MonacoPracticeEditor({ files, onChange, onReset }: Pract
             path={readOnly ? `${GIVEN_FOLDER}${FILE_NAMES[file]}` : FILE_NAMES[file]}
             value={value}
             theme={THEME}
-            options={{ ...viewOptions, readOnly, ariaLabel: t("practice.editorUi.editorAria", { file: FILE_NAMES[file] }) }}
+            options={{ ...viewOptions, readOnly, ariaLabel: t("practice.editorUi.editorAria", { file: name ?? FILE_NAMES[file] }) }}
             onChange={handlers[file]}
             onMount={mount(file)}
             loading={t("practice.editorUi.loading")}

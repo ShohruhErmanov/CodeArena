@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { HOMES, STARTER_HOME } from "../backend/src/config/homes";
 import { CAREER_QUIZ, CURRENT_PHASE, PROVEN_STEPS, TUTORIAL } from "../backend/src/config/tutorial";
+import { WORK_LIMITS } from "../backend/src/config/work";
+import { LIMITS } from "@/features/work/api";
 import { objectiveOf, pageOf } from "@/features/career/objective";
 import type { StepCode } from "@/features/career/api";
 import { STARTER_HOME as ROOM } from "@/features/interiors/plans/starterHome";
@@ -29,6 +31,12 @@ describe("the tutorial", () => {
       const outcome = planRoute(SPAWN, target, "walk");
       expect(outcome.ok && outcome.route.gap, step).toBeLessThan(LOCATIONS_BY_ID.get(target.id)!.radius);
     }
+  });
+});
+
+describe("the daily work", () => {
+  it("has the server's limits", () => {
+    expect(LIMITS).toEqual(WORK_LIMITS);
   });
 });
 

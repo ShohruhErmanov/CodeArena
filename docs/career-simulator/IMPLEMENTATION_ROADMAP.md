@@ -45,6 +45,7 @@ Each phase with a migration needs its own approval of schema and API, and a back
 - **Done when:** a second active contract is impossible even with two requests at once, and declining costs nothing.
 
 ### 5 Projects and daily work
+**Done 2026-12-29, not releasable before D4:** [PHASE_5_WORK.md](PHASE_5_WORK.md).
 - Board, workspace, simulated pull request, review, QA, CI, sprint. One project per company with 8 tickets, 24 in all.
 - **Done when:** a wrong solution gets a useful comment, a right one is completed once, and dependencies hold.
 

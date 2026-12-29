@@ -6,7 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { useCompany, useTenant, type Company, type CompanyPerson } from "@/features/companies/api";
 import { TenantNote, VacancyRows } from "@/features/companies/parts";
 import { developerApi, type Career } from "@/features/developer/api";
-import { ColleagueTalk } from "@/features/employment/InBuilding";
+import { ColleagueTalk, MyDesk } from "@/features/employment/InBuilding";
 import { isAwaited, type Workplace } from "@/features/employment/workplace";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
@@ -288,6 +288,7 @@ function Body({ station, companyId, close, colleague: { company, person }, workp
     case "computer":
       return (
         <>
+          {workplace && <MyDesk workplace={workplace} />}
           <Text>{t("interiors.panel.computerText")}</Text>
           <PracticeLinks companyId={companyId} />
         </>

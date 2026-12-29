@@ -64,11 +64,11 @@ New tables only; existing tables get new enum values and, in one case, an option
 | 4 | `job_offers` | application, terms JSON, expires, state | one per application |
 | 4 | `employment_contracts` | user, company, level, pay, probation, mentor, state, started, ended | **one active per user** (partial index) |
 | 4 | `onboarding_progress` | contract, step, done | unique (contract, step) |
-| 5 | `company_projects`, `work_tickets` | project, code, title, criteria, skills, difficulty, checks, dependencies, version | unique code; checks never leave the API |
-| 5 | `sprints` | contract, number, state, opened, closed | unique (contract, number); one open per contract |
-| 5 | `ticket_assignments` | ticket, contract, sprint, state, version | unique (ticket, user) |
-| 5 | `ticket_submissions` | assignment, number, files, message, results, created | append-only |
-| 5 | `ticket_reviews` | submission, kind (CODE, QA), verdict, comments JSON | append-only |
+| 5 | ~~`company_projects`, `work_tickets`~~ | Not built: projects, tickets and checks stand in `backend/src/modules/work/content/` | [why](PHASE_5_WORK.md) |
+| 5 | `sprints` | contract, number, state, planned tickets, started, closed | unique (contract, number); one open per contract |
+| 5 | `ticket_assignments` | user, ticket code, sprint, state, hints, started, completed | unique (user, ticket code) |
+| 5 | `ticket_submissions` | assignment, number, title, description, files, duration, created | append-only |
+| 5 | `ticket_reviews` | submission, kind (CODE, QA), passed, remarks JSON | one per kind; append-only |
 | 6 | `payroll_records` | contract, sprint, items JSON, amount, coin transaction | unique (contract, sprint) |
 | 7 | `furniture_ownerships`, `furniture_placements` | user, item; home, slot, item | unique (home, slot) |
 | 8 | `employment_events` | user, contract, type, from, to, evidence | append-only |
@@ -99,17 +99,17 @@ An offer is answered, not withdrawn: declining it costs nothing.
 **Ticket**
 
 ```
-BACKLOG → READY → ASSIGNED → IN_PROGRESS ⇄ BLOCKED
-IN_PROGRESS → IN_REVIEW → CHANGES_REQUESTED → IN_PROGRESS
-IN_REVIEW → APPROVED → COMPLETED
-any open state → CANCELLED (by ending the contract)
+ASSIGNED → IN_PROGRESS → CHANGES_REQUESTED | QA_FAILED | APPROVED
+CHANGES_REQUESTED, QA_FAILED → any of the three by the next pull request
+APPROVED → COMPLETED (the player merges)
+any open state → BACKLOG (sprint closed early) | CANCELLED (contract ended) → ASSIGNED when planned again
 ```
 
-READY needs all dependencies completed. COMPLETED is set only by the server after code review and QA pass on the same submission.
+As built in Phase 5. Work can begin only when all dependencies are completed. COMPLETED is set only by the server after code review and QA pass on the same submission.
 
 **Offer:** OPEN → ACCEPTED | DECLINED | EXPIRED.
 
-**Contract:** PROBATION → ACTIVE → ENDED. Built so far: resigning. ACTIVE comes with the sprints of Phase 5, transfer and probation not passed with Phase 8.
+**Contract:** PROBATION → ACTIVE → ENDED. Built so far: resigning, and ACTIVE at the close of a sprint. Transfer and probation not passed with Phase 8.
 
 ## Recruitment
 

@@ -91,6 +91,24 @@ Object.defineProperty(window, "${LOOP_GUARD}", { value: () => {
   return true;
 } });`;
 
+/**
+ * Without allow-forms the browser drops a submission before the page hears of it. The frame stays that strict; this only tells the
+ * page's own code, as a real page would: a click on a submit button (or Enter, which clicks it) sends `submit` once the fields are valid.
+ */
+export const FORMS = `(() => {
+  const submit = (form, submitter) => {
+    if (!form.noValidate && !(submitter && submitter.formNoValidate) && !form.reportValidity()) return;
+    form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true, submitter }));
+  };
+  addEventListener("click", (event) => {
+    const button = event.target instanceof Element && event.target.closest("button, input");
+    if (event.defaultPrevented || !button || !button.form || button.disabled || (button.type !== "submit" && button.type !== "image")) return;
+    event.preventDefault();
+    submit(button.form, button);
+  });
+  HTMLFormElement.prototype.requestSubmit = function (submitter) { submit(this, submitter ?? null); };
+})();`;
+
 /** JSON that is safe inside a <script> element. */
 export const json = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
@@ -130,6 +148,7 @@ ${constants(run, storage)}
 ${RUNTIME}
 addEventListener("error", (event) => { event.preventDefault(); failed(event.error, event.message, event.lineno); });
 ${LOOP_LIMIT}
+${FORMS}
 })();</script>`;
   // A script element at the end of the body runs when a deferred app.js would: after the
   // page is parsed and before DOMContentLoaded. Its line 1 is the learner's line 1.

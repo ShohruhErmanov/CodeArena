@@ -3,8 +3,9 @@
  * (or broken) by a comment or a string: comments become a space, string and regular
  * expression contents are dropped, template literals keep their backticks and the code
  * inside ${…}. A light scanner, not a parser: syntax errors are reported by the sandbox.
+ * With `keepLines` every line keeps its number: line breaks inside what is dropped stay.
  */
-export function codeOnly(source: string): string {
+export function codeOnly(source: string, keepLines = false): string {
   let out = "";
   let i = 0;
   /** Brace depth at which each open template literal expression ends. */
@@ -46,7 +47,10 @@ export function codeOnly(source: string): string {
     }
   };
 
+  const breaks = (text: string) => text.split("\n").length - 1;
+
   while (i < source.length) {
+    const [from, written] = [i, out.length];
     const char = source[i]!;
     if (char === "/" && source[i + 1] === "/") {
       while (i < source.length && source[i] !== "\n") i++;
@@ -76,6 +80,7 @@ export function codeOnly(source: string): string {
         }
       }
     }
+    if (keepLines) out += "\n".repeat(breaks(source.slice(from, i)) - breaks(out.slice(written)));
   }
   return out;
 }

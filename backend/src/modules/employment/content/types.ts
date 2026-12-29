@@ -6,7 +6,7 @@ export { same, tr } from "../../recruitment/content/types.js";
 
 export interface Section { title: Text; items: Text[] }
 
-/** The ticket shown at the end of the first day. Working on it belongs to the daily work (phase 5). */
+/** The ticket shown at the end of the first day. The same ticket opens the pool of the position in modules/work/content. */
 export interface FirstTask {
   title: Text;
   /** Who needs it, and why. */

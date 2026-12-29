@@ -8,6 +8,8 @@ export interface EditorFile {
   value: string;
   /** Part of the challenge, shown for reference (the page of a JavaScript challenge). */
   readOnly?: boolean;
+  /** Shown instead of the usual file name: a file of a project is called differently there. */
+  name?: string;
 }
 
 /** The practice editor is controlled: the workspace owns the code it submits. */

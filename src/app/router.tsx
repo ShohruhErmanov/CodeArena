@@ -30,8 +30,10 @@ import {
   SkillDetailRoute,
   SkillHistoryRoute,
   SkillsRoute,
+  TicketRoute,
   VacanciesRoute,
   VacancyRoute,
+  WorkRoute,
 } from "./routes";
 
 export const router = createBrowserRouter([
@@ -52,6 +54,8 @@ export const router = createBrowserRouter([
       { path: "/career/applications", element: <ApplicationsRoute /> },
       { path: "/career/applications/:id", element: <ApplicationRoute /> },
       { path: "/career/job", element: <JobRoute /> },
+      { path: "/work", element: <WorkRoute /> },
+      { path: "/work/tickets/:code", element: <TicketRoute /> },
       { path: "/assessments/attempts/:id", element: <AttemptRoute /> },
       { path: "/mentor/reviews", element: <MentorReviewsRoute /> },
       { path: "/mentor/project-reviews", element: <MentorProjectReviewsRoute /> },

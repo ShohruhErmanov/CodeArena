@@ -1,21 +1,7 @@
 import type { JsonValue } from "../../practice/domain/checks.js";
-import { exchange, gives, run, statuses, steps, tr, type Task } from "./types.js";
+import { exchange, gives, refused, run, statuses, steps, tr, type Task } from "./types.js";
 
 const INTRO = tr("A small task like those of the first weeks. The server is begun, you finish index.js.", "Birinchi haftalardagi ishlarga oʻxshash kichik vazifa. Server boshlab qoʻyilgan, siz index.js’ni tugatasiz.", "Небольшая задача, как в первые недели работы. Сервер начат, вы заканчиваете index.js.");
-/** Requests that must all be refused with a status and a text in `error`. */
-const refused = (status: number, requests: [string, JsonValue][]) =>
-  steps(
-    `const seen = [];
-for (const [line, body] of ${JSON.stringify(requests)}) {
-  const [method, path] = line.split(" ");
-  const r = await t.request(method, path, { body, headers: {} });
-  let error = null;
-  try { error = JSON.parse(r.body).error; } catch {}
-  seen.push(r.status === ${status} && typeof error === "string" && error.length > 0);
-}
-return seen;`,
-    requests.map(() => true),
-  );
 const book = (roomId: number, from: JsonValue, to: JsonValue): [string, JsonValue] => ["POST /bookings", { roomId, from, to }];
 
 export const BACKEND_TASKS: readonly Task[] = [

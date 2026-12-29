@@ -9,7 +9,7 @@ export const CONDITIONS: readonly Text[] = [
   tr("Pay is counted for each closed sprint. No accepted work, no pay; a break costs nothing.", "Haq har bir yopilgan sprint uchun hisoblanadi. Qabul qilingan ish boʻlmasa, haq ham yoʻq; tanaffus uchun hech narsa ushlab qolinmaydi.", "Оплата считается за каждый закрытый спринт. Нет принятой работы, нет и оплаты; за перерыв ничего не удерживают."),
   tr("You can resign on any day. It costs nothing, and you keep everything you have earned.", "Istalgan kuni ishdan boʻshashingiz mumkin. Bu bepul, ishlab topganingiz oʻzingizda qoladi.", "Уволиться можно в любой день. Это ничего не стоит, всё заработанное остаётся у вас."),
   tr("You can have one job at a time.", "Bir vaqtda faqat bitta joyda ishlash mumkin.", "Одновременно можно работать только в одном месте."),
-  tr("Tickets, sprints and pay arrive with the next stages of the career simulator. Until then your contract simply goes on.", "Vazifalar, sprintlar va ish haqi karyera simulyatorining keyingi bosqichlarida ochiladi. Ungacha shartnomangiz shunchaki davom etadi.", "Задачи, спринты и зарплата появятся на следующих этапах карьерного симулятора. До тех пор договор просто продолжается."),
+  tr("You work in sprints of a few tickets, at your own pace. Pay is not counted yet: it arrives with the next stage of the career simulator.", "Bir necha vazifadan iborat sprintlarda, oʻz surʼatingizda ishlaysiz. Ish haqi hali hisoblanmaydi: u karyera simulyatorining keyingi bosqichida ochiladi.", "Вы работаете спринтами по несколько задач, в своём темпе. Оплата пока не считается: она появится на следующем этапе карьерного симулятора."),
 ];
 
 export const TOOLS: readonly Section[] = [

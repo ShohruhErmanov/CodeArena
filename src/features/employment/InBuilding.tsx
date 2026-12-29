@@ -1,5 +1,6 @@
 import { Link } from "react-router";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { WORK_PATH } from "@/features/work/paths";
 import { useT } from "@/i18n";
 import { Lines, Topics } from "./parts";
 import { JOB_PATH } from "./paths";
@@ -20,6 +21,12 @@ export function NextOnFirstDay({ workplace: { now }, floorOf }: { workplace: Wor
       {(!meeting || !reachable) && <Link to={JOB_PATH} className="pointer-events-auto mt-1 inline-block underline underline-offset-4">{t("employment.day.hud.open")}</Link>}
     </div>
   );
+}
+
+/** At any computer of one's own company: the board, or on the first day the desk where the rest of it is done. */
+export function MyDesk({ workplace: { now } }: { workplace: Workplace }) {
+  const t = useT();
+  return <Link to={now ? JOB_PATH : WORK_PATH} className={buttonVariants({ className: "mt-4" })}>{t(now ? "employment.day.hud.open" : "employment.job.board")}</Link>;
 }
 
 /** What a colleague says on the first day; afterwards the mentor answers questions. Null for everybody else. */

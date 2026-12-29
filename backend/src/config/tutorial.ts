@@ -15,7 +15,7 @@ export interface TutorialMission {
 export const PROVEN_STEPS: readonly string[] = ["write-cv", "submit-application", "finish-assessment", "finish-interview", "answer-offer", "finish-onboarding"];
 
 /** Phase of the career simulator that is delivered. */
-export const CURRENT_PHASE = 4;
+export const CURRENT_PHASE = 5;
 
 export const TUTORIAL: readonly TutorialMission[] = [
   { code: "welcome", steps: ["move", "look", "talk-guide", "open-map"], reward: 0, phase: 1 },

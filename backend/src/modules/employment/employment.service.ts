@@ -12,6 +12,7 @@ import { proofOf } from "../recruitment/domain/evidence.js";
 import { tracksFor } from "../recruitment/domain/feedback.js";
 import { isAnswerTo, pointsFor, type Answer } from "../recruitment/domain/scoring.js";
 import { ResumeService } from "../recruitment/resume.service.js";
+import { endWork } from "../work/domain/end-work.js";
 import { MENTOR_TOPICS } from "./content/common.js";
 import { dayOf, questionsOf } from "./content/index.js";
 import { canMove, RUNNING } from "./domain/contract.js";
@@ -72,6 +73,7 @@ export class EmploymentService {
       const contract = await this.held(tx, userId);
       if (!canMove(contract.state, "ENDED")) throw new Error(`Contract ${contract.id} cannot end from ${contract.state}`);
       await tx.employmentContract.update({ where: { id: contract.id }, data: { state: "ENDED", endedAt: new Date(), endReason: "RESIGNED" } });
+      await endWork(tx, contract.id);
       await this.identities.setStatus(tx, userId, "UNEMPLOYED");
       await this.notify(tx, contract, "EMPLOYMENT_ENDED");
       await this.audit.record({ actorUserId: userId, action: "EMPLOYMENT_ENDED", entityType: "EmploymentContract", entityId: contract.id, metadata: { reason: "RESIGNED", company: contract.companyCode }, ipAddress: ip }, tx);

@@ -1,6 +1,6 @@
 import type { ContractState } from "../../../generated/prisma/enums.js";
 
-/** Every legal move of a contract. An offer (before it) has its own row; ACTIVE is reached when daily work can show it (phase 5). */
+/** Every legal move of a contract. An offer (before it) has its own row; ACTIVE is reached through completed tickets (modules/work). */
 export const TRANSITIONS: Readonly<Record<ContractState, readonly ContractState[]>> = {
   PROBATION: ["ACTIVE", "ENDED"],
   ACTIVE: ["ENDED"],

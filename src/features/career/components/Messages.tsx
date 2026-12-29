@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { JOB_PATH } from "@/features/employment/paths";
 import { applicationPath } from "@/features/recruitment/paths";
+import { WORK_PATH } from "@/features/work/paths";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useCareerStore } from "../store";
@@ -45,7 +46,7 @@ export function Messages() {
                 <Link to={applicationPath(message.params.application)} onClick={() => void read(message.id)} className="mt-1 inline-block px-3 text-sm underline underline-offset-4">{t("career.messages.application")}</Link>
               )}
               {typeof message.params.contract === "string" && (
-                <Link to={JOB_PATH} onClick={() => void read(message.id)} className="mt-1 inline-block px-3 text-sm underline underline-offset-4">{t("career.messages.job")}</Link>
+                <Link to={message.type === "SPRINT_CLOSED" ? WORK_PATH : JOB_PATH} onClick={() => void read(message.id)} className="mt-1 inline-block px-3 text-sm underline underline-offset-4">{t(message.type === "SPRINT_CLOSED" ? "employment.job.board" : "career.messages.job")}</Link>
               )}
             </li>
           );

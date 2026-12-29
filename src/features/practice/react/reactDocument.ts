@@ -1,6 +1,6 @@
 import { PREVIEW_CSP, withHead } from "../model";
 import { guardLoops } from "../script/loopGuard";
-import { constants, json, LOOP_LIMIT, RUNTIME } from "../script/sandboxDocument";
+import { constants, FORMS, json, LOOP_LIMIT, RUNTIME } from "../script/sandboxDocument";
 import type { LineMap } from "./compileJsx";
 import type { LibraryFiles } from "./libraries";
 
@@ -131,6 +131,7 @@ const LINES = ${json(compiled.lines)};
 ${constants(run, storage)}
 ${RUNTIME}
 ${LOOP_LIMIT}
+${FORMS}
 ${PAGE}
 })();</script>`;
   const scripts = Object.entries(libraries)

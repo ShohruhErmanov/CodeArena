@@ -6,6 +6,7 @@ import { FictionalNote, Points } from "@/features/companies/parts";
 import { Coins } from "@/features/economy/components/Coins";
 import { WaysToShow } from "@/features/recruitment/parts";
 import { skillOf } from "@/features/recruitment/words";
+import { WORK_PATH } from "@/features/work/paths";
 import { useI18n, useT } from "@/i18n";
 import { useEmployment, type Job, type Mentor, type Speaker, type Terms } from "./api";
 import { JOB_PATH } from "./paths";
@@ -119,7 +120,10 @@ export function MyJob() {
       </div>
       {job.firstDay.now && <p>{t("employment.job.today", { step: t(`employment.day.steps.${job.firstDay.now}`) })}</p>}
       <p className="text-sm text-muted">{t("employment.job.pay")}<br /><Coins value={job.pay} className="font-display text-2xl font-semibold text-foreground" /></p>
-      <Link to={JOB_PATH} className={buttonVariants()}>{t("employment.job.open")}</Link>
+      <div className="flex flex-wrap gap-2">
+        {!job.firstDay.now && <Link to={WORK_PATH} className={buttonVariants()}>{t("employment.job.board")}</Link>}
+        <Link to={JOB_PATH} className={buttonVariants({ variant: job.firstDay.now ? "default" : "secondary" })}>{t("employment.job.open")}</Link>
+      </div>
       <FictionalNote className="bg-transparent" />
     </div>
   );

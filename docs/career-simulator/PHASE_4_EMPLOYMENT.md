@@ -1,7 +1,7 @@
 # Phase 4: employment and onboarding
 
 Built 2026-12-28. A player reads the offer a selection ended with, may ask for more once, accepts or declines, works through a first day of ten steps and can resign. It ends
-where the work begins: tickets and sprints are Phase 5, pay is Phase 6, and the pages say so. Until then a contract simply runs on and its probation does not count.
+where the work begins: tickets and sprints are Phase 5, pay is Phase 6, and the pages say so. (Since 2026-12-29 tickets, sprints and probation work: [PHASE_5_WORK.md](PHASE_5_WORK.md).)
 
 It rests on Phase 3, so **it cannot be released before decision D4** (a code sandbox for production) either.
 

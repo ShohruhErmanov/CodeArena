@@ -75,6 +75,7 @@ model User {
   resume                Resume?
   jobApplications       JobApplication[]
   contracts             EmploymentContract[]
+  tickets               TicketAssignment[]
   homes                 HomeOwnership[]
   tutorialProgress      TutorialProgress[]
   notifications         Notification[]
@@ -285,6 +286,10 @@ enum AuditAction {
   EMPLOYMENT_STARTED
   EMPLOYMENT_ENDED
   ONBOARDING_COMPLETED
+  SPRINT_PLANNED
+  SPRINT_CLOSED
+  TICKET_COMPLETED
+  PROBATION_PASSED
 }
 
 /// Append-only (UPDATE/DELETE rejected by a trigger, see the migration).
@@ -1336,6 +1341,7 @@ model EmploymentContract {
   mentor     CompanyPerson        @relation(fields: [companyCode, mentorCode], references: [companyCode, code], onDelete: Restrict)
   offer      JobOffer             @relation(fields: [applicationId], references: [applicationId], onDelete: Restrict)
   onboarding OnboardingProgress[]
+  sprints    Sprint[]
 
   @@index([userId, startedAt])
   @@map("employment_contracts")
@@ -1351,6 +1357,106 @@ model OnboardingProgress {
 
   @@id([contractId, step])
   @@map("onboarding_progress")
+}
+
+// ───────────────────────────── Career simulator: daily work ─────────────────────────────
+
+enum SprintState {
+  OPEN
+  CLOSED
+}
+
+/// Tickets one player took on at a job. The tickets themselves are content of the server (src/modules/work/content). At most one
+/// sprint of a contract is open (partial unique index in migration).
+model Sprint {
+  id         String      @id @default(uuid()) @db.Uuid
+  contractId String      @map("contract_id") @db.Uuid
+  number     Int
+  state      SprintState @default(OPEN)
+  /// Codes of the tickets as planned; what became of them stands in the assignments.
+  planned    Json
+  startedAt  DateTime    @default(now()) @map("started_at") @db.Timestamptz(3)
+  closedAt   DateTime?   @map("closed_at") @db.Timestamptz(3)
+
+  contract    EmploymentContract @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  assignments TicketAssignment[]
+
+  @@unique([contractId, number])
+  @@map("sprints")
+}
+
+/// Moves between these: src/modules/work/domain/ticket.ts.
+enum TicketState {
+  ASSIGNED
+  IN_PROGRESS
+  CHANGES_REQUESTED
+  QA_FAILED
+  APPROVED
+  COMPLETED
+  BACKLOG
+  CANCELLED
+}
+
+/// One player's work on one ticket, over all sprints and jobs: a ticket is completed once.
+model TicketAssignment {
+  id          String      @id @default(uuid()) @db.Uuid
+  userId      String      @map("user_id") @db.Uuid
+  ticketCode  String      @map("ticket_code") @db.VarChar(60)
+  /// The sprint it was planned for last.
+  sprintId    String      @map("sprint_id") @db.Uuid
+  state       TicketState @default(ASSIGNED)
+  /// Hints of the mentor given so far.
+  hints       Int         @default(0)
+  startedAt   DateTime?   @map("started_at") @db.Timestamptz(3)
+  completedAt DateTime?   @map("completed_at") @db.Timestamptz(3)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user        User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  sprint      Sprint             @relation(fields: [sprintId], references: [id], onDelete: Restrict)
+  submissions TicketSubmission[]
+
+  @@unique([userId, ticketCode])
+  @@index([sprintId])
+  @@map("ticket_assignments")
+}
+
+/// A simulated pull request as handed in. Append-only (trigger in migration).
+model TicketSubmission {
+  id           String   @id @default(uuid()) @db.Uuid
+  assignmentId String   @map("assignment_id") @db.Uuid
+  number       Int
+  title        String   @db.VarChar(120)
+  description  String   @db.VarChar(2000)
+  /// [{ file, code }] in the order of the ticket.
+  files        Json
+  /// How long the checks ran in the sandbox.
+  durationMs   Int      @map("duration_ms")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  assignment TicketAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  reviews    TicketReview[]
+
+  @@unique([assignmentId, number])
+  @@map("ticket_submissions")
+}
+
+enum TicketReviewKind {
+  CODE
+  QA
+}
+
+/// What came out of a review, as codes; worded when it is read. Append-only (trigger in migration).
+model TicketReview {
+  submissionId String           @map("submission_id") @db.Uuid
+  kind         TicketReviewKind
+  passed       Boolean
+  remarks      Json
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  submission TicketSubmission @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+
+  @@id([submissionId, kind])
+  @@map("ticket_reviews")
 }
 
 // ───────────────────────────── Vehicles ─────────────────────────────

@@ -27,14 +27,14 @@ export function PlainEditor({ files, onChange, onReset }: PracticeEditorProps) {
   );
 }
 
-function CodeField({ file, value, readOnly = false, onChange }: EditorFile & { onChange: PracticeEditorProps["onChange"] }) {
+function CodeField({ file, value, readOnly = false, name, onChange }: EditorFile & { onChange: PracticeEditorProps["onChange"] }) {
   const { t, number } = useI18n();
   const id = `${file}-source`;
   return (
     <div className="grid gap-1.5">
       <div className="flex items-baseline justify-between">
         <label htmlFor={id} className="text-sm font-medium">
-          {LANGUAGE[file]} ({FILE_NAMES[file]}){readOnly && ` · ${t("practice.editorUi.readOnly")}`}
+          {LANGUAGE[file]} ({name ?? FILE_NAMES[file]}){readOnly && ` · ${t("practice.editorUi.readOnly")}`}
         </label>
         <span className={cn("text-xs tabular-nums", value.length > SOURCE_MAX ? "text-danger" : "text-muted")}>
           {number(value.length)} / {number(SOURCE_MAX)}

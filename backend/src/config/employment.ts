@@ -9,7 +9,7 @@ export const OFFER_DAYS = 7;
 /** A sprint is so many tickets, at the player's own pace (config/economy.ts pays for it). */
 export const SPRINT_TICKETS = 3;
 
-/** Sprints of probation. They begin with the daily work (phase 5); until then a contract stays in probation. */
+/** Sprints of probation. Probation ends when so many sprints' worth of tickets is completed at the company. */
 export const PROBATION_SPRINTS = { JOB: 2, INTERNSHIP: 1 } as const;
 
 /**

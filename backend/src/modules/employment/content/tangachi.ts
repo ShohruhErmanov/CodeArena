@@ -73,7 +73,7 @@ export const TANGACHI: CompanyDay = {
     FULLSTACK: {
       title: tr("The receipt without a date", "Sanasiz chek", "Чек без даты"),
       why: tr("Shopkeepers cannot find yesterday’s payments, because the receipt shows no date.", "Sotuvchilar kechagi toʻlovlarni topa olmayapti, chunki chekda sana yoʻq.", "Продавцы не могут найти вчерашние платежи: на чеке нет даты."),
-      done: [tr("The server sends the time of the payment", "Server toʻlov vaqtini yuboradi", "Сервер отправляет время платежа"), tr("The receipt shows date and time in the shop’s own language", "Chek sana va vaqtni doʻkon tilida koʻrsatadi", "Чек показывает дату и время на языке магазина"), tr("Old receipts still open", "Eski cheklar ham ochiladi", "Старые чеки по-прежнему открываются")],
+      done: [tr("The server sends the time of the payment", "Server toʻlov vaqtini yuboradi", "Сервер отправляет время платежа"), tr("The receipt shows date and time of Tashkent", "Chek Toshkent sanasi va vaqtini koʻrsatadi", "Чек показывает дату и время Ташкента"), tr("Old receipts still open", "Eski cheklar ham ochiladi", "Старые чеки по-прежнему открываются")],
     },
   },
   begin: tr("Before you change anything, find out what happens today. Write three cases on paper: the usual one, the smallest one, the silly one. Show me the paper, not the code.", "Biror narsani oʻzgartirishdan oldin, hozir nima boʻlayotganini aniqlang. Qogʻozga uchta holatni yozing: odatdagisi, eng kichigi, bemaʼnisi. Menga kodni emas, qogʻozni koʻrsating.", "Прежде чем что-то менять, выясните, что происходит сейчас. Запишите на бумаге три случая: обычный, самый маленький и нелепый. Покажите мне бумагу, а не код."),

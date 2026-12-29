@@ -7,7 +7,7 @@ import type { CareerIdentity } from "@/features/career/api";
 import { useCareerStore } from "@/features/career/store";
 import { InteriorOverlay } from "@/features/company-interiors/components/InteriorOverlay";
 import { useInteriorStore } from "@/features/company-interiors/store";
-import { createSession, setSession } from "@/features/company-interiors/systems/interiorState";
+import { createSession, getSession, setSession } from "@/features/company-interiors/systems/interiorState";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import { useNavigationStore } from "@/features/navigation/store";
 import { api, ApiRequestError } from "@/lib/api/client";
@@ -177,7 +177,7 @@ describe("the job page", () => {
   it("has the mentor and the contract after the first day, and lets one resign after a question", async () => {
     answer = employment({ job: job(null, { mentor, onboardedAt: "2026-12-28T12:00:00Z" }) });
     await show("/career/job");
-    for (const said of ["What comes next", "What did you try?", "Of 3 skills your position needs, 1 are verified", "Your contract"]) expect(text()).toContain(said);
+    for (const said of ["Your work", "Open the board", "What did you try?", "Of 3 skills your position needs, 1 are verified", "Your contract"]) expect(text()).toContain(said);
     const post = vi.spyOn(api, "post").mockResolvedValue(employment());
     await click("Resign");
     expect(post).not.toHaveBeenCalled();
@@ -251,6 +251,10 @@ describe("in the company's building", () => {
     await show("/room");
     await talkTo("company-hq:talk-developer");
     expect(text()).toContain("What did you try?");
+    // At any computer of the building the board can be opened.
+    const computer = getSession()!.plan.layout.interactions.find((o) => o.kind === "computer")!;
+    await talkTo(`company-hq:${computer.id}`);
+    expect(host.querySelector("a[href='/work']")).not.toBeNull();
     await act(async () => root.render(null));
     inside();
     answer = employment({ job: job("enter-building", { company: { ...terms.company, buildingId: "innovation-hub" } }) });

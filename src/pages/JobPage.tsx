@@ -7,6 +7,7 @@ import { employmentApi, useEmployment, type Employment } from "@/features/employ
 import { FirstDay } from "@/features/employment/FirstDay";
 import { ContractBadge, MentorNotes, TermsList } from "@/features/employment/parts";
 import { APPLICATIONS_PATH } from "@/features/recruitment/paths";
+import { WORK_PATH } from "@/features/work/paths";
 import { useI18n } from "@/i18n";
 import { ApiRequestError, describeApiError } from "@/lib/api/client";
 
@@ -91,7 +92,7 @@ export default function JobPage() {
         <p className="text-foreground/85">{t("employment.job.since", { date: date(job.startedAt) })}</p>
       </header>
       {alert}
-      {job.firstDay.now ? day : <Section title={t("employment.job.next")}><p className="max-w-[65ch]">{t("employment.job.nextText")}</p></Section>}
+      {job.firstDay.now ? day : <Section title={t("employment.job.next")}><p className="max-w-[65ch]">{t("employment.job.nextText")}</p><Link to={WORK_PATH} className={buttonVariants({ className: "justify-self-start" })}>{t("employment.job.board")}</Link></Section>}
       {job.mentor && <Section title={t("employment.mentor.title")}><MentorNotes mentor={job.mentor} /></Section>}
       {!job.firstDay.now && day}
       <details className="rounded-xl border border-line px-4 py-3">
