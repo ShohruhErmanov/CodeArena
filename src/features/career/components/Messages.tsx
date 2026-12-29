@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
-import { JOB_PATH } from "@/features/employment/paths";
+import { GROWTH_PATH, JOB_PATH } from "@/features/employment/paths";
 import { PAY_PATH } from "@/features/payroll/paths";
 import { applicationPath } from "@/features/recruitment/paths";
 import { WORK_PATH } from "@/features/work/paths";
@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 import { useCareerStore } from "../store";
 import { messageText } from "../words";
 import { Problem, Waiting } from "./Status";
+
+const REVIEWS = ["REVIEW_DONE", "TAKEN_ON", "PROMOTED", "PAY_RAISED"];
 
 /** Everything the city has told the player, newest first, until it is read and after. */
 export function Messages() {
@@ -47,6 +49,7 @@ export function Messages() {
                 <Link to={applicationPath(message.params.application)} onClick={() => void read(message.id)} className="mt-1 inline-block px-3 text-sm underline underline-offset-4">{t("career.messages.application")}</Link>
               )}
               {message.type === "SALARY_PAID" && <Link to={PAY_PATH} onClick={() => void read(message.id)} className="mt-1 inline-block px-3 text-sm underline underline-offset-4">{t("payroll.open")}</Link>}
+              {REVIEWS.includes(message.type) && <Link to={GROWTH_PATH} onClick={() => void read(message.id)} className="mt-1 inline-block px-3 text-sm underline underline-offset-4">{t("growth.open")}</Link>}
               {typeof message.params.contract === "string" && (
                 <Link to={message.type === "SPRINT_CLOSED" ? WORK_PATH : JOB_PATH} onClick={() => void read(message.id)} className="mt-1 inline-block px-3 text-sm underline underline-offset-4">{t(message.type === "SPRINT_CLOSED" ? "employment.job.board" : "career.messages.job")}</Link>
               )}

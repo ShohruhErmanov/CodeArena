@@ -79,6 +79,8 @@ export type ApiErrorCode =
   | "TICKET_WAITS"
   | "TICKET_STATE"
   | "NO_HINTS_LEFT"
+  | "REVIEW_TOO_EARLY"
+  | "NO_SPRINT_TO_TALK"
   | "INTERNAL_ERROR";
 
 export class ApiError extends HttpException {

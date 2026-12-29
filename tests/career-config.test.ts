@@ -12,6 +12,9 @@ import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
 import { planRoute } from "@/features/navigation/route/planner";
 import { SPAWN } from "@/features/character/runtime";
 import { CATALOGS } from "@/i18n/messages";
+import { LEVELS as JOB_LEVELS, CLOSED_LEVELS, CRITERIA, PROMOTION } from "../backend/src/config/progression";
+import { LEVELS, SKILLS_FOR } from "@/features/employment/growthApi";
+import { growth } from "@/i18n/messages/growth";
 import { career } from "@/i18n/messages/career";
 import { housing } from "@/i18n/messages/housing";
 
@@ -40,6 +43,15 @@ describe("the tutorial", () => {
 describe("the daily work", () => {
   it("has the server's limits", () => {
     expect(LIMITS).toEqual(WORK_LIMITS);
+  });
+});
+
+describe("getting ahead", () => {
+  it("has the server's levels in their order, and words for everything a review asks", () => {
+    expect(LEVELS).toEqual([...JOB_LEVELS, ...CLOSED_LEVELS]);
+    expect(Object.keys(career.en.level)).toEqual([...LEVELS]);
+    expect(Object.keys(growth.en.criterion)).toEqual([...CRITERIA]);
+    expect(SKILLS_FOR).toEqual(Object.fromEntries(Object.entries(PROMOTION).map(([level, p]) => [level, p.skillLevel])));
   });
 });
 

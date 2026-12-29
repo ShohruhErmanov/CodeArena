@@ -143,5 +143,45 @@ export const KARVONSOY: SeedCompany = {
         { code: "javascript", level: "BEGINNER", required: false },
       ],
     },
+    {
+      code: "karvonsoy-frontend-junior-plus", department: "engineering", role: "FRONTEND", kind: "JOB", level: "JUNIOR_PLUS", format: "HYBRID", pay: [13_000,15_000],
+      title: { en: "Junior+ frontend developer", uz: "Junior+ frontend dasturchi", ru: "Фронтенд-разработчик Junior+" },
+      summary: { en: "You take over whole parts of the shop: coupons, reservations, the search and its filters.", uz: "Doʻkonning butun qismlarini oʻz zimmangizga olasiz: kuponlar, band qilish, qidiruv va filtrlar.", ru: "Вы берёте на себя целые части магазина: купоны, бронь, поиск и фильтры." },
+      duties: [
+        { en: "Turn a rule of the shop into code that also holds for the odd cases", uz: "Doʻkon qoidasini gʻalati holatlarda ham ishlaydigan kodga aylantirish", ru: "Превращать правило магазина в код, который верен и в необычных случаях" },
+        { en: "Agree with the backend on what an endpoint returns", uz: "Endpoint nima qaytarishini backend bilan kelishish", ru: "Договариваться с бэкендом, что возвращает эндпоинт" },
+        { en: "Help an intern to read an error message", uz: "Amaliyotchiga xato xabarini oʻqishda yordam berish", ru: "Помогать стажёру читать сообщения об ошибках" },
+      ],
+      expectations: [
+        { en: "You have closed tickets on your own before", uz: "Avval mustaqil vazifa yopgansiz", ru: "Вы уже закрывали задачи самостоятельно" },
+        { en: "You say what you left out, and why", uz: "Nimani qoldirganingizni va nima uchunligini aytasiz", ru: "Вы говорите, что не вошло в работу и почему" },
+      ],
+      skills: [
+        { code: "html-css", level: "BEGINNER", required: true },
+        { code: "javascript", level: "BEGINNER", required: true },
+        { code: "problem-solving", level: "BEGINNER", required: true },
+        { code: "rest-api-design", level: "BEGINNER", required: false },
+      ],
+    },
+    {
+      code: "karvonsoy-fullstack-middle", department: "engineering", role: "FULLSTACK", kind: "JOB", level: "MIDDLE", format: "OFFICE", pay: [20_000,24_000],
+      title: { en: "Middle full-stack developer", uz: "Middle full-stack dasturchi", ru: "Full-stack-разработчик Middle" },
+      summary: { en: "You keep the shop standing on a Saturday: loading, storing and importing goods without surprises.", uz: "Shanba kuni ham doʻkon ishlab turishi siz bilan: mahsulotlarni kutilmagan holatlarsiz yuklash, saqlash va import qilish.", ru: "Благодаря вам магазин выдерживает субботу: загрузка, хранение и импорт товаров без сюрпризов." },
+      duties: [
+        { en: "Find out why something is slow before changing it", uz: "Biror narsa nega sekinligini uni oʻzgartirishdan oldin aniqlash", ru: "Выяснять, почему что-то медленно, прежде чем это менять" },
+        { en: "Plan what happens when a server does not answer", uz: "Server javob bermaganda nima boʻlishini oldindan rejalashtirish", ru: "Продумывать, что будет, если сервер не ответит" },
+        { en: "Review the work of others kindly and exactly", uz: "Boshqalarning ishini xushmuomala va aniq tekshirish", ru: "Проверять чужую работу доброжелательно и точно" },
+      ],
+      expectations: [
+        { en: "You can name two ways to solve a problem and say what each costs", uz: "Muammoning ikki yechimini va har birining bahosini ayta olasiz", ru: "Вы можете назвать два решения задачи и цену каждого" },
+        { en: "You need no one to tell you the next step", uz: "Keyingi qadamni sizga birov aytib turishi shart emas", ru: "Вам не нужно подсказывать следующий шаг" },
+      ],
+      skills: [
+        { code: "javascript", level: "INTERMEDIATE", required: true },
+        { code: "rest-api-design", level: "INTERMEDIATE", required: true },
+        { code: "sql-fundamentals", level: "BEGINNER", required: true },
+        { code: "data-structures", level: "INTERMEDIATE", required: false },
+      ],
+    },
   ],
 };

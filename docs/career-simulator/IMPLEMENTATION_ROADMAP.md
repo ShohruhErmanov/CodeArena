@@ -59,6 +59,7 @@ Each phase with a migration needs its own approval of schema and API, and a back
 - Three more homes, furniture, equipment, upkeep. Existing cars unchanged.
 
 ### 8 Progression and people
+**Done 2026-12-29, not releasable before D4:** [PHASE_8_PROGRESSION.md](PHASE_8_PROGRESSION.md). New companies, and Senior and above, are left for later.
 - Junior+, Middle and above, REP ledger, promotion reviews, transfers, daily life of the staff, remaining companies and tickets.
 
 ### 9 Integration and audit

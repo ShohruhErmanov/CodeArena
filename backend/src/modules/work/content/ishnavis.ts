@@ -1,3 +1,4 @@
+import { ISHNAVIS_HIGHER } from "./ishnavis-higher.js";
 import { exchange, gives, must, page, steps, tr, type Project } from "./types.js";
 
 const CSS = `body { font-family: system-ui, sans-serif; margin: 1.5rem; max-width: 40rem; }
@@ -41,7 +42,7 @@ export const ISHNAVIS: Project = {
   qa: "bekzod",
   tickets: [
     {
-      code: "ishnavis-reminder-form", roles: ["FRONTEND"], difficulty: 1, skills: ["javascript", "html-css"], needs: [],
+      code: "ishnavis-reminder-form", level: "JUNIOR", roles: ["FRONTEND"], difficulty: 1, skills: ["javascript", "html-css"], needs: [],
       title: tr("The reminder form forgets", "Eslatma formasi unutib qoʻyadi", "Форма напоминания забывает"),
       why: tr(
         "If the date is wrong, the form empties itself and the accountant types everything again. Lola saw it happen four times in one hour.",
@@ -101,7 +102,7 @@ form.addEventListener("submit", (event) => {
       ],
     },
     {
-      code: "ishnavis-error-500", roles: ["BACKEND"], difficulty: 1, skills: ["rest-api-design", "nodejs"], needs: [],
+      code: "ishnavis-error-500", level: "JUNIOR", roles: ["BACKEND"], difficulty: 1, skills: ["rest-api-design", "nodejs"], needs: [],
       title: tr("“Error 500” is no answer", "“Xato 500” javob emas", "«Ошибка 500» это не ответ"),
       why: tr(
         "An accounting program sends an invoice without a number and gets “Error 500”. Its makers write to us every week.",
@@ -157,7 +158,7 @@ app.listen(3000);
       ],
     },
     {
-      code: "ishnavis-days-left", roles: ALL, difficulty: 1, skills: ["javascript", "problem-solving"], needs: [],
+      code: "ishnavis-days-left", level: "JUNIOR", roles: ALL, difficulty: 1, skills: ["javascript", "problem-solving"], needs: [],
       title: tr("On 31 January nobody was reminded", "31-yanvarda hech kim eslatma olmadi", "31 января никому не напомнили"),
       why: tr(
         "A paper was due on 1 February. The program counted “minus 30 days left”, took it for long past and stayed silent. The firm paid a fine.",
@@ -196,7 +197,7 @@ app.listen(3000);
       ],
     },
     {
-      code: "ishnavis-may-open", roles: ALL, difficulty: 2, skills: ["javascript", "web-security-fundamentals"], needs: [],
+      code: "ishnavis-may-open", level: "JUNIOR", roles: ALL, difficulty: 2, skills: ["javascript", "web-security-fundamentals"], needs: [],
       title: tr("Who may open this?", "Buni kim ochishi mumkin?", "Кому можно это открыть?"),
       why: tr(
         "A trainee read a contract, and a former employee of another firm our price list. The rule was only half written. This function decides for the page and for the server.",
@@ -242,7 +243,7 @@ app.listen(3000);
       ],
     },
     {
-      code: "ishnavis-agenda", roles: ALL, difficulty: 2, skills: ["javascript", "data-structures"], needs: ["ishnavis-days-left"],
+      code: "ishnavis-agenda", level: "JUNIOR", roles: ALL, difficulty: 2, skills: ["javascript", "data-structures"], needs: ["ishnavis-days-left"],
       title: tr("What is due this week?", "Bu hafta nimaning muddati?", "Что нужно на этой неделе?"),
       why: tr(
         "Aziz asked twelve customers what they do first in the morning. All of them sort the reminders by hand: late, today, this week.",
@@ -285,7 +286,7 @@ function agenda(today, reminders) {
       ],
     },
     {
-      code: "ishnavis-csv", roles: ALL, difficulty: 3, skills: ["javascript", "problem-solving"], needs: [],
+      code: "ishnavis-csv", level: "JUNIOR", roles: ALL, difficulty: 3, skills: ["javascript", "problem-solving"], needs: [],
       title: tr("The comma that moves the money", "Pulni suradigan vergul", "Запятая, которая сдвигает деньги"),
       why: tr(
         "A customer is called “Nihol, Lola and sons”. In the exported file the comma makes two columns of the name, and the total lands under “date”.",
@@ -330,7 +331,7 @@ function agenda(today, reminders) {
       ],
     },
     {
-      code: "ishnavis-document-list", roles: ["FRONTEND"], difficulty: 3, skills: ["javascript", "html-css"], needs: ["ishnavis-may-open"],
+      code: "ishnavis-document-list", level: "JUNIOR", roles: ["FRONTEND"], difficulty: 3, skills: ["javascript", "html-css"], needs: ["ishnavis-may-open"],
       title: tr("The page that says nothing while it loads", "Yuklanayotganda jim turadigan sahifa", "Страница, которая молчит при загрузке"),
       why: tr(
         "On a bad connection the list of documents is simply white. People press reload again and again, and each time it begins anew. And they press Open on documents they may not see.",
@@ -398,7 +399,7 @@ loadDocuments().then((docs) => list.replaceChildren(...docs.map(line)));
       ],
     },
     {
-      code: "ishnavis-rename-total", roles: ["BACKEND"], difficulty: 3, skills: ["rest-api-design", "nodejs"], needs: ["ishnavis-error-500"],
+      code: "ishnavis-rename-total", level: "JUNIOR", roles: ["BACKEND"], difficulty: 3, skills: ["rest-api-design", "nodejs"], needs: ["ishnavis-error-500"],
       title: tr("Two names for three months", "Uch oy davomida ikki nom", "Два имени на три месяца"),
       why: tr(
         "The field sum is to be called total, like everywhere else. Forty accounting programs still send and read sum. For three months both have to work.",
@@ -463,5 +464,6 @@ app.listen(3000);
         tr("|| and ?? differ in how they treat 0. Which of them asks “was it sent?” And when both were sent, what do you compare?", "|| va ?? 0 ga har xil qaraydi. Qaysi biri “yuborildimi?” deb soʻraydi? Ikkalasi yuborilgan boʻlsa, nimani solishtirasiz?", "|| и ?? по-разному относятся к 0. Какой из них спрашивает «прислали ли?». А если прислали оба, что вы сравните?"),
       ],
     },
+    ...ISHNAVIS_HIGHER,
   ],
 };

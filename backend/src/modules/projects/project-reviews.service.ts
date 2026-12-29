@@ -4,7 +4,9 @@ import type { RequestUser } from "../../common/auth/request-user.js";
 import { ApiError } from "../../common/http/api-error.js";
 import { Paginated } from "../../common/http/envelope.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { REP } from "../../config/progression.js";
 import { AuditService } from "../audit/audit.service.js";
+import { RepLedgerService } from "../xp/rep-ledger.service.js";
 import { checkCriteria, checkFeedback, REVIEW_CRITERIA } from "./domain/review.js";
 import type { ProjectReviewDto, SubmissionQueueQuery } from "./dto/projects.dto.js";
 import { notFound, readSnapshot } from "./project-views.js";
@@ -16,13 +18,14 @@ const DEVELOPER_SELECT = { profile: { select: { displayName: true, rank: { selec
  * - A reviewer never sees or decides a submission of their own project.
  * - A decision is recorded exactly once: a conditional status update plus a unique
  *   review per submission; the review row is append-only.
- * - A decision changes only the submission. It grants no XP, REP, skill level or rank.
+ * - An approval brings the owner REP, once per project. It grants no XP, skill level or rank.
  */
 @Injectable()
 export class ProjectReviewsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly rep: RepLedgerService,
   ) {}
 
   criteria() {
@@ -128,6 +131,7 @@ export class ProjectReviewsService {
       await tx.projectEvent.create({
         data: { projectId: submission.projectId, actorUserId: reviewer.id, eventType: "REVIEWED", submissionId: submission.id, note: `Submission ${submission.number}: ${dto.decision.replace("_", " ").toLowerCase()}` },
       });
+      if (dto.decision === "APPROVED") await this.rep.grantOnce(tx, { userId: submission.project.ownerId, amount: REP.project, source: "PROJECT", sourceId: submission.projectId });
       await this.audit.record(
         { actorUserId: reviewer.id, action: "PROJECT_REVIEW_DECIDED", entityType: "ProjectSubmission", entityId: submission.id, metadata: { decision: dto.decision, projectId: submission.projectId, developer: submission.project.ownerId }, ipAddress: ip },
         tx,

@@ -119,6 +119,8 @@ describe("the decision", () => {
 });
 
 const facts = (over: Partial<CareerFacts> = {}): CareerFacts => ({ name: "A", headline: null, skills: [], certificates: [], practice: [], projects: [], ...over });
+const JUNIOR = { asked: "JUNIOR", reached: "JUNIOR" } as const;
+const FRONTEND = { role: "FRONTEND", level: "JUNIOR" } as const;
 const DAY = new Date("2026-12-20T00:00:00Z");
 const verified = (code: string, at = DAY) => ({ code, name: code, level: "BEGINNER" as const, verifiedAt: at });
 const project = (code: string, at = DAY) => ({ title: "P", about: "", skills: [code], verifiedAt: at });
@@ -136,9 +138,13 @@ describe("evidence", () => {
     const skills = ["html-css", "javascript", "git-workflow"].map((code) => ({ code, level: "BEGINNER" as const, required: true }));
     const optional = { code: "react", level: "BEGINNER" as const, required: false };
     const one = facts({ skills: [verified("javascript"), verified("react")] });
-    expect(eligibility("JOB", [...skills, optional], one)).toMatchObject({ eligible: false, needed: 2, covered: 1 });
-    expect(eligibility("INTERNSHIP", [...skills, optional], one)).toMatchObject({ eligible: true, needed: 1 });
-    expect(eligibility("JOB", skills, facts({ skills: [verified("javascript"), verified("git-workflow")] })).eligible).toBe(true);
+    expect(eligibility("JOB", [...skills, optional], one, JUNIOR)).toMatchObject({ eligible: false, needed: 2, covered: 1 });
+    expect(eligibility("INTERNSHIP", [...skills, optional], one, JUNIOR)).toMatchObject({ eligible: true, needed: 1 });
+    const enough = facts({ skills: [verified("javascript"), verified("git-workflow")] });
+    expect(eligibility("JOB", skills, enough, JUNIOR).eligible).toBe(true);
+    // Skills alone lift nobody over a level.
+    expect(eligibility("JOB", skills, enough, { asked: "JUNIOR_PLUS", reached: "JUNIOR" })).toMatchObject({ eligible: false, level: { met: false } });
+    expect(eligibility("JOB", skills, enough, { asked: "JUNIOR_PLUS", reached: "MIDDLE" }).eligible).toBe(true);
   });
   it("names tracks and skills that exist", () => {
     for (const [skill, tracks] of Object.entries(SKILL_TRACKS)) {
@@ -152,6 +158,24 @@ describe("evidence", () => {
     expect(resumeGaps(content, facts())).toEqual([]);
     expect(resumeGaps({ ...content, objective: "short", skills: [] }, facts())).toEqual(["OBJECTIVE", "SKILL"]);
     expect(resumeGaps({ ...content, skills: [] }, facts({ skills: [verified("javascript")] }))).toEqual([]);
+  });
+});
+
+describe("a passed test", () => {
+  const test = (level: "BEGINNER" | "INTERMEDIATE") => facts({ certificates: [{ title: "T", score: 90, passedAt: DAY, skill: "javascript", level }] });
+  it("shows its skill up to its level, without waiting for a mentor", () => {
+    expect(proofOf("javascript", "INTERMEDIATE", test("INTERMEDIATE"))).toBe("TEST");
+    expect(proofOf("javascript", "INTERMEDIATE", test("BEGINNER"))).toBeNull();
+    expect(proofOf("javascript", "ADVANCED", test("INTERMEDIATE"))).toBeNull();
+    expect(proofOf("nodejs", "BEGINNER", test("INTERMEDIATE"))).toBeNull();
+  });
+});
+
+describe("the technical talk above Junior", () => {
+  it("is half about harder things, and never for a Junior", () => {
+    const talk = (level: "JUNIOR" | "MIDDLE") => begin("TECHNICAL_INTERVIEW", { role: "BACKEND", level }, "one", new Set(), null) as { questions: string[] };
+    const hard = (q: { questions: string[] }) => q.questions.filter((c) => c.startsWith("hard-")).length;
+    expect([talk("MIDDLE").questions.length, hard(talk("MIDDLE")), hard(talk("JUNIOR"))]).toEqual([8, 4, 0]);
   });
 });
 
@@ -186,10 +210,10 @@ describe("drawing", () => {
     expect(["q6", "q7", "q8", "q9"].every((code) => drawn.includes(code))).toBe(true);
   });
   it("gives the other assessment the second time, and asks about the code that was written", () => {
-    const first = begin("ASSESSMENT", "FRONTEND", "one", new Set(), null) as TaskEvidence;
-    const second = begin("ASSESSMENT", "FRONTEND", "two", new Set([first.task]), null) as TaskEvidence;
+    const first = begin("ASSESSMENT", FRONTEND, "one", new Set(), null) as TaskEvidence;
+    const second = begin("ASSESSMENT", FRONTEND, "two", new Set([first.task]), null) as TaskEvidence;
     expect(second.task).not.toBe(first.task);
-    const talk = begin("TECHNICAL_INTERVIEW", "FRONTEND", "one", new Set(), first.task);
+    const talk = begin("TECHNICAL_INTERVIEW", FRONTEND, "one", new Set(), first.task);
     expect(talk.type === "questions" && talk.questions.length).toBe(10);
     expect(talk.type === "questions" && talk.questions.slice(8).every((q) => q.startsWith(first.task))).toBe(true);
   });
@@ -202,7 +226,7 @@ describe("a task", () => {
     expect(taskScore("ASSESSMENT", { type: "task", task: "fs-stock", part: 1, parts: [{ submissions: [sub("a", 100)], hint: true }, { submissions: [sub("b", 50)], hint: false }] })).toBe(75);
   });
   it("goes on with the player's own code in the pairing session", () => {
-    const evidence = begin("PAIRING", "BACKEND", "x", new Set(), null) as TaskEvidence;
+    const evidence = begin("PAIRING", { role: "BACKEND", level: "JUNIOR" }, "x", new Set(), null) as TaskEvidence;
     evidence.parts[0]!.submissions.push(sub("function balance() {}", 0));
     evidence.part = 1;
     expect(currentView("PAIRING", evidence, "en")).toMatchObject({ part: 1, hint: null, left: 3, current: { starter: "function balance() {}\n\n" } });

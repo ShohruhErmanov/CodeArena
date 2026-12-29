@@ -28,7 +28,7 @@ const application = (over: Partial<Application> = {}): Application => ({
   current: null, canStart: true, canWithdraw: true, outcome: null, canApplyAt: null, ...over,
 });
 const running = (current: Current, state: Application["state"] = "UNDER_REVIEW", at = 0) => application({ state, current, canStart: false, stages: [stage(0, "SCREENING", { state: at === 0 ? "IN_PROGRESS" : "COMPLETED" }), stage(1, "ASSESSMENT", { state: at === 1 ? "IN_PROGRESS" : "WAITING" })] });
-const eligibility = (eligible: boolean) => ({ eligible, needed: 1, covered: eligible ? 1 : 0, skills: [] });
+const eligibility = (eligible: boolean) => ({ eligible, needed: 1, covered: eligible ? 1 : 0, skills: [], level: { asked: "JUNIOR" as const, reached: "JUNIOR" as const, met: true } });
 const task = (over: Partial<CurrentTask> = {}): CurrentTask => ({
   type: "task", title: "A basket", intro: "Intro.", part: 0, parts: ["Sums"], submissions: [], left: 3, hint: null, hintCost: null,
   current: { title: "Sums", instructions: "Do this:\n- first", environment: "JS", page: "", css: "", starter: "function total() {}", requirements: [{ id: "a", label: "Adds up" }, { id: "b", label: "Empty is zero" }] }, ...over,

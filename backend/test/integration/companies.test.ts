@@ -22,7 +22,7 @@ describe("companies", () => {
     expect(data.fictional).toBe(true);
     const listed = data.companies.filter((c) => seeded.includes(c.code));
     expect(listed.map((c) => c.code)).toEqual(seeded);
-    expect(listed.every((c) => c.openVacancies === 3)).toBe(true);
+    expect(listed.every((c) => c.openVacancies === 5)).toBe(true);
     expect(listed[0]!.technologies).toContain("PostgreSQL");
   });
 
@@ -36,7 +36,7 @@ describe("companies", () => {
       expect(departments).toHaveLength(5);
       expect(company.people.every((p) => departments.includes(p.department))).toBe(true);
       expect(company.people.map((p) => p.staffId)).toContain("recruiter");
-      expect(company.vacancies).toHaveLength(3);
+      expect(company.vacancies).toHaveLength(5);
     }
   });
 
@@ -55,7 +55,7 @@ describe("vacancies", () => {
   it("are listed with pay and skills, and each has its page", async () => {
     const { vacancies } = (await get("/vacancies")).body.data as { vacancies: Vacancy[] };
     const ours = vacancies.filter((v) => seeded.includes(v.company.code));
-    expect(ours).toHaveLength(9);
+    expect(ours).toHaveLength(15);
     for (const v of ours) {
       const page = (await get(`/vacancies/${v.code}`)).body.data as Vacancy;
       expect(page).toMatchObject({ code: v.code, pay: v.pay });

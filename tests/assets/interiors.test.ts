@@ -126,7 +126,7 @@ describe("virtual staff", () => {
   it("sit or stand where the layout says, in the world", () => {
     for (const company of COMPANY_INTERIORS) {
       const session = createSession(company.id)!;
-      const people = createStaff(session);
+      const { people } = createStaff(session);
       expect(people).toHaveLength(company.layout.staff.length);
       people.forEach((p, i) => {
         const spec = company.layout.staff[i]!;

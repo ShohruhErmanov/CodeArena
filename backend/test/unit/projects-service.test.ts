@@ -174,7 +174,8 @@ describe("ProjectReviewsService", () => {
   function reviewDb(ownerId: string, submissionUpdate = 1) {
     const { db, audit } = fakeDb(null, { submissionUpdate });
     db.projectSubmission.findUnique.mockResolvedValue({ id: SUBMISSION, number: 1, projectId: PROJECT, project: { ownerId, title: "Arena" } });
-    return { db, audit, service: new ProjectReviewsService(db as never, audit as never) };
+    const rep = { grantOnce: vi.fn(async () => 15) };
+    return { db, audit, rep, service: new ProjectReviewsService(db as never, audit as never, rep as never) };
   }
 
   it("rejects an incomplete review before touching the database", async () => {
@@ -199,14 +200,15 @@ describe("ProjectReviewsService", () => {
     expect(audit.record).not.toHaveBeenCalled();
   });
 
-  it("writes the review, a history event and an audit entry, and nothing about XP, REP, skills or rank", async () => {
-    const { db, audit, service } = reviewDb(OWNER);
+  it("writes the review, a history event, an audit entry and the owner's REP, and nothing about XP, skills or rank", async () => {
+    const { db, audit, rep, service } = reviewDb(OWNER);
     const result = await service.decide(mentor, SUBMISSION, { decision: "APPROVED", feedback: "Clear README and demo.", criteria: [...criteria].reverse() }, "10.0.0.2");
     expect(result).toEqual({ id: SUBMISSION, status: "APPROVED", decision: "APPROVED" });
     expect(db.projectSubmission.updateMany).toHaveBeenCalledWith({ where: { id: SUBMISSION, status: "PENDING_REVIEW" }, data: { status: "APPROVED", decidedAt: expect.any(Date) } });
     expect(db.projectReview.create).toHaveBeenCalledWith({ data: expect.objectContaining({ reviewerId: OTHER, criteria: criteria.map((c) => ({ criterion: c.criterion, rating: c.rating })) }) });
     expect(db.projectEvent.create).toHaveBeenCalledWith({ data: expect.objectContaining({ eventType: "REVIEWED", actorUserId: OTHER }) });
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "PROJECT_REVIEW_DECIDED", actorUserId: OTHER }), db);
+    expect(rep.grantOnce).toHaveBeenCalledExactlyOnceWith(db, { userId: OWNER, amount: 15, source: "PROJECT", sourceId: PROJECT });
     const touched = Object.keys(db).filter((key) => key !== "$transaction" && key !== "$queryRaw");
     expect(touched).not.toContain("developerSkill");
     expect(touched).not.toContain("careerHistory");

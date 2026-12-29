@@ -47,9 +47,9 @@ A full clean sprint of a junior at the middle of the band is 13,100 coins, of an
 - The base is divided by the three tickets of a full sprint, not by the tickets planned. Otherwise a last sprint of one ticket would pay as much as a full one.
 - The 20 hours count for the player, not for the contract. Otherwise resigning and starting again would skip them.
 - One transaction for each payslip instead of one for each line; the lines stand in the payslip.
-- The raise after five sprints is not built: today's tickets are enough for three sprints at a company. It belongs to Phase 8.
+- The raise after five sprints is not built: today's tickets are enough for three sprints at a company. Since [Phase 8](PHASE_8_PROGRESSION.md) a review can bring one.
 - Upkeep came with homes the same day, and so did its test ("upkeep never exceeds the payslip"): [PHASE_7_HOMES.md](PHASE_7_HOMES.md).
-- Completed tickets give no XP or REP yet: Phase 8.
+- Completed tickets give XP and REP since [Phase 8](PHASE_8_PROGRESSION.md).
 
 ## Checks (2026-12-29, development computer)
 

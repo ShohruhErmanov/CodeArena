@@ -3,7 +3,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { CompanyFrame, Section } from "@/features/companies/parts";
 import { Coins } from "@/features/economy/components/Coins";
 import { refreshWallet } from "@/features/economy/store";
-import { JOB_PATH } from "@/features/employment/paths";
+import { GROWTH_PATH, JOB_PATH } from "@/features/employment/paths";
+import { Retro } from "@/features/employment/Retro";
 import { PayDay } from "@/features/payroll/parts";
 import { PAY_PATH } from "@/features/payroll/paths";
 import { useBoard, workApi, type Board, type WorkJob } from "@/features/work/api";
@@ -70,9 +71,10 @@ export default function WorkPage() {
         <Probation job={job} />
       </header>
       <Alert>{problem}</Alert>
+      {!sprint && past.length > 0 && <Retro key={past[0]!.number} />}
       {sprint ? <Sprint sprint={sprint} busy={busy} onClose={() => void act(workApi.close).then((next) => next && refreshWallet())} />
         : next.size > 0 ? <Plan key={next.number} job={job} busy={busy} onPlan={(tickets) => void act(() => workApi.plan(tickets))} />
-          : <Section title={t("work.allDone")}><p className="max-w-[70ch]">{t("work.allDoneNext")}</p></Section>}
+          : <Section title={t("work.allDone")}><p className="max-w-[70ch]">{t("work.allDoneNext")}</p><div className="flex flex-wrap gap-2"><Link to={GROWTH_PATH} className={buttonVariants()}>{t("growth.open")}</Link><Link to="/career/vacancies" className={buttonVariants({ variant: "secondary" })}>{t("recruitment.list.vacancies")}</Link></div></Section>}
       <Past past={past} />
       <div className="grid gap-1"><Simulated /><p className="max-w-[75ch] text-sm text-muted">{t("work.pay")} <Link to={PAY_PATH} className="text-foreground underline underline-offset-4">{t("work.payslips")}</Link></p></div>
     </CompanyFrame>

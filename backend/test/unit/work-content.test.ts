@@ -28,21 +28,21 @@ function texts(value: unknown, path = ""): [string, Record<string, string>][] {
 }
 
 describe("the pools of tickets", () => {
-  it("are eight for each company, with people it has and enough for probation in every position it hires", () => {
+  it("are eight for a Junior, three for a Junior+ and three for a Middle at each company, with people it has and enough for every position it hires", () => {
     expect(Object.keys(PROJECTS).sort()).toEqual(COMPANIES.map((c) => c.code).sort());
-    expect(new Set(TICKETS.map((t) => t.code)).size).toBe(24);
+    expect(new Set(TICKETS.map((t) => t.code)).size).toBe(42);
     for (const { code, people, vacancies } of COMPANIES) {
       const { tickets, reviewer, qa } = PROJECTS[code]!;
-      expect(tickets, code).toHaveLength(8);
+      expect(["JUNIOR", "JUNIOR_PLUS", "MIDDLE"].map((level) => tickets.filter((t) => t.level === level).length), code).toEqual([8, 3, 3]);
       for (const person of [reviewer, qa]) expect(people.map((p) => p.code), code).toContain(person);
       expect(qa).not.toBe(reviewer);
-      for (const { role, kind } of vacancies) expect(ticketsFor(code, role).length, `${code} ${role}`).toBeGreaterThanOrEqual(PROBATION_SPRINTS[kind] * SPRINT_TICKETS);
+      for (const { role, kind, level } of vacancies) expect(ticketsFor(code, role, level).length, `${code} ${role}`).toBeGreaterThanOrEqual(PROBATION_SPRINTS[kind] * SPRINT_TICKETS);
     }
   });
 
   it("begin with the ticket of the first day, in the same words", () => {
     for (const { code, vacancies } of COMPANIES) for (const { role } of vacancies) {
-      const [first] = ticketsFor(code, role);
+      const [first] = ticketsFor(code, role, "JUNIOR");
       expect(first!.title).toEqual(dayOf(code).tasks[role]!.title);
       expect(first!.needs).toEqual([]);
     }
@@ -53,6 +53,8 @@ describe("the pools of tickets", () => {
       for (const need of ticket.needs) {
         const before = tickets.slice(0, i).find((t) => t.code === need);
         expect(before, `${ticket.code} needs ${need}`).toBeDefined();
+        // Whoever is suggested this ticket first must be able to begin with it.
+        expect(before!.level, ticket.code).toBe(ticket.level);
         for (const role of ticket.roles) expect(before!.roles, `${ticket.code} for ${role}`).toContain(role);
       }
     });
@@ -72,6 +74,18 @@ describe("the pools of tickets", () => {
         expect(file.qa.length).toBeGreaterThan(0);
         expect(file.starter.length).toBeLessThan(WORK_LIMITS.code / 4);
       }
+    }
+  });
+});
+
+describe("levels", () => {
+  it("give the tickets of one's own level first, then those below, never those above", () => {
+    for (const company of Object.keys(PROJECTS)) {
+      const [role] = PROJECTS[company]!.tickets.at(-1)!.roles;
+      const levels = (level: "JUNIOR" | "JUNIOR_PLUS" | "MIDDLE") => ticketsFor(company, role!, level).map((t) => t.level);
+      expect(new Set(levels("JUNIOR"))).toEqual(new Set(["JUNIOR"]));
+      expect(levels("JUNIOR_PLUS").slice(0, 4)).toEqual(["JUNIOR_PLUS", "JUNIOR_PLUS", "JUNIOR_PLUS", "JUNIOR"]);
+      expect(levels("MIDDLE").slice(0, 7)).toEqual(["MIDDLE", "MIDDLE", "MIDDLE", "JUNIOR_PLUS", "JUNIOR_PLUS", "JUNIOR_PLUS", "JUNIOR"]);
     }
   });
 });

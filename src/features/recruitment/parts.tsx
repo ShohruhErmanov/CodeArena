@@ -10,6 +10,7 @@ import { useI18n, useT } from "@/i18n";
 import { assessmentTitle, levelName, skillName } from "@/i18n/content";
 import { cn } from "@/lib/utils";
 import { useApplications, type ApplicationState, type ApplicationSummary, type CareerFacts, type Eligibility, type ResumeContent } from "./api";
+import { GROWTH_PATH } from "@/features/employment/paths";
 import { applicationPath, RESUME_PATH } from "./paths";
 import { skillOf } from "./words";
 
@@ -32,7 +33,7 @@ export function WaysToShow({ code, tracks }: { code: string; tracks: readonly Pr
 }
 
 /** The skills of a vacancy beside what the player's records show of them. */
-export function SkillEvidence({ eligibility: { skills, eligible, needed, covered } }: { eligibility: Eligibility }) {
+export function SkillEvidence({ eligibility: { skills, eligible, needed, covered, level } }: { eligibility: Eligibility }) {
   const t = useT();
   return (
     <>
@@ -53,7 +54,8 @@ export function SkillEvidence({ eligibility: { skills, eligible, needed, covered
           </li>
         ))}
       </ul>
-      <p className="text-sm">{eligible ? t("recruitment.apply.enough") : t("recruitment.apply.short", { needed, covered })}</p>
+      {!level.met && <p className="max-w-[65ch] text-sm">{t("recruitment.apply.level", { asked: t(`career.level.${level.asked}`), reached: t(`career.level.${level.reached}`) })} <Link to={GROWTH_PATH} className="underline underline-offset-4">{t("growth.open")}</Link></p>}
+      {(level.met || covered < needed) && <p className="text-sm">{eligible ? t("recruitment.apply.enough") : t("recruitment.apply.short", { needed, covered })}</p>}
     </>
   );
 }

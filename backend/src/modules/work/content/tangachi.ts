@@ -1,3 +1,4 @@
+import { TANGACHI_HIGHER } from "./tangachi-higher.js";
 import { exchange, gives, must, page, refused, steps, tr, type Project } from "./types.js";
 
 const CSS = `body { font-family: system-ui, sans-serif; margin: 1.5rem; max-width: 40rem; }
@@ -22,7 +23,7 @@ export const TANGACHI: Project = {
   qa: "anvar",
   tickets: [
     {
-      code: "tangachi-receipt-date", roles: ["FULLSTACK"], difficulty: 2, skills: ["rest-api-design", "javascript"], needs: [],
+      code: "tangachi-receipt-date", level: "JUNIOR", roles: ["FULLSTACK"], difficulty: 2, skills: ["rest-api-design", "javascript"], needs: [],
       title: tr("The receipt without a date", "Sanasiz chek", "Чек без даты"),
       why: tr(
         "Shopkeepers cannot find yesterday’s payments, because the receipt shows no date. The server has to write the time down, and the receipt has to show it as the clock in Tashkent does.",
@@ -114,7 +115,7 @@ put("#when", receipt.paidAt);
       ],
     },
     {
-      code: "tangachi-minus-five", roles: ["BACKEND", "FULLSTACK"], difficulty: 1, skills: ["rest-api-design", "web-security-fundamentals"], needs: [],
+      code: "tangachi-minus-five", level: "JUNIOR", roles: ["BACKEND", "FULLSTACK"], difficulty: 1, skills: ["rest-api-design", "web-security-fundamentals"], needs: [],
       title: tr("Minus five", "Minus besh", "Минус пять"),
       why: tr(
         "Anvar sent a payment of −5 to the test server. It was accepted, and the customer became richer.",
@@ -172,7 +173,7 @@ app.listen(3000);
       ],
     },
     {
-      code: "tangachi-pay-twice", roles: ["FRONTEND", "FULLSTACK"], difficulty: 2, skills: ["javascript", "html-css"], needs: [],
+      code: "tangachi-pay-twice", level: "JUNIOR", roles: ["FRONTEND", "FULLSTACK"], difficulty: 2, skills: ["javascript", "html-css"], needs: [],
       title: tr("Two clicks on “Pay”", "“Toʻlash”ni ikki marta bosish", "Два нажатия на «Оплатить»"),
       why: tr(
         "Whoever clicks twice sees an error, although the payment went through. People call us and are frightened.",
@@ -229,7 +230,7 @@ button.addEventListener("click", () => {
       ],
     },
     {
-      code: "tangachi-hidden-card", roles: ALL, difficulty: 1, skills: ["javascript", "web-security-fundamentals"], needs: [],
+      code: "tangachi-hidden-card", level: "JUNIOR", roles: ALL, difficulty: 1, skills: ["javascript", "web-security-fundamentals"], needs: [],
       title: tr("A card number in the log", "Logdagi karta raqami", "Номер карты в логе"),
       why: tr(
         "Umida found a whole card number in the log of the test server. The number was invented, but the next one might not be. Every text goes through this function before it is written down.",
@@ -274,7 +275,7 @@ button.addEventListener("click", () => {
       ],
     },
     {
-      code: "tangachi-fee", roles: ALL, difficulty: 1, skills: ["javascript", "problem-solving"], needs: [],
+      code: "tangachi-fee", level: "JUNIOR", roles: ALL, difficulty: 1, skills: ["javascript", "problem-solving"], needs: [],
       title: tr("Half a tiyin", "Yarim tiyin", "Половина тийина"),
       why: tr(
         "We keep 1.8% of every payment. In the evening the sum of all fees is off by a few tiyin, and Gulnora looks for them until midnight.",
@@ -313,7 +314,7 @@ button.addEventListener("click", () => {
       ],
     },
     {
-      code: "tangachi-same-number", roles: ALL, difficulty: 2, skills: ["javascript", "data-structures"], needs: [],
+      code: "tangachi-same-number", level: "JUNIOR", roles: ALL, difficulty: 2, skills: ["javascript", "data-structures"], needs: [],
       title: tr("The same payment comes twice", "Bitta toʻlov ikki marta keldi", "Один платёж приходит дважды"),
       why: tr(
         "When the network is slow, a shop sends the payment again. We must not take the money twice, and the shop must not get an error for its caution.",
@@ -356,7 +357,7 @@ button.addEventListener("click", () => {
       ],
     },
     {
-      code: "tangachi-correction", roles: ALL, difficulty: 2, skills: ["javascript", "data-modeling"], needs: ["tangachi-same-number"],
+      code: "tangachi-correction", level: "JUNIOR", roles: ALL, difficulty: 2, skills: ["javascript", "data-modeling"], needs: ["tangachi-same-number"],
       title: tr("Putting a line right without touching it", "Qatorga tegmasdan tuzatish", "Исправить строку, не трогая её"),
       why: tr(
         "A cashier typed 50 000 instead of 5 000. Yesterday somebody simply changed the line, and today the report of yesterday no longer matches the paper the shop signed.",
@@ -400,7 +401,7 @@ button.addEventListener("click", () => {
       ],
     },
     {
-      code: "tangachi-evening-report", roles: ALL, difficulty: 3, skills: ["javascript", "data-structures"], needs: ["tangachi-correction"],
+      code: "tangachi-evening-report", level: "JUNIOR", roles: ALL, difficulty: 3, skills: ["javascript", "data-structures"], needs: ["tangachi-correction"],
       title: tr("What came in today?", "Bugun qancha tushdi?", "Сколько пришло за день?"),
       why: tr(
         "Every evening each shop gets one line: how many payments, how much money. So far Gulnora adds it up by hand, and the payments after midnight land on the wrong day.",
@@ -445,5 +446,6 @@ button.addEventListener("click", () => {
         tr("To learn the day in Tashkent, move the time itself by five hours and read the first ten characters of its ISO text.", "Toshkentdagi kunni bilish uchun vaqtning oʻzini besh soatga suring va ISO matnining birinchi oʻn belgisini oʻqing.", "Чтобы узнать день в Ташкенте, сдвиньте само время на пять часов и прочитайте первые десять знаков его текста ISO."),
       ],
     },
+    ...TANGACHI_HIGHER,
   ],
 };

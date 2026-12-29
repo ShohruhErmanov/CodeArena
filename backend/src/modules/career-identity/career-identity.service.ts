@@ -1,9 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "../../generated/prisma/client.js";
-import type { EmploymentStatus } from "../../generated/prisma/enums.js";
+import type { EmploymentLevel, EmploymentStatus } from "../../generated/prisma/enums.js";
 import { HOMES, STARTER_HOME } from "../../config/homes.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
+import { reaches } from "../employment/domain/standing.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 
 type Tx = Prisma.TransactionClient;
@@ -40,9 +41,18 @@ export class CareerIdentityService {
     return (await db.employmentContract.findFirst({ where: { userId, state: { not: "ENDED" } }, select: { companyCode: true } }))?.companyCode ?? null;
   }
 
-  /** The level does not change with a job: it is raised by a promotion only (phase 8). */
+  /** The level does not change with a job: only a promotion raises it (`setLevel`). */
   async setStatus(tx: Tx, userId: string, status: EmploymentStatus): Promise<void> {
     await tx.careerIdentity.update({ where: { userId }, data: { status } });
+  }
+
+  async level(db: Tx, userId: string): Promise<EmploymentLevel> {
+    return (await db.careerIdentity.findUnique({ where: { userId }, select: { level: true } }))?.level ?? "JUNIOR";
+  }
+
+  /** After a promotion (employment/reviews.service.ts). A level once reached stays, whatever job comes later. */
+  async setLevel(tx: Tx, userId: string, level: EmploymentLevel): Promise<void> {
+    if (!reaches(await this.level(tx, userId), level)) await tx.careerIdentity.update({ where: { userId }, data: { level } });
   }
 
   async view(userId: string) {

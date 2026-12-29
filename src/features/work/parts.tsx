@@ -8,10 +8,10 @@ export const TicketBadge = ({ state }: { state: TicketState }) => <Badge tone={T
 
 const SIZE = { 1: "small", 2: "medium", 3: "large" } as const;
 
-/** How hard it is and what it exercises, in one quiet line. */
-export function About({ ticket: { difficulty, skills } }: { ticket: TicketSummary }) {
+/** How hard it is, for which level it was written, what it exercises and brings, in one quiet line. */
+export function About({ ticket: { difficulty, level, xp, skills } }: { ticket: TicketSummary }) {
   const t = useT();
-  return <>{t(`work.difficulty.${SIZE[difficulty]}`)}. {skills.map((s) => skillOf(t, s)).join(", ")}</>;
+  return <>{t(`work.difficulty.${SIZE[difficulty]}`)}. {t(`career.level.${level}`)}. {skills.map((s) => skillOf(t, s)).join(", ")}. {t("work.xp", { xp })}</>;
 }
 
 export const Alert = ({ children }: { children: string | null }) => children && <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm">{children}</p>;

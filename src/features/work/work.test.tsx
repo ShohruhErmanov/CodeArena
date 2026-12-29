@@ -17,14 +17,14 @@ vi.mock("@/features/practice/editor/PracticeEditor", () => ({
 
 const people = { mentor: { name: "Max", title: "Developer" }, reviewer: { name: "Rita", title: "Senior developer" }, qa: { name: "Quin", title: "Tester" } };
 const company = { code: "firm", name: "Firmacha", buildingId: "company-hq" };
-const row = (code: string, state: TicketState | null = null, waitsFor: string[] = []): BoardTicket => ({ code, title: `Ticket ${code}`, difficulty: 2, skills: ["javascript"], state, begun: false, waitsFor: waitsFor.map((w) => ({ code: w, title: `Ticket ${w}` })) });
+const row = (code: string, state: TicketState | null = null, waitsFor: string[] = []): BoardTicket => ({ code, title: `Ticket ${code}`, difficulty: 2, level: "JUNIOR_PLUS", xp: 30, skills: ["javascript"], state, begun: false, waitsFor: waitsFor.map((w) => ({ code: w, title: `Ticket ${w}` })) });
 const board = (over: Partial<WorkJob> = {}): Board => ({
   job: { company, title: "Junior developer", kind: "JOB", state: "PROBATION", onboarded: true, project: { name: "The shop", about: "What customers see." }, people, probation: { completed: 1, needed: 6 }, sprint: null, next: { number: 1, size: 2, suggested: ["a", "b"] }, pool: [row("a"), row("b", null, ["a"]), row("c"), row("d", "COMPLETED")], past: [], ...over },
 });
 const check = (label: string, passed: boolean, text: string | null = null) => ({ kind: "check" as const, file: "shop/a.js", label, passed, text });
 const submission = (over: Partial<Submission> = {}): Submission => ({ number: 1, title: "Show the date", description: "It was missing.", at: "2026-12-29T10:00:00Z", durationMs: 1840, review: { passed: true, remarks: [check("Shows it", true)] }, qa: { passed: true, remarks: [check("Midnight", true)] }, ...over });
 const ticket = (over: Partial<Ticket> = {}): Ticket => ({
-  code: "firm-a", title: "The date", difficulty: 1, skills: ["javascript"], why: "Sellers cannot find it.", criteria: [{ file: "shop/a.js", criteria: [{ id: "shows", label: "Shows it" }] }], company, project: "The shop", people, state: "IN_PROGRESS", inSprint: true, branch: "work/a", needs: [], hints: { given: [], left: 3 },
+  code: "firm-a", title: "The date", difficulty: 1, level: "JUNIOR", xp: 20, skills: ["javascript"], why: "Sellers cannot find it.", criteria: [{ file: "shop/a.js", criteria: [{ id: "shows", label: "Shows it" }] }], company, project: "The shop", people, state: "IN_PROGRESS", inSprint: true, branch: "work/a", needs: [], hints: { given: [], left: 3 },
   files: [{ file: "shop/a.js", environment: "JS", about: "One function.", page: "", css: "", starter: "const a = 1;" }], latest: null, submissions: [], completedAt: null, ...over,
 });
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { EmploymentLevel } from "@/features/career/api";
 import { useCareerStore } from "@/features/career/store";
 import type { HiringStage, VacancyRole } from "@/features/companies/api";
 import type { PracticeTrack } from "@/features/practice/api";
@@ -43,9 +44,9 @@ export interface Resume {
 export type ApplicationState =
   | "DRAFT" | "SUBMITTED" | "UNDER_REVIEW" | "SHORTLISTED" | "ASSESSMENT_REQUIRED" | "ASSESSMENT_IN_PROGRESS" | "INTERVIEW_SCHEDULED" | "INTERVIEW_COMPLETED"
   | "OFFER_PENDING" | "OFFER_ACCEPTED" | "OFFER_DECLINED" | "REJECTED" | "WITHDRAWN";
-export type Proof = "VERIFIED" | "PROJECT" | "PRACTICE";
+export type Proof = "VERIFIED" | "PROJECT" | "TEST" | "PRACTICE";
 export interface SkillStanding { code: string; name: string; level: SkillLevel; required: boolean; tracks: PracticeTrack[]; proof: Proof | null }
-export interface Eligibility { eligible: boolean; needed: number; covered: number; skills: SkillStanding[] }
+export interface Eligibility { eligible: boolean; needed: number; covered: number; skills: SkillStanding[]; /** The level of the position beside the player's own. */ level: { asked: EmploymentLevel; reached: EmploymentLevel; met: boolean } }
 export interface Standing {
   open: boolean;
   /** The player has a job at this company already. */

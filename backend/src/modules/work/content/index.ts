@@ -1,6 +1,8 @@
-import type { VacancyRole } from "../../../generated/prisma/enums.js";
+import { LEVELS, TICKET_XP } from "../../../config/progression.js";
+import type { EmploymentLevel, VacancyRole } from "../../../generated/prisma/enums.js";
 import type { Locale } from "../../../common/i18n/locale.js";
 import { inLocale } from "../../companies/text.js";
+import { reaches } from "../../employment/domain/standing.js";
 import type { Check } from "../../practice/domain/checks.js";
 import { ISHNAVIS } from "./ishnavis.js";
 import { KARVONSOY } from "./karvonsoy.js";
@@ -20,8 +22,9 @@ export function projectOf(company: string): Project {
   return project;
 }
 
-/** The pool of a position, in the order it is suggested. */
-export const ticketsFor = (company: string, role: VacancyRole): Ticket[] => projectOf(company).tickets.filter((t) => t.roles.includes(role));
+/** The pool of a position, in the order it is suggested. Whoever is further on begins with their own level and also gets what the levels below get. */
+export const ticketsFor = (company: string, role: VacancyRole, level: EmploymentLevel): Ticket[] =>
+  projectOf(company).tickets.filter((t) => t.roles.includes(role) && reaches(level, t.level)).sort((a, b) => LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level));
 
 /** Prefixes that keep the two groups of checks apart in one report. */
 export const REVIEW = "review-";
@@ -45,7 +48,7 @@ export function gradedCode({ page }: WorkFile, code: string): string {
 
 // ─── What leaves the server: each field is named here, so that a check cannot slip out with the rest. ───
 
-export const publicTicket = ({ code, title, difficulty, skills }: Ticket, locale: Locale) => ({ code, title: inLocale(title, locale), difficulty, skills });
+export const publicTicket = ({ code, level, title, difficulty, skills }: Ticket, locale: Locale) => ({ code, level, title: inLocale(title, locale), difficulty, skills, xp: TICKET_XP[difficulty] });
 
 export const publicCriteria = ({ files }: Ticket, locale: Locale) =>
   files.map(({ file, review }) => ({ file, criteria: review.map((c) => ({ id: c.id, label: inLocale(c.label, locale) })) }));

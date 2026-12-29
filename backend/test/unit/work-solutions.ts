@@ -1,3 +1,5 @@
+import { HIGHER_SOLUTIONS } from "./work-solutions-higher.js";
+
 /** For each ticket: a right solution (one text per file), and changes that make it pass the review but fail QA. */
 interface Answer {
   files: string[];
@@ -12,6 +14,7 @@ const PRICE = `const price = (amount) => String(amount).replace(/\\B(?=(\\d{3})+
 `;
 
 export const WORK_SOLUTIONS: Record<string, Answer> = {
+  ...HIGHER_SOLUTIONS,
   "karvonsoy-teapot-price": {
     files: [`
 const express = require("express");

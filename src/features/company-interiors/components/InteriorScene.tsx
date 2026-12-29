@@ -7,7 +7,6 @@ import type { CharacterRuntime } from "@/features/character/runtime";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import type { QualityProfile } from "@/features/world/config/quality";
 import { PeopleBatch } from "@/features/world/people/peopleBatch";
-import type { Person } from "@/features/world/people/person";
 import { assetUrl, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
 import { loadPicture } from "@/three/loaders/loadPicture";
 import { inSteps } from "@/lib/inSteps";
@@ -23,7 +22,7 @@ import { disposeFurniture, furnitureSteps, simplifyFurniture } from "../systems/
 import { getSession, stationById } from "../systems/interiorState";
 import { InteriorView } from "../systems/interiorView";
 import { isDetailed, markFurnished } from "../systems/presence";
-import { createStaff, stepStaff } from "../systems/staff";
+import { createStaff, openOffices, stepStaff, type Team } from "../systems/staff";
 
 interface InteriorSceneProps {
   profile: QualityProfile;
@@ -132,24 +131,25 @@ function showRooms(view: InteriorView, id: string, floors: readonly string[], ca
 function Staff({ company, profile, runtime, reducedMotion }: { company: CompanyInterior } & InteriorSceneProps) {
   const { scene, animations } = useManagedGLTF(assetUrl(MODEL_ASSETS.cityPeople));
   const groupRef = useRef<Group>(null);
-  const staffRef = useRef<{ people: Person[]; batch: PeopleBatch } | null>(null);
+  const staffRef = useRef<{ team: Team; batch: PeopleBatch } | null>(null);
   useLayoutEffect(() => {
     const session = getSession();
     if (!session || session.plan.company !== company) return;
-    const { layout } = session.plan;
-    const people = createStaff(session);
-    const heights = new Map(people.map((p, i) => [`${p.x},${p.z}`, layout.floors.find((f) => f.id === layout.staff[i]!.floor)!.y]));
-    const batch = new PeopleBatch(scene, animations, people, {
+    const team = createStaff(session);
+    const batch = new PeopleBatch(scene, animations, team.people, {
       castShadow: false,
       detailReach: Math.min(profile.peopleDetailReach, 14),
       contactOpacity: 0.4,
-      groundAt: (x, z) => heights.get(`${x},${z}`) ?? 0,
+      // Everybody carries the height of their floor.
+      groundAt: () => 0,
       seated: true,
     });
     groupRef.current?.add(batch.mesh, batch.contact);
-    staffRef.current = { people, batch };
+    staffRef.current = { team, batch };
+    void inSteps(openOffices(team, session)).catch((error: unknown) => console.warn("The staff stays at their desks", error));
     return () => {
       staffRef.current = null;
+      useInteriorStore.getState().set({ meetings: [] });
       batch.dispose();
     };
   }, [scene, animations, company, profile.peopleDetailReach]);
@@ -163,8 +163,9 @@ function Staff({ company, profile, runtime, reducedMotion }: { company: CompanyI
     if (!group.visible) return;
     const addressed = stationById(useInteractionStore.getState().openId)?.object?.staff ?? null;
     const dt = Math.min(delta, 0.1);
-    stepStaff(staff.people, session, store.phase === "inside" ? runtime.character : null, addressed, visibleFloors(session, runtime.character, profile.tier), reducedMotion ? 0 : dt);
-    staff.batch.update(staff.people, camera.position, dt);
+    const meetings = stepStaff(staff.team, session, store.phase === "inside" ? runtime.character : null, addressed, visibleFloors(session, runtime.character, profile.tier), reducedMotion ? 0 : dt);
+    store.set({ meetings });
+    staff.batch.update(staff.team.people, camera.position, dt);
   });
   return <group ref={groupRef} name="interior-staff" />;
 }

@@ -12,7 +12,8 @@ const en = {
   past: "Closed sprints",
   pastRow: "{completed} of {planned} tickets done, closed {date}",
   allDone: "Every ticket is done",
-  allDoneNext: "You have completed all tickets of your position in this project. Your job goes on.",
+  allDoneNext: "You have completed all tickets of your position in this project. Your job goes on. A review can bring the next level and its tickets, and other companies have work too.",
+  xp: "{xp} XP",
   waits: "Waits for: {title}",
   probation: {
     count: { one: "Probation: {completed} of {needed} ticket done", other: "Probation: {completed} of {needed} tickets done" },
@@ -129,7 +130,8 @@ const uz: Translation<typeof en> = {
   past: "Yopilgan sprintlar",
   pastRow: "{planned} ta vazifadan {completed} tasi bajarildi, {date} da yopildi",
   allDone: "Barcha vazifalar bajarildi",
-  allDoneNext: "Bu loyihada lavozimingizga tegishli barcha vazifalarni bajardingiz. Ishingiz davom etadi.",
+  allDoneNext: "Bu loyihada lavozimingizga tegishli barcha vazifalarni bajardingiz. Ishingiz davom etadi. Suhbat keyingi daraja va uning vazifalarini ochishi mumkin, boshqa kompaniyalarda ham ish bor.",
+  xp: "{xp} XP",
   waits: "Avval kerak: {title}",
   probation: {
     count: { one: "Sinov muddati: {needed} ta vazifadan {completed} tasi bajarildi", other: "Sinov muddati: {needed} ta vazifadan {completed} tasi bajarildi" },
@@ -246,7 +248,8 @@ const ru: Translation<typeof en> = {
   past: "Закрытые спринты",
   pastRow: "Готово задач: {completed} из {planned}, закрыт {date}",
   allDone: "Все задачи выполнены",
-  allDoneNext: "Вы выполнили все задачи своей должности в этом проекте. Работа продолжается.",
+  allDoneNext: "Вы выполнили все задачи своей должности в этом проекте. Работа продолжается. Беседа может открыть следующий уровень и его задачи, а работа есть и в других компаниях.",
+  xp: "{xp} XP",
   waits: "Сначала нужно: {title}",
   probation: {
     count: { one: "Испытательный срок: готово {completed} из {needed} задачи", few: "Испытательный срок: готово {completed} из {needed} задач", many: "Испытательный срок: готово {completed} из {needed} задач", other: "Испытательный срок: готово {completed} из {needed} задач" },

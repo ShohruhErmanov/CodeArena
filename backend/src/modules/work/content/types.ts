@@ -1,3 +1,4 @@
+import type { JobLevel } from "../../../config/progression.js";
 import type { VacancyRole } from "../../../generated/prisma/enums.js";
 import type { Text } from "../../companies/text.js";
 import type { RunCase } from "../../practice/domain/checks.js";
@@ -23,6 +24,8 @@ export interface WorkFile extends Pick<TaskPart, "environment" | "page" | "css" 
 
 export interface Ticket {
   code: string;
+  /** Lowest level of the position that gets it. */
+  level: JobLevel;
   roles: readonly VacancyRole[];
   difficulty: 1 | 2 | 3;
   /** Catalogue skills it exercises. */

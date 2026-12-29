@@ -1,11 +1,13 @@
+import { PROJECT_RATING } from "../../../config/progression.js";
+
 /**
  * Structured mentor review of a project submission (Slice 3.1).
  *
  * The criteria are the mentor's observations about the evidence the developer
  * submitted (descriptions, links, technology and skill claims). CodeArena does not
  * open repositories or demos, run project code or compute a quality score, so no
- * rating here is an independently verified technical fact. Slice 3.2 may derive a
- * quality measure from these ratings; this slice stores them only.
+ * rating here is an independently verified technical fact. The quality that a CodeArena
+ * rank asks for is derived from these ratings (`qualityOfRatings`).
  */
 export const REVIEW_CRITERIA = [
   { code: "COMPLETENESS", name: "Project completeness" },
@@ -64,4 +66,10 @@ export function checkFeedback(feedback: string, decision: "APPROVED" | "CHANGES_
     return "Tell the developer what to change: feedback needs at least a sentence when you do not approve";
   }
   return null;
+}
+
+/** What the ratings of a review are worth, 0 to 100, or null when nothing could be judged. */
+export function qualityOfRatings(criteria: readonly Pick<CriterionResult, "rating">[]): number | null {
+  const worth = criteria.flatMap(({ rating }) => (rating === "NOT_ASSESSED" ? [] : [PROJECT_RATING[rating]]));
+  return worth.length === 0 ? null : worth.reduce<number>((sum, w) => sum + w, 0) / worth.length;
 }

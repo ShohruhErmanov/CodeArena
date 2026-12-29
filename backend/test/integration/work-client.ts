@@ -39,10 +39,19 @@ export const count = async (query: string, ...params: unknown[]) => Number((awai
 
 /** Hired through the offer; the first day is written as finished unless said otherwise (employment.test.ts walks it). */
 export async function hire(client: ApiClient, userId: string, vacancy: string, attempt = 1) {
+  const id = await offered(userId, vacancy, attempt);
+  await ok(client, "POST", `/applications/${id}/offer/accept`);
+  return settle(id);
+}
+/** An application that has come to its offer. */
+export async function offered(userId: string, vacancy: string, attempt = 1) {
   const id = randomUUID();
   const outcome = { ruleVersion: 1, result: "JOB", total: 90, parts: [], weak: [], weakSkills: [], offered: vacancy };
   await sql("INSERT INTO job_applications (id, user_id, vacancy_code, state, attempt, resume, outcome, submitted_at, decided_at, updated_at) VALUES ($1, $2, $3, 'OFFER_PENDING', $4, '{}', $5, now(), now(), now())", [id, userId, vacancy, attempt, JSON.stringify(outcome)]);
-  await ok(client, "POST", `/applications/${id}/offer/accept`);
+  return id;
+}
+/** Writes the first day of the contract as finished. */
+export async function settle(id: string) {
   const [contract] = await sql<{ id: string }>("SELECT id FROM employment_contracts WHERE application_id = $1", [id]);
   for (const step of ONBOARDING_STEPS) await sql("INSERT INTO onboarding_progress (contract_id, step) VALUES ($1, $2)", [contract!.id, step]);
   await sql("UPDATE employment_contracts SET onboarded_at = now() WHERE id = $1", [contract!.id]);

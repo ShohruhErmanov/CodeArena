@@ -39,7 +39,8 @@ export const SUBMISSIONS_PER_PART = 3;
 /** Points a hint costs in the pairing session, of 100. */
 export const HINT_COST = 5;
 
-export const QUESTIONS = { screening: 5, technical: 8, final: 5 } as const;
+/** `hard`: how many of the technical ones are harder in a talk for a position above Junior. */
+export const QUESTIONS = { screening: 5, technical: 8, hard: 4, final: 5 } as const;
 
 /** What a CV must have before it can be sent. */
 export const RESUME_REQUIRED = { objective: 30 } as const;

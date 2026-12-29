@@ -94,7 +94,8 @@ describe("salaries", () => {
     expect(await count("coin_transactions WHERE user_id = $1 AND source = 'PAYROLL'", userId)).toBe(3);
     expect(await count("audit_logs WHERE actor_user_id = $1 AND action = 'PAYROLL_PAID'", userId)).toBe(3);
     expect(await count("notifications WHERE user_id = $1 AND type = 'SALARY_PAID'", userId)).toBe(3);
-    expect(await count("xp_ledger WHERE user_id = $1", userId)).toBe(0);
+    // Every accepted ticket also brings XP and REP once, however often its merge was asked for.
+    for (const ledger of ["xp_ledger", "rep_ledger"]) expect(await count(`${ledger} WHERE user_id = $1 AND source = 'WORK_TICKET'`, userId), ledger).toBe(5);
   }, 180_000);
 
   it("pay nothing without accepted work, and nothing on request", async () => {

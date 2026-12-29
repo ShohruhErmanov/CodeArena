@@ -29,7 +29,7 @@ export function MyDesk({ workplace: { now } }: { workplace: Workplace }) {
   return <Link to={now ? JOB_PATH : WORK_PATH} className={buttonVariants({ className: "mt-4" })}>{t(now ? "employment.day.hud.open" : "employment.job.board")}</Link>;
 }
 
-/** What a colleague says on the first day; afterwards the mentor answers questions. Null for everybody else. */
+/** What a colleague says on the first day; afterwards one's own team speaks about the work, and the mentor answers questions too. Null for everybody else. */
 export function ColleagueTalk({ workplace, staffId, onEnd }: { workplace: Workplace; staffId: string; onEnd: () => void }) {
   const t = useT();
   const { job, now, busy, problem, done } = workplace;
@@ -44,6 +44,14 @@ export function ColleagueTalk({ workplace, staffId, onEnd }: { workplace: Workpl
       </div>
     );
   }
-  if (job.mentor?.staffId === staffId) return <section className="mt-4 grid gap-2 text-sm"><h3 className="font-semibold">{t("employment.mentor.ask", { name: job.mentor.name })}</h3><Topics topics={job.mentor.topics} /></section>;
-  return null;
+  // One person of the rooms can stand for two of the team.
+  const says = now ? [] : job.team.filter((p) => p.staffId === staffId).map((person) => ({ person, text: person.says }));
+  const mentor = job.mentor?.staffId === staffId ? job.mentor : null;
+  if (says.length === 0 && !mentor) return null;
+  return (
+    <div className="mt-4 grid gap-4 text-sm">
+      {says.length > 0 && <Lines talk={says} named={staffId} />}
+      {mentor && <section className="grid gap-2"><h3 className="font-semibold">{t("employment.mentor.ask", { name: mentor.name })}</h3><Topics topics={mentor.topics} /></section>}
+    </div>
+  );
 }

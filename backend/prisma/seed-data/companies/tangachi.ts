@@ -146,5 +146,45 @@ export const TANGACHI: SeedCompany = {
         { code: "secure-authentication", level: "BEGINNER", required: false },
       ],
     },
+    {
+      code: "tangachi-fullstack-junior-plus", department: "payments", role: "FULLSTACK", kind: "JOB", level: "JUNIOR_PLUS", format: "HYBRID", pay: [13_500,15_500],
+      title: { en: "Junior+ full-stack developer", uz: "Junior+ full-stack dasturchi", ru: "Full-stack-разработчик Junior+" },
+      summary: { en: "You make payouts, statements and limits that agree with the ledger to the last tiyin.", uz: "Ledger bilan oxirgi tiyingacha mos keladigan toʻlovlar, koʻchirmalar va cheklovlarni yaratasiz.", ru: "Вы делаете выплаты, выписки и ограничения, которые сходятся с ledger до последнего тийина." },
+      duties: [
+        { en: "Count money in whole numbers and prove that the sum is right", uz: "Pulni butun sonlarda hisoblash va yigʻindi toʻgʻriligini isbotlash", ru: "Считать деньги в целых числах и доказывать, что сумма верна" },
+        { en: "Build limits that stop a thief and not a customer", uz: "Mijozni emas, oʻgʻrini toʻxtatadigan cheklovlar yaratish", ru: "Делать ограничения, которые останавливают вора, а не клиента" },
+        { en: "Show a shop when and why its balance changed", uz: "Doʻkonga qoldigʻi qachon va nega oʻzgarganini koʻrsatish", ru: "Показывать магазину, когда и почему изменился остаток" },
+      ],
+      expectations: [
+        { en: "You never round without asking", uz: "Soʻramasdan hech qachon yaxlitlamaysiz", ru: "Вы никогда не округляете без вопроса" },
+        { en: "You check a colleague’s sum as carefully as your own", uz: "Hamkasbingiz hisobini oʻzingiznikidek diqqat bilan tekshirasiz", ru: "Вы проверяете расчёт коллеги так же внимательно, как свой" },
+      ],
+      skills: [
+        { code: "javascript", level: "BEGINNER", required: true },
+        { code: "sql-fundamentals", level: "BEGINNER", required: true },
+        { code: "web-security-fundamentals", level: "BEGINNER", required: true },
+        { code: "data-modeling", level: "BEGINNER", required: false },
+      ],
+    },
+    {
+      code: "tangachi-backend-middle", department: "payments", role: "BACKEND", kind: "JOB", level: "MIDDLE", format: "OFFICE", pay: [21_000,25_000],
+      title: { en: "Middle backend developer", uz: "Middle backend dasturchi", ru: "Бэкенд-разработчик Middle" },
+      summary: { en: "You are responsible for money between two systems: repeated calls, reconciliation, transfers.", uz: "Ikki tizim orasidagi pul uchun javob berasiz: takroriy soʻrovlar, solishtirish, oʻtkazmalar.", ru: "Вы отвечаете за деньги между двумя системами: повторные вызовы, сверка, переводы." },
+      duties: [
+        { en: "Design operations that may be repeated without harm", uz: "Zararsiz takrorlasa boʻladigan amallarni loyihalash", ru: "Проектировать операции, которые можно повторять без вреда" },
+        { en: "Find each difference between our ledger and the bank’s list", uz: "Ledger’imiz va bank roʻyxati orasidagi har bir farqni topish", ru: "Находить каждое расхождение между нашим ledger и списком банка" },
+        { en: "Write down what was learnt after a fault, without blaming anybody", uz: "Nosozlikdan keyin hech kimni ayblamay, nima oʻrganilganini yozish", ru: "Записывать выводы после сбоя, никого не обвиняя" },
+      ],
+      expectations: [
+        { en: "You ask what happens when the power goes out in the middle", uz: "Yarim yoʻlda elektr oʻchsa nima boʻlishini soʻraysiz", ru: "Вы спрашиваете, что будет, если посередине отключат электричество" },
+        { en: "You would rather refuse a payment than make it twice", uz: "Toʻlovni ikki marta qilgandan koʻra, rad etishni afzal koʻrasiz", ru: "Вы скорее отклоните платёж, чем проведёте его дважды" },
+      ],
+      skills: [
+        { code: "nodejs", level: "INTERMEDIATE", required: true },
+        { code: "sql-fundamentals", level: "INTERMEDIATE", required: true },
+        { code: "web-security-fundamentals", level: "BEGINNER", required: true },
+        { code: "data-modeling", level: "INTERMEDIATE", required: false },
+      ],
+    },
   ],
 };

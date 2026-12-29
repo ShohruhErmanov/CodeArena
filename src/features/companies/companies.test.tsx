@@ -85,7 +85,7 @@ describe("the company pages", () => {
   it("show the evidence of each skill and the one next step", async () => {
     const standing: Standing = {
       open: true, worksHere: false, application: null, canApplyAt: null, missing: [],
-      eligibility: { eligible: true, needed: 1, covered: 1, skills: [{ code: "javascript", name: "JavaScript", level: "BEGINNER", required: true, tracks: ["JAVASCRIPT"], proof: "PRACTICE" }, { code: "nodejs", name: "Node.js", level: "BEGINNER", required: true, tracks: ["BACKEND"], proof: null }] },
+      eligibility: { eligible: true, needed: 1, covered: 1, skills: [{ code: "javascript", name: "JavaScript", level: "BEGINNER", required: true, tracks: ["JAVASCRIPT"], proof: "PRACTICE" }, { code: "nodejs", name: "Node.js", level: "BEGINNER", required: true, tracks: ["BACKEND"], proof: null }], level: { asked: "JUNIOR", reached: "JUNIOR", met: true } },
     };
     useSessionStore.setState({ status: "authenticated" });
     answers["/applications/standing/front"] = { ...standing, worksHere: true };
@@ -105,7 +105,7 @@ describe("the company pages", () => {
 
   it("lead to the application that runs, and say when a refused one may be repeated", async () => {
     useSessionStore.setState({ status: "authenticated" });
-    const base = { open: true, missing: [], eligibility: { eligible: true, needed: 1, covered: 1, skills: [] } };
+    const base = { open: true, missing: [], eligibility: { eligible: true, needed: 1, covered: 1, skills: [], level: { asked: "JUNIOR", reached: "JUNIOR", met: true } } };
     answers["/applications/standing/front"] = { ...base, application: { id: "a1", state: "ASSESSMENT_REQUIRED" }, canApplyAt: null };
     await show("/career/vacancies/front");
     expect(host.querySelector("aside a")!.getAttribute("href")).toBe("/career/applications/a1");

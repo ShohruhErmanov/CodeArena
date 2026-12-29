@@ -35,7 +35,7 @@ const TALK: Partial<Record<DayStepCode, DayStep["talk"]>> = {
 const job = (now: DayStepCode | null, over: Partial<Job> = {}): Job => {
   const at = now ? CODES.indexOf(now) : CODES.length;
   return {
-    ...terms, id: "c1", state: "PROBATION", startedAt: "2026-12-28T10:00:00Z", onboardedAt: null, mentor: null,
+    ...terms, id: "c1", state: "PROBATION", startedAt: "2026-12-28T10:00:00Z", onboardedAt: null, mentor: null, team: [],
     firstDay: { now, questions: now === "tools" ? [{ code: "q", text: "Send the password?", type: "choose", options: ["Yes", "No"] }] : [], steps: CODES.map((code, i) => ({ code, state: i < at ? "DONE" : i === at ? "NOW" : "LATER", talk: (i <= at && TALK[code]) || [], sections: code === "tools" && i <= at ? [{ title: "Chat", items: ["Ask in the open"] }] : [], task: null })) }, ...over,
   };
 };
@@ -108,11 +108,23 @@ describe("an offer", () => {
     expect(text()).toContain("They stay with 9,500");
   });
 
-  it("names the job that stands in its way, and can still be declined", async () => {
+  it("is taken by moving, after a question, when one works somewhere else", async () => {
     answer = offer({ employer: "Otherworks" });
     await show("/offer");
     expect(text()).toContain("You work at Otherworks");
-    expect(button("Accept the offer").disabled).toBe(true);
+    expect(button("Accept the offer")).toBeUndefined();
+    const post = vi.spyOn(api, "post").mockResolvedValue(offer({ state: "ACCEPTED" }));
+    await click("Move to this company");
+    expect(text()).toContain("Leave Otherworks and begin at Firmacha?");
+    expect(post).not.toHaveBeenCalled();
+    await click("Yes, move");
+    expect(post).toHaveBeenCalledWith("/applications/a1/offer/transfer");
+    expect(settled).toHaveBeenCalled();
+  });
+
+  it("can be declined, and tells when its time has run out", async () => {
+    answer = offer({ employer: "Otherworks" });
+    await show("/offer");
     const post = vi.spyOn(api, "post").mockRejectedValue(new ApiRequestError(409, "OFFER_CLOSED", "No longer open"));
     answer = offer({ state: "EXPIRED" });
     await click("Decline");
@@ -243,6 +255,33 @@ describe("in the company's building", () => {
     await show("/room");
     expect(text()).toContain("Max is not in the building today.");
     expect(host.querySelector("a[href='/career/job']")).not.toBeNull();
+  });
+
+  it("has a word from everybody of one's own team afterwards, but not on the first day", async () => {
+    const team = [{ ...person("Lena", "team-lead"), relation: "lead" as const, says: "Choose what comes next." }, { ...person("Pia", "project-manager"), relation: "colleague" as const, says: "Write to me." }];
+    inside();
+    answer = employment({ job: job(null, { mentor, team }) });
+    await show("/room");
+    await talkTo("company-hq:talk-team-lead");
+    expect(text()).toContain("Choose what comes next.");
+    expect(text()).not.toContain("Write to me.");
+    await act(async () => root.render(null));
+    inside();
+    answer = employment({ job: job("tools", { team }) });
+    await show("/room");
+    await talkTo("company-hq:talk-team-lead");
+    expect(text()).not.toContain("Choose what comes next.");
+  });
+
+  it("says what a meeting on the floor is about", async () => {
+    inside();
+    answer = employment();
+    await show("/room");
+    expect(text()).not.toContain("“");
+    await act(async () => useInteriorStore.setState({ meetings: ["lobby"] }));
+    expect(text()).toContain("“");
+    await act(async () => useInteriorStore.setState({ meetings: ["workspace"] }));
+    expect(text()).not.toContain("“");
   });
 
   it("lets the mentor answer afterwards, and asks nothing for a visitor or in another company's rooms", async () => {

@@ -43,7 +43,7 @@ export class ResumeService {
   async facts(db: Db, userId: string): Promise<CareerFacts> {
     const profile = await db.developerProfile.findUnique({ where: { userId }, select: { displayName: true, headline: true } });
     const skills = await db.developerSkill.findMany({ where: { userId }, orderBy: { verifiedAt: "asc" }, select: { level: true, verifiedAt: true, skill: { select: { code: true, name: true } } } });
-    const attempts = await db.assessmentAttempt.findMany({ where: { userId, passed: true }, orderBy: { score: "desc" }, distinct: ["assessmentId"], select: { score: true, submittedAt: true, startedAt: true, assessment: { select: { title: true } } } });
+    const attempts = await db.assessmentAttempt.findMany({ where: { userId, passed: true }, orderBy: { score: "desc" }, distinct: ["assessmentId"], select: { score: true, submittedAt: true, startedAt: true, assessment: { select: { title: true, level: true, skill: { select: { code: true } } } } } });
     const completions = await db.practiceCompletion.findMany({ where: { userId }, select: { challenge: { select: { lesson: { select: { track: true } } } } } });
     const projects = await db.project.findMany({
       where: { ownerId: userId, status: "PUBLISHED" },
@@ -60,7 +60,7 @@ export class ResumeService {
       name: profile?.displayName ?? "",
       headline: profile?.headline ?? null,
       skills: skills.map(({ level, verifiedAt: at, skill }) => ({ ...skill, level, verifiedAt: at })),
-      certificates: attempts.map((a) => ({ title: a.assessment.title, score: a.score ?? 0, passedAt: a.submittedAt ?? a.startedAt })),
+      certificates: attempts.map((a) => ({ title: a.assessment.title, score: a.score ?? 0, passedAt: a.submittedAt ?? a.startedAt, skill: a.assessment.skill?.code ?? null, level: a.assessment.level })),
       practice: [...tracks].map(([track, completed]) => ({ track, completed })),
       projects: projects
         .filter((p) => verificationState(p.revision, p.submissions) === "VERIFIED")

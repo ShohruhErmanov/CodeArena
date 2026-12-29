@@ -21,6 +21,7 @@ the world registry; the fictional company in it comes from the API (see [PHASE_2
 | `systems/interiorLoop.ts` | One frame: streaming, passage, doors, lift, coffee |
 | `systems/interiorView.ts`, `interiorMaterials.ts` | Drawing: baked rooms, one batch per surface group for furniture |
 | `systems/staff.ts` | Virtual staff on the pedestrians' `PeopleBatch`; `world/people/sitting.ts` makes the seated pose |
+| `systems/wanderers.ts`, `officeDay.ts` | Who may leave their place; errands and meetings on the floors in sight |
 | `systems/presence.ts` | Agreement with `Landmarks.tsx`: closed stand-in until the rooms are ready |
 | `components/` | Scene part, prompts, panels, retry |
 
@@ -39,6 +40,9 @@ Per-frame values stay in the session, not in React or Zustand; `store.ts` holds 
   team board (planned features), project displays (`GET /projects/summary`), CEO desk (`GET /developer/career`), staff.
 - **Staff** have a role and say they are virtual. Where a company has its rooms, those listed among its people also have a first name, a title and
   words of their own; the recruiter lists the open vacancies. Without an answer from the API they fall back to the role.
+
+- **Their day** (2026-12-29): staff without an interaction place of their own walk to the coffee, shelves and colleagues and meet around their lead. Nothing has to be added to a layout for it; a new building is
+  walked through by `officeDay.test.ts`, which also names people whose place has no way out.
 
 ## Adding another building
 

@@ -7,6 +7,7 @@ import { useInteractionStore } from "@/features/locations/interactions/interacti
 import { useT } from "@/i18n";
 import { placeText } from "@/i18n/world";
 import { getSession, stationById } from "../systems/interiorState";
+import { themeOf } from "../systems/officeDay";
 import { useInteriorStore } from "../store";
 import { floorLabel, roomLabel } from "../text";
 import { InteriorPanel } from "./InteriorPanel";
@@ -55,6 +56,7 @@ function WhereAmI({ touch, workplace }: { touch: boolean; workplace: Workplace |
   const floorId = useInteriorStore((s) => s.floorId);
   const roomId = useInteriorStore((s) => s.roomId);
   const lift = useInteriorStore((s) => s.lift);
+  const meeting = useInteriorStore((s) => s.floorId !== null && s.meetings.includes(s.floorId));
   const session = getSession();
   if (!companyId || !floorId || !session) return null;
   const floors = session.plan.layout.floors;
@@ -80,6 +82,12 @@ function WhereAmI({ touch, workplace }: { touch: boolean; workplace: Workplace |
           </li>
         ))}
       </ol>
+      {meeting && (
+        <div className="mt-2 max-w-60 border-t border-line pt-2 text-sm">
+          <p className="font-medium">{t(`interiors.meeting.${themeOf(new Date())}.name`)}</p>
+          <p className="text-muted">{t(`interiors.meeting.${themeOf(new Date())}.said`)}</p>
+        </div>
+      )}
       {workplace && <NextOnFirstDay workplace={workplace} floorOf={floorOf} />}
     </section>
   );

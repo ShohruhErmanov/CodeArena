@@ -7,7 +7,8 @@ import type { NotificationQuery } from "./dto.js";
 /** Kinds of message. The client words each of them in the reader's language. */
 export type NotificationType =
   | "WELCOME" | "TUTORIAL_REWARD" | "APPLICATION_SENT" | "APPLICATION_SHORTLISTED" | "APPLICATION_OFFER" | "APPLICATION_REJECTED"
-  | "OFFER_EXPIRED" | "EMPLOYMENT_STARTED" | "ONBOARDING_COMPLETED" | "EMPLOYMENT_ENDED" | "SPRINT_CLOSED" | "PROBATION_PASSED" | "SALARY_PAID";
+  | "OFFER_EXPIRED" | "EMPLOYMENT_STARTED" | "ONBOARDING_COMPLETED" | "EMPLOYMENT_ENDED" | "SPRINT_CLOSED" | "PROBATION_PASSED" | "SALARY_PAID"
+  | "REVIEW_DONE" | "TAKEN_ON" | "PROMOTED" | "PAY_RAISED" | "COMPANY_CHANGED";
 
 export interface NewNotification {
   userId: string;

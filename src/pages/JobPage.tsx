@@ -6,7 +6,8 @@ import { companyPath } from "@/features/companies/paths";
 import { refreshWallet } from "@/features/economy/store";
 import { employmentApi, useEmployment, type Employment } from "@/features/employment/api";
 import { FirstDay } from "@/features/employment/FirstDay";
-import { ContractBadge, MentorNotes, TermsList } from "@/features/employment/parts";
+import { GROWTH_PATH } from "@/features/employment/paths";
+import { ContractBadge, Lines, MentorNotes, TermsList } from "@/features/employment/parts";
 import { PAY_PATH } from "@/features/payroll/paths";
 import { APPLICATIONS_PATH } from "@/features/recruitment/paths";
 import { WORK_PATH } from "@/features/work/paths";
@@ -78,7 +79,7 @@ export default function JobPage() {
           <div className="flex flex-wrap gap-2">
             <Link to="/career/vacancies" className={buttonVariants()}>{t("recruitment.list.vacancies")}</Link>
             <Link to={APPLICATIONS_PATH} className={buttonVariants({ variant: "secondary" })}>{t("recruitment.mine")}</Link>
-            {past.length > 0 && <Link to={PAY_PATH} className={buttonVariants({ variant: "secondary" })}>{t("payroll.open")}</Link>}
+            {past.length > 0 && <><Link to={PAY_PATH} className={buttonVariants({ variant: "secondary" })}>{t("payroll.open")}</Link><Link to={GROWTH_PATH} className={buttonVariants({ variant: "secondary" })}>{t("growth.open")}</Link></>}
           </div>
         </header>
         {alert}
@@ -95,7 +96,8 @@ export default function JobPage() {
         <p className="text-foreground/85">{t("employment.job.since", { date: date(job.startedAt) })}</p>
       </header>
       {alert}
-      {job.firstDay.now ? day : <Section title={t("employment.job.next")}><p className="max-w-[65ch]">{t("employment.job.nextText")}</p><div className="flex flex-wrap gap-2"><Link to={WORK_PATH} className={buttonVariants()}>{t("employment.job.board")}</Link><Link to={PAY_PATH} className={buttonVariants({ variant: "secondary" })}>{t("payroll.open")}</Link></div></Section>}
+      {job.firstDay.now ? day : <Section title={t("employment.job.next")}><p className="max-w-[65ch]">{t("employment.job.nextText")}</p><div className="flex flex-wrap gap-2"><Link to={WORK_PATH} className={buttonVariants()}>{t("employment.job.board")}</Link><Link to={PAY_PATH} className={buttonVariants({ variant: "secondary" })}>{t("payroll.open")}</Link><Link to={GROWTH_PATH} className={buttonVariants({ variant: "secondary" })}>{t("growth.open")}</Link></div></Section>}
+      {!job.firstDay.now && job.team.length > 0 && <Section title={t("growth.team")}><Lines talk={job.team.map((person) => ({ person, text: person.says }))} /></Section>}
       {job.mentor && <Section title={t("employment.mentor.title")}><MentorNotes mentor={job.mentor} /></Section>}
       {!job.firstDay.now && day}
       <details className="rounded-xl border border-line px-4 py-3">

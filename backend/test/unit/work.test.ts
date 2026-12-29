@@ -41,7 +41,7 @@ describe("a plan", () => {
   });
   it("is always possible as suggested, for every position until its pool is empty", () => {
     for (const company of Object.keys(PROJECTS)) for (const role of ["FRONTEND", "BACKEND", "FULLSTACK"] as const) {
-      const tickets = ticketsFor(company, role);
+      const tickets = ticketsFor(company, role, "MIDDLE");
       const done = new Set<string>();
       while (remaining(tickets, done).length > 0) {
         const plan = suggested(tickets, done, SPRINT_TICKETS);

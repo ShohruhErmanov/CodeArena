@@ -144,5 +144,45 @@ export const ISHNAVIS: SeedCompany = {
         { code: "rest-api-design", level: "BEGINNER", required: false },
       ],
     },
+    {
+      code: "ishnavis-backend-junior-plus", department: "engineering", role: "BACKEND", kind: "JOB", level: "JUNIOR_PLUS", format: "REMOTE", pay: [12_500,14_500],
+      title: { en: "Junior+ backend developer", uz: "Junior+ backend dasturchi", ru: "Бэкенд-разработчик Junior+" },
+      summary: { en: "You look after dates, reminders and the exchange of tables, where one wrong day costs a customer money.", uz: "Sanalar, eslatmalar va jadvallar almashinuvi uchun javob berasiz: bitta notoʻgʻri kun mijozga pulga tushadi.", ru: "Вы отвечаете за даты, напоминания и обмен таблицами, где один неверный день стоит клиенту денег." },
+      duties: [
+        { en: "Write down a rule with the customer’s examples before writing code", uz: "Kod yozishdan oldin qoidani mijozning misollari bilan yozib chiqish", ru: "Записывать правило с примерами клиента до того, как писать код" },
+        { en: "Read files that people have changed by hand", uz: "Odamlar qoʻlda oʻzgartirgan fayllarni oʻqish", ru: "Читать файлы, которые люди правили вручную" },
+        { en: "Keep older customers’ data working", uz: "Eski mijozlarning maʼlumotlari ishlab turishini taʼminlash", ru: "Следить, чтобы данные прежних клиентов продолжали работать" },
+      ],
+      expectations: [
+        { en: "You test with the 31st and with a leap year without being told", uz: "Aytilmasa ham, 31-sana va kabisa yili bilan sinaysiz", ru: "Вы без напоминаний проверяете 31-е число и високосный год" },
+        { en: "You write so that a remote team understands you", uz: "Masofadagi jamoa tushunadigan qilib yozasiz", ru: "Вы пишете так, что вас понимает удалённая команда" },
+      ],
+      skills: [
+        { code: "nodejs", level: "BEGINNER", required: true },
+        { code: "javascript", level: "BEGINNER", required: true },
+        { code: "problem-solving", level: "BEGINNER", required: true },
+        { code: "sql-fundamentals", level: "BEGINNER", required: false },
+      ],
+    },
+    {
+      code: "ishnavis-frontend-middle", department: "engineering", role: "FRONTEND", kind: "JOB", level: "MIDDLE", format: "REMOTE", pay: [19_500,23_000],
+      title: { en: "Middle frontend developer", uz: "Middle frontend dasturchi", ru: "Фронтенд-разработчик Middle" },
+      summary: { en: "You build what happens when two people work on the same document.", uz: "Ikki kishi bitta hujjat ustida ishlaganda nima boʻlishini siz yaratasiz.", ru: "Вы делаете то, что происходит, когда над одним документом работают двое." },
+      duties: [
+        { en: "Design how changes are put together and what is asked of the person", uz: "Oʻzgarishlar qanday birlashishini va odamdan nima soʻralishini loyihalash", ru: "Продумывать, как соединяются изменения и о чём спрашивать человека" },
+        { en: "Show a history that helps and gives away no secrets", uz: "Foydali, lekin sir ochmaydigan tarixni koʻrsatish", ru: "Показывать историю, которая помогает и не выдаёт секретов" },
+        { en: "Lead a small piece of work from the question to the release", uz: "Kichik ishni savoldan relizgacha olib borish", ru: "Вести небольшую работу от вопроса до релиза" },
+      ],
+      expectations: [
+        { en: "You think of the person who loses their work, not only of the data", uz: "Faqat maʼlumotni emas, ishini yoʻqotgan odamni ham oʻylaysiz", ru: "Вы думаете о человеке, потерявшем работу, а не только о данных" },
+        { en: "You explain a decision in writing", uz: "Qaroringizni yozma tushuntirasiz", ru: "Вы объясняете решение письменно" },
+      ],
+      skills: [
+        { code: "javascript", level: "INTERMEDIATE", required: true },
+        { code: "html-css", level: "INTERMEDIATE", required: true },
+        { code: "git-workflow", level: "BEGINNER", required: true },
+        { code: "web-security-fundamentals", level: "BEGINNER", required: false },
+      ],
+    },
   ],
 };

@@ -15,6 +15,7 @@ import { CONDITIONS } from "./content/common.js";
 import { dayOf } from "./content/index.js";
 import { answerTo, argumentsFor, canAsk, type Argument } from "./domain/offer.js";
 import { termsView, type Terms } from "./domain/terms.js";
+import { EmploymentService } from "./employment.service.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -46,6 +47,7 @@ export class OffersService {
     private readonly applications: ApplicationsService,
     private readonly resumes: ResumeService,
     private readonly identities: CareerIdentityService,
+    private readonly employment: EmploymentService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
   ) {}
@@ -69,19 +71,27 @@ export class OffersService {
     });
   }
 
-  async accept(userId: string, id: string, ip: string | null, locale: Locale) {
+  /** `move`: whoever has a job at another company leaves it with the same click. Without it, a second job is refused. */
+  async accept(userId: string, id: string, move: boolean, ip: string | null, locale: Locale) {
     return this.change(userId, id, locale, async (tx, offer) => {
       // A second click after the first one arrived.
       if (offer.state === "ACCEPTED") return;
       this.requireOpen(offer);
-      if (await this.identities.employer(tx, userId)) throw conflict("ALREADY_EMPLOYED", "You already have a job. Resign first, then accept");
       const { kind, level, probationSprints, mentor, title } = termsOf(offer);
       const { company } = offer.vacancy;
       const { pay, ticketBonus } = offer;
+      const employer = await this.identities.employer(tx, userId);
+      if (employer === company.code) throw conflict("ALREADY_EMPLOYED", "You already work at this company");
+      if (employer && !move) throw conflict("ALREADY_EMPLOYED", "You already have a job. Resign first, or move to the new company");
+      const left = employer ? await this.employment.leave(tx, userId, "TRANSFERRED", ip) : null;
       const { id: contract } = await tx.employmentContract.create({ data: { userId, companyCode: company.code, applicationId: id, kind, level, pay, ticketBonus, probationSprints, mentorCode: mentor } });
       await this.close(tx, userId, id, "ACCEPTED");
       await this.identities.setStatus(tx, userId, "EMPLOYED");
-      await this.notifications.send(tx, { userId, type: "EMPLOYMENT_STARTED", params: { contract, company: company.name, vacancy: { ...title } }, dedupeKey: `contract:${contract}:started` });
+      if (left) {
+        const before = { kind: left.kind, level: left.level, pay: left.pay, ticketBonus: left.ticketBonus, company: left.company.name };
+        await tx.employmentEvent.create({ data: { userId, contractId: contract, type: "TRANSFERRED", before: json(before), after: json({ kind, level, pay, ticketBonus, company: company.name }), evidence: json({ from: left.id }) } });
+      }
+      await this.notifications.send(tx, { userId, type: left ? "COMPANY_CHANGED" : "EMPLOYMENT_STARTED", params: { contract, company: company.name, vacancy: { ...title } }, dedupeKey: `contract:${contract}:started` });
       await this.audit.record({ actorUserId: userId, action: "EMPLOYMENT_STARTED", entityType: "EmploymentContract", entityId: contract, metadata: { application: id, company: company.code, vacancy: offer.vacancyCode, pay }, ipAddress: ip }, tx);
     });
   }

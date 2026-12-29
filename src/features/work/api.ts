@@ -1,3 +1,4 @@
+import type { EmploymentLevel } from "@/features/career/api";
 import type { Colleague } from "@/features/employment/api";
 import type { PayState } from "@/features/payroll/api";
 import { useMine } from "@/features/recruitment/api";
@@ -5,7 +6,7 @@ import { api } from "@/lib/api/client";
 
 /** Sprints and tickets. The server plans, checks and completes; the client shows it and sends code. */
 export type TicketState = "ASSIGNED" | "IN_PROGRESS" | "CHANGES_REQUESTED" | "QA_FAILED" | "APPROVED" | "COMPLETED" | "BACKLOG" | "CANCELLED";
-export interface TicketSummary { code: string; title: string; difficulty: 1 | 2 | 3; skills: string[] }
+export interface TicketSummary { code: string; title: string; difficulty: 1 | 2 | 3; level: EmploymentLevel; /** What it brings when it is accepted. */ xp: number; skills: string[] }
 export interface BoardTicket extends TicketSummary {
   /** Null: never taken up. */
   state: TicketState | null;

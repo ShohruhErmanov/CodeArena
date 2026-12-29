@@ -8,9 +8,9 @@ import { solveTwoBone, type LimbGoal } from "../../vehicles/avatar/driverPose";
 export type SeatedClip = "Sit" | "Type" | "Discuss" | "Drive";
 export const SEATED_CLIPS: readonly SeatedClip[] = ["Sit", "Type", "Discuss"];
 
-/** What somebody on a chair does: the clip that is blended over "Sit", and its share. */
+/** What somebody on a chair does: the clip that is blended over "Sit", and its share. "Idle" is standing: getting up. */
 export interface SeatedAct {
-  clip: SeatedClip;
+  clip: SeatedClip | "Idle";
   share: number;
 }
 

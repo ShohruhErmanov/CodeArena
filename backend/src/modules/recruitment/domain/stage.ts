@@ -1,8 +1,8 @@
 import { HINT_COST, QUESTIONS, SUBMISSIONS_PER_PART } from "../../../config/recruitment.js";
 import type { Locale } from "../../../common/i18n/locale.js";
-import type { HiringStage, VacancyRole } from "../../../generated/prisma/enums.js";
+import type { EmploymentLevel, HiringStage, VacancyRole } from "../../../generated/prisma/enums.js";
 import { inLocale } from "../../companies/text.js";
-import { findQuestion, findTask, publicPart, publicQuestion, questionsFor, tasksFor } from "../content/index.js";
+import { findQuestion, findTask, publicPart, hardQuestions, publicQuestion, questionsFor, tasksFor } from "../content/index.js";
 import type { Question } from "../content/types.js";
 import { draw } from "./draw.js";
 import { bySkill } from "./feedback.js";
@@ -18,14 +18,16 @@ export const isTaskStage = (kind: HiringStage): boolean => kind === "ASSESSMENT"
 const known = (codes: readonly string[]): Question[] => codes.flatMap((code) => findQuestion(code) ?? []);
 
 /** Draws the questions or the task of a stage. `met`: codes from the player's earlier applications. */
-export function begin(kind: HiringStage, role: VacancyRole, applicationId: string, met: ReadonlySet<string>, assessment: string | null): Evidence {
+export function begin(kind: HiringStage, { role, level }: { role: VacancyRole; level: EmploymentLevel }, applicationId: string, met: ReadonlySet<string>, assessment: string | null): Evidence {
   const seed = `${applicationId}:${kind}`;
   if (isTaskStage(kind)) {
     const [task] = draw(tasksFor(role, kind === "PAIRING" ? "PAIRING" : "ASSESSMENT"), 1, seed, met);
     return { type: "task", task: task!.code, part: 0, parts: task!.parts.map(() => ({ submissions: [], hint: false })) };
   }
   const count = kind === "SCREENING" ? QUESTIONS.screening : kind === "FINAL_INTERVIEW" ? QUESTIONS.final : QUESTIONS.technical;
-  const questions = draw(questionsFor(kind, role), count, seed, met).map((q) => q.code);
+  // Above Junior half of the technical talk is about what goes wrong in larger work.
+  const hard = kind === "TECHNICAL_INTERVIEW" && level !== "JUNIOR" ? draw(hardQuestions(role), QUESTIONS.hard, seed, met) : [];
+  const questions = [...draw(questionsFor(kind, role), count - hard.length, seed, met), ...hard].map((q) => q.code);
   // The talk ends with the player's own code.
   const own = kind === "TECHNICAL_INTERVIEW" && assessment ? (findTask(assessment)?.explain ?? []) : [];
   return { type: "questions", questions: [...questions, ...own.map((q) => q.code)] };

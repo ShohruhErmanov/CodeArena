@@ -20,6 +20,8 @@ export interface Person {
   vx: number;
   vz: number;
   heading: number;
+  /** Height of the feet, for who does not stand on the ground of the city. */
+  y?: number;
   /** Sits at a desk instead of standing (staff inside buildings). */
   seated?: boolean | SeatedAct;
   /** Walking speed when nothing is in the way, m/s. */

@@ -7,6 +7,14 @@ const en = {
   failedHint: "You can still read about the building here, or try again.",
   retry: "Try again",
   where: "You are here: {floor}, {room}",
+  /** The short meetings of the week on an office floor. Listening is free, and nothing depends on it. */
+  meeting: {
+    plan: { name: "The team plans the week", said: "“What do we leave out, so that the rest gets done?”" },
+    talk: { name: "A colleague shows something", said: "“This took me an hour to find. It will take you a minute.”" },
+    review: { name: "The team reads code together", said: "“Do not tell me what it does. Tell me what it is for.”" },
+    users: { name: "What users wrote", said: "“Three people looked for the same button. The button is the mistake.”" },
+    demo: { name: "The demo of the week", said: "“Show it running, not the slide about it.”" },
+  },
   floor: "Floor {level}",
   floors: {
     lobby: "Lobby", workspace: "Workspace", executive: "Executive floor",
@@ -201,6 +209,13 @@ const uz: Translation<typeof en> = {
   failedHint: "Bino haqida shu yerda oʻqishingiz yoki qayta urinib koʻrishingiz mumkin.",
   retry: "Qayta urinish",
   where: "Siz shu yerdasiz: {floor}, {room}",
+  meeting: {
+    plan: { name: "Jamoa haftani rejalashtirmoqda", said: "“Qolgani ulgurishi uchun nimadan voz kechamiz?”" },
+    talk: { name: "Hamkasb bir narsa koʻrsatmoqda", said: "“Buni topishga bir soatim ketdi. Sizga bir daqiqa yetadi.”" },
+    review: { name: "Jamoa kodni birga oʻqimoqda", said: "“Nima qilishini emas, nima uchun kerakligini ayting.”" },
+    users: { name: "Foydalanuvchilar nima yozgan", said: "“Uch kishi bitta tugmani qidirgan. Xato oʻsha tugmada.”" },
+    demo: { name: "Hafta namoyishi", said: "“Slaydini emas, ishlab turganini koʻrsating.”" },
+  },
   floor: "{level}-qavat",
   floors: {
     lobby: "Kirish zali", workspace: "Ish maydoni", executive: "Rahbariyat qavati",
@@ -395,6 +410,13 @@ const ru: Translation<typeof en> = {
   failedHint: "О здании можно прочитать здесь, или попробуйте ещё раз.",
   retry: "Повторить",
   where: "Вы здесь: {floor}, {room}",
+  meeting: {
+    plan: { name: "Команда планирует неделю", said: "«От чего откажемся, чтобы остальное успеть?»" },
+    talk: { name: "Коллега показывает находку", said: "«На поиски ушёл час. Вам хватит минуты.»" },
+    review: { name: "Команда вместе читает код", said: "«Не рассказывайте, что он делает. Расскажите, зачем он.»" },
+    users: { name: "Что написали пользователи", said: "«Трое искали одну и ту же кнопку. Ошибка в кнопке.»" },
+    demo: { name: "Демонстрация недели", said: "«Покажите, как это работает, а не слайд об этом.»" },
+  },
   floor: "Этаж {level}",
   floors: {
     lobby: "Вестибюль", workspace: "Рабочая зона", executive: "Этаж руководства",

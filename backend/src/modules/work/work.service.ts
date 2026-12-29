@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { SPRINT_TICKETS } from "../../config/employment.js";
+import { REP, TICKET_XP } from "../../config/progression.js";
 import { HINTS, SUBMISSIONS_SHOWN } from "../../config/work.js";
 import { ApiError } from "../../common/http/api-error.js";
 import type { Locale } from "../../common/i18n/locale.js";
@@ -9,10 +10,14 @@ import { AuditService } from "../audit/audit.service.js";
 import { CareerIdentityService } from "../career-identity/career-identity.service.js";
 import { inLocale } from "../companies/text.js";
 import { canMove as contractCanMove } from "../employment/domain/contract.js";
+import { isClean } from "../employment/domain/review.js";
+import { titleOf } from "../employment/domain/standing.js";
 import { personOf, type Terms } from "../employment/domain/terms.js";
 import { NotificationsService, type NotificationType } from "../notifications/notifications.service.js";
 import { PayrollService } from "../payroll/payroll.service.js";
 import { CodeGrader } from "../practice/grading/code-grader.js";
+import { RepLedgerService } from "../xp/rep-ledger.service.js";
+import { XpLedgerService } from "../xp/xp-ledger.service.js";
 import { findTicket, gradedCode, gradedFile, projectOf, publicCriteria, publicFile, publicTicket, ticketsFor } from "./content/index.js";
 import type { Ticket } from "./content/types.js";
 import { isPlan, sprintSize, suggested, waitsFor } from "./domain/plan.js";
@@ -34,7 +39,7 @@ const conflict = (code: ConstructorParameters<typeof ApiError>[1], message: stri
 const notNow = () => conflict("TICKET_STATE", "This is not possible in the present state of the ticket");
 const unknown = () => new ApiError(HttpStatus.NOT_FOUND, "NOT_FOUND", "Ticket not found");
 const termsOf = ({ offer }: Contract) => offer.terms as unknown as Terms;
-const poolOf = (contract: Contract) => ticketsFor(contract.companyCode, termsOf(contract).role);
+const poolOf = (contract: Contract) => ticketsFor(contract.companyCode, termsOf(contract).role, contract.level);
 const openSprint = ({ sprints }: Contract): Sprint | undefined => sprints.find((s) => s.state === "OPEN");
 const doneIn = (rows: readonly Pick<TicketAssignment, "ticketCode" | "state">[]) => new Set(rows.filter((r) => r.state === "COMPLETED").map((r) => r.ticketCode));
 const json = (value: unknown) => value as Prisma.InputJsonValue;
@@ -48,6 +53,8 @@ export class WorkService {
     private readonly grader: CodeGrader,
     private readonly notifications: NotificationsService,
     private readonly payroll: PayrollService,
+    private readonly xp: XpLedgerService,
+    private readonly rep: RepLedgerService,
     private readonly audit: AuditService,
   ) {}
 
@@ -128,11 +135,14 @@ export class WorkService {
     });
   }
 
-  /** Completes the ticket, once. The last ticket of a sprint closes it. */
+  /** Completes the ticket, once, and grants its XP and REP. The last ticket of a sprint closes it. */
   async merge(userId: string, code: string, ip: string | null, locale: Locale) {
-    return this.change(userId, code, locale, async (tx, { row, contract, sprint }) => {
+    return this.change(userId, code, locale, async (tx, { ticket, row, contract, sprint }) => {
       if (!canMove(row.state, "COMPLETED")) throw notNow();
       await tx.ticketAssignment.update({ where: { id: row.id }, data: { state: "COMPLETED", completedAt: new Date() } });
+      const clean = isClean({ submissions: await tx.ticketSubmission.count({ where: { assignmentId: row.id } }) });
+      await this.xp.grantOnce(tx, { userId, amount: TICKET_XP[ticket.difficulty], source: "WORK_TICKET", sourceId: code, idempotencyKey: `WORK_TICKET:${code}:${userId}` });
+      await this.rep.grantOnce(tx, { userId, amount: clean ? REP.cleanTicket : REP.ticket, source: "WORK_TICKET", sourceId: code });
       await this.audit.record({ actorUserId: userId, action: "TICKET_COMPLETED", entityType: "TicketAssignment", entityId: row.id, metadata: { ticket: code, sprint: sprint.number, hints: row.hints }, ipAddress: ip }, tx);
       if (sprint.assignments.every((a) => a.state === "COMPLETED" || a.ticketCode === code)) await this.closeSprint(tx, contract, sprint, ip);
     });
@@ -157,7 +167,7 @@ export class WorkService {
   }
 
   private async notify(tx: Tx, contract: Contract, type: NotificationType, params: Prisma.InputJsonObject, dedupeKey: string) {
-    await this.notifications.send(tx, { userId: contract.userId, type, params: { contract: contract.id, company: contract.company.name, vacancy: { ...termsOf(contract).title }, ...params }, dedupeKey });
+    await this.notifications.send(tx, { userId: contract.userId, type, params: { contract: contract.id, company: contract.company.name, vacancy: { ...titleOf(termsOf(contract), contract) }, ...params }, dedupeKey });
   }
 
   /** Over all contracts at this company: what one has shown there counts when one comes back. */
@@ -228,7 +238,7 @@ export class WorkService {
       fictional: true,
       job: {
         company: { code: company.code, name: company.name, buildingId: company.buildingId },
-        title: inLocale(terms.title, locale), kind, state, onboarded: onboardedAt !== null,
+        title: inLocale(titleOf(terms, contract), locale), kind, level: contract.level, state, onboarded: onboardedAt !== null,
         project: { name: inLocale(project.name, locale), about: inLocale(project.about, locale) },
         people: { mentor: person(terms.mentor), reviewer: person(project.reviewer), qa: person(project.qa) },
         probation: { completed: await this.completedHere(db, contract), needed: probationSprints * SPRINT_TICKETS },

@@ -1,3 +1,4 @@
+import { KARVONSOY_HIGHER } from "./karvonsoy-higher.js";
 import { exchange, gives, must, page, refused, steps, tr, type Project } from "./types.js";
 
 const CSS = `body { font-family: system-ui, sans-serif; margin: 1.5rem; max-width: 40rem; }
@@ -34,7 +35,7 @@ export const KARVONSOY: Project = {
   qa: "kamola",
   tickets: [
     {
-      code: "karvonsoy-teapot-price", roles: ["FULLSTACK"], difficulty: 2, skills: ["rest-api-design", "javascript"], needs: [],
+      code: "karvonsoy-teapot-price", level: "JUNIOR", roles: ["FULLSTACK"], difficulty: 2, skills: ["rest-api-design", "javascript"], needs: [],
       title: tr("A teapot without a price", "Narxsiz choynak", "Чайник без цены"),
       why: tr(
         "A workshop saved a teapot without a price, and the shop offered it for nothing for an hour. The server has to refuse such goods, and the workshop has to see why.",
@@ -135,7 +136,7 @@ form.addEventListener("submit", async (event) => {
       ],
     },
     {
-      code: "karvonsoy-empty-basket", roles: SHOP, difficulty: 1, skills: ["javascript", "html-css"], needs: [],
+      code: "karvonsoy-empty-basket", level: "JUNIOR", roles: SHOP, difficulty: 1, skills: ["javascript", "html-css"], needs: [],
       title: tr("The empty basket says nothing", "Boʻsh savat hech narsa demaydi", "Пустая корзина молчит"),
       why: tr(
         "Whoever opens an empty basket sees a white page and thinks that the shop is broken. Kamola saw three such letters this week.",
@@ -203,7 +204,7 @@ show();
       ],
     },
     {
-      code: "karvonsoy-readable-price", roles: SHOP, difficulty: 1, skills: ["javascript"], needs: [],
+      code: "karvonsoy-readable-price", level: "JUNIOR", roles: SHOP, difficulty: 1, skills: ["javascript"], needs: [],
       title: tr("How much is 1250000?", "1250000 bu qancha?", "1250000 это сколько?"),
       why: tr(
         "On a phone people miscount the zeros and call to ask whether a table costs a hundred thousand or a million. Prices need gaps and the name of the money.",
@@ -243,7 +244,7 @@ function price(amount) {
       ],
     },
     {
-      code: "karvonsoy-apostrophe-search", roles: SHOP, difficulty: 2, skills: ["javascript", "problem-solving"], needs: [],
+      code: "karvonsoy-apostrophe-search", level: "JUNIOR", roles: SHOP, difficulty: 2, skills: ["javascript", "problem-solving"], needs: [],
       title: tr("Nobody finds the choʻynak", "Choʻynakni hech kim topa olmaydi", "Никто не находит choʻynak"),
       why: tr(
         "Workshops write choʻynak, phones type cho'ynak or cho’ynak. To the computer these are three words, so the search stays empty while eleven teapots wait on the shelf.",
@@ -285,7 +286,7 @@ function price(amount) {
       ],
     },
     {
-      code: "karvonsoy-catalogue-prices", roles: SHOP, difficulty: 2, skills: ["javascript", "web-security-fundamentals"], needs: ["karvonsoy-readable-price"],
+      code: "karvonsoy-catalogue-prices", level: "JUNIOR", roles: SHOP, difficulty: 2, skills: ["javascript", "web-security-fundamentals"], needs: ["karvonsoy-readable-price"],
       title: tr("Show what one saves", "Qancha tejash mumkinligini koʻrsatish", "Показать выгоду"),
       why: tr(
         "Rustam promised the workshops that reduced goods stand out in the catalogue. So far the old price is not shown at all, and the new one without gaps.",
@@ -338,7 +339,7 @@ document.querySelector("#goods").replaceChildren(...window.catalogue.map(card));
       ],
     },
     {
-      code: "karvonsoy-search-page", roles: SHOP, difficulty: 2, skills: ["javascript", "html-css"], needs: ["karvonsoy-apostrophe-search"],
+      code: "karvonsoy-search-page", level: "JUNIOR", roles: SHOP, difficulty: 2, skills: ["javascript", "html-css"], needs: ["karvonsoy-apostrophe-search"],
       title: tr("Search while typing", "Yozish davomida qidirish", "Поиск во время ввода"),
       why: tr(
         "The search now knows every apostrophe, but one has to press Enter and wait for a new page. On a slow connection in the regions that takes ten seconds for each letter forgotten.",
@@ -396,7 +397,7 @@ show(window.catalogue);
       ],
     },
     {
-      code: "karvonsoy-order-phone", roles: SHOP, difficulty: 3, skills: ["javascript", "html-css"], needs: ["karvonsoy-empty-basket"],
+      code: "karvonsoy-order-phone", level: "JUNIOR", roles: SHOP, difficulty: 3, skills: ["javascript", "html-css"], needs: ["karvonsoy-empty-basket"],
       title: tr("The courier cannot call", "Kuryer qoʻngʻiroq qila olmaydi", "Курьер не может дозвониться"),
       why: tr(
         "One order in twenty has a phone number with a digit too few. The courier stands in front of a closed gate and the vase drives home again.",
@@ -453,7 +454,7 @@ form.addEventListener("submit", (event) => {
       ],
     },
     {
-      code: "karvonsoy-order-server", roles: ["FULLSTACK"], difficulty: 3, skills: ["rest-api-design", "web-security-fundamentals"], needs: ["karvonsoy-teapot-price"],
+      code: "karvonsoy-order-server", level: "JUNIOR", roles: ["FULLSTACK"], difficulty: 3, skills: ["rest-api-design", "web-security-fundamentals"], needs: ["karvonsoy-teapot-price"],
       title: tr("A vase for one soʻm", "Bir soʻmlik vaza", "Ваза за один сум"),
       why: tr(
         "The page sends the total and the server believes it. Yesterday somebody ordered a vase for one soʻm, and two people bought the last teapot.",
@@ -518,5 +519,6 @@ app.listen(3000);
         tr("Number.isInteger is stricter than typeof. And look at what GET /goods/:id does when it finds nothing: do the same.", "Number.isInteger typeof’dan qattiqroq. GET /goods/:id hech narsa topmasa nima qilishiga ham qarang va xuddi shunday qiling.", "Number.isInteger строже, чем typeof. И посмотрите, что делает GET /goods/:id, когда ничего не находит: поступите так же."),
       ],
     },
+    ...KARVONSOY_HIGHER,
   ],
 };

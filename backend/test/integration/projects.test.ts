@@ -270,9 +270,10 @@ describe("submission and mentor verification", () => {
     expect((await dev.client.get<Project>(`/projects/${project.id}`)).body.data!.verification.state).toBe("VERIFIED");
   });
 
-  it("grants nothing: XP, REP, skill levels and rank are unchanged after an approval", async () => {
+  it("brings REP once; XP, skill levels and rank are unchanged after an approval", async () => {
     const career = await dev.client.get("/developer/profile");
-    expect(career.body.data).toMatchObject({ xp: 0, rep: 0, rank: { code: "INTERN" } });
+    expect(career.body.data).toMatchObject({ xp: 0, rep: 15, rank: { code: "INTERN" } });
+    expect(await sql("select amount, source, source_id from rep_ledger where user_id = $1", [dev.userId])).toEqual([{ amount: 15, source: "PROJECT", source_id: project.id }]);
     const [skills] = await sql<{ n: number }>("select count(*)::int as n from developer_skills where user_id = $1", [dev.userId]);
     expect(skills!.n).toBe(0);
   });

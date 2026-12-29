@@ -3,7 +3,7 @@ import type { Message, MissionCode } from "./api";
 
 export const missionTitle = (t: TFunction, code: string): string => t(`career.missions.${code as MissionCode}.title`);
 
-const KNOWN = ["WELCOME", "TUTORIAL_REWARD", "APPLICATION_SENT", "APPLICATION_SHORTLISTED", "APPLICATION_OFFER", "APPLICATION_REJECTED", "OFFER_EXPIRED", "EMPLOYMENT_STARTED", "ONBOARDING_COMPLETED", "EMPLOYMENT_ENDED", "SPRINT_CLOSED", "PROBATION_PASSED", "SALARY_PAID"];
+const KNOWN = ["WELCOME", "TUTORIAL_REWARD", "APPLICATION_SENT", "APPLICATION_SHORTLISTED", "APPLICATION_OFFER", "APPLICATION_REJECTED", "OFFER_EXPIRED", "EMPLOYMENT_STARTED", "ONBOARDING_COMPLETED", "EMPLOYMENT_ENDED", "SPRINT_CLOSED", "PROBATION_PASSED", "SALARY_PAID", "REVIEW_DONE", "TAKEN_ON", "PROMOTED", "PAY_RAISED", "COMPANY_CHANGED"];
 
 /** A message in the reader's language. A type this version does not know says so instead of showing codes. */
 export function messageText(t: TFunction, number: (value: number) => string, locale: Locale, { type, params }: Message): { title: string; text: string } {

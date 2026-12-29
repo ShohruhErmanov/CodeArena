@@ -77,7 +77,7 @@ From the brief's list, `PropertyOwnership` is `home_ownerships`; `VehicleOwnersh
 for NPCs and `employment_contracts` for players; `CodeReview` and `QAReview` share `ticket_reviews`; `CareerEvent` stays for ranks, `employment_events` is for jobs.
 
 Texts of companies stand in their rows as `{ en, uz, ru }`, because an administrator may add a company later; the API sends the language of the request. A test fails when
-a language is missing. A schedule for the staff comes with Phase 8.
+a language is missing. The staff's day is computed in the client ([Phase 8](PHASE_8_PROGRESSION.md)).
 
 ## State machines
 
@@ -109,7 +109,7 @@ As built in Phase 5. Work can begin only when all dependencies are completed. CO
 
 **Offer:** OPEN → ACCEPTED | DECLINED | EXPIRED.
 
-**Contract:** PROBATION → ACTIVE → ENDED. Built so far: resigning, and ACTIVE at the close of a sprint. Transfer and probation not passed with Phase 8.
+**Contract:** PROBATION → ACTIVE → ENDED. Built so far: resigning, ACTIVE at the close of a sprint, and moving to another company. Nobody fails a probation: it lasts until enough tickets are done.
 
 ## Recruitment
 

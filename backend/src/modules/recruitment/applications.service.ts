@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { Prisma } from "../../generated/prisma/client.js";
-import type { ApplicationState, HiringStage } from "../../generated/prisma/enums.js";
+import type { ApplicationState, EmploymentLevel, HiringStage } from "../../generated/prisma/enums.js";
 import { ApiError } from "../../common/http/api-error.js";
 import type { Locale } from "../../common/i18n/locale.js";
 import { DECISION, RULE_VERSION, SUBMISSIONS_PER_PART } from "../../config/recruitment.js";
@@ -68,14 +68,14 @@ export class ApplicationsService {
   /** How the player stands towards one vacancy, before applying. */
   async standing(userId: string, vacancyCode: string) {
     const vacancy = await this.vacancy(vacancyCode);
-    const [{ facts, missing }, latest, employer] = await Promise.all([this.resumes.read(this.prisma, userId), this.latest(this.prisma, userId, vacancyCode), this.identities.employer(this.prisma, userId)]);
+    const [{ facts, missing }, latest, employer, reached] = await Promise.all([this.resumes.read(this.prisma, userId), this.latest(this.prisma, userId, vacancyCode), this.identities.employer(this.prisma, userId), this.identities.level(this.prisma, userId)]);
     return {
       open: vacancy.isOpen,
       worksHere: employer === vacancy.companyCode,
       application: latest && { id: latest.id, state: latest.state },
       canApplyAt: latest && hasEnded(latest.state) ? this.waitUntil(latest, facts) : null,
       missing,
-      eligibility: this.eligibilityOf(vacancy, facts),
+      eligibility: this.eligibilityOf(vacancy, facts, reached),
     };
   }
 
@@ -117,7 +117,8 @@ export class ApplicationsService {
       await this.requireStranger(tx, userId, vacancy);
       const { content, row, facts, missing } = await this.resumes.read(tx, userId);
       if (missing.length > 0) throw conflict("RESUME_INCOMPLETE", "Finish your CV before you apply", { missing });
-      const standing = this.eligibilityOf(vacancy, facts);
+      const standing = this.eligibilityOf(vacancy, facts, await this.identities.level(tx, userId));
+      if (!standing.level.met) throw conflict("NOT_ELIGIBLE", "This position asks for a higher level: earn it with a review at work", standing);
       if (!standing.eligible) throw conflict("NOT_ELIGIBLE", "Show evidence of more of the required skills first", standing);
       const kinds = vacancy.company.hiringStages;
       if (!isWalkable(kinds)) throw new Error(`The selection of ${vacancy.company.code} cannot be walked: ${kinds.join(", ")}`);
@@ -160,7 +161,7 @@ export class ApplicationsService {
       if (stage.state === "IN_PROGRESS") return;
       const others = await tx.applicationStage.findMany({ where: { kind: stage.kind, application: { userId }, NOT: { applicationId: id } }, select: { evidence: true } });
       const met = new Set(others.flatMap((o) => shown(o.evidence as unknown as Evidence | null)));
-      const evidence = begin(stage.kind, application.vacancy.role, id, met, this.taskOf(application));
+      const evidence = begin(stage.kind, application.vacancy, id, met, this.taskOf(application));
       const state = stateOf(stage.kind, true);
       if (state !== application.state) await this.move(tx, application, [state]);
       await tx.applicationStage.update({ where: { id: stage.id }, data: { state: "IN_PROGRESS", startedAt: new Date(), evidence: json(evidence) } });
@@ -246,7 +247,8 @@ export class ApplicationsService {
 
   private async outcome(tx: Tx, { resume, vacancy }: Application, stages: readonly Stage[], refused: boolean): Promise<Outcome> {
     const scored = stages.filter((s) => s.score !== null).map((s) => ({ kind: s.kind, score: s.score! }));
-    const internship = vacancy.kind === "INTERNSHIP" ? null : await tx.vacancy.findFirst({ where: { companyCode: vacancy.companyCode, role: vacancy.role, kind: "INTERNSHIP", isOpen: true }, select: { code: true } });
+    // Whoever has a higher level is not sent back to an internship.
+    const internship = vacancy.kind === "INTERNSHIP" || vacancy.level !== "JUNIOR" ? null : await tx.vacancy.findFirst({ where: { companyCode: vacancy.companyCode, role: vacancy.role, kind: "INTERNSHIP", isOpen: true }, select: { code: true } });
     const decision: Decision = refused
       ? { result: "REJECTED", total: scored[0]!.score, parts: [{ part: "screening", score: scored[0]!.score, weight: 100 }], weak: ["screening"] }
       : decide(scored, vacancy.kind, internship !== null);
@@ -348,8 +350,8 @@ export class ApplicationsService {
     return submittedAt && state !== "OFFER_DECLINED" && state !== "OFFER_ACCEPTED" ? reapplyAt(decidedAt ?? updatedAt, (outcome as Outcome | null)?.weakSkills ?? [], facts, new Date()) : null;
   }
 
-  private eligibilityOf({ kind, skills }: Vacancy, facts: CareerFacts) {
-    return eligibility(kind, skills.map((s) => ({ code: s.skill.code, name: s.skill.name, level: s.level, required: s.isRequired, tracks: tracksFor(s.skill.code) })), facts);
+  private eligibilityOf({ kind, level, skills }: Vacancy, facts: CareerFacts, reached: EmploymentLevel) {
+    return eligibility(kind, skills.map((s) => ({ code: s.skill.code, name: s.skill.name, level: s.level, required: s.isRequired, tracks: tracksFor(s.skill.code) })), facts, { asked: level, reached });
   }
 
   private async notify(tx: Tx, { id, userId, vacancy }: Application, type: NotificationType) {
@@ -371,10 +373,10 @@ export class ApplicationsService {
   }
 
   private summary({ id, state, attempt, createdAt, submittedAt, decidedAt, vacancy, stages }: Application, locale: Locale) {
-    const { code, role, kind, payMin, payMax, ticketBonus, company } = vacancy;
+    const { code, role, kind, level, payMin, payMax, ticketBonus, company } = vacancy;
     return {
       id, state, attempt, createdAt, submittedAt, decidedAt,
-      vacancy: { code, title: inLocale(vacancy.content as unknown as { title: Text }, locale).title, role, kind, pay: { min: payMin, max: payMax, ticketBonus } },
+      vacancy: { code, title: inLocale(vacancy.content as unknown as { title: Text }, locale).title, role, kind, level, pay: { min: payMin, max: payMax, ticketBonus } },
       company: { code: company.code, name: company.name, buildingId: company.buildingId },
       progress: { done: stages.filter((s) => s.state === "COMPLETED").length, of: company.hiringStages.length },
     };
@@ -394,7 +396,7 @@ export class ApplicationsService {
       letter,
       aiRule: inLocale(vacancy.company.content as unknown as { aiRule: Text }, locale).aiRule,
       /** Only a draft still asks for something. */
-      standing: state === "DRAFT" ? { missing, eligibility: this.eligibilityOf(vacancy, facts), open: vacancy.isOpen } : null,
+      standing: state === "DRAFT" ? { missing, eligibility: this.eligibilityOf(vacancy, facts, await this.identities.level(db, userId)), open: vacancy.isOpen } : null,
       resume: sent && { version: sent.version, content: sent.content, facts: sent.facts },
       stages: kinds.map((s) => ({
         position: s.position, kind: s.kind, state: s.state, score: s.score, startedAt: s.startedAt, completedAt: s.completedAt,

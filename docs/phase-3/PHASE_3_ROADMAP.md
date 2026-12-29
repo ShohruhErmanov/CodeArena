@@ -60,6 +60,8 @@ Built to the approved Slice 3.1 brief, which replaced the proposal that used to 
 
 ### 3.2 Project quality and career integration
 
+**Done 2026-12-29** as part of the career simulator's [Phase 8](../career-simulator/PHASE_8_PROGRESSION.md): the REP ledger, approved projects and mentors' ratings. Verified skill levels grant nothing yet.
+
 Scope:
 - `CareerMetricsService` reads verified projects (`VERIFIED_PROJECTS`: a submission APPROVED for the project's current revision, or any approval, to be decided) and a quality score (`MIN_AVERAGE_CODE_QUALITY`) derived from the 3.1 criterion ratings or a new rubric.
 - An append-only XP/REP ledger with a unique idempotency key per grant. `developer_profiles.xp/rep` become a cached sum updated in the same transaction.

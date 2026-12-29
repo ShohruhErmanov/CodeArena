@@ -47,14 +47,14 @@ A **sprint** is three tickets, planned by the player, with no real-time deadline
 | Junior | 10,000 | 700 | 12,100 |
 | Junior+ | 14,000 | 1,000 | 17,000 |
 | Middle | 22,000 | 1,500 | 26,500 |
-| Senior, Lead, Manager, Director | set in Phase 8 | | |
+| Senior, Lead, Manager, Director | closed, no pay set | | |
 
 - Companies move a band by up to 15%, shown in the vacancy. Negotiation chooses inside the band, once, from evidence.
 - Pay for a sprint is `base × accepted tickets / planned tickets`. No accepted work, no pay.
 - Performance bonus: 10% of the base when all tickets were accepted with at most one round of changes each.
 - At most one sprint is paid per contract in 20 hours; a sprint closed earlier is paid when the time is over. Absence costs nothing.
 - Each ticket pays **once per player for life**. Income is therefore bounded by the content, as in Practice.
-- A raise follows a review after five sprints: up to 10%, from recorded results.
+- A raise follows a review once per two sprints' worth of accepted tickets: 5%, or 10% when 90% of them were good at once ([Phase 8](PHASE_8_PROGRESSION.md); the proposal said five sprints).
 
 ## Spending
 

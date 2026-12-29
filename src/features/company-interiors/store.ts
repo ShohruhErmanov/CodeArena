@@ -17,6 +17,8 @@ interface InteriorUiState {
   roomId: string | null;
   lift: { phase: "idle" | "closing" | "moving" | "opening"; floorId: string; inside: boolean } | null;
   notice: { id: NoticeId; serial: number } | null;
+  /** Floors in sight where the staff is meeting right now. */
+  meetings: readonly string[];
   /** Merges only what differs, so calling it every frame renders nothing. */
   set: (patch: Partial<Omit<InteriorUiState, "set" | "notify" | "retry">>) => void;
   notify: (id: NoticeId) => void;
@@ -35,6 +37,7 @@ export const useInteriorStore = create<InteriorUiState>()((set, get) => ({
   roomId: null,
   lift: null,
   notice: null,
+  meetings: [],
   set: (patch) => {
     const state = get();
     const changed = Object.entries(patch).filter(([key, value]) => !same(state[key as keyof InteriorUiState], value));

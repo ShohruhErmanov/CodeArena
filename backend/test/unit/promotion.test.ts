@@ -83,7 +83,8 @@ describe("evaluatePromotion", () => {
 
   it("lists unmet requirements whose data sources arrive in later slices", () => {
     const result = evaluatePromotion(junior, empty);
-    expect(result.pendingCapabilities).toEqual(expect.arrayContaining(["VERIFIED_PROJECTS", "MIN_AVERAGE_CODE_QUALITY"]));
+    expect(result.pendingCapabilities).toEqual([]);
+    expect(evaluatePromotion(senior, empty).pendingCapabilities).toEqual(["MENTOR_APPROVAL"]);
     // Since Slice 2, verified skills and technical assessments have real data sources.
     expect(result.pendingCapabilities).not.toContain("VERIFIED_SKILLS");
     expect(result.pendingCapabilities).not.toContain("TECHNICAL_ASSESSMENT");

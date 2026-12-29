@@ -32,7 +32,7 @@ export interface Offer extends Terms {
   decidedAt: string | null;
   /** Null when there is nothing to talk about. `answered`: the pay the company agreed to. */
   negotiation: { step: number; arguments: { code: ArgumentCode; shown: boolean }[]; asked: number | null; answered: number | null } | null;
-  /** Name of the company one has to leave first. */
+  /** Name of the company one works for now: the offer can be taken only by moving. */
   employer: string | null;
 }
 
@@ -52,6 +52,8 @@ export interface Mentor extends Speaker {
   progress: { verified: number; asked: number; proven: number };
   learn: { code: string; tracks: PracticeTrack[] }[];
 }
+/** Somebody of one's own team, and what this person says at work. */
+export interface Teammate extends Speaker { relation: "lead" | "mentor" | "reviewer" | "qa" | "colleague"; says: string }
 export interface Job extends Terms {
   id: string;
   state: "PROBATION" | "ACTIVE";
@@ -59,10 +61,12 @@ export interface Job extends Terms {
   onboardedAt: string | null;
   firstDay: { now: DayStepCode | null; steps: DayStep[]; questions: Question[] };
   mentor: Mentor | null;
+  /** Empty until one has met them. */
+  team: Teammate[];
 }
 export interface Employment {
   job: Job | null;
-  past: { id: string; company: { code: string; name: string }; title: string; kind: "JOB" | "INTERNSHIP"; startedAt: string; endedAt: string; endReason: "RESIGNED"; onboarded: boolean }[];
+  past: { id: string; company: { code: string; name: string }; title: string; kind: "JOB" | "INTERNSHIP"; startedAt: string; endedAt: string; endReason: "RESIGNED" | "TRANSFERRED"; onboarded: boolean }[];
   /** Codes of the questions that were answered wrong just now. */
   wrong?: string[];
 }
@@ -71,6 +75,8 @@ const offerOf = (id: string) => `/applications/${encodeURIComponent(id)}/offer`;
 export const employmentApi = {
   negotiate: (id: string, pay: number) => api.post<Offer>(`${offerOf(id)}/negotiate`, { pay }),
   accept: (id: string) => api.post<Offer>(`${offerOf(id)}/accept`),
+  /** Leaves the present job and begins the new one, in one step. */
+  transfer: (id: string) => api.post<Offer>(`${offerOf(id)}/transfer`),
   decline: (id: string) => api.post<Offer>(`${offerOf(id)}/decline`),
   step: (step: DayStepCode, answers?: { code: string; value: AnswerValue }[]) => api.post<Employment>("/employment/first-day", { step, answers }),
   resign: () => api.post<Employment>("/employment/resign"),

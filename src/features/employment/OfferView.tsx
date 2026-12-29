@@ -2,6 +2,7 @@ import { Check, CircleDashed } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { refreshWallet } from "@/features/economy/store";
 import { useI18n } from "@/i18n";
 import { ApiRequestError, describeApiError } from "@/lib/api/client";
 import { employmentApi, useOffer, type Offer } from "./api";
@@ -48,7 +49,7 @@ export function OfferView({ id, onSettled }: { id: string; onSettled: () => void
   const { t, dateTime } = useI18n();
   const { data: offer, error, accept: take, reload } = useOffer(id);
   const [busy, setBusy] = useState(false);
-  const [asking, setAsking] = useState<"accept" | "decline" | null>(null);
+  const [asking, setAsking] = useState<"accept" | "transfer" | "decline" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const settled = offer !== undefined && offer.state !== "OPEN";
   useEffect(() => {
@@ -56,11 +57,13 @@ export function OfferView({ id, onSettled }: { id: string; onSettled: () => void
     if (settled) onSettled();
   }, [settled, onSettled]);
   if (!offer) return <p role={error ? "alert" : "status"} className="text-sm text-muted">{error ?? t("recruitment.loading")}</p>;
-  const act = async (request: () => Promise<Offer>) => {
+  const act = async (request: () => Promise<Offer>, moving = false) => {
     setBusy(true);
     setProblem(null);
     try {
       take(await request());
+      // Moving closes the open sprint of the old job, and a closed sprint is paid.
+      if (moving) refreshWallet();
     } catch (e) {
       setProblem(describeApiError(e));
       if (e instanceof ApiRequestError && e.status === 409) reload();
@@ -80,13 +83,15 @@ export function OfferView({ id, onSettled }: { id: string; onSettled: () => void
         {offer.employer && <p className="text-sm">{t("employment.offer.employed", { company: offer.employer })} <Link to={JOB_PATH} className="underline underline-offset-4">{t("employment.offer.myJob")}</Link></p>}
         {asking ? (
           <div className="flex flex-wrap items-center gap-2">
-            <p className="basis-full">{t(`employment.offer.${asking}Sure`, { company: offer.company.name })}</p>
-            <Button disabled={busy} onClick={() => void act(() => employmentApi[asking](id))}>{t(`employment.offer.${asking}Yes`)}</Button>
+            <p className="basis-full">{t(`employment.offer.${asking}Sure`, { company: offer.company.name, employer: offer.employer ?? "" })}</p>
+            <Button disabled={busy} onClick={() => void act(() => employmentApi[asking](id), asking === "transfer")}>{t(`employment.offer.${asking}Yes`)}</Button>
             <Button variant="ghost" disabled={busy} onClick={() => setAsking(null)}>{t("employment.offer.back")}</Button>
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <Button disabled={busy || offer.employer !== null} onClick={() => setAsking("accept")}>{t("employment.offer.accept")}</Button>
+            {offer.employer === null
+              ? <Button disabled={busy} onClick={() => setAsking("accept")}>{t("employment.offer.accept")}</Button>
+              : <Button disabled={busy} onClick={() => setAsking("transfer")}>{t("employment.offer.transfer")}</Button>}
             <Button variant="secondary" disabled={busy} onClick={() => setAsking("decline")}>{t("employment.offer.decline")}</Button>
           </div>
         )}

@@ -93,7 +93,8 @@ describe("a ticket", () => {
     expect(await count("audit_logs WHERE actor_user_id = $1 AND action = 'TICKET_COMPLETED'", userId)).toBe(1);
     // A ticket alone pays nothing: the sprint does when it is closed (payroll.test.ts).
     expect(await count("coin_transactions WHERE user_id = $1 AND type <> 'INITIAL_BALANCE'", userId)).toBe(0);
-    expect(await count("xp_ledger WHERE user_id = $1", userId)).toBe(0);
+    // XP and reputation come with the merge, and only once.
+    for (const ledger of ["xp_ledger", "rep_ledger"]) expect(await count(`${ledger} WHERE user_id = $1`, userId), ledger).toBe(1);
     // What was handed in and answered cannot be rewritten, not even in the database.
     await expect(sql("UPDATE ticket_reviews SET passed = true")).rejects.toThrow();
     await expect(sql("DELETE FROM ticket_submissions")).rejects.toThrow();

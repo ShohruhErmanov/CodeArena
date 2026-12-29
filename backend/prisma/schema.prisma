@@ -66,6 +66,7 @@ model User {
   practiceChecklist     PracticeChecklistMark[]
   xpLedger              XpLedgerEntry[]
   xpSpendings           XpSpending[]
+  repLedger             RepLedgerEntry[]
   vehicles              OwnedVehicle[]
   wallet                Wallet?
   coinTransactions      CoinTransaction[]
@@ -75,6 +76,7 @@ model User {
   resume                Resume?
   jobApplications       JobApplication[]
   contracts             EmploymentContract[]
+  employmentEvents      EmploymentEvent[]
   tickets               TicketAssignment[]
   payslips              PayrollRecord[]
   homes                 HomeOwnership[]
@@ -296,6 +298,9 @@ enum AuditAction {
   HOME_PURCHASED
   HOME_CHANGED
   FURNITURE_PURCHASED
+  EMPLOYMENT_REVIEWED
+  EMPLOYMENT_PROMOTED
+  EMPLOYMENT_RAISED
 }
 
 /// Append-only (UPDATE/DELETE rejected by a trigger, see the migration).
@@ -819,6 +824,8 @@ model ProjectEvent {
 /// What an XP grant was for. One grant per (user, source, source id).
 enum XpSource {
   PRACTICE_CHALLENGE
+  /// A ticket accepted at a fictional company (career simulator).
+  WORK_TICKET
 }
 
 /// Append-only record of every XP grant (trigger in migration). developer_profiles.xp is the
@@ -840,6 +847,31 @@ model XpLedgerEntry {
   @@unique([userId, source, sourceId])
   @@index([userId, createdAt])
   @@map("xp_ledger")
+}
+
+enum RepSource {
+  WORK_TICKET
+  /// A project a mentor approved, once per project.
+  PROJECT
+}
+
+/// Append-only record of every REP grant (trigger in migration). developer_profiles.rep is the cached sum, updated in the
+/// same transaction. REP is never spent and never taken away.
+model RepLedgerEntry {
+  id        BigInt    @id @default(autoincrement())
+  userId    String    @map("user_id") @db.Uuid
+  /// Positive integer (CHECK in migration).
+  amount    Int
+  source    RepSource
+  /// The rewarded item: code of the ticket or id of the project.
+  sourceId  String    @map("source_id") @db.VarChar(64)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, source, sourceId])
+  @@index([userId, createdAt])
+  @@map("rep_ledger")
 }
 
 /// What XP was paid for. One payment per (source, source id).
@@ -1339,6 +1371,8 @@ enum ContractState {
 
 enum ContractEnd {
   RESIGNED
+  /// Another company's offer was accepted.
+  TRANSFERRED
 }
 
 /// A player's job at a fictional company. At most one per user has not ended (partial unique index in migration).
@@ -1366,9 +1400,48 @@ model EmploymentContract {
   offer      JobOffer             @relation(fields: [applicationId], references: [applicationId], onDelete: Restrict)
   onboarding OnboardingProgress[]
   sprints    Sprint[]
+  events     EmploymentEvent[]
 
   @@index([userId, startedAt])
   @@map("employment_contracts")
+}
+
+enum EmploymentEventType {
+  /// A review after which kind, level and pay stay as they are.
+  REVIEWED
+  /// An internship became a job.
+  TAKEN_ON
+  PROMOTED
+  RAISED
+  /// The contract began with a move from another company.
+  TRANSFERRED
+  /// The talk after a sprint.
+  RETROSPECTIVE
+}
+
+/// What happened in a job after it began: reviews with what they rest on, and talks after sprints. Append-only (trigger in
+/// migration). Ranks have their own history (career_history).
+model EmploymentEvent {
+  id         String              @id @default(uuid()) @db.Uuid
+  userId     String              @map("user_id") @db.Uuid
+  contractId String              @map("contract_id") @db.Uuid
+  type       EmploymentEventType
+  /// { kind, level, pay, ticketBonus, company? } before and after; null when nothing changed.
+  before     Json?
+  after      Json?
+  /// The records the decision rests on, with the version of the rules.
+  evidence   Json
+  /// Of a RETROSPECTIVE: one per sprint.
+  sprintId   String?             @unique @map("sprint_id") @db.Uuid
+  createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user     User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  contract EmploymentContract @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  sprint   Sprint?            @relation(fields: [sprintId], references: [id], onDelete: Restrict)
+
+  @@index([contractId, createdAt])
+  @@index([userId, createdAt])
+  @@map("employment_events")
 }
 
 /// A finished step of the first working day (codes: src/config/employment.ts).
@@ -1405,6 +1478,7 @@ model Sprint {
   contract    EmploymentContract @relation(fields: [contractId], references: [id], onDelete: Restrict)
   assignments TicketAssignment[]
   payslip     PayrollRecord?
+  talk        EmploymentEvent?
 
   @@unique([contractId, number])
   @@map("sprints")

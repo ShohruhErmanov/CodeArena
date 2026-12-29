@@ -3,6 +3,8 @@ import type { CompanyInterior } from "../data/companies";
 import { FOOTPRINTS } from "../data/footprints";
 import type { DoorSpec, FloorSpec, InteriorLayout, ItemSpec, ObjectSpec, Point, RectSpec, RoomSpec, StaffSpec, WallSpec } from "../types";
 
+import { wanderersOf } from "./wanderers";
+
 /** Doorway in a glass wall and the leaf that closes it (scripts/blender/company_interior.py, office_kit.py). */
 export const DOORWAY = { width: 1, height: 2.2 } as const;
 const WALL = 0.1;
@@ -101,7 +103,7 @@ export function floorRect({ half, rect, round }: FloorSpec): Rect {
 }
 
 /** Openings in floor `i`, which are also those in the ceiling below it. The lift stands in its opening on the ground floor too. */
-function openingsOf(layout: InteriorLayout, i: number): Rect[] {
+export function openingsOf(layout: InteriorLayout, i: number): Rect[] {
   const floor = layout.floors[i];
   if (!floor) return [];
   const stairs = layout.stairs?.flights.some((f) => f.to === floor.id) ? stairHole(layout) : null;
@@ -262,8 +264,10 @@ export function planInterior(company: CompanyInterior, origin: Point): InteriorP
     const collider = itemCollider(item, floorOf(layout, item.floor), company.id, origin);
     if (collider) colliders.push(collider);
   }
+  const wanderers = wanderersOf(layout);
   for (const person of layout.staff) {
-    if (person.pose === "sit") continue; // the chair is in the way already
+    // The chair is in the way already; and whoever walks about is not always there.
+    if (person.pose === "sit" || wanderers.has(person.id)) continue;
     const { y } = floorOf(layout, person.floor);
     colliders.push({ kind: "cylinder", id: `${company.id}:${person.id}`, x: person.at[0] + ox, z: person.at[1] + oz, radius: 0.25, minY: y, height: y + 1.75, seeThrough: true });
   }

@@ -10,6 +10,7 @@ import { CareerIdentityService } from "../career-identity/career-identity.servic
 import { inLocale } from "../companies/text.js";
 import { WalletService } from "../economy/wallet.service.js";
 import { HousingService } from "../housing/housing.service.js";
+import { standingAt, titleOf } from "../employment/domain/standing.js";
 import type { Terms } from "../employment/domain/terms.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { findTicket } from "../work/content/index.js";
@@ -17,9 +18,13 @@ import { paydayAfter, payslipOf, totalOf, withUpkeep, type PayItem } from "./dom
 
 type Tx = Prisma.TransactionClient;
 
-const RECORD = { sprint: { include: { contract: { include: { company: { select: { code: true, name: true } }, offer: { select: { terms: true } } } } } } } satisfies Prisma.PayrollRecordInclude;
+const RECORD = { sprint: { include: { contract: { include: { company: { select: { code: true, name: true } }, offer: { select: { terms: true } }, events: { where: { type: { notIn: ["REVIEWED", "RETROSPECTIVE"] } }, orderBy: { createdAt: "desc" }, select: { after: true, createdAt: true } } } } } } } satisfies Prisma.PayrollRecordInclude;
 type PayrollRow = Prisma.PayrollRecordGetPayload<{ include: typeof RECORD }>;
-const termsOf = ({ sprint }: PayrollRow) => sprint.contract.offer.terms as unknown as Terms;
+/** What the position was called when the sprint closed. */
+function titleThen({ sprint }: PayrollRow) {
+  const terms = sprint.contract.offer.terms as unknown as Terms;
+  return titleOf(terms, standingAt(sprint.contract.events, sprint.closedAt) ?? terms);
+}
 
 /** How often waiting payslips whose day has come are looked for, milliseconds. */
 const ROUND = 60_000;
@@ -83,7 +88,7 @@ export class PayrollService implements OnModuleInit, OnModuleDestroy {
       payslips: records.map((r) => ({
         id: r.id,
         company: r.sprint.contract.company,
-        title: inLocale(termsOf(r).title, locale),
+        title: inLocale(titleThen(r), locale),
         sprint: r.sprint.number,
         closedAt: r.sprint.closedAt,
         amount: r.amount,
@@ -123,7 +128,7 @@ export class PayrollService implements OnModuleInit, OnModuleDestroy {
     const { company, id: contract } = sprint.contract;
     await this.wallets.earn(tx, "SALARY", { userId, amount, source: "PAYROLL", code: String(sprint.number), description: company.name, key: `payroll:${contract}:${sprint.id}` });
     await tx.payrollRecord.update({ where: { id }, data: { paidAt: new Date() } });
-    await this.notifications.send(tx, { userId, type: "SALARY_PAID", params: { company: company.name, vacancy: { ...termsOf(record).title }, number: sprint.number, amount }, dedupeKey: `payroll:${id}` });
+    await this.notifications.send(tx, { userId, type: "SALARY_PAID", params: { company: company.name, vacancy: { ...titleThen(record) }, number: sprint.number, amount }, dedupeKey: `payroll:${id}` });
     await this.audit.record({ actorUserId: userId, action: "PAYROLL_PAID", entityType: "PayrollRecord", entityId: id, metadata: { company: company.code, sprint: sprint.number, amount }, ipAddress: ip }, tx);
   }
 }

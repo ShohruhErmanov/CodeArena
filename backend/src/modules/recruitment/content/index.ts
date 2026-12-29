@@ -3,6 +3,7 @@ import type { Locale } from "../../../common/i18n/locale.js";
 import { inLocale } from "../../companies/text.js";
 import type { Check } from "../../practice/domain/checks.js";
 import { TECHNICAL } from "./questions.js";
+import { HARD } from "./questions-hard.js";
 import { FINAL, SCREENING } from "./talks.js";
 import { BACKEND_TASKS } from "./tasks-backend.js";
 import { FRONTEND_TASKS } from "./tasks-frontend.js";
@@ -10,7 +11,7 @@ import { FULLSTACK_TASKS } from "./tasks-fullstack.js";
 import type { Question, Task, TaskPart } from "./types.js";
 
 export const TASKS: readonly Task[] = [...FRONTEND_TASKS, ...BACKEND_TASKS, ...FULLSTACK_TASKS];
-export const QUESTIONS: readonly Question[] = [...SCREENING, ...FINAL, ...TECHNICAL, ...TASKS.flatMap((t) => t.explain)];
+export const QUESTIONS: readonly Question[] = [...SCREENING, ...FINAL, ...TECHNICAL, ...HARD, ...TASKS.flatMap((t) => t.explain)];
 
 const taskByCode = new Map(TASKS.map((t) => [t.code, t]));
 const questionByCode = new Map(QUESTIONS.map((q) => [q.code, q]));
@@ -23,6 +24,8 @@ export function questionsFor(kind: HiringStage, role: VacancyRole): readonly Que
   if (kind === "FINAL_INTERVIEW") return FINAL;
   return TECHNICAL.filter((q) => q.roles.includes(role));
 }
+/** Added to the technical talk above Junior. */
+export const hardQuestions = (role: VacancyRole): readonly Question[] => HARD.filter((q) => q.roles.includes(role));
 
 /** What the grader needs. A failed check has nothing to say beyond its label: hints would tell the answer in a test. */
 export const gradedPart = ({ checks, page, environment }: TaskPart) => ({
