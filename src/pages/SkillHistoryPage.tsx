@@ -6,7 +6,7 @@ import { skillsApi, type AttemptSummary, type ProgressEvent } from "@/features/s
 import { describeApiError, type Page } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { useI18n, useT } from "@/i18n";
-import { assessmentTitle, levelName, skillName } from "@/i18n/content";
+import { assessmentTitle, levelName, progressNote, skillName } from "@/i18n/content";
 
 function Pager({ page, onPage }: { page: Page<unknown>; onPage: (n: number) => void }) {
   const t = useT();
@@ -27,7 +27,7 @@ function Pager({ page, onPage }: { page: Page<unknown>; onPage: (n: number) => v
 
 /** Skill Progress History: the append-only event log plus your assessment attempts. */
 export default function SkillHistoryPage() {
-  const { t, dateTime } = useI18n();
+  const { t, dateTime, locale } = useI18n();
   const [events, setEvents] = useState<Page<ProgressEvent> | null>(null);
   const [attempts, setAttempts] = useState<Page<AttemptSummary> | null>(null);
   const [eventPage, setEventPage] = useState(1);
@@ -43,7 +43,7 @@ export default function SkillHistoryPage() {
     return () => {
       active = false;
     };
-  }, [eventPage]);
+  }, [eventPage, locale]);
 
   useEffect(() => {
     let active = true;
@@ -54,7 +54,7 @@ export default function SkillHistoryPage() {
     return () => {
       active = false;
     };
-  }, [attemptPage]);
+  }, [attemptPage, locale]);
 
   return (
     <main className="flex-1 overflow-y-auto">
@@ -89,7 +89,7 @@ export default function SkillHistoryPage() {
                       {event.level ? levelName(t, event.level) : ""}
                     </>
                   )}
-                  {event.note && <span className="block text-muted">{event.note}</span>}
+                  {event.note && <span className="block text-muted">{progressNote(t, event)}</span>}
                 </span>
                 <time dateTime={event.createdAt} className="text-muted">
                   {dateTime(event.createdAt)}

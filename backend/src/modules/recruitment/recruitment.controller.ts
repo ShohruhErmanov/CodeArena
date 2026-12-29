@@ -6,6 +6,7 @@ import { CurrentUser } from "../../common/auth/decorators.js";
 import type { RequestUser } from "../../common/auth/request-user.js";
 import { rateLimit } from "../../common/http/rate-limit.js";
 import { RequestLocale, type Locale } from "../../common/i18n/locale.js";
+import { certificatesIn } from "../assessments/assessment-i18n.js";
 import { ApplicationsService } from "./applications.service.js";
 import { AnswersDto, LetterDto, NewApplicationDto, ResumeDto, SubmissionDto, TaskPartDto } from "./dto/recruitment.dto.js";
 import { ResumeService } from "./resume.service.js";
@@ -25,15 +26,17 @@ export class RecruitmentController {
 
   @Get("resume")
   @ApiOperation({ summary: "Your CV: what you wrote, and what your records show" })
-  resume(@CurrentUser() user: RequestUser) {
-    return this.resumes.view(user.id);
+  async resume(@CurrentUser() user: RequestUser, @RequestLocale() locale: Locale) {
+    const resume = await this.resumes.view(user.id);
+    return { ...resume, facts: certificatesIn(locale, resume.facts) };
   }
 
   @Put("resume")
   @Throttle(LIMIT)
   @ApiOperation({ summary: "Save what you write in your CV. Verified skills, certificates and projects cannot be sent" })
-  saveResume(@CurrentUser() user: RequestUser, @Body() dto: ResumeDto) {
-    return this.resumes.save(user.id, dto);
+  async saveResume(@CurrentUser() user: RequestUser, @Body() dto: ResumeDto, @RequestLocale() locale: Locale) {
+    const resume = await this.resumes.save(user.id, dto);
+    return { ...resume, facts: certificatesIn(locale, resume.facts) };
   }
 
   @Get("applications")

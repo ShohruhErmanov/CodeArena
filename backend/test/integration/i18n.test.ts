@@ -77,3 +77,55 @@ describe("i18n: practice in another language grades the same way", () => {
     expect(stored.at(-1)!.results.map((r) => r.label)).toEqual(wrongEn.results.map((r) => r.label));
   });
 });
+
+describe("i18n: skill assessments", () => {
+  interface Attempt {
+    id: string;
+    score: number | null;
+    assessment: { title: string; instructions: string };
+    questions: { id: number; prompt: string; options: { id: string; text: string }[] }[];
+  }
+  const LANGUAGES = ["en", "uz", "ru"] as const;
+
+  it("shows one attempt in three languages, and scores the same ids", async () => {
+    const { client } = await registeredClient(baseUrl);
+    const [row] = await sql<{ id: number }>("select id from assessments where code = 'nodejs-beginner'");
+    client.language = "uz";
+    const started = (await client.post<Attempt>(`/assessments/${row!.id}/attempts`)).body.data!;
+    const seen = new Map<string, Attempt>();
+    for (const language of LANGUAGES) {
+      client.language = language;
+      seen.set(language, (await client.get<Attempt>(`/assessment-attempts/${started.id}`)).body.data!);
+    }
+    const { en, uz, ru } = Object.fromEntries(seen) as Record<(typeof LANGUAGES)[number], Attempt>;
+    expect(started.questions).toEqual(uz.questions);
+    expect(ru.questions.every((q) => /[А-Яа-я]/.test(q.prompt))).toBe(true);
+    expect(ru.assessment.instructions).toMatch(/[А-Яа-я]/);
+    const ids = (a: Attempt) => a.questions.map((q) => [q.id, q.options.map((o) => o.id)]);
+    expect(ids(uz)).toEqual(ids(en));
+    expect(ids(ru)).toEqual(ids(en));
+    uz.questions.forEach((q, i) => expect(q.prompt).not.toBe(en.questions[i]!.prompt));
+
+    const key = await sql<{ id: number; correct_option_ids: string[] }>("select id, correct_option_ids from assessment_questions where assessment_id = $1", [row!.id]);
+    client.language = "ru";
+    const scored = (await client.post<Attempt>(`/assessment-attempts/${started.id}/submission`, { answers: key.map((q) => ({ questionId: q.id, optionIds: q.correct_option_ids })) })).body.data!;
+    expect(scored.score).toBe(100);
+    expect(scored.questions).toEqual(ru.questions);
+    // What the server keeps stays in English.
+    const notes = await sql<{ note: string }>("select note from skill_progress_events where attempt_id = $1 and event_type = 'ASSESSMENT_PASSED'", [started.id]);
+    expect(notes.map((n) => n.note)).toEqual([`${en.assessment.title}: 100%`]);
+  });
+
+  it("names an assessment with a title of its own in the skill, for a guest too", async () => {
+    const guest = new ApiClient(baseUrl);
+    const titles: string[] = [];
+    for (const language of LANGUAGES) {
+      guest.language = language;
+      const { levels } = (await guest.get<{ levels: { level: string; assessment: { title: string } | null }[] }>("/skills/html-css")).body.data!;
+      titles.push(levels.find((l) => l.level === "ADVANCED")!.assessment!.title);
+    }
+    expect(titles[0]).toBe("Diagnose a responsive dashboard");
+    expect(new Set(titles).size).toBe(3);
+    expect(titles[2]).toMatch(/[А-Яа-я]/);
+  });
+});

@@ -105,7 +105,7 @@ function DecisionForm({ detail, onDecided }: { detail: ReviewDetail; onDecided: 
 
 /** Mentor Review Dashboard (MENTOR, ADMIN): queue on the left, evidence and decision on the right. */
 export default function MentorReviewsPage() {
-  const { t, dateTime } = useI18n();
+  const { t, dateTime, locale } = useI18n();
   const [status, setStatus] = useState<VerificationStatus>("PENDING_REVIEW");
   const [page, setPage] = useState(1);
   const [queue, setQueue] = useState<Page<ReviewQueueItem> | null>(null);
@@ -139,7 +139,7 @@ export default function MentorReviewsPage() {
     return () => {
       active = false;
     };
-  }, [selected, reloadKey]);
+  }, [selected, reloadKey, locale]);
 
   const shown = detail && detail.id === selected ? detail : null;
   const pages = queue ? Math.max(1, Math.ceil(queue.meta.total / queue.meta.pageSize)) : 1;

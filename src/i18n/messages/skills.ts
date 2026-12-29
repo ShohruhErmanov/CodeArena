@@ -69,6 +69,7 @@ const en = {
     newer: "Newer",
     older: "Older",
     pageOf: "Page {page} of {pages}",
+    note: { verified: "Verified by passing {title}", submitted: "Submitted {title} for mentor review", approved: "Approved by mentor review" },
     event: {
       ASSESSMENT_PASSED: "Passed the assessment",
       ASSESSMENT_FAILED: "Did not pass the assessment",
@@ -204,6 +205,7 @@ const uz: Translation<typeof en> = {
     newer: "Yangiroq",
     older: "Eskiroq",
     pageOf: "{pages} dan {page}-sahifa",
+    note: { verified: "Test orqali tasdiqlandi: {title}", submitted: "Mentor koʻrib chiqishiga yuborildi: {title}", approved: "Mentor koʻrib chiqib tasdiqladi" },
     event: {
       ASSESSMENT_PASSED: "Baholashdan oʻtdi",
       ASSESSMENT_FAILED: "Baholashdan oʻtmadi",
@@ -343,6 +345,7 @@ const ru: Translation<typeof en> = {
     newer: "Новее",
     older: "Старее",
     pageOf: "Страница {page} из {pages}",
+    note: { verified: "Подтверждено прохождением: {title}", submitted: "Отправлено на проверку ментору: {title}", approved: "Одобрено ментором" },
     event: {
       ASSESSMENT_PASSED: "Аттестация пройдена",
       ASSESSMENT_FAILED: "Аттестация не пройдена",

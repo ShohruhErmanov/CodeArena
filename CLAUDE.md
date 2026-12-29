@@ -159,6 +159,7 @@ levels, districts) is translated by stable code in `src/i18n/content.ts` / `worl
 The choice is stored in `localStorage` (`codearena.locale`) and sent as `Accept-Language`. The API keeps error codes and stored
 data in English; `ApiExceptionFilter` localizes messages from `backend/src/common/i18n/api-messages.ts` (a unit test fails on any
 new literal message without uz/ru), and practice text is localized in `practice-i18n.ts` (grading itself never changes).
+Skill assessments likewise (`assessments/assessment-i18n.ts`, texts in `backend/prisma/seed-data/assessment-i18n/{uz,ru}.ts`, found by their English words): a new or changed question needs both languages.
 Uzbek uses ʻ (U+02BB) and ʼ (U+02BC); Uzbek dates and numbers are formatted in `core.ts`, not by the browser's ICU.
 
 Per-frame values (position, velocity, camera angles, clip) live in `CharacterRuntime`, never in React or

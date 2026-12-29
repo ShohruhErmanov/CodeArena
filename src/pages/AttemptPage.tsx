@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { skillsApi, type AttemptView, type SkillLevelView } from "@/features/skills/api";
 import { describeApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
-import { useT } from "@/i18n";
+import { useI18n, useT } from "@/i18n";
 import { assessmentTitle, levelName, levelRule, rankTitle, runnerMessage, skillName } from "@/i18n/content";
 
 type Answers = Record<number, string[]>;
@@ -281,7 +281,7 @@ function VerificationForm({ attempt, level, onDone }: { attempt: AttemptView; le
 
 /** Assessment Interface and Assessment Results: one route, by attempt state. */
 export default function AttemptPage() {
-  const t = useT();
+  const { t, locale } = useI18n();
   const { id = "" } = useParams();
   const [attempt, setAttempt] = useState<AttemptView | null>(null);
   const [level, setLevel] = useState<SkillLevelView | null>(null);
@@ -300,7 +300,8 @@ export default function AttemptPage() {
       .then(async (a) => {
         const skill = a.assessment.skill ? await skillsApi.skill(a.assessment.skill.code) : null;
         if (!active) return;
-        setAttempt(a);
+        // Said once, in the answer to the submission; a change of language must not lose it.
+        setAttempt((current) => (current?.id === a.id ? { ...a, levelVerified: current.levelVerified } : a));
         setOffsetMs(new Date(a.serverTime).getTime() - Date.now());
         setCode((current) => current || a.practical?.starterCode || "");
         setLevel(skill?.levels.find((l) => l.level === a.assessment.level?.level) ?? null);
@@ -310,7 +311,7 @@ export default function AttemptPage() {
     return () => {
       active = false;
     };
-  }, [id, reloadKey]);
+  }, [id, reloadKey, locale]);
 
   async function submit() {
     if (!attempt || submitting) return;

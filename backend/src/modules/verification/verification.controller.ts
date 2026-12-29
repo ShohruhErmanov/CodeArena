@@ -5,6 +5,8 @@ import type { Request } from "express";
 import { CurrentUser, Roles } from "../../common/auth/decorators.js";
 import type { RequestUser } from "../../common/auth/request-user.js";
 import { rateLimit } from "../../common/http/rate-limit.js";
+import { RequestLocale, type Locale } from "../../common/i18n/locale.js";
+import { reviewIn } from "../assessments/assessment-i18n.js";
 import { CreateVerificationDto, ReviewDecisionDto, ReviewQueueQuery } from "./dto/verification.dto.js";
 import { VerificationService } from "./verification.service.js";
 
@@ -39,8 +41,8 @@ export class VerificationController {
   @Get("mentor/skill-reviews/:id")
   @Roles("MENTOR", "ADMIN")
   @ApiOperation({ summary: "Evidence, assessment result and review history of one request" })
-  detail(@CurrentUser() user: RequestUser, @Param("id", new ParseUUIDPipe()) id: string) {
-    return this.verification.detail(user, id);
+  async detail(@CurrentUser() user: RequestUser, @Param("id", new ParseUUIDPipe()) id: string, @RequestLocale() locale: Locale) {
+    return reviewIn(locale, await this.verification.detail(user, id));
   }
 
   @Post("mentor/skill-reviews/:id/decision")

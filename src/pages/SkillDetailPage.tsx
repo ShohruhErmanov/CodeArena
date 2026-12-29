@@ -7,7 +7,7 @@ import { skillsApi, type AttemptSummary, type MySkills, type SkillLevelView, typ
 import { LevelStatusBadge, LevelTrack } from "@/features/skills/components/LevelTrack";
 import { describeApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
-import { useT, type TFunction } from "@/i18n";
+import { useI18n, useT, type TFunction } from "@/i18n";
 import { assessmentTitle, categoryName, eligibilityReason, levelName, levelRule, skillDescription, skillName, skillObjectives } from "@/i18n/content";
 
 function minutes(t: TFunction, seconds: number | null): string {
@@ -92,7 +92,7 @@ function LevelCard({
 
 /** Skill Detail: objectives, prerequisites, the four levels and what each needs. */
 export default function SkillDetailPage() {
-  const t = useT();
+  const { t, locale } = useI18n();
   const { code = "" } = useParams();
   const status = useSessionStore((s) => s.status);
   const signedIn = status === "authenticated";
@@ -119,7 +119,7 @@ export default function SkillDetailPage() {
     return () => {
       active = false;
     };
-  }, [code, status, signedIn]);
+  }, [code, status, signedIn, locale]);
 
   async function start(assessmentId: number) {
     setStarting(true);

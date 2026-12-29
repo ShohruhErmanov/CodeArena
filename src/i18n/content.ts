@@ -85,6 +85,20 @@ export function assessmentTitle(t: TFunction, title: string, context: { skill?: 
   return title;
 }
 
+/** The notes the server writes into the skill history, in fixed words; a mentor's are shown as written. */
+export function progressNote(t: TFunction, event: { eventType: string; note: string | null; skill?: { code: string; name: string } | null }): string {
+  const note = event.note ?? "";
+  if (event.eventType === "VERIFICATION_REJECTED") return note;
+  if (note === "Approved by mentor review") return t("skills.history.note.approved");
+  const title = (english: string) => assessmentTitle(t, english, { skill: event.skill });
+  const scored = /^(.+): (\d+)%$/.exec(note);
+  if (scored) return `${title(scored[1]!)}: ${scored[2]}%`;
+  const verified = /^Verified by passing (.+)$/.exec(note);
+  if (verified) return t("skills.history.note.verified", { title: title(verified[1]!) });
+  const sent = /^Submitted (.+) for mentor review$/.exec(note);
+  return sent ? t("skills.history.note.submitted", { title: title(sent[1]!) }) : note;
+}
+
 /** Why a level is locked, from the reason code and its parameters. */
 export function eligibilityReason(t: TFunction, reason: { code: string; message: string; params?: Record<string, string | number> }): string {
   const params = reason.params ?? {};

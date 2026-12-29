@@ -70,6 +70,15 @@ Engine rules (`assessments.service.ts`):
 - **Submit:** the body may contain only `answers` or `code`; a client `score`, `passed` or `status` is rejected with 400. The server scores the attempt, then in one transaction moves it IN_PROGRESS → SCORED with a conditional update. Of N concurrent submissions exactly one is scored, and the rest get 409. The same transaction writes an `ASSESSMENT_SUBMITTED` audit entry and a progress event, and verifies Beginner automatically on a pass.
 - **Results:** per-question correct/incorrect (the correct options are not revealed, so the bank stays reusable); per-test results for coding, with hidden tests reporting pass/fail only.
 
+### Languages
+
+The database, scoring, notes and audit log hold English. The controllers put the words of the request's `Accept-Language` into the answer (`assessments/assessment-i18n.ts`): titles, instructions, tasks, questions and options, for players and for the mentor's review. Ids stay, so answers and scores mean the same in every language.
+
+- The texts are in `backend/prisma/seed-data/assessment-i18n/{uz,ru}.ts`, by the code of the assessment, in the order of the seed's questions and options. Options that are code are left out. Titles such as "JavaScript: Beginner assessment" are composed by the page (`assessmentTitle` in `src/i18n/content.ts`).
+- A text is found by its English words. A question whose prompt or options an administrator changed or wrote is shown whole in English, never beside a translation of something else.
+- A new or changed question in the seed needs both languages: `backend/test/unit/assessment-i18n.test.ts` fails without them, and when a number or a name in code gets lost.
+- The explanations of the authoring page are not translated; players never receive them. No native speaker has read the Russian.
+
 ### Code sandbox
 
 Practical submissions run in a throwaway Docker container (`backend/src/modules/assessments/runner/`):

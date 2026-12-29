@@ -18,6 +18,7 @@ import { canMove, hasEnded, isWalkable, pathAfter, stateOf } from "./domain/mach
 import { decide, isAnswerTo, partOf, type Answer, type Decision } from "./domain/scoring.js";
 import { answerAll, begin, bestOf, currentView, isTaskStage, questionsOf, shown, summaryOf, taskScore, type Evidence, type TaskEvidence } from "./domain/stage.js";
 import type { AnswersDto, SubmissionDto } from "./dto/recruitment.dto.js";
+import { certificatesIn } from "../assessments/assessment-i18n.js";
 import { ResumeService } from "./resume.service.js";
 
 type Tx = Prisma.TransactionClient;
@@ -387,7 +388,7 @@ export class ApplicationsService {
     const outcome = application.outcome as unknown as Outcome | null;
     const running = stages.find((s) => s.state === "IN_PROGRESS");
     const { facts, missing } = await this.resumes.read(db, userId);
-    const sent = resume as { version: number; content: ResumeContent; facts: CareerFacts } | null;
+    const sent = resume as { version: number; content: ResumeContent; facts?: CareerFacts } | null;
     const offered = outcome?.offered && outcome.offered !== vacancy.code ? await db.vacancy.findUnique({ where: { code: outcome.offered }, select: { code: true, content: true } }) : null;
     const kinds = stages.length > 0 ? stages : vacancy.company.hiringStages.map((kind, position) => ({ kind, position, state: "WAITING" as const, score: null, evidence: null, startedAt: null, completedAt: null }));
     return {
@@ -397,7 +398,7 @@ export class ApplicationsService {
       aiRule: inLocale(vacancy.company.content as unknown as { aiRule: Text }, locale).aiRule,
       /** Only a draft still asks for something. */
       standing: state === "DRAFT" ? { missing, eligibility: this.eligibilityOf(vacancy, facts, await this.identities.level(db, userId)), open: vacancy.isOpen } : null,
-      resume: sent && { version: sent.version, content: sent.content, facts: sent.facts },
+      resume: sent && { version: sent.version, content: sent.content, facts: sent.facts && certificatesIn(locale, sent.facts) },
       stages: kinds.map((s) => ({
         position: s.position, kind: s.kind, state: s.state, score: s.score, startedAt: s.startedAt, completedAt: s.completedAt,
         part: partOf(s.kind), isTask: isTaskStage(s.kind), person: this.personFor(s.kind, vacancy.company, locale),

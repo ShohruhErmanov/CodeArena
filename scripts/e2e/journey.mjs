@@ -232,7 +232,8 @@ try {
     return "answered; the decision came at once";
   });
   await step(11, "Receive an offer", async () => {
-    const offer = await p.evaluate(`document.querySelector("main").innerText.match(/Pay for a sprint\\s+([\\d,]+)/)[1]`);
+    // The offer is a record of its own and arrives after the decision.
+    const offer = await p.until("the offer", `document.querySelector("main").innerText.match(/Pay for a sprint\\s+([\\d,]+)/)?.[1]`);
     return `${offer} coins for a sprint`;
   });
   await step(12, "Accept the job", async () => {

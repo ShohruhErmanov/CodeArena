@@ -2,8 +2,8 @@
 
 Date: 2026-12-29, development computer (Windows 11, Chrome, Docker). Everything below was run on that day unless a line says otherwise. What was not checked is named at the end.
 
-**Result:** the whole way of a new player works in a real browser against the real backend, and 17 of the 18 acceptance criteria are met here. Criterion 18 is met in part: the skill
-assessments are in English only, and standing in the city became slower.
+**Result:** the whole way of a new player works in a real browser against the real backend, and 17 of the 18 acceptance criteria are met here. Criterion 18 is met in part:
+standing in the city became slower. (The skill assessments, English only at the audit, were translated later the same day; see Languages.)
 **It is not ready for release:** the server can check code only in the local Docker sandbox, which production switches off (decision D4). Hiring, work, salary and promotion all depend on it.
 
 ## The 23 steps
@@ -111,11 +111,13 @@ Three builds by turns on the same evening: now, the start of the project (`994b6
 
 The same visit compares the texts of each page with the English ones. On those 19 pages only names, technical words, licences and what
 the player wrote stay English, and a few titles of skill assessments. Those titles led to a gap the visit itself does not show, because it opens no assessment:
+the skill assessments existed in English only, and two of them are needed before the first application (step 7).
 
-**The skill assessments exist in English only**: questions, answers, tasks and explanations (`backend/prisma/seed-data/skills.ts`, `intermediate.ts`, `scenario-quiz.ts`, `upper.ts`). The frame around them is translated.
-Two of them are needed before the first application (step 7), so whoever reads no English is held up there. Translating them needs a place in the seed and the API for texts in three languages, which was not decided yet.
+**Closed after the audit, on the same day:** all 49 assessments with their 154 questions are in Uzbek and Russian, without a change of the database (`docs/phase-3/SKILLS_ASSESSMENTS.md`, "Languages").
+One assessment was taken in Chrome with a change of language in the middle: the questions changed, the answers stayed, the score was 100%. The explanations stay in English; only administrators see them.
+Checks after it: 1,779 frontend tests, 1,274 backend unit tests, 297 of 297 integration tests, journey 23 of 23.
 
-No native speaker has read the Russian texts.
+No native speaker has read the Russian texts, those of the assessments included.
 
 ## 3D interaction
 
@@ -138,7 +140,7 @@ The player is put at each place, so stairs, lifts and doors on the way are not p
 1. **D4, a code sandbox for production.** Blocks the release of Phases 3 to 6 and 8.
 2. Why standing in the city became slower; the second of standstill at the first visit to a home.
 3. Not checked: attacks on a deployed server, a real phone, a weak or 60 Hz computer, a screen reader, browsers other than Chromium, the way up to Middle in a browser, many players at once.
-4. Translate the skill assessments; have the Russian texts read by a native speaker.
+4. Have the Russian texts read by a native speaker.
 5. The header shows the rank "Intern Developer" beside the position "Junior Developer". They are two different things and easily read as a contradiction.
 6. The licence of the 3D sign letters (`docs/3d/3D_ACCEPTANCE_REPORT.md`).
 7. Left for later by decision: more companies, Senior and above.
