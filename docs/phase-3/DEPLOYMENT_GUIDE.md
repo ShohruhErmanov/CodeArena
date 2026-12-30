@@ -10,7 +10,7 @@ This guide covers the current build: the React app plus the NestJS API on Postgr
 |---|---|---|---|
 | `DATABASE_URL` | yes | | `postgresql://…`. In production, a non-owner role (section 4) |
 | `JWT_SECRET` | yes | | At least 32 random characters. Rotating it signs everyone out |
-| `NODE_ENV` | | `development` | `development`, `test` or `production`. Production sets `Secure` cookies, forces the code runner off and hides the API docs |
+| `NODE_ENV` | | `development` | `development`, `test` or `production`. Production sets `Secure` cookies, never runs players' code in Docker and hides the API docs |
 | `PORT` | | `3000` | |
 | `HOST` | | `127.0.0.1` | Bind address. Keep loopback behind a reverse proxy on the same host. Use an IP address: `localhost` may bind only IPv6 `[::1]`, which a proxy pointed at `127.0.0.1` cannot reach |
 | `API_DOCS` | | `true`, or `false` in production | Serves `/api/docs` and `/api/docs-json` |
@@ -21,7 +21,8 @@ This guide covers the current build: the React app plus the NestJS API on Postgr
 | `EMPLOYMENT_RATE_LIMIT` | | `30` | Answers to offers, steps of the first day and resignations per minute per IP |
 | `WORK_RATE_LIMIT` | | `30` | Sprints, hints, pull requests and merges per minute per IP |
 | `ASSESSMENT_RATE_LIMIT`, `VERIFICATION_RATE_LIMIT`, `REVIEW_RATE_LIMIT`, `PROMOTION_RATE_LIMIT` | | 20, 10, 30, 10 | Per minute per IP |
-| `CODE_RUNNER` | | `docker` (dev/test), `disabled` (production, enforced) | |
+| `CODE_RUNNER` | | `docker` (dev/test), `disabled` (production) | `lambda` runs players' code in AWS, see [JUDGE_ON_AWS.md](JUDGE_ON_AWS.md). In production `docker` counts as `disabled` |
+| `AWS_REGION`, `JUDGE_FUNCTION` | with `lambda` | | Region and name of the judge function. The SDK reads the key from `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, or takes the server's role |
 | `CODE_RUNNER_IMAGE` | | pinned `node:22-alpine@sha256:2dcba0c1…` | Must be pulled in advance (`--pull never`) |
 | `TEST_DATABASE_URL` | tests only | | The `codearena_test` database. Never point it at real data |
 
@@ -115,7 +116,7 @@ This drill was run during Slice 2.3, and the counts matched the live database. T
 - [ ] `NODE_ENV=production`, a strong `JWT_SECRET`, HTTPS in front, `TRUST_PROXY` set.
 - [ ] API connects as the non-owner role (section 4).
 - [ ] `API_DOCS` left off (default), or deliberately enabled.
-- [ ] Code runner off (enforced). Practical assessments show as unavailable until a separately approved, isolated runner host exists; a container on the API host's Docker daemon is not a production sandbox.
+- [ ] Code runner: `lambda`, and only after the trial in [JUDGE_ON_AWS.md](JUDGE_ON_AWS.md) has passed. Without it assessments, hiring and work with code show as unavailable; a container on the API host's Docker daemon is not a production sandbox.
 - [ ] Backups scheduled, and a restore drill done.
 - [ ] One API instance only: rate limits and runner slots are in memory per process (see SECURITY_REVIEW.md, S4).
 - [ ] Operator role grants through `npm --prefix backend run role:grant -- <email> <ROLE>` (audited).

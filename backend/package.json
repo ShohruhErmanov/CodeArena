@@ -23,10 +23,14 @@
     "test": "vitest run",
     "test:integration": "npm run build && vitest run --config vitest.integration.config.ts",
     "test:all": "npm run test && npm run test:integration",
+    "judge:build": "npm run build && node dist/scripts/build-judge-function.js",
+    "judge:check": "vitest run --config vitest.judge.config.ts",
+    "judge:check:aws": "node --env-file=.env node_modules/vitest/vitest.mjs run --config vitest.judge.config.ts",
     "role:grant": "node --env-file=.env dist/scripts/grant-role.js",
     "admin:ensure": "node --env-file=.env dist/scripts/ensure-dev-admin.js"
   },
   "dependencies": {
+    "@aws-sdk/client-lambda": "3.1198.0",
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",
     "@nestjs/jwt": "12.0.5",

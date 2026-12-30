@@ -20,10 +20,12 @@ export interface AppConfig {
   authRateLimit: number;
   /** Express "trust proxy" setting, so client IPs are correct behind a reverse proxy. */
   trustProxy: boolean | number;
-  /** "docker": practical assessments run in a sandbox container; "disabled": they are reported unavailable. */
-  codeRunner: "docker" | "disabled";
+  /** Where players' code runs: "docker" on this machine (never in production), "lambda" in AWS, "disabled" nowhere. */
+  codeRunner: "docker" | "lambda" | "disabled";
   /** Sandbox image, pinned by digest. */
   codeRunnerImage: string;
+  /** The AWS Lambda function of the "lambda" runner; null for the others. */
+  judgeFunction: { region: string; name: string } | null;
   /** CA Coins every account is opened with, once. */
   startingBalance: number;
 }
@@ -64,7 +66,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (typeof trustProxy === "number" && !Number.isInteger(trustProxy)) throw new ConfigError("TRUST_PROXY must be true, false or a hop count");
 
   const codeRunner = (env.CODE_RUNNER ?? (nodeEnv === "production" ? "disabled" : "docker")) as AppConfig["codeRunner"];
-  if (codeRunner !== "docker" && codeRunner !== "disabled") throw new ConfigError("CODE_RUNNER must be docker or disabled");
+  if (!["docker", "lambda", "disabled"].includes(codeRunner)) throw new ConfigError("CODE_RUNNER must be docker, lambda or disabled");
+  let judgeFunction: AppConfig["judgeFunction"] = null;
+  if (codeRunner === "lambda") {
+    const region = env.AWS_REGION ?? "";
+    const name = env.JUDGE_FUNCTION ?? "";
+    if (!/^[a-z]{2}(-[a-z]+)+-\d$/.test(region)) throw new ConfigError("CODE_RUNNER=lambda needs AWS_REGION, for example eu-central-1");
+    if (!/^[\w:-]{1,170}$/.test(name)) throw new ConfigError("CODE_RUNNER=lambda needs JUDGE_FUNCTION, the name of the function");
+    judgeFunction = { region, name };
+  }
   const codeRunnerImage = env.CODE_RUNNER_IMAGE ?? DEFAULT_RUNNER_IMAGE;
   if (!/^[a-z0-9./_-]+(:[\w.-]+)?(@sha256:[a-f0-9]{64})?$/.test(codeRunnerImage)) throw new ConfigError("CODE_RUNNER_IMAGE is not a valid image reference");
 
@@ -82,9 +92,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     corsOrigins: (env.CORS_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),
     authRateLimit,
     trustProxy,
-    // No independently approved production sandbox is available in this deployment.
-    codeRunner: nodeEnv === "production" ? "disabled" : codeRunner,
+    // Containers share the kernel of the machine they run on, so strangers' code never runs in them in production.
+    codeRunner: nodeEnv === "production" && codeRunner === "docker" ? "disabled" : codeRunner,
     codeRunnerImage,
+    judgeFunction,
     startingBalance,
   };
 }

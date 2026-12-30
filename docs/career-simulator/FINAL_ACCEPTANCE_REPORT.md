@@ -137,7 +137,7 @@ The player is put at each place, so stairs, lifts and doors on the way are not p
 
 ## Open
 
-1. **D4, a code sandbox for production.** Blocks the release of Phases 3 to 6 and 8.
+1. **D4, a code sandbox for production.** Blocks the release of Phases 3 to 6 and 8. Written for AWS Lambda after the audit, not yet tried there: `docs/phase-3/JUDGE_ON_AWS.md`.
 2. Why standing in the city became slower; the second of standstill at the first visit to a home.
 3. Not checked: attacks on a deployed server, a real phone, a weak or 60 Hz computer, a screen reader, browsers other than Chromium, the way up to Middle in a browser, many players at once.
 4. Have the Russian texts read by a native speaker.

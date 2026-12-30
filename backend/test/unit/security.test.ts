@@ -75,6 +75,11 @@ describe("loadConfig", () => {
     expect(loadConfig(production)).toMatchObject({ apiDocs: false, codeRunner: "disabled" });
     // Even an explicit CODE_RUNNER=docker cannot enable execution in production.
     expect(loadConfig({ ...production, CODE_RUNNER: "docker", API_DOCS: "true" })).toMatchObject({ apiDocs: true, codeRunner: "disabled" });
+    // The function in AWS may run there, once it is named in full.
+    const lambda = { ...production, CODE_RUNNER: "lambda", AWS_REGION: "eu-central-1", JUDGE_FUNCTION: "codearena-judge" };
+    expect(loadConfig(lambda)).toMatchObject({ codeRunner: "lambda", judgeFunction: { region: "eu-central-1", name: "codearena-judge" } });
+    expect(() => loadConfig({ ...lambda, AWS_REGION: undefined })).toThrow("AWS_REGION");
+    expect(() => loadConfig({ ...lambda, JUDGE_FUNCTION: "a b" })).toThrow("JUDGE_FUNCTION");
   });
 
   it("never includes secret values in error messages", () => {

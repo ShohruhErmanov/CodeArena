@@ -1,0 +1,160 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: CodeArena - the function that runs players' code (docs/phase-3/JUDGE_ON_AWS.md)
+
+Parameters:
+  Bucket:
+    Type: String
+    Description: The bucket with the two archives of `npm run judge:build`
+  FunctionKey:
+    Type: String
+    Description: Key of function.zip in the bucket. A new key deploys a new version.
+  LibrariesKey:
+    Type: String
+    Description: Key of libraries.zip in the bucket
+  FunctionName:
+    Type: String
+    Default: codearena-judge
+  ReservedConcurrency:
+    Type: Number
+    Default: 0
+    Description: Most runs at the same time; 0 sets no limit of its own. A new account may be too small to reserve any.
+  MonthlyBudget:
+    Type: Number
+    Default: 10
+    Description: Dollars a month. A mail is sent at 50% and 100%; nothing is switched off.
+  AlarmEmail:
+    Type: String
+    Description: Where the spending alarm goes
+
+Conditions:
+  Reserve: !Not [!Equals [!Ref ReservedConcurrency, 0]]
+
+Resources:
+  # A network without a way out: no internet gateway, no NAT, no name server.
+  Network:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.77.0.0/16
+      EnableDnsSupport: false
+      EnableDnsHostnames: false
+  SubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Network
+      CidrBlock: 10.77.0.0/20
+      AvailabilityZone: !Select [0, !GetAZs ""]
+  SubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Network
+      CidrBlock: 10.77.16.0/20
+      AvailabilityZone: !Select [1, !GetAZs ""]
+  NoTraffic:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Nothing in, nothing out
+      VpcId: !Ref Network
+      # Without any rule here CloudFormation would leave the default one, which allows everything out.
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 1
+          ToPort: 1
+          CidrIp: 127.0.0.1/32
+
+  Log:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${FunctionName}
+      RetentionInDays: 14
+
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: log-and-network
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt Log.Arn
+              # Lambda itself needs these to put the function into the network ...
+              - Effect: Allow
+                Action:
+                  - ec2:CreateNetworkInterface
+                  - ec2:DescribeNetworkInterfaces
+                  - ec2:DescribeSubnets
+                  - ec2:DeleteNetworkInterface
+                  - ec2:AssignPrivateIpAddresses
+                  - ec2:UnassignPrivateIpAddresses
+                Resource: "*"
+              # ... and the code inside the function may use none of them, nor anything else.
+              - Effect: Deny
+                NotAction: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: "*"
+                Condition:
+                  ArnEquals:
+                    lambda:SourceFunctionArn: !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${FunctionName}
+
+  Libraries:
+    Type: AWS::Lambda::LayerVersion
+    Properties:
+      LayerName: !Sub ${FunctionName}-libraries
+      CompatibleRuntimes: [nodejs22.x]
+      Content: { S3Bucket: !Ref Bucket, S3Key: !Ref LibrariesKey }
+
+  Judge:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Ref FunctionName
+      Runtime: nodejs22.x
+      Handler: index.handler
+      Code: { S3Bucket: !Ref Bucket, S3Key: !Ref FunctionKey }
+      Layers: [!Ref Libraries]
+      Role: !GetAtt Role.Arn
+      # One full processor. A run ends after 15 s, the function after 20.
+      MemorySize: 1769
+      Timeout: 20
+      # Every player gets virtual machines of their own. This can only be set when the function is created.
+      TenancyConfig: { TenantIsolationMode: PER_TENANT }
+      ReservedConcurrentExecutions: !If [Reserve, !Ref ReservedConcurrency, !Ref AWS::NoValue]
+      VpcConfig:
+        SubnetIds: [!Ref SubnetA, !Ref SubnetB]
+        SecurityGroupIds: [!Ref NoTraffic]
+
+  # The API's account: it can call this one function and nothing else. Its key is made by hand, so that it is in no file.
+  Caller:
+    Type: AWS::IAM::User
+    Properties:
+      Policies:
+        - PolicyName: call-the-judge
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt Judge.Arn
+
+  Budget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref MonthlyBudget, Unit: USD }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref AlarmEmail }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref AlarmEmail }]
+
+Outputs:
+  Region: { Value: !Ref AWS::Region }
+  Function: { Value: !Ref Judge }
+  CallerName: { Value: !Ref Caller }

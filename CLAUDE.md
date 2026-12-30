@@ -125,6 +125,8 @@ at a time); never send expected outputs into the code sandbox. Practical assessm
 through `RunSlots` (2 running, 8 queued, 1 per user) and a practical attempt is claimed (`scoring_started_at`) before it
 runs; containers run with `--init` and an in-container `timeout -s KILL`, and the API kills old `codearena-judge-*`
 containers on startup. Back up the dev DB (`pg_dump -Fc` into the git-ignored `backups/`) before applying migrations to it.
+Production runs players' code in AWS Lambda (2026-12-29, `docs/phase-3/JUDGE_ON_AWS.md`; not yet tried in AWS, so production stays without a runner): `runner/judge-function.ts` (Node.js only, no imports), `lambda-runner.ts`,
+`infra/judge/template.yaml`. After changing a harness, a grader or a library run `npm --prefix backend run judge:build` and `judge:check`. `docker` never runs in production.
 Projects (`backend/src/modules/projects`): owner routes lock `projects` by id and `owner_id` and answer 404 for others' rows; mentors
 review the frozen submission snapshot, never their own projects; a decision grants nothing (career wiring is Slice 3.2); the
 server never fetches submitted links; `project_reviews`, `project_events` and decided submissions are immutable in the database.

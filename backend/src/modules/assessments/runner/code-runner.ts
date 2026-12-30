@@ -57,8 +57,8 @@ export abstract class CodeRunner {
 
 /** Exit code of a container killed by SIGKILL: out of memory, or the time limit. */
 export const KILLED_EXIT_CODE = 137;
-const MAX_OUTPUT_BYTES = 64 * 1024;
-const WALL_CLOCK_MS = 15_000;
+export const MAX_OUTPUT_BYTES = 64 * 1024;
+export const WALL_CLOCK_MS = 15_000;
 /** Hard limit inside the container, a little above the API's wall clock: it fires only if the API never kills the run. */
 export const CONTAINER_LIMIT_SECONDS = WALL_CLOCK_MS / 1000 + 5;
 /** After `docker kill`, how long a slot waits for the container to exit before it is freed anyway. */
@@ -95,7 +95,7 @@ export function parseRunnerOutput(stdout: string, expectedCount: number): RunOut
   return { kind: "ok", results };
 }
 
-const DEFAULT_LIMITS: SandboxLimits = { memoryMb: 128, cpus: 0.5 };
+export const DEFAULT_LIMITS: SandboxLimits = { memoryMb: 128, cpus: 0.5 };
 
 /** Isolation flags for every sandbox container. Changing these changes the security boundary. */
 const isolationFlags = ({ memoryMb, cpus }: SandboxLimits): string[] => [
@@ -147,6 +147,27 @@ export function staleContainerIds(inspectOutput: string, now: number): string[] 
     .map(([id]) => id!);
 }
 
+/** A runner that really executes programs. Assessments are one program among others. */
+export abstract class SandboxCodeRunner extends CodeRunner {
+  readonly available = true;
+
+  async run(job: RunJob): Promise<RunOutcome> {
+    const outcome = await this.runProgram({ harness: HARNESS_SOURCE, input: sandboxInput(job), owner: job.owner });
+    switch (outcome.kind) {
+      case "busy":
+      case "timeout":
+        return outcome;
+      case "output-limit":
+        return { kind: "runner-error", message: "Output limit exceeded" };
+      case "unavailable":
+        return { kind: "runner-error", message: "The code runner is unavailable" };
+      case "exited":
+        if (outcome.code === KILLED_EXIT_CODE) return { kind: "runner-error", message: "Memory, process or time limit exceeded" };
+        return parseRunnerOutput(outcome.stdout, job.inputs.length);
+    }
+  }
+}
+
 /** A started run: its result, and when its container process has really ended. */
 interface Execution {
   outcome: Promise<ProgramOutcome>;
@@ -166,8 +187,7 @@ interface Execution {
  * process never evaluates submitted code.
  */
 @Injectable()
-export class DockerCodeRunner extends CodeRunner implements OnApplicationBootstrap {
-  readonly available = true;
+export class DockerCodeRunner extends SandboxCodeRunner implements OnApplicationBootstrap {
   private readonly logger = new Logger("DockerCodeRunner");
   private readonly slots = new RunSlots(MAX_CONCURRENT, MAX_QUEUED, MAX_PER_OWNER);
 
@@ -184,22 +204,6 @@ export class DockerCodeRunner extends CodeRunner implements OnApplicationBootstr
     void this.sweepOrphans().catch((error: unknown) =>
       this.logger.warn(`Orphan sweep skipped: ${error instanceof Error ? error.message : String(error)}`),
     );
-  }
-
-  async run(job: RunJob): Promise<RunOutcome> {
-    const outcome = await this.runProgram({ harness: HARNESS_SOURCE, input: sandboxInput(job), owner: job.owner });
-    switch (outcome.kind) {
-      case "busy":
-      case "timeout":
-        return outcome;
-      case "output-limit":
-        return { kind: "runner-error", message: "Output limit exceeded" };
-      case "unavailable":
-        return { kind: "runner-error", message: "The code runner is unavailable" };
-      case "exited":
-        if (outcome.code === KILLED_EXIT_CODE) return { kind: "runner-error", message: "Memory, process or time limit exceeded" };
-        return parseRunnerOutput(outcome.stdout, job.inputs.length);
-    }
   }
 
   async runProgram(job: ProgramJob): Promise<ProgramOutcome> {

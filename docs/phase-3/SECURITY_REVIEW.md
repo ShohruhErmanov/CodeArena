@@ -37,7 +37,7 @@ This is the living list of security and data-integrity findings for Phase 3. Eac
 | Image | Pinned by digest, `--pull never` |
 | Data entering the container | Only code, function name, inputs and per-call timeout. Expected outputs and the user id never enter; comparison happens in the API |
 | Admission | 2 running, 8 queued, 1 per user; a slot is held until its container has exited; the attempt is claimed before a run and only its owner releases the claim |
-| Production | Forced off. A dedicated, isolated runner host needs its own approved security design |
+| Production | Never in Docker. AWS Lambda is chosen and written but not yet tried in AWS: [JUDGE_ON_AWS.md](JUDGE_ON_AWS.md) |
 
 ## Endpoint checklist for new slices
 
