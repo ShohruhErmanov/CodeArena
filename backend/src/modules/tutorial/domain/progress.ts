@@ -38,7 +38,8 @@ export function missionViews(rows: readonly MissionRow[], phase = CURRENT_PHASE)
     else if (opens > phase) state = "CLOSED";
     else state = open ? (row ? "IN_PROGRESS" : "AVAILABLE") : "LOCKED";
     if (!finished) open = false;
-    return { code, steps, reward, phase: opens, step: Math.min(row?.step ?? 0, steps.length), state, completedAt: row?.completedAt ?? null };
+    // A mission begun when it had more steps waits at its last one now.
+    return { code, steps, reward, phase: opens, step: Math.min(row?.step ?? 0, finished ? steps.length : steps.length - 1), state, completedAt: row?.completedAt ?? null };
   });
 }
 

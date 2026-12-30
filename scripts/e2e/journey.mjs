@@ -45,6 +45,15 @@ const inCity = async () => {
   await p.go("/?debug");
   await p.until("the city", `!!window.__codearena && !!document.querySelector('[aria-label="Open the city map"]') && !document.querySelector("[aria-busy=true]")`, 120_000);
   await p.sleep(3000);
+  // The guide calls about a mission that has just opened.
+  if (await p.has("button", "Let's go")) await p.click("button", "Let's go");
+};
+/** The guide's call before a mission: read, and put away. */
+const call = async (title) => {
+  await p.until(`the guide's call “${title}”`, `(document.querySelector("[role=dialog] h3")?.innerText ?? "") === ${JSON.stringify(title)}`, 20_000);
+  await p.sleep(400);
+  if (options.shots) await p.shot(`call-${title.toLowerCase().replace(/\W+/g, "-")}`);
+  await p.click("button", "Let's go");
 };
 const prompt = (words) => p.until(`the prompt “${words}”`, `document.body.innerText.includes(${JSON.stringify(words)})`, 20_000);
 const drag = async (by) => {
@@ -55,15 +64,21 @@ const drag = async (by) => {
   }
   await p.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 600 + by, y: 450, button: "left", clickCount: 1 });
 };
-const walk = async (ms) => {
-  await p.keyDown("w");
+const walk = async (ms, key = "w") => {
+  await p.keyDown(key);
   await p.sleep(ms);
-  await p.keyUp("w");
+  await p.keyUp(key);
   await p.sleep(700);
 };
 
 const { ASSESSMENTS } = await world.read("prisma/seed-data/skills.ts");
 const { CAREER_QUIZ } = await world.read("src/config/tutorial.ts");
+const { SOLUTIONS } = await world.read("test/unit/practice-solutions.ts");
+const { LOCATIONS_BY_ID } = await world.readSite("features/locations/registry/locations.ts");
+const [LESSON, DEPOT, CAFE] = ["frontend-lesson-1", "courier-depot", "city-cafe"].map((place) => LOCATIONS_BY_ID.get(place).point);
+/** The middle of the starter flat. */
+const { center: [homeX, homeZ] } = (await world.readSite("features/interiors/sites.ts")).siteOf("starter-home");
+const HOME = { x: homeX, z: homeZ };
 const recruitment = await world.read("src/modules/recruitment/content/index.ts");
 const { solutionOf } = await world.read("test/unit/recruitment-solutions.ts");
 const { dayOf, questionsOf } = await world.read("src/modules/employment/content/index.ts");
@@ -107,60 +122,85 @@ try {
     await p.until("the city's address", "location.pathname === '/'");
     return "the form made the account and led to the city";
   });
-  await step(2, "Enter the city", async () => {
-    await inCity();
-    const before = await p.spot();
-    await walk(4800);
-    const after = await p.spot();
-    expect(Math.hypot(after.x - before.x, after.z - before.z) > 6, "the character walks with W");
-    return `walked ${Math.hypot(after.x - before.x, after.z - before.z).toFixed(1)} m`;
+  await step(2, "Wake up at home", async () => {
+    await p.go("/?debug");
+    await call("Your first morning");
+    const { x, z } = await p.spot();
+    expect(Math.abs(x - HOME.x) < 3.6 && Math.abs(z - HOME.z) < 3, `inside the flat, not at ${x}, ${z}`);
+    await p.shot("02-home");
+    // Six metres in a small room: to and fro.
+    for (const key of ["s", "w", "s", "w", "s"]) await walk(900, key);
+    await mission("Look around");
+    return "the new player stands in their own flat, the guide calls, W and S walk";
   });
   await step(3, "Character, Junior role, home and starting money", async () => {
     expect((await wallet()) === 5000, "5,000 CA Coins at the start");
     await drag(300);
     await drag(-300);
-    await mission("Talk to the guide");
-    // Between the scooter and the guide, nearer to the guide.
-    await p.stand(1.5, 19.9, Math.PI);
-    await prompt("City guide");
-    await p.press("e");
-    for (let i = 0; i < 3; i += 1) await p.click("button", "Next", { exact: true });
-    await p.press("Escape");
-    await p.click("button", "Open the city map");
-    await p.sees("Your Home");
-    await p.sleep(1200);
-    await p.press("Escape");
-    await mission("Your own home");
-    await p.stand(-45.35, -203.4, 0);
-    await p.sleep(3500);
-    await p.press("e");
+    await call("Your own home");
     await mission("Sit down at your computer");
-    await p.sleep(1500);
+    // At the door, facing the desk.
+    await p.stand(HOME.x + 1.9, HOME.z + 1, Math.PI);
+    await p.sleep(700);
+    await p.shot("03-marker");
     await walk(1300);
     await p.press("e");
     await p.sees("What would you like to open?");
-    await p.click("button", "Profile", { exact: true });
+    await p.click("button", "Profile Now");
     const profile = await p.until("the profile", `(document.querySelector("dl")?.innerText ?? "").includes("Junior Developer") && document.querySelector("dl").innerText.replace(/\\n+/g, " / ")`);
     expect(/Starter flat/.test(profile), "the starter flat");
-    await p.click("button", "Wallet", { exact: true });
+    await p.click("button", "Wallet Now");
     await p.sees("Welcome to the city");
-    await p.click("button", "Belongings", { exact: true });
+    await p.click("button", "Belongings Now");
     await p.sleep(1000);
     return `5,000 coins; ${profile}`;
   });
-  await step(4, "Introduction and career path", async () => {
-    await mission("How a career works");
+  await step(4, "Career path, the city and its guide, the first lesson", async () => {
+    await p.sees("Read the career path");
+    await p.shot("04-computer");
     await p.click("button", "Career path", { nth: 0 });
     await p.click("button", "I have read it");
     for (const { code, answer } of CAREER_QUIZ) await p.pick(code, answer);
     await p.click("button", "Check my answers");
-    await mission("Where developers work");
+    await p.sees("Go out: walk to the door");
     await p.press("Escape");
-    await p.sleep(3000);
-    return "guide, map, home and three questions done; the next mission leads to the companies";
+    await call("Out into the city");
+    await p.stand(HOME.x + 2.5, HOME.z + 2.2, 0);
+    await p.sleep(700);
+    await p.press("e");
+    await mission("Open the city map");
+    await p.sleep(1500);
+    await p.shot("04-outside");
+    await p.click("button", "Open the city map");
+    await p.sees("Your Home");
+    await p.sleep(1200);
+    await p.press("Escape");
+    await mission("Talk to the guide");
+    await p.sleep(1500);
+    await p.shot("04-way");
+    // Beside the guide, away from the scooter.
+    await p.stand(1.5, 19.9, Math.PI);
+    await prompt("City guide");
+    await p.press("e");
+    for (let i = 0; i < 3; i += 1) await p.click("button", "Next", { exact: true });
+    await call("Your first lesson");
+    await p.stand(...LESSON, Math.PI);
+    await mission("Solve your first practice challenge");
+    await p.click("link", "Open the page");
+    await p.sees("Read the lesson, write the code");
+    await p.go("/practice/frontend/html-first-document");
+    await p.write(SOLUTIONS["html-first-document"].html);
+    await p.click("button", "Check", { exact: true });
+    await p.sees("Mission complete: Your first lesson");
+    return "three questions, the way out, the map, the guide on the plaza and a first solved challenge";
   });
   await step(5, "Visit an IT company", async () => {
     await inCity();
+    await mission("Courier Depot");
+    await p.stand(...DEPOT, Math.PI);
+    await mission("City Café");
+    await p.stand(...CAFE, Math.PI);
+    await call("Where developers work");
     await p.stand(58.5, 66.4, Math.PI);
     await mission("Innovation Hub");
     await p.sleep(2500);
@@ -176,7 +216,7 @@ try {
     await p.stand(56, -41.5, Math.PI);
     await mission("Cloud Data Center");
     await p.stand(90, -40.5, Math.PI);
-    await mission("Prepare your CV");
+    await call("Prove two skills");
     return "talked at the reception, read the company's page, saw two more buildings";
   });
   await step(6, "Browse vacancies", async () => {
@@ -191,6 +231,7 @@ try {
     await assessment("html-css");
     await assessment("javascript");
     await p.go("/career/cv");
+    await p.sees("Say what you are looking for and choose the skills");
     await p.type("What you are looking for", "I build small, careful web pages and want to learn how a team ships them every week.");
     await p.click("button", "HTML & CSS", { exact: true });
     await p.click("button", "JavaScript", { exact: true });

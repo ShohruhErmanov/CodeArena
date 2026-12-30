@@ -20,7 +20,11 @@ interface InteriorState {
   targetId: InteriorId | null;
   /** The last attempt failed: the building's door says so. */
   failed: boolean;
+  /** The room is built under the loading screen of the city: the player begins in it. */
+  starting: boolean;
   enter: (id: InteriorId) => void;
+  /** Begins in a room, instead of coming in from the street. */
+  begin: (id: InteriorId) => void;
   leave: () => void;
   /** The scene has drawn the other side. */
   ready: () => void;
@@ -53,11 +57,20 @@ export const useInteriorStore = create<InteriorState>()((set, get) => {
     phase: "idle",
     targetId: null,
     failed: false,
+    starting: false,
     enter: (id) => go(id),
+    begin: (id) => {
+      if (get().phase !== "idle" || get().insideId) return;
+      useInteractionStore.getState().close();
+      useInteractionStore.getState().setNearby(null);
+      setInputEnabled(false);
+      set({ phase: "loading", insideId: id, targetId: id, failed: false, starting: true });
+      after(LOAD_TIMEOUT_MS, () => get().fail());
+    },
     leave: () => go(null),
     ready: () => {
       if (get().phase !== "loading") return;
-      set({ phase: "opening" });
+      set({ phase: "opening", starting: false });
       after(FADE_MS, () => {
         set({ phase: "idle" });
         setInputEnabled(true);
@@ -74,7 +87,7 @@ export const useInteriorStore = create<InteriorState>()((set, get) => {
       useComputerStore.getState().reset();
       if (get().phase === "idle" && get().insideId === null) return;
       clearTimeout(timer);
-      set({ insideId: null, targetId: null, phase: "idle" });
+      set({ insideId: null, targetId: null, phase: "idle", starting: false });
       if (!inputStore.getState().enabled && useInteractionStore.getState().openId === null) setInputEnabled(true);
     },
   };

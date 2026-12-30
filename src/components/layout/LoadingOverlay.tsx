@@ -1,5 +1,7 @@
 import { useProgress } from "@react-three/drei";
 import { useEffect, useState } from "react";
+import { startAtHome } from "@/features/career/startAtHome";
+import { useInteriorStore } from "@/features/interiors/interiorStore";
 import { useWorldStore } from "@/features/world/store/worldStore";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./BrandMark";
@@ -12,6 +14,7 @@ const SHADER_PATIENCE = 6000;
  * Covers the canvas until the scene is mounted, the tower and the player have settled (loaded or failed) and the shaders
  * for them are compiled. Progress comes from three's loading manager via drei's useProgress, so it reflects real files,
  * not a timer; the last tenth belongs to the shaders, so the bar is never full while there is work left.
+ * A new player begins at home: then it stays until that room is there as well.
  */
 export function LoadingOverlay() {
   const t = useT();
@@ -26,10 +29,14 @@ export function LoadingOverlay() {
   // Later materials compile while the player is already in the city: that does not bring the screen back.
   const [opened, setOpened] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setOpened(modelsReady), modelsReady && compiling ? SHADER_PATIENCE : 0);
+    const timer = setTimeout(() => {
+      if (modelsReady && !useWorldStore.getState().cityOpen) startAtHome();
+      setOpened(modelsReady);
+    }, modelsReady && compiling ? SHADER_PATIENCE : 0);
     return () => clearTimeout(timer);
   }, [modelsReady, compiling]);
-  const done = modelsReady && opened;
+  const starting = useInteriorStore((s) => s.starting);
+  const done = modelsReady && opened && !starting;
   // For the browser's performance tools and scripts/perf: how long the models and then the shaders took.
   useEffect(() => void (modelsReady && performance.mark("codearena:models")), [modelsReady]);
   useEffect(() => void (done && performance.mark("codearena:open")), [done]);
@@ -60,6 +67,8 @@ export function LoadingOverlay() {
       ? t("world.startingRenderer")
       : errors.length > 0
         ? t("world.assetsFailed")
+        : starting
+          ? t("career.home.starting")
         : modelsReady
           ? t("world.preparingShaders")
           : towerStatus === "loading"

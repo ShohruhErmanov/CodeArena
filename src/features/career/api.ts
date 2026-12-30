@@ -15,10 +15,12 @@ export interface CareerIdentity {
 
 /** Mission and step codes of backend/src/config/tutorial.ts (compared in tests/career-config.test.ts). */
 export type MissionCode =
-  | "welcome" | "visit-home" | "understand-career" | "explore-companies" | "prepare-application" | "apply" | "first-assessment" | "interview" | "first-offer" | "first-working-day";
+  | "welcome" | "visit-home" | "understand-career" | "into-the-city" | "first-lesson" | "city-life" | "explore-companies" | "prove-skills" | "prepare-application" | "apply" | "first-assessment"
+  | "interview" | "first-offer" | "first-working-day" | "first-sprint" | "first-salary" | "getting-ahead";
 export type StepCode =
-  | "move" | "look" | "talk-guide" | "open-map" | "go-home" | "use-computer" | "open-profile" | "open-wallet" | "open-inventory" | "read-path" | "quiz"
-  | "visit-company-hq" | "visit-innovation-hub" | "visit-cloud-data-center" | "write-cv" | "submit-application" | "finish-assessment" | "finish-interview" | "answer-offer" | "finish-onboarding";
+  | "move" | "look" | "use-computer" | "open-profile" | "open-wallet" | "open-inventory" | "read-path" | "quiz" | "leave-home" | "open-map" | "talk-guide"
+  | "visit-frontend-campus" | "solve-challenge" | "visit-courier-depot" | "visit-city-cafe" | "prove-skill" | "prove-second-skill"
+  | "start-sprint" | "finish-ticket" | "get-paid" | "open-growth" | "open-homes" | "visit-company-hq" | "visit-innovation-hub" | "visit-cloud-data-center" | "write-cv" | "submit-application" | "finish-assessment" | "finish-interview" | "answer-offer" | "finish-onboarding";
 export type MissionState = "CLOSED" | "LOCKED" | "AVAILABLE" | "IN_PROGRESS" | "COMPLETED" | "SKIPPED";
 export interface Mission {
   code: MissionCode;

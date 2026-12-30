@@ -9,7 +9,7 @@ here is entered from there: reception, "About this building", "Enter the office"
 in front of the door. If the model's rooms cannot be loaded, **E** at the door enters this office directly.
 
 Since 2026-12-26 a third room uses this system: the starter home (`plans/starterHome.ts`, place from `sites.ts`, no team), whose computer opens the
-player's own programs instead of a practice (`docs/career-simulator/PHASE_1_NEW_PLAYER.md`). Since 2026-12-29 there are four homes, see "Homes" below.
+player's own programs instead of a practice (`docs/career-simulator/PHASE_1_NEW_PLAYER.md`). A new player begins in it, at the plan's `wake`. Since 2026-12-29 there are four homes, see "Homes" below.
 
 ## For the player
 

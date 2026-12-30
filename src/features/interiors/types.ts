@@ -126,6 +126,8 @@ export interface InteriorPlan {
   /** Soft light from above and below, and how much of the sky's reflections comes in. */
   ambient: { sky: string; ground: string; intensity: number; environment: number };
   entry: { x: number; z: number };
+  /** Beside the bed: where a new player begins. Without it, at the door. */
+  wake?: { x: number; z: number };
   spots: readonly Spot[];
   /** Solids that are not furniture or slabs (server racks). */
   racks: readonly { x: number; z: number; rot: number }[];

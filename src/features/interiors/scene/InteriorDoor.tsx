@@ -3,11 +3,13 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import type { CollisionWorld } from "@/features/character/physics/collision";
 import type { CharacterRuntime } from "@/features/character/runtime";
 import { teleportCharacter } from "@/features/character/runtimeStore";
+import { currentStep, useCareerStore } from "@/features/career/store";
 import { leaveAtOnce } from "@/features/company-interiors/systems/interiorLoop";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
 import { assetUrl, MODEL_ASSETS } from "@/three/loaders/assetRegistry";
 import { useManagedGLTF } from "@/three/loaders/useManagedGLTF";
+import { bringScooter } from "@/features/scooter/systems/scooterLoop";
 import { useInteriorStore } from "../interiorStore";
 import { planOf } from "../homes";
 import { hasInterior, INTERIORS } from "../plans";
@@ -36,11 +38,16 @@ export function InteriorDoor({ runtime, city, inside, exploring }: InteriorDoorP
       const plan = INTERIORS[inside];
       // The Node.js Building has rooms behind its door as well: whoever comes from there has left them now.
       leaveAtOnce(runtime);
-      teleportCharacter(interiorWorld(inside), ...toWorld(plan, plan.entry.x, plan.entry.z), Math.PI);
+      const at = (useInteriorStore.getState().starting && plan.wake) || plan.entry;
+      teleportCharacter(interiorWorld(inside), ...toWorld(plan, at.x, at.z), Math.PI);
     } else if (!inside && bodyIn) {
       const { x, z } = runtime.character;
       // Fast travel may already have taken the player elsewhere.
-      if (isInRoom(bodyIn, x, z)) teleportCharacter(city, ...LOCATIONS_BY_ID.get(bodyIn)!.point, 0);
+      if (isInRoom(bodyIn, x, z)) {
+        teleportCharacter(city, ...LOCATIONS_BY_ID.get(bodyIn)!.point, 0);
+        // A new player leaves home for the first time: the way to the plaza is long, so the scooter waits at the door.
+        if (currentStep(useCareerStore.getState().tutorial) === "leave-home") bringScooter(city, runtime.character);
+      }
     }
     bodyIn = inside;
     framesOutside.current = 0;

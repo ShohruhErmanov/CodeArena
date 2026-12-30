@@ -19,7 +19,7 @@ export function GuideTalk() {
   // Decided when the talk begins: finishing the introduction moves the mission on.
   const [first] = useState(() => {
     const now = currentStep(useCareerStore.getState().tutorial);
-    return now === "move" || now === "look" || now === "talk-guide";
+    return now === "talk-guide";
   });
   const [line, setLine] = useState(0);
   const introducing = signedIn && first && line < INTRO.length;
@@ -29,8 +29,11 @@ export function GuideTalk() {
     : step ? t("career.guide.now", { step: t(`career.steps.${step}`) }) : t("career.guide.finished");
   const target = introducing || !signedIn ? null : objectiveOf(step);
   const next = () => {
-    if (line === INTRO.length - 1) note("talk-guide");
     setLine(line + 1);
+    if (line < INTRO.length - 1) return;
+    note("talk-guide");
+    // What comes next is said in the briefing of the next mission.
+    close();
   };
   return (
     <>

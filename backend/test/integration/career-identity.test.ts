@@ -82,19 +82,25 @@ describe("tutorial", () => {
 
   it("counts steps in their order, once each, and keeps them for the next visit", async () => {
     const { client, user } = await registeredClient(baseUrl, "life");
-    expect((await step(client, "welcome", "open-map")).body.error?.code).toBe("TUTORIAL_STEP_ORDER");
+    expect((await step(client, "welcome", "look")).body.error?.code).toBe("TUTORIAL_STEP_ORDER");
     const sent = await Promise.all(Array.from({ length: 5 }, () => step(client, "welcome", "move")));
     expect(sent.map((r) => r.status)).toEqual(Array(5).fill(200));
-    await step(client, "welcome", "look");
     const elsewhere = new ApiClient(baseUrl);
     await elsewhere.post("/auth/login", { email: user.email, password: user.password });
-    expect(await mission(elsewhere, "welcome")).toMatchObject({ step: 2, state: "IN_PROGRESS" });
+    expect(await mission(elsewhere, "welcome")).toMatchObject({ step: 1, state: "IN_PROGRESS" });
   });
 
   it("keeps later missions shut", async () => {
     const { client } = await registeredClient(baseUrl, "life");
-    expect((await step(client, "visit-home", "go-home")).body.error?.code).toBe("TUTORIAL_MISSION_CLOSED");
-    for (const m of ["welcome", "visit-home", "understand-career", "explore-companies"]) await play(client, m);
+    expect((await step(client, "visit-home", "use-computer")).body.error?.code).toBe("TUTORIAL_MISSION_CLOSED");
+    for (const m of ["welcome", "visit-home", "understand-career", "into-the-city"]) await play(client, m);
+    // Nobody has learnt anything yet, whatever the client says.
+    await step(client, "first-lesson", "visit-frontend-campus");
+    expect((await step(client, "first-lesson", "solve-challenge")).body.error?.code).toBe("TUTORIAL_NOT_PROVEN");
+    await client.post("/tutorial/missions/first-lesson/skip");
+    for (const m of ["city-life", "explore-companies"]) await play(client, m);
+    expect((await step(client, "prove-skills", "prove-skill")).body.error?.code).toBe("TUTORIAL_NOT_PROVEN");
+    await client.post("/tutorial/missions/prove-skills/skip");
     // Steps of the job search count when the records show them, not when the client says so.
     expect(await tutorial(client)).toMatchObject({ current: "prepare-application", ready: false });
     expect((await step(client, "prepare-application", "write-cv")).body.error?.code).toBe("TUTORIAL_NOT_PROVEN");
@@ -138,7 +144,7 @@ describe("tutorial", () => {
     expect((await client.post<Tutorial>("/tutorial/skip")).body.data!.current).toBeNull();
     expect(await balance(client)).toBe(START);
     // Every mission can be played by now, so ending the tutorial skips them all.
-    expect((await tutorial(client)).missions.map((m) => m.state)).toEqual(Array(10).fill("SKIPPED"));
+    expect((await tutorial(client)).missions.map((m) => m.state)).toEqual(TUTORIAL.map(() => "SKIPPED"));
     await client.post("/tutorial/missions/understand-career/replay");
     await play(client, "understand-career");
     expect(await balance(client)).toBe(START + 250);
@@ -159,7 +165,7 @@ describe("tutorial", () => {
       expect((await client.post("/tutorial/missions/welcome/steps", { step: "move", ...extra })).body.error?.code).toBe("VALIDATION_FAILED");
     }
     client.language = "uz";
-    expect((await step(client, "welcome", "open-map")).body.error?.message).toBe("Avval oldingi qadamlarni bajaring");
+    expect((await step(client, "welcome", "look")).body.error?.message).toBe("Avval oldingi qadamlarni bajaring");
   });
 });
 

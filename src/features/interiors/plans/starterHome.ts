@@ -49,6 +49,7 @@ export const STARTER_HOME: HomePlan = {
   ],
   ambient: { sky: "#f4ede2", ground: "#8a7460", intensity: 1.25, environment: 0.35 },
   entry: { x: 1.9, z: 1 },
+  wake: { x: -1.1, z: -1.2 },
   spots: [{ id: "starter-home-exit", kind: "exit", x: DOOR.x, z: 2.45, radius: 1 }],
   racks: [],
   laptopTiles: [],

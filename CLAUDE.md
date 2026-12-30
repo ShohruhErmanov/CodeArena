@@ -105,6 +105,8 @@ Progression (2026-12-29, `PHASE_8_PROGRESSION.md`): reviews, raises, moves and t
 `Retro.tsx`, page `/career/growth`. What a contract says today comes from `employment_events` (append-only), never from the offer alone; REP only through `RepLedgerService`. Nobody is dismissed; levels above Middle are closed.
 The staff's day (`company-interiors/systems/officeDay.ts`, `wanderers.ts`) is decoration: visible floors only, room maps through `inSteps`.
 Preview frames never fire `submit` without `allow-forms`: `FORMS` in `practice/script/sandboxDocument.ts` does it; keep the sandbox at `allow-scripts`. Backend unit tests run in a quarter of the cores (`backend/vitest.config.ts`), or sandboxes time out.
+The guide (2026-12-30, "The guide" in `PHASE_1_NEW_PLAYER.md`): a new player wakes up at home (`career/startAtHome.ts`) and 17 missions lead through everything up to the first salary. The guide calls before each
+(`briefing.ts`), the tracker and, on other pages, `MissionBar.tsx` name the step. Steps with a record are proven on the server (`tutorial/evidence.ts`); a new step needs `steps` and `hints`, a mission `brief`, in three languages.
 Final audit (2026-12-29, `FINAL_ACCEPTANCE_REPORT.md`): `npm run e2e:journey` (after `build` and `api:build`) plays the new player's 23 steps in Chrome against `codearena_test`, `-- --audit=<file>` also checks 19 pages;
 `npm run e2e:buildings` visits every interior. `career-security.test.ts` reads all routes from the controllers: a new public route must be added to its list. A page's title is its first `main h1` (`usePageTitle`).
 Missions of later phases stay closed on the server until they work; `tests/career-config.test.ts` compares server codes with the client's words and places.

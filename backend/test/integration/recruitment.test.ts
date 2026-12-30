@@ -140,12 +140,14 @@ describe("the selection", () => {
     const { client, userId } = await registeredClient(baseUrl, "hire");
     // The first two skills are earned as everybody earns them.
     for (const skill of ["html-css", "javascript"]) await passBeginner(client, skill);
-    for (const { code: mission, steps } of TUTORIAL.filter((m) => m.phase === 1)) for (const step of steps) expect((await client.post(`/tutorial/missions/${mission}/steps`, { step, ...(step === "quiz" ? { answers: CAREER_QUIZ.map((q) => q.answer) } : {}) })).status).toBe(200);
+    for (const { code: mission, steps } of TUTORIAL.filter((m) => m.phase === 1)) for (const step of steps) if (mission === "first-lesson") await client.post("/tutorial/missions/first-lesson/skip"); else expect((await client.post(`/tutorial/missions/${mission}/steps`, { step, ...(step === "quiz" ? { answers: CAREER_QUIZ.map((q) => q.answer) } : {}) })).status).toBe(200);
     const claim = async (mission: string, step: string) => {
       const before = (await client.get<{ current: string; ready: boolean }>("/tutorial")).body.data!;
       expect(before).toMatchObject({ current: mission, ready: true });
       return (await client.post<{ paid: number }>(`/tutorial/missions/${mission}/steps`, { step })).body.data!.paid;
     };
+    expect(await claim("prove-skills", "prove-skill")).toBe(0);
+    expect(await claim("prove-skills", "prove-second-skill")).toBe(0);
     expect((await client.post("/tutorial/missions/prepare-application/steps", { step: "write-cv" })).body.error?.code).toBe("TUTORIAL_NOT_PROVEN");
     await client.put("/resume", CV);
     expect(await claim("prepare-application", "write-cv")).toBe(250);

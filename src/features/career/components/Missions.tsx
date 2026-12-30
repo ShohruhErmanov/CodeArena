@@ -51,7 +51,7 @@ function MissionCard({ mission: { code, steps, step, state, reward, completedAt,
   );
 }
 
-/** The ten missions: what is done, what is now, and what the city cannot offer yet. */
+/** The missions: what is done, what is now, and what the city cannot offer yet. */
 export function Missions() {
   const t = useT();
   const tutorial = useCareerStore((s) => s.tutorial);

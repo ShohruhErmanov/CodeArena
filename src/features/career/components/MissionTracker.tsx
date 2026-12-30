@@ -1,27 +1,32 @@
-import { BookOpen, Compass, FileText, List, MapPin } from "lucide-react";
+import { Compass, List, Phone } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
-import { Link } from "react-router";
 import { useJobsStore } from "@/features/economy/jobs";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
-import { useNavigationStore } from "@/features/navigation/store";
+import { useNavigationStore, type Waypoint } from "@/features/navigation/store";
+import { useWorldStore } from "@/features/world/store/worldStore";
 import { useT } from "@/i18n";
 import type { Mission, StepCode } from "../api";
-import { objectiveOf, pageOf } from "../objective";
-import { currentMission, useCareerStore } from "../store";
+import { objectiveOf } from "../objective";
+import { startAtHome } from "../startAtHome";
+import { currentMission, missionNumber, useCareerStore } from "../store";
 import { watchPlayer } from "../watchPlayer";
 import { showTheWay } from "../way";
 import { missionTitle } from "../words";
+import { StepAction } from "./StepAction";
 
-/** The GPS starts by itself when a step leads somewhere else, unless it is already leading or a shift is running. */
+/** The GPS starts by itself when a step leads somewhere else, unless the player has chosen a place of their own or a shift is running. */
 function useGuide(step: StepCode): void {
   const before = useRef(step);
+  const ours = useRef<Waypoint | null>(null);
   useEffect(() => {
     const changed = before.current !== step;
     before.current = step;
     const target = objectiveOf(step);
-    if (!changed || !target?.id) return;
-    if (useNavigationStore.getState().waypoint || useJobsStore.getState().shift || useInteriorStore.getState().insideId === target.id) return;
+    if (!changed || !target) return;
+    const { waypoint } = useNavigationStore.getState();
+    if ((waypoint && waypoint !== ours.current) || useJobsStore.getState().shift || useInteriorStore.getState().insideId) return;
     showTheWay(target);
+    ours.current = useNavigationStore.getState().waypoint;
   }, [step]);
 }
 
@@ -38,24 +43,30 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
 function Tracker({ mission, step }: { mission: Mission; step: StepCode }) {
   const t = useT();
   const open = useCareerStore((s) => s.open);
-  const insideId = useInteriorStore((s) => s.insideId);
+  const { number, count } = missionNumber(useCareerStore((s) => s.tutorial));
+  const cityOpen = useWorldStore((s) => s.cityOpen);
   useGuide(step);
+  useEffect(() => {
+    if (cityOpen) startAtHome();
+  }, [cityOpen]);
   useEffect(() => watchPlayer(), []);
-  const target = objectiveOf(step);
-  const page = pageOf(step);
-  const reading = step === "read-path" || step === "quiz";
   return (
-    <section aria-label={t("career.tracker.label")} className="glass pointer-events-auto w-64 max-w-full rounded-xl px-2.5 py-1.5 text-xs">
+    <section aria-label={t("career.tracker.label")} className="glass pointer-events-auto w-72 max-w-full rounded-xl px-3 py-2 text-xs">
       <div className="flex items-center gap-2">
         <Compass aria-hidden="true" className="size-4 shrink-0 text-violet-200" />
         <p className="min-w-0 flex-1 truncate font-semibold">{missionTitle(t, mission.code)}</p>
         <span className="tabular-nums" title={t("career.tracker.step", { step: mission.step + 1, steps: mission.steps.length })}>{mission.step + 1}/{mission.steps.length}</span>
-        {target && target.id !== insideId && <IconButton label={t("career.tracker.way")} onClick={() => showTheWay(target)}><MapPin aria-hidden="true" /></IconButton>}
-        {page && <Link to={page} aria-label={t("career.tracker.page")} title={t("career.tracker.page")} className={ICON}><FileText aria-hidden="true" /></Link>}
-        {reading && <IconButton label={t("career.tutorial.tabs.path")} onClick={() => open("path")}><BookOpen aria-hidden="true" /></IconButton>}
+        <IconButton label={t("career.tracker.brief")} onClick={() => open("briefing")}><Phone aria-hidden="true" /></IconButton>
         <IconButton label={t("career.tracker.all")} onClick={() => open("missions")}><List aria-hidden="true" /></IconButton>
       </div>
-      <p aria-live="polite" className="mt-0.5 text-foreground/85">{t(`career.steps.${step}`)}</p>
+      <div aria-live="polite">
+        <p className="mt-1 text-sm leading-snug font-semibold">{t(`career.steps.${step}`)}</p>
+        <p className="mt-0.5 leading-snug text-foreground/80 [@media(max-height:32rem)]:hidden">{t(`career.hints.${step}`)}</p>
+      </div>
+      <div className="mt-1.5 flex items-center gap-2">
+        <span onMouseDown={(event) => event.preventDefault()} onKeyDown={(event) => event.code === "Space" && event.stopPropagation()} className="contents"><StepAction step={step} size="sm" /></span>
+        <span className="ml-auto text-muted tabular-nums">{t("career.tracker.mission", { number, count })}</span>
+      </div>
     </section>
   );
 }

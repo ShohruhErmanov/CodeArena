@@ -12,6 +12,7 @@ import { provenSteps } from "../recruitment/applications.service.js";
 import { ResumeService } from "../recruitment/resume.service.js";
 import { currentMission, missionByCode, missionViews, type MissionView } from "./domain/progress.js";
 import type { CompleteStepDto } from "./dto/tutorial.dto.js";
+import { learningSteps } from "./evidence.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -120,7 +121,7 @@ export class TutorialService {
   }
 
   private async proven(db: Tx, userId: string, step: string): Promise<boolean> {
-    return (await provenSteps(db, this.resumes, userId)).has(step) || (await employmentSteps(db, userId)).has(step);
+    return (await learningSteps(db, userId)).has(step) || (await provenSteps(db, this.resumes, userId)).has(step) || (await employmentSteps(db, userId)).has(step);
   }
 
   private async missions(db: Tx, userId: string) {

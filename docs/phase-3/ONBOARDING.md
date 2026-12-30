@@ -11,6 +11,7 @@ The introduction can be switched on for an older account by adding its row (`sta
 
 **After the tutorial** (2026-12-27). The career simulator's missions (`docs/career-simulator/PHASE_1_NEW_PLAYER.md`) come first: the notice waits until they are played
 or skipped (`tutorialRuns` in `src/features/career/store.ts`), so that one guide speaks at a time. If the tutorial's server does not answer, it does not wait.
+Since 2026-12-30 the missions themselves lead to the Frontend campus and a first challenge; whoever has done that (`hasLearnt`) does not see the notice at all. It remains for those who skipped the missions.
 
 ## Progress
 

@@ -1,14 +1,17 @@
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
+import { areaPath } from "@/features/practice/area/areas";
 import type { StepCode } from "./api";
 import { GUIDE } from "./guidePlace";
 
 const HOME = "starter-home";
 const LOCATION: Partial<Record<StepCode, string>> = {
-  "go-home": HOME,
   "use-computer": HOME,
   "open-profile": HOME,
   "open-wallet": HOME,
   "open-inventory": HOME,
+  "visit-frontend-campus": "frontend-lesson-1",
+  "visit-courier-depot": "courier-depot",
+  "visit-city-cafe": "city-cafe",
   "visit-company-hq": "company-hq",
   "visit-innovation-hub": "innovation-hub",
   "visit-cloud-data-center": "cloud-data-center",
@@ -22,13 +25,23 @@ export interface Objective {
 }
 
 const PAGE: Partial<Record<StepCode, string>> = {
+  "solve-challenge": areaPath("HTML", 1),
+  "prove-skill": "/skills/html-css",
+  "prove-second-skill": "/skills/javascript",
   "write-cv": "/career/cv",
   "submit-application": "/career/vacancies",
   "finish-assessment": "/career/applications",
   "finish-interview": "/career/applications",
   "answer-offer": "/career/applications",
   "finish-onboarding": "/career/job",
+  "start-sprint": "/work",
+  "finish-ticket": "/work",
+  "get-paid": "/career/pay",
+  "open-growth": "/career/growth",
+  "open-homes": "/career/home",
 };
+/** Steps done by opening their page. */
+export const isLook = (step: StepCode): boolean => step.startsWith("open-") && step in PAGE;
 /** The page a step is done on; null for the steps of the city. */
 export const pageOf = (step: StepCode): string | null => PAGE[step] ?? null;
 

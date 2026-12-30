@@ -1,7 +1,7 @@
 import { ArrowRight, MapPin, PartyPopper } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { tutorialRuns, useCareerStore } from "@/features/career/store";
+import { hasLearnt, tutorialRuns, useCareerStore } from "@/features/career/store";
 import { useJobsStore } from "@/features/economy/jobs";
 import { inputStore } from "@/features/character/input/inputStore";
 import { useIsTouchDevice } from "@/features/character/input/useIsTouchDevice";
@@ -116,7 +116,8 @@ export default function OnboardingLayer() {
   const [last, setLast] = useState<Direction>("FRONTEND");
   if (arrived && arrived !== last) setLast(arrived);
   // One guide at a time: first the missions of the tutorial, played or skipped, then this notice.
-  const inTutorial = useCareerStore(tutorialRuns);
+  // Whoever has solved a challenge with the guide knows what the notice says.
+  const inTutorial = useCareerStore((s) => tutorialRuns(s) || hasLearnt(s));
   useProgress(inCity, inTutorial);
   useJourney();
   // The running shift has the same corner on a phone, and goes first.

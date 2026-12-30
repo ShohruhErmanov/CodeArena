@@ -1,6 +1,5 @@
 import { playerSpot, viewYaw } from "@/features/character/playerSpot";
 import { useInteriorStore } from "@/features/interiors/interiorStore";
-import { ownsHome } from "@/features/interiors/ownedHomes";
 import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import { useMapWindow } from "@/features/world/map/mapWindow";
 import type { Mission, StepCode } from "./api";
@@ -23,7 +22,7 @@ export function createWatch(): (mission: Mission) => StepCode[] {
     move: () => walked >= WALK,
     look: () => turned >= TURN,
     "open-map": () => useMapWindow.getState().phase === "open",
-    "go-home": () => ownsHome(useInteriorStore.getState().insideId ?? ""),
+    "leave-home": () => useInteriorStore.getState().insideId === null,
   };
   return (mission) => {
     const spot = playerSpot();

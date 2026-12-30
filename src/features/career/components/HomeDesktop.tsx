@@ -16,7 +16,7 @@ import { useSessionStore } from "@/features/session/sessionStore";
 import { useI18n, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import type { StepCode } from "../api";
-import { useCareerStore } from "../store";
+import { currentStep, useCareerStore } from "../store";
 import { CareerPath } from "./CareerPath";
 import { Messages } from "./Messages";
 import { Waiting } from "./Status";
@@ -33,6 +33,9 @@ const APPS: readonly { id: App; icon: LucideIcon; step?: StepCode }[] = [
   { id: "applications", icon: FileText },
   { id: "messages", icon: Mail },
 ];
+
+/** The program the current step asks for. */
+const wanted = (step: StepCode | null): App | null => (step === "read-path" || step === "quiz" ? "path" : ((step && APPS.find((a) => a.step === step)?.id) ?? null));
 
 const HEADING = "text-sm font-semibold";
 
@@ -139,6 +142,17 @@ function Inventory() {
   );
 }
 
+/** What the current mission asks for, on the screen of the computer as well. */
+function NextStep({ step }: { step: StepCode }) {
+  const t = useT();
+  return (
+    <div aria-live="polite" className="shrink-0 border-b border-line bg-primary/15 px-4 py-2 text-sm sm:px-5">
+      <p className="font-semibold">{t(`career.steps.${step}`)}</p>
+      <p className="text-foreground/80">{t(`career.hints.${step}`)}</p>
+    </div>
+  );
+}
+
 const VIEWS: Record<App, () => React.ReactNode> = { profile: Profile, wallet: WalletApp, inventory: Inventory, home: HomeApp, path: CareerPath, job: MyJob, vacancies: OpenVacancies, applications: MyApplications, messages: Messages };
 
 /** The programs of the computer at home, in front of its wallpaper. */
@@ -146,6 +160,7 @@ export default function HomeDesktop() {
   const t = useT();
   const signedIn = useSessionStore((s) => s.status === "authenticated");
   const unread = useCareerStore((s) => s.inbox?.unread ?? 0);
+  const step = useCareerStore((s) => currentStep(s.tutorial));
   const [app, setApp] = useState<App | null>(null);
   useEffect(() => useCareerStore.getState().note("use-computer"), []);
   const open = ({ id, step }: (typeof APPS)[number]) => {
@@ -157,6 +172,7 @@ export default function HomeDesktop() {
     <div className="absolute inset-x-0 top-0 bottom-20 flex items-center justify-center p-3 sm:p-6">
       <div className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-line bg-surface-solid shadow-[0_30px_80px_-20px_rgb(2_6_18/0.95)]">
         <h2 className="shrink-0 border-b border-line px-4 py-2.5 font-display text-lg font-semibold tracking-wide sm:px-5">{app ? t(`career.home.apps.${app}`) : t("career.home.computer")}</h2>
+        {signedIn && step && <NextStep step={step} />}
         {signedIn ? (
           <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
             <nav aria-label={t("career.home.computer")} className={cn("flex shrink-0 gap-1 overflow-x-auto p-2 [scrollbar-width:none] sm:flex-col", app ? "border-b border-line sm:w-44 sm:border-r sm:border-b-0" : "w-full")}>
@@ -167,10 +183,12 @@ export default function HomeDesktop() {
                   type="button"
                   aria-current={item.id === app ? "page" : undefined}
                   onClick={() => open(item)}
-                  className={cn("flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm whitespace-nowrap", item.id === app ? "bg-primary/25 font-semibold" : "hover:bg-white/5")}
+                  className={cn("flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm whitespace-nowrap", item.id === app ? "bg-primary/25 font-semibold" : "hover:bg-white/5", item.id === wanted(step) && "ring-1 ring-primary ring-inset")}
                 >
                   <item.icon aria-hidden="true" className="size-4 shrink-0 text-violet-200" />
                   {t(`career.home.apps.${item.id}`)}
+                  {item.id === wanted(step) && " "}
+                  {item.id === wanted(step) && <span className="ml-auto rounded-full bg-primary px-2 text-xs font-semibold">{t("career.home.now")}</span>}
                   {item.id === "messages" && unread > 0 && <span className="ml-auto rounded-full bg-accent px-1.5 text-xs font-semibold text-background tabular-nums">{unread}</span>}
                 </button>
               ))}

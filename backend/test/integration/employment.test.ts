@@ -234,7 +234,7 @@ describe("the first working day", () => {
 
   it("pays the tutorial's last reward once, and only when it was really finished", async () => {
     const { client, userId } = await registeredClient(baseUrl, "work");
-    for (const { code, steps } of TUTORIAL.slice(0, 8)) await sql("INSERT INTO tutorial_progress (user_id, mission, status, step, updated_at, completed_at) VALUES ($1, $2, 'COMPLETED', $3, now(), now()) ON CONFLICT (user_id, mission) DO UPDATE SET status = 'COMPLETED', step = $3, completed_at = now()", [userId, code, steps.length]);
+    for (const { code, steps } of TUTORIAL.slice(0, TUTORIAL.findIndex((m) => m.code === "first-offer"))) await sql("INSERT INTO tutorial_progress (user_id, mission, status, step, updated_at, completed_at) VALUES ($1, $2, 'COMPLETED', $3, now(), now()) ON CONFLICT (user_id, mission) DO UPDATE SET status = 'COMPLETED', step = $3, completed_at = now()", [userId, code, steps.length]);
     const claim = (mission: string, name: string) => client.post<{ paid: number }>(`/tutorial/missions/${mission}/steps`, { step: name });
     const id = await offered(userId);
     expect((await claim("first-offer", "answer-offer")).body.error?.code).toBe("TUTORIAL_NOT_PROVEN");

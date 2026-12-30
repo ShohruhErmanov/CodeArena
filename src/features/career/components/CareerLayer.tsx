@@ -1,14 +1,19 @@
 import { Trophy } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
+import { useLocation } from "react-router";
+import { useEconomyStore } from "@/features/economy/store";
 import { useAccountHousing } from "@/features/housing/store";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
-import { useCareerStore } from "../store";
+import { currentStep, useCareerStore } from "../store";
 import { missionTitle } from "../words";
 
 const CareerWindow = lazy(() => import("./CareerWindow"));
+const MissionBar = lazy(() => import("./MissionBar"));
 const NEWS_MS = 5000;
+/** Pages that want the whole attention, or are not the player's own. */
+const QUIET = ["/signin", "/admin", "/mentor", "/portfolio", "/credits", "/assessments"];
 
 /** Identity, missions and messages follow the account; coming back to the page brings what another tab or device did. */
 function useAccountCareer(): void {
@@ -24,6 +29,19 @@ function useAccountCareer(): void {
       useCareerStore.getState().forget();
     };
   }, [userId]);
+}
+
+/** Steps done on pages: opening one may be all that is asked, and what is proven shows in the server's records after a payment or on the next page. */
+function usePages(pathname: string): void {
+  const balance = useEconomyStore((s) => s.wallet?.balance);
+  const step = useCareerStore((s) => currentStep(s.tutorial));
+  useEffect(() => {
+    if (step) void import("../objective").then(({ isLook, pageOf }) => isLook(step) && pageOf(step) === pathname && useCareerStore.getState().note(step));
+  }, [step, pathname]);
+  useEffect(() => {
+    const { tutorial, load } = useCareerStore.getState();
+    if (currentStep(tutorial)) void load();
+  }, [balance, pathname]);
 }
 
 /** "Mission complete" for a few seconds, below the news of the wallet. */
@@ -53,10 +71,18 @@ export function CareerLayer({ onWorld }: { onWorld: boolean }) {
   const view = useCareerStore((s) => s.view);
   // Another page than the one it was opened on gives the player back.
   useEffect(() => () => useCareerStore.getState().close(), [onWorld]);
+  const { pathname } = useLocation();
+  const playing = useCareerStore((s) => Boolean(s.tutorial?.current));
   useAccountCareer();
+  usePages(pathname);
   useAccountHousing();
   return (
     <>
+      {playing && !onWorld && !QUIET.some((path) => pathname.startsWith(path)) && (
+        <Suspense fallback={null}>
+          <MissionBar />
+        </Suspense>
+      )}
       <MissionNews onWorld={onWorld} />
       {view && (
         <Suspense fallback={null}>

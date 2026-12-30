@@ -167,6 +167,15 @@ describe("who is welcomed, and when", () => {
     expect(text()).not.toContain("Earn money!");
   });
 
+  it("says nothing to whoever has solved a first challenge with the guide", async () => {
+    tutorial("prove-skills", 3);
+    useCareerStore.setState((s) => ({ tutorial: { ...s.tutorial!, missions: [...s.tutorial!.missions, { code: "first-lesson", steps: [], step: 0, state: "COMPLETED", reward: 0, completedAt: "x", phase: 1 }] } }));
+    await render();
+    await wait(5000);
+    expect(text()).not.toContain("Earn money!");
+    expect(sent).toEqual([]);
+  });
+
   it("does not wait for a tutorial whose server does not answer", async () => {
     useCareerStore.setState({ tutorial: null, problem: "No answer" });
     await render();

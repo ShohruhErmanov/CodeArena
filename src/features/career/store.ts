@@ -4,7 +4,7 @@ import { refreshWallet } from "@/features/economy/store";
 import { ApiRequestError, describeApiError } from "@/lib/api/client";
 import { careerApi, type CareerIdentity, type Inbox, type Mission, type MissionCode, type StepCode, type StepResult, type Tutorial } from "./api";
 
-export type CareerView = "guide" | "missions" | "path" | "messages";
+export type CareerView = "guide" | "briefing" | "missions" | "path" | "messages";
 export interface MissionNews {
   serial: number;
   mission: MissionCode;
@@ -20,6 +20,8 @@ interface CareerState {
   wrong: readonly string[] | null;
   news: MissionNews | null;
   view: CareerView | null;
+  /** Missions the guide has called about since the page was opened. */
+  called: readonly MissionCode[];
   load: () => Promise<void>;
   loadInbox: () => Promise<void>;
   moreMessages: () => Promise<void>;
@@ -39,6 +41,8 @@ interface CareerState {
 
 /** The mission to play now. */
 export const currentMission = (tutorial: Tutorial | null): Mission | null => tutorial?.missions.find((m) => m.code === tutorial.current) ?? null;
+/** Which mission of how many that is. */
+export const missionNumber = (tutorial: Tutorial | null): { number: number; count: number } => ({ number: (tutorial?.missions.findIndex((m) => m.code === tutorial.current) ?? -1) + 1, count: tutorial?.missions.length ?? 0 });
 /** What it waits for. */
 export const currentStep = (tutorial: Tutorial | null): StepCode | null => {
   const mission = currentMission(tutorial);
@@ -50,6 +54,9 @@ export const currentStep = (tutorial: Tutorial | null): StepCode | null => {
  * keeps nobody waiting, and neither do the later missions: finding a job takes days.
  */
 export const tutorialRuns = ({ tutorial, problem }: Pick<CareerState, "tutorial" | "problem">): boolean => (tutorial ? currentMission(tutorial)?.phase === 1 : problem === null);
+
+/** The guide has led the player to a campus and through a first challenge. */
+export const hasLearnt = ({ tutorial }: Pick<CareerState, "tutorial">): boolean => tutorial?.missions.some((m) => m.code === "first-lesson" && m.state === "COMPLETED") ?? false;
 
 /** After silence the server is told again this much later. */
 const AGAIN_MS = 5000;
@@ -140,6 +147,7 @@ export const useCareerStore = create<CareerState>()((set, get) => {
     wrong: null,
     news: null,
     view: null,
+    called: [],
     load: async () => {
       const asked = account;
       try {
@@ -177,17 +185,21 @@ export const useCareerStore = create<CareerState>()((set, get) => {
       happened.clear();
       quietUntil = 0;
       clearTimeout(again);
-      set({ identity: null, tutorial: null, inbox: null, problem: null, news: null, wrong: null });
+      set({ identity: null, tutorial: null, inbox: null, problem: null, news: null, wrong: null, called: [] });
     },
     open: (view) => {
       if (!get().view && inputStore.getState().enabled) {
         paused = true;
         setInputEnabled(false);
       }
-      set({ view, problem: null });
+      const current = get().tutorial?.current;
+      set({ view, problem: null, ...(view === "briefing" && current && { called: [...get().called, current] }) });
     },
     close: () => {
-      set({ view: null, wrong: null });
+      const { view, called, tutorial } = get();
+      const read = view === "briefing" ? tutorial?.current : null;
+      // The mission may have changed while the guide was speaking: the card has shown the new one, so there is no second call.
+      set({ view: null, wrong: null, ...(read && !called.includes(read) && { called: [...called, read] }) });
       if (paused) setInputEnabled(true);
       paused = false;
     },

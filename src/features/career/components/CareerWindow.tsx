@@ -1,7 +1,10 @@
+import { useInteractionStore } from "@/features/locations/interactions/interactionStore";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useCareerStore, type CareerView } from "../store";
+import { GUIDE } from "../guidePlace";
+import { Briefing } from "./Briefing";
 import { CareerPath } from "./CareerPath";
 import { Dialog } from "./Dialog";
 import { GuideTalk } from "./GuideTalk";
@@ -15,6 +18,9 @@ export default function CareerWindow({ view }: { view: CareerView }) {
   const t = useT();
   const { open, close } = useCareerStore.getState();
   const signedIn = useSessionStore((s) => s.status === "authenticated");
+  // Whoever stands beside the guide needs no phone.
+  const beside = useInteractionStore((s) => s.nearbyId === GUIDE.id);
+  if (view === "briefing") return <Dialog kind="talk" firm title={t(beside ? "career.guide.name" : "career.brief.phone")} onClose={close}><Briefing /></Dialog>;
   if (view === "guide") return <Dialog kind="talk" title={t("career.guide.name")} onClose={close}><GuideTalk /></Dialog>;
   if (view === "messages") return <Dialog title={t("career.messages.title")} onClose={close}><Messages /></Dialog>;
   return (

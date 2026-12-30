@@ -65,7 +65,8 @@ export default function SignInPage({ admin = false }: { admin?: boolean }) {
     try {
       if (mode === "signin") await signIn(email, password);
       else await register({ email, password, displayName: String(form.get("displayName") ?? "") });
-      navigate(next, { replace: true });
+      // A new player begins in the city, at home, unless a page has sent them here.
+      navigate(mode === "register" && !params.get("next") ? "/" : next, { replace: true });
     } catch (caught) {
       setError(describeApiError(caught));
     } finally {

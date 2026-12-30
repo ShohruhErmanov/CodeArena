@@ -3,7 +3,7 @@ import { FURNITURE, HOMES, SLOTS, STARTER_HOME } from "../backend/src/config/hom
 import { CAREER_QUIZ, CURRENT_PHASE, PROVEN_STEPS, TUTORIAL } from "../backend/src/config/tutorial";
 import { WORK_LIMITS } from "../backend/src/config/work";
 import { LIMITS } from "@/features/work/api";
-import { objectiveOf, pageOf } from "@/features/career/objective";
+import { isLook, objectiveOf, pageOf } from "@/features/career/objective";
 import type { StepCode } from "@/features/career/api";
 import { isHomeFurniture } from "@/features/interiors/pieceSizes";
 import { INTERIORS, isHome } from "@/features/interiors/plans";
@@ -16,6 +16,7 @@ import { LEVELS as JOB_LEVELS, CLOSED_LEVELS, CRITERIA, PROMOTION } from "../bac
 import { LEVELS, SKILLS_FOR } from "@/features/employment/growthApi";
 import { growth } from "@/i18n/messages/growth";
 import { career } from "@/i18n/messages/career";
+import { content } from "@/i18n/messages/content";
 import { housing } from "@/i18n/messages/housing";
 
 /** The server's missions and homes against the city and the texts of the client. */
@@ -23,6 +24,9 @@ describe("the tutorial", () => {
   it("has words for exactly the server's missions, steps and questions", () => {
     expect(Object.keys(career.en.missions).sort()).toEqual(TUTORIAL.map((m) => m.code).sort());
     expect(Object.keys(career.en.steps).sort()).toEqual(TUTORIAL.flatMap((m) => m.steps).sort());
+    // What the guide says before each mission, and the reason beside each step.
+    expect(Object.keys(career.en.hints).sort()).toEqual(TUTORIAL.flatMap((m) => m.steps).sort());
+    for (const { code } of TUTORIAL) expect(career.en.brief, code).toHaveProperty(code);
     const words = Object.fromEntries(Object.entries(career.en.quiz).map(([code, q]) => [code, Object.keys(q.options).sort()]));
     expect(words).toEqual(Object.fromEntries(CAREER_QUIZ.map((q) => [q.code, [...q.options].sort()])));
   });
@@ -31,7 +35,7 @@ describe("the tutorial", () => {
     const steps = TUTORIAL.filter((m) => m.phase === 1).flatMap((m) => m.steps) as StepCode[];
     const targets = steps.map((step) => ({ step, target: objectiveOf(step) }));
     // Everything that names a place has one.
-    for (const { step, target } of targets) if (/^(visit|go|use|open-(?!map)|talk)-/.test(step)) expect(target, step).not.toBeNull();
+    for (const { step, target } of targets) if (/^(visit|use|open-(?!map)|talk)-/.test(step)) expect(target, step).not.toBeNull();
     for (const { step, target } of targets) {
       if (!target?.id) continue;
       const outcome = planRoute(SPAWN, target, "walk");
@@ -56,10 +60,16 @@ describe("getting ahead", () => {
 });
 
 describe("missions done on a page", () => {
-  it("have a page for every step the records prove, and no other open mission lacks a place", () => {
-    const open = TUTORIAL.filter((m) => m.phase > 1 && m.phase <= CURRENT_PHASE).flatMap((m) => m.steps);
-    expect([...open].sort()).toEqual([...PROVEN_STEPS].sort());
-    for (const step of open as StepCode[]) expect(pageOf(step), step).toMatch(/^\/career\//);
+  it("have a page for every step the records prove, and nothing of the later missions rests on the client's word but a look at a page", () => {
+    for (const step of PROVEN_STEPS as StepCode[]) expect(pageOf(step), step).toMatch(/^\/(career|work|skills|practice)\b/);
+    const later = TUTORIAL.filter((m) => m.phase > 1 && m.phase <= CURRENT_PHASE).flatMap((m) => m.steps) as StepCode[];
+    for (const step of later) expect(PROVEN_STEPS.includes(step) || isLook(step), step).toBe(true);
+  });
+  it("lead to pages of the router and to skills that exist", () => {
+    const steps = TUTORIAL.flatMap((m) => m.steps) as StepCode[];
+    const skills = steps.map(pageOf).flatMap((page) => page?.match(/^\/skills\/(.+)$/)?.[1] ?? []);
+    expect(skills).toEqual(["html-css", "javascript"]);
+    for (const code of skills) expect(content.en.skills).toHaveProperty(code);
   });
 });
 

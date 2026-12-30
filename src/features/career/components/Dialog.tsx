@@ -21,11 +21,13 @@ interface DialogProps {
   onClose: () => void;
   /** "talk": a low card at the bottom, so that whoever speaks stays in view. */
   kind?: "window" | "talk";
+  /** It came by itself: a click that was meant for the city must not close it unread. */
+  firm?: boolean;
   tabs?: ReactNode;
   children: ReactNode;
 }
 
-export function Dialog({ title, onClose, kind = "window", tabs, children }: DialogProps) {
+export function Dialog({ title, onClose, kind = "window", firm = false, tabs, children }: DialogProps) {
   const t = useT();
   const titleId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -43,7 +45,7 @@ export function Dialog({ title, onClose, kind = "window", tabs, children }: Dial
   return (
     <div
       className={cn("fixed inset-0 z-40 flex justify-center", talk ? "items-end p-3 sm:p-6" : "items-center bg-background/70 backdrop-blur-sm sm:p-6")}
-      onClick={(event) => event.target === event.currentTarget && onClose()}
+      onClick={(event) => !firm && event.target === event.currentTarget && onClose()}
     >
       <div
         ref={dialog}

@@ -52,7 +52,7 @@ import { ScooterSystem } from "@/features/scooter/components/ScooterSystem";
 import { OwnedCars } from "@/features/garage/components/OwnedCars";
 import { GuideNPC } from "@/features/career/scene/GuideNPC";
 import { NameLabel } from "@/features/career/scene/NameLabel";
-import { ObjectiveMarker } from "@/features/career/scene/ObjectiveMarker";
+import { ObjectiveMarker, RoomMarker } from "@/features/career/scene/ObjectiveMarker";
 import { VenueMarkers } from "@/features/economy/components/VenueMarkers";
 import { RouteGuide } from "@/features/navigation/scene/RouteGuide";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -184,6 +184,7 @@ export function DeveloperCityScene({ profile, reducedMotion, keyboardScopeRef }:
         <ErrorBoundary key={inside} fallback={null} onError={leaveBrokenRoom}>
           <Suspense fallback={null}>
             <Interior id={inside} light={light} profile={profile} cityRef={cityRef} playerRef={playerRef} reducedMotion={reducedMotion} />
+            <RoomMarker id={inside} still={reducedMotion} />
           </Suspense>
         </ErrorBoundary>
       )}
