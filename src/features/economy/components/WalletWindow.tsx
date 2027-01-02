@@ -1,9 +1,10 @@
 import { ArrowDownLeft, ArrowUpRight, Coins as CoinsIcon, LoaderCircle, MapPin, RotateCcw, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { LOCATIONS_BY_ID } from "@/features/locations/registry/locations";
 import { navigateTo } from "@/features/navigation/destination";
+import { PROPERTY_PATH } from "@/features/ownership/paths";
 import { useI18n, useT } from "@/i18n";
 import { placeText } from "@/i18n/world";
 import { describeApiError } from "@/lib/api/client";
@@ -206,7 +207,12 @@ export default function WalletWindow({ tab }: { tab: WalletTab }) {
         <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
           {tab === "places" ? <Places /> : newest === undefined ? (
             problem ? <div role="alert" className="grid justify-items-start gap-3 text-sm">{problem}<Button variant="secondary" onClick={() => void refresh()}><RotateCcw /> {t("economy.retry")}</Button></div> : <Loading />
-          ) : tab === "overview" ? <Overview /> : <History key={`${tab}:${newest}`} direction={tab === "income" ? "IN" : "OUT"} />}
+          ) : tab === "overview" ? <Overview /> : (
+            <div className="grid gap-4">
+              {tab === "purchases" && <Link to={PROPERTY_PATH} onClick={close} className="justify-self-start text-sm text-blue-200 underline-offset-4 hover:underline">{t("ownership.open")}</Link>}
+              <History key={`${tab}:${newest}`} direction={tab === "income" ? "IN" : "OUT"} />
+            </div>
+          )}
         </div>
       </div>
     </div>

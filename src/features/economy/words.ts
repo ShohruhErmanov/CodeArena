@@ -8,7 +8,7 @@ export const productName = (t: TFunction, code: ProductCode) => t(`economy.produ
 export const jobName = (t: TFunction, code: JobCode) => t(`economy.jobs.${code}.name`);
 
 /** What a transaction was for, in the interface language. Names of challenges, skills and cars stay as the server wrote them. */
-export function transactionText(t: TFunction, { source, code, description }: CoinTransaction): string {
+export function transactionText(t: TFunction, { source, code, description }: Pick<CoinTransaction, "source" | "code" | "description">): string {
   switch (source) {
     case "PRODUCT":
       return productName(t, code as ProductCode);
@@ -29,6 +29,7 @@ export function transactionText(t: TFunction, { source, code, description }: Coi
     case "REGISTRATION":
       return t("economy.sources.REGISTRATION");
     case "VEHICLE":
+    case "ITEM":
       return description;
     default:
       return t(`economy.sources.${source}`, { name: description });

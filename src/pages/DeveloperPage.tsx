@@ -8,6 +8,7 @@ import { OUTFIT_ORDER, OUTFITS, SKIN_TONE_ORDER, SKIN_TONES } from "@/features/a
 import { PLAYER_LOOK } from "@/features/avatar/assets";
 import { useAvatarStore } from "@/features/avatar/stores/avatarStore";
 import { developerApi, type Career, type CareerEvent, type DeveloperProfile, type LadderRank, type RequirementCheck } from "@/features/developer/api";
+import { PROPERTY_PATH } from "@/features/ownership/paths";
 import { useSessionStore } from "@/features/session/sessionStore";
 import { skillsApi, type RankAssessment } from "@/features/skills/api";
 import { describeApiError } from "@/lib/api/client";
@@ -297,6 +298,7 @@ export default function DeveloperPage() {
                 </Badge>
               )}
             </p>
+            <Link to={PROPERTY_PATH} className="mt-2 inline-block text-blue-200 underline-offset-4 hover:underline">{t("ownership.open")}</Link>
           </div>
           <Button
             variant="ghost"

@@ -101,6 +101,7 @@ const ApplicationsPageLazy = lazy(() => import("@/pages/ApplicationsPage"));
 const ApplicationPageLazy = lazy(() => import("@/pages/ApplicationPage"));
 const JobPageLazy = lazy(() => import("@/pages/JobPage"));
 const HomePageLazy = lazy(() => import("@/pages/HomePage"));
+const PropertyPageLazy = lazy(() => import("@/pages/PropertyPage"));
 const GrowthPageLazy = lazy(() => import("@/pages/GrowthPage"));
 const PayPageLazy = lazy(() => import("@/pages/PayPage"));
 const WorkPageLazy = lazy(() => import("@/pages/WorkPage"));
@@ -114,6 +115,7 @@ export const JobRoute = () => <RequireSession><Lazy><JobPageLazy /></Lazy></Requ
 export const GrowthRoute = () => <RequireSession><Lazy><GrowthPageLazy /></Lazy></RequireSession>;
 export const PayRoute = () => <RequireSession><Lazy><PayPageLazy /></Lazy></RequireSession>;
 export const HomeRoute = () => <RequireSession><Lazy><HomePageLazy /></Lazy></RequireSession>;
+export const PropertyRoute = () => <RequireSession><Lazy><PropertyPageLazy /></Lazy></RequireSession>;
 export const WorkRoute = () => <RequireSession><Lazy><WorkPageLazy /></Lazy></RequireSession>;
 export const TicketRoute = () => <RequireSession><Lazy><TicketPageLazy /></Lazy></RequireSession>;
 

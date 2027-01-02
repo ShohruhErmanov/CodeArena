@@ -372,7 +372,9 @@ try {
     await p.click("button", "Buy: Second monitor");
     await p.click("button", "Yes, buy it");
     await p.until("the new balance", `Number(__e2e.name(__e2e.find("button", "Wallet")).replace(/\\D/g, "")) === ${coins - 5000}`);
-    return "a second monitor for 5,000 coins";
+    await p.click("a", "Everything you own");
+    await p.until("the monitor among the property and the payments", `/Second monitor\\s+In your home/.test(document.querySelector("main")?.innerText ?? "") && __e2e.find("section", "Payments")?.innerText.includes("Second monitor")`);
+    return "a second monitor for 5,000 coins, listed with the property and the payments";
   });
   await step(23, "Still there after signing out and in", async () => {
     await p.go("/developer");
@@ -392,7 +394,7 @@ try {
   else if (options.audit) {
     const pages = [
       "/developer", "/skills", "/skills/javascript", "/career/companies", "/career/companies/karvonsoy", "/career/vacancies", `/career/vacancies/${VACANCY}`, "/career/cv", "/career/applications", application,
-      "/career/job", "/career/growth", "/career/pay", "/career/home", "/work", "/work/tickets/karvonsoy-empty-basket", "/practice/html", "/projects", "/credits",
+      "/career/job", "/career/growth", "/career/pay", "/career/home", "/career/property", "/work", "/work/tickets/karvonsoy-empty-basket", "/practice/html", "/projects", "/credits",
     ];
     writeFileSync(options.audit, JSON.stringify(await audit(p, pages), null, 1));
   }

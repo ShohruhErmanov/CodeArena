@@ -87,6 +87,8 @@ export const API_MESSAGES: Readonly<Record<string, Pair>> = {
   "You do not have enough CA Coins": { uz: "CA Coins yetarli emas", ru: "Недостаточно CA Coins" },
   "Product not found": { uz: "Mahsulot topilmadi", ru: "Товар не найден" },
   "You already have this": { uz: "Bu sizda allaqachon bor", ru: "Это у вас уже есть" },
+  "You cannot have more of these": { uz: "Bundan ortiq olib boʻlmaydi", ru: "Больше таких иметь нельзя" },
+  "This request was already used for another purchase": { uz: "Bu soʻrov boshqa xarid uchun ishlatilgan", ru: "Этот запрос уже использован для другой покупки" },
   "Home not found": { uz: "Bunday uy topilmadi", ru: "Такое жильё не найдено" },
   "Furniture not found": { uz: "Bunday jihoz topilmadi", ru: "Такой предмет не найден" },
   "This home is not yours yet": { uz: "Bu uy hali sizniki emas", ru: "Это жильё пока не ваше" },

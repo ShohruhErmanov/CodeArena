@@ -4,6 +4,7 @@ import { Coins } from "@/features/economy/components/Coins";
 import { useEconomyStore } from "@/features/economy/store";
 import { FurnitureShop, HomeList, Problem, UpkeepRules } from "@/features/housing/parts";
 import { useHousingStore } from "@/features/housing/store";
+import { PROPERTY_PATH } from "@/features/ownership/paths";
 import { PAY_PATH } from "@/features/payroll/paths";
 import { useT } from "@/i18n";
 
@@ -20,6 +21,7 @@ export default function HomePage() {
           <h1 className="font-display text-3xl font-semibold tracking-wide sm:text-4xl">{t("housing.title")}</h1>
           <p className="max-w-[65ch] text-foreground/85">{t("housing.intro")}</p>
           {balance !== undefined && <p className="text-sm text-muted">{t("housing.balance")} <Coins value={balance} className="ml-1 text-base font-semibold text-foreground" /></p>}
+          <Link to={PROPERTY_PATH} className="justify-self-start text-blue-200 underline-offset-4 hover:underline">{t("ownership.open")}</Link>
           <Problem />
         </header>
         {housing ? (

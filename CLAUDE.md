@@ -103,6 +103,9 @@ Homes (2026-12-29, `PHASE_7_HOMES.md`): `backend/src/modules/housing`, numbers a
 (`asset:home-furniture`; read a home's plan with `planOf`). Furniture is looks only. Upkeep is a line of the payslip, at most half of it, for the dearest home owned: never charge the wallet for it.
 Progression (2026-12-29, `PHASE_8_PROGRESSION.md`): reviews, raises, moves and the talk after a sprint in `backend/src/modules/employment` (`reviews.service.ts`, `domain/`), numbers in `config/progression.ts`, client `employment/Growth.tsx`,
 `Retro.tsx`, page `/career/growth`. What a contract says today comes from `employment_events` (append-only), never from the offer alone; REP only through `RepLedgerService`. Nobody is dismissed; levels above Middle are closed.
+Virtual economy (2027-01-02, `docs/virtual-economy/`, phase by phase after the owner's approval; Phase 1 done, start with `ARCHITECTURE.md`): CA Coins only, no real money. Everything new that can be owned goes to `item_ownerships`
+through `ItemOwnershipService.buy` (`backend/src/modules/ownership`) inside the caller's transaction, sold by code from a server catalogue with a `limit`; nothing sells through it yet. Homes, cars and furniture keep their tables;
+`GET /ownership` and `/ownership/purchases` join them for the page `/career/property` (`src/features/ownership/`), which only reads.
 The staff's day (`company-interiors/systems/officeDay.ts`, `wanderers.ts`) is decoration: visible floors only, room maps through `inSteps`.
 Preview frames never fire `submit` without `allow-forms`: `FORMS` in `practice/script/sandboxDocument.ts` does it; keep the sandbox at `allow-scripts`. Backend unit tests run in a quarter of the cores (`backend/vitest.config.ts`), or sandboxes time out.
 The guide (2026-12-30, "The guide" in `PHASE_1_NEW_PLAYER.md`): a new player wakes up at home (`career/startAtHome.ts`) and 17 missions lead through everything up to the first salary. The guide calls before each
